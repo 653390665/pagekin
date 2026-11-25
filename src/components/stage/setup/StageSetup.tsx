@@ -188,6 +188,7 @@ function OptionSelect<V extends string>({ id, value, options, onChange }: {
 function SetupSession({ projectKey }: { projectKey: string }) {
   const text = useLocaleStore(s => s.text)
   const form = useNovelConfigForm(projectKey)
+  const currentProject = useProjectStore(s => s.currentProject)
   const aiSources = useProjectStore(s => s.currentProject?.aiSources)
   const modelMissing = useModelMissing('planning')
   const filling = useWorkflowStore(s => s.activeRuns.some(run => run.type === 'config_generation' && sameProjectPathKey(run.projectPath, projectKey)))
@@ -279,6 +280,24 @@ function SetupSession({ projectKey }: { projectKey: string }) {
           {modelMissing && <ModelMissingNotice />}
 
           <section className="stage-setup-basics" aria-label={text('基本设定', 'Basics')}>
+            {/*
+              书名单列一行：它的落点是 project_core.project_name（不是 NovelConfig 字段），
+              生成后只换库里的名字，不改项目目录。
+            */}
+            <div className="stage-setup-field stage-setup-name">
+              <label className="stage-setup-label" htmlFor={`${baseId}-name`}>{text('书名', 'Book title')}</label>
+              <div className="stage-setup-name-row">
+                <input
+                  id={`${baseId}-name`}
+                  className="pi-input"
+                  value={currentProject?.name ?? ''}
+                  placeholder={text('如：雨夜列车', 'e.g. The Night Train')}
+                  onChange={event => form.updateProjectName(event.target.value)}
+                />
+                <AiButton field="bookTitle" label={text('书名', 'Book title')} form={form} disabledReason={aiReason} />
+              </div>
+              <GenerateError field="bookTitle" label={text('书名', 'Book title')} form={form} />
+            </div>
             <div className="stage-setup-field">
               <RequiredLabel htmlFor={`${baseId}-genre`} name={text('类型', 'Genre')} missing={isMissing('genre')} alert={alert('genre')} />
               <select id={`${baseId}-genre`} className="stage-select" data-placeholder={!genre || undefined} value={genre}

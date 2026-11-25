@@ -22,6 +22,7 @@ import {
   preserveAuthorText,
 } from '../novel-config-expansion'
 import { recordAiSources } from '../../../shared/novel-config-ai-sources'
+import { parseBookTitleCandidates } from '../../../shared/book-title'
 
 /**
  * 支持的单字段生成 Key
@@ -34,6 +35,11 @@ export type GeneratableField =
   | 'protagonistProfile'
   | 'globalGuidance'
   | 'writingStyle'
+  /**
+   * 书名。落在 `ProjectData.name`（库里的 project_core.project_name），不是 NovelConfig 字段，
+   * 所以提交路径与其余字段不同（见 executeWithinGeneration 的分支）。
+   */
+  | 'bookTitle'
 
 type FieldGenerationInput = Pick<ProjectData, 'name' | 'novelConfig' | 'aiSources'>
 
@@ -44,6 +50,7 @@ const FIELD_OPERATIONS = {
   protagonistProfile: 'generate-field:protagonist-profile',
   globalGuidance: 'generate-field:global-guidance',
   writingStyle: 'generate-field:writing-style',
+  bookTitle: 'generate-field:book-title',
 } as const satisfies Record<GeneratableField, GenerationOperation>
 
 const FIELD_LABELS: Record<GeneratableField, readonly [string, string]> = {
@@ -53,6 +60,7 @@ const FIELD_LABELS: Record<GeneratableField, readonly [string, string]> = {
   protagonistProfile: ['主角人设', 'Protagonist profile'],
   globalGuidance: ['全局写作要求', 'Global writing guidance'],
   writingStyle: ['文风配置', 'Writing-style guide'],
+  bookTitle: ['书名', 'Book title'],
 }
 
 /**
@@ -157,6 +165,11 @@ export class GenerateFieldCommand extends BaseWorkflowCommand<string> {
     this.assertNotCancelled(context)
     let cleanResult = this.stripThinkingTags(result).trim()
 
+    // 书名不是 NovelConfig 字段，落点是 ProjectData.name：清洗出候选、取第一个，走 project:save。
+    if (this.fieldKey === 'bookTitle') {
+      return this.saveBookTitle(cleanResult, context, projectSession, expectedInput, callbacks)
+    }
+
     if (!cleanResult && this.fieldKey !== 'globalGuidance') {
       callbacks.log(workflowUiText(context, `「${label}」生成返回空结果`, `Generation returned no content for “${label}”.`))
       return ''
@@ -251,13 +264,67 @@ export class GenerateFieldCommand extends BaseWorkflowCommand<string> {
     return expandedResult
   }
 
+  /**
+   * 书名提交：解析候选 → 取第一个 → 写 ProjectData.name。
+   *
+   * 与其它字段的三点不同，都在这里一处收口：
+   * 1. 落点是 name（project_core.project_name），不是 NovelConfig 字段；
+   * 2. 必须清洗，模型返回的是带编号的候选列表，直接把整段写进书名会把换行带进目录名；
+   * 3. 不改目录。书名只影响库里的 project_name、顶栏与书架，`resolveProjectDir` 已在创建时定死。
+   */
+  private async saveBookTitle(
+    text: string,
+    context: CommandExecuteParams['context'],
+    projectSession: ReturnType<typeof requireWorkflowProjectSession>,
+    expectedInput: FieldGenerationInput,
+    callbacks: CommandExecuteParams['callbacks'],
+  ): Promise<string> {
+    const candidates = parseBookTitleCandidates(text)
+    if (candidates.length === 0) {
+      callbacks.log(workflowUiText(
+        context,
+        '书名生成没有返回可用候选，结果未保存。',
+        'Title generation returned no usable candidate, so nothing was saved.',
+      ))
+      return ''
+    }
+    const chosen = candidates[0].title
+    const projectState = useProjectStore.getState()
+    const project = projectState.currentProject
+    if (
+      !project
+      || !sameProjectSessionContext(projectSession, projectSessionContextFromProject(project))
+    ) {
+      throw new Error(workflowUiText(context, '当前项目已切换，书名未保存', 'The current project changed, so the title was not saved.'))
+    }
+    projectState.updateProjectName(chosen, projectSession)
+    this.assertNotCancelled(context)
+    const saved = await projectState.saveProject(projectSession)
+    this.assertNotCancelled(context)
+    if (!saved) {
+      throw new Error(workflowUiText(context, '书名保存失败', 'The title could not be saved.'))
+    }
+    callbacks.log(workflowUiText(
+      context,
+      candidates.length > 1
+        ? `书名已生成并保存为「${chosen}」，另有 ${candidates.length - 1} 个候选可换。`
+        : `书名已生成并保存为「${chosen}」。`,
+      candidates.length > 1
+        ? `Title saved as “${chosen}”; ${candidates.length - 1} more candidates are available.`
+        : `Title saved as “${chosen}”.`,
+    ))
+    void expectedInput
+    return chosen
+  }
+
   /** 构建已有配置的上下文摘要 */
   private buildContext({ name, novelConfig: config }: FieldGenerationInput, writingLanguage: WritingLanguage): string {
     const parts: string[] = []
     const line = (zhLabel: string, enLabel: string, value: string | number) => (
       `- ${promptLanguageText(writingLanguage, zhLabel, enLabel)}: ${value}`
     )
-    if (name.trim()) parts.push(line(
+    // 生成书名的这一项不能把现有书名当成「沿用」的约束喂回去，否则模型只会复述它。
+    if (name.trim() && this.fieldKey !== 'bookTitle') parts.push(line(
       '作者指定书名（沿用，不另拟书名）',
       'Author-provided title (keep this title; do not invent another)',
       name,
@@ -294,6 +361,20 @@ export class GenerateFieldCommand extends BaseWorkflowCommand<string> {
       protagonistProfile: ['包含外在形象、真实个性、反差弱点、显性目标、深层渴望，以及清晰的成长弧起点和方向。', 'Include public persona, true personality, a contrasting weakness, visible goal, deeper desire, and a clear starting point and direction for the character arc.'],
       globalGuidance: ['写 4–8 条跨章节长期有效的简短执行规则，总计不超过 600 字；禁止逐章列大纲、分配章节区间或复述核心大纲。', 'Write 4–8 short, stable, cross-chapter execution rules within 600 characters. Do not enumerate chapters, allocate chapter ranges, or restate the core outline.'],
       writingStyle: [`提供不少于100字的可执行文风指南，涵盖节奏、场景切换、描写密度、对话、用词、情感基调和标志性手法，并适配${config.genre || '当前题材'}与${config.targetAudience || '目标受众'}。`, `Provide an actionable style guide of at least 100 words covering pacing, scene transitions, descriptive density, dialogue, diction, emotional tone, and signature techniques, suited to ${config.genre || 'the genre'} and ${config.targetAudience || 'the target audience'}.`],
+      bookTitle: [
+        `给 5 个可用的书名候选，每个独占一行，行首写序号。` +
+        `每个书名 2–20 个字符，不加书名号、不加引号、不加解释。` +
+        `不要输出任何分析、理由或推荐语，也不要复述故事梗概。` +
+        `题材为${config.genre || '未指定'}${config.subGenre ? `（${config.subGenre}）` : ''}，` +
+        `面向${config.targetAudience || '未指定受众'}；` +
+        `每个书名要能一句话看出核心冲突或反差，5 个之间不要只换同义词。`,
+        `Give 5 usable book title candidates, one per line, each starting with its index. ` +
+        `Each title is 2–20 characters, with no quotation marks, brackets, or explanation. ` +
+        `Output no analysis, rationale, or recommendation, and do not restate the synopsis. ` +
+        `Genre is ${config.genre || 'unspecified'}${config.subGenre ? ` (${config.subGenre})` : ''}, ` +
+        `audience is ${config.targetAudience || 'unspecified'}. ` +
+        `Each title must signal the core conflict or a contrast in one glance, and the five must not be synonyms of each other.`,
+      ],
     }
     return promptLanguageText(writingLanguage, ...fieldPrompts[this.fieldKey])
   }

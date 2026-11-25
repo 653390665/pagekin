@@ -37,6 +37,7 @@ export function novelConfigSessionKey(currentProject: ProjectData | null, projec
 export function useNovelConfigForm(projectKey: string) {
   const currentProject = useProjectStore(s => s.currentProject)
   const updateNovelConfig = useProjectStore(s => s.updateNovelConfig)
+  const updateProjectName = useProjectStore(s => s.updateProjectName)
   const saveProject = useProjectStore(s => s.saveProject)
   // addLog 用 getState() 命令式调用，不订阅 workflow store，避免流式生成时高频更新导致表单重渲染。
   const addLog = useWorkflowStore.getState().addLog
@@ -189,6 +190,13 @@ export function useNovelConfigForm(projectKey: string) {
     saving,
     saveOutcome,
     update,
+    /** 书名改的是 ProjectData.name，不是 NovelConfig 字段；随即由 save() 落库。 */
+    updateProjectName: (name: string) => {
+      const projectSession = captureProjectSession(currentProject)
+      if (!projectSession || !isProjectSessionPath(projectSession, projectKey)) return
+      updateProjectName(name, projectSession)
+      setSaveOutcome('idle')
+    },
     save,
     generatingField,
     generateError,

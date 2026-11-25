@@ -451,6 +451,8 @@ interface ProjectState {
   saveProject: (expectedProjectSession?: ProjectSessionContext) => Promise<boolean>
   /** 更新小说配置 */
   updateNovelConfig: (config: Partial<NovelConfig>, expectedProjectSession?: ProjectSessionContext) => void
+  /** 更新作品名（书名）。落点是 project_core.project_name，不改目录。 */
+  updateProjectName: (name: string, expectedProjectSession?: ProjectSessionContext) => void
   /** 下次保存时随设定落库。 */
   setAiSources: (sources: AiSources, expectedProjectSession: ProjectSessionContext) => void
   /**
@@ -1030,6 +1032,22 @@ export const useProjectStore = create<ProjectState>()((set, get) => ({
       project.novelConfig,
       nextConfig,
     ))
+  },
+
+  updateProjectName: (name, expectedProjectSession) => {
+    const project = get().currentProject
+    if (!project) return
+    if (
+      expectedProjectSession
+      && !sameProjectSessionContext(
+        expectedProjectSession,
+        projectSessionContextFromProject(project),
+      )
+    ) return
+    const trimmed = name.trim()
+    if (!trimmed) return
+    // 只改内存；落库交给随后的 saveProject（project:save 会把 data.name 写进 project_core.project_name）。
+    set({ currentProject: { ...project, name: trimmed } })
   },
 
   setAiSources: (aiSources, expectedProjectSession) => {

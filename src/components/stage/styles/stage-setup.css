@@ -137,6 +137,26 @@
   gap: var(--s-5) var(--s-4);
 }
 
+/* 书名整行铺满：它比其他基本设定长，跟着 180px 一栏会挤成两行。 */
+.stage-setup-name {
+  grid-column: 1 / -1;
+}
+
+.stage-setup-name-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.stage-setup-name-row > .pi-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.stage-setup-name-row > .stage-setup-ai {
+  flex: none;
+}
+
 .stage-setup-field {
   display: flex;
   flex-direction: column;
