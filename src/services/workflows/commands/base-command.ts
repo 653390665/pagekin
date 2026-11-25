@@ -55,15 +55,37 @@ export function injectWritingSkillIntoTask(
   task: GenerationTask,
   context: WorkflowContext,
   stage: WritingSkillStage,
-): { task: GenerationTask; skillName?: string } {
-  const skill = context.writingSkills?.[stage]
-  if (!skill) return { task }
+): { task: GenerationTask; skillName?: string; styleName?: string } {
+  const guidance = context.writingSkills?.[stage]?.guidance
+  const style = context.writingSkills?.[stage]?.style
+  if (!guidance && !style) return { task }
   const userMessageIndex = task.messages.findIndex(message => message.role === 'user')
   if (userMessageIndex < 0) return { task }
   const writingLanguage = workflowWritingLanguage(context)
-  const block = writingLanguage === 'en-US'
-    ? `[Supplemental writing skill: ${skill.name}]\nThis guidance may improve craft, but author facts, the project writing language, and the output contract below always take priority.\n${skill.content}`
-    : `【补充写作 Skill：${skill.name}】\n以下内容只能补充创作方法；作者事实、项目写作语言和后续输出合同始终优先。\n${skill.content}`
+  const zh = writingLanguage !== 'en-US'
+
+  // 顺序固定：方法在前、风格在后。风格只改语体，因此在提示词里显式降级，
+  // 免得模型把"短句成段"当成压过剧情事实的硬要求。
+  const blocks: { sectionName: string; displayName: string; text: string }[] = []
+  if (guidance) {
+    blocks.push({
+      sectionName: 'writing-skill',
+      displayName: guidance.name,
+      text: zh
+        ? `【补充写作 Skill：${guidance.name}】\n以下内容只能补充创作方法；作者事实、项目写作语言和后续输出合同始终优先。\n${guidance.content}`
+        : `[Supplemental writing skill: ${guidance.name}]\nThis guidance may improve craft, but author facts, the project writing language, and the output contract below always take priority.\n${guidance.content}`,
+    })
+  }
+  if (style) {
+    blocks.push({
+      sectionName: 'writing-style',
+      displayName: style.name,
+      text: zh
+        ? `【语体风格：${style.name}】\n以下只约束表达方式（句长、口语度、节奏、用词），不改人物、事实、情节与结构；与上述材料冲突时以材料为准。\n${style.content}`
+        : `[Prose style: ${style.name}]\nThis only governs expression (sentence length, register, pacing, word choice). It never overrides characters, facts, plot, or structure; when they conflict, the material wins.\n${style.content}`,
+    })
+  }
+  const block = blocks.map(entry => entry.text).join('\n\n')
   const messages = task.messages.map((message, index) => index === userMessageIndex
     ? { ...message, content: `${block}\n\n${message.content}` }
     : message)
@@ -71,18 +93,19 @@ export function injectWritingSkillIntoTask(
     limitUtf8Bytes: task.promptBudget?.limitUtf8Bytes
       ?? new TextEncoder().encode(messages.map(message => message.content).join('')).byteLength,
     sections: [
-      {
-        sectionName: 'writing-skill',
-        displayName: skill.name,
+      ...blocks.map(entry => ({
+        sectionName: entry.sectionName,
+        displayName: entry.displayName,
         messageIndex: userMessageIndex,
-        finalText: block,
-      },
+        finalText: entry.text,
+      })),
       ...(task.promptBudget?.sections ?? []),
     ],
   }
   return {
     task: { ...task, messages, promptBudget },
-    skillName: skill.name,
+    skillName: guidance?.name,
+    styleName: style?.name,
   }
 }
 
@@ -492,12 +515,13 @@ export abstract class BaseWorkflowCommand<TResult = string> {
       const injection = writingSkillStage && context
         ? injectWritingSkillIntoTask(baseTask, context, writingSkillStage)
         : { task: baseTask }
-      if (injection.skillName && writingSkillStage && !execution.loggedWritingSkillStages.has(writingSkillStage)) {
+      if ((injection.skillName || injection.styleName) && writingSkillStage && !execution.loggedWritingSkillStages.has(writingSkillStage)) {
         execution.loggedWritingSkillStages.add(writingSkillStage)
+        const parts = [injection.skillName, injection.styleName].filter(Boolean).join(' + ')
         callbacks.log(workflowUiText(
           execution.context,
-          `本次 ${writingSkillStage} 阶段使用已冻结写作 Skill：${injection.skillName}`,
-          `Using the workflow-start-frozen writing skill for ${writingSkillStage}: ${injection.skillName}`,
+          `本次 ${writingSkillStage} 阶段使用已冻结写作 Skill：${parts}`,
+          `Using the workflow-start-frozen writing skill for ${writingSkillStage}: ${parts}`,
         ))
       }
       const outcome = await execution.session.complete(injection.task, { signal: execution.signal })

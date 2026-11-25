@@ -398,11 +398,13 @@ export class GenerateDirectoryCommand extends BaseWorkflowCommand<ChapterBluepri
       const batchResult = await (async () => {
         const session = this.requireGenerationExecution().session
         const planningSession = injectWritingSkillIntoSession(session, context, 'planning')
-        if (context.writingSkills?.planning) {
+        const planningSlot = context.writingSkills?.planning
+        const planningLabel = [planningSlot?.guidance?.name, planningSlot?.style?.name].filter(Boolean).join(' + ')
+        if (planningLabel) {
           callbacks.log(workflowUiText(
             context,
-            `本次 planning 阶段使用已冻结写作 Skill：${context.writingSkills.planning.name}`,
-            `Using the workflow-start-frozen writing skill for planning: ${context.writingSkills.planning.name}`,
+            `本次 planning 阶段使用已冻结写作 Skill：${planningLabel}`,
+            `Using the workflow-start-frozen writing skill for planning: ${planningLabel}`,
           ))
         }
         const executor = createStructuredBatchExecutor({

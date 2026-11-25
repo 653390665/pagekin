@@ -612,11 +612,11 @@ describe('InferGlobalSettingsCommand', () => {
     context.uiLocale = 'en-US'
     context.interfaceLocale = shown('en-US')
     context.writingSkills = Object.freeze({
-      planning: Object.freeze({
-        skillId: 'user:import-planning', name: 'Import planning', stage: 'planning' as const,
+      planning: { guidance: Object.freeze({
+        kind: 'guidance', skillId: 'user:import-planning', name: 'Import planning', stage: 'planning' as const,
         source: 'user' as const, writingLanguage: 'en-US' as const,
         content: 'Preserve imported causal facts.', utf8Bytes: 31,
-      }),
+      }) },
     })
     context.data.chapters = [{
       number: 1,

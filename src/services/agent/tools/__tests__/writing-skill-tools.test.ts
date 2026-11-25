@@ -79,6 +79,7 @@ describe('writing skill agent tools', () => {
     expect(saveWritingSkillBinding).toHaveBeenCalledWith(
       projectSession,
       'refinement',
+      'guidance',
       'builtin:natural-prose-refinement',
     )
   })

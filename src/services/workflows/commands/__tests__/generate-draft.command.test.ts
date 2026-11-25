@@ -4873,11 +4873,11 @@ ${headingPrefix}第3章：潮门
     const contextWithSkill = {
       ...context,
       writingSkills: Object.freeze({
-        drafting: Object.freeze({
-          skillId: 'user:scene-craft', name: 'Scene craft', stage: 'drafting' as const,
+        drafting: { guidance: Object.freeze({
+          kind: 'guidance', skillId: 'user:scene-craft', name: 'Scene craft', stage: 'drafting' as const,
           source: 'user' as const, writingLanguage: 'zh-CN' as const,
           content: '用具体动作推进因果变化。', utf8Bytes: 36,
-        }),
+        }) },
       }),
     }
     await command.execute({ step: {}, context: contextWithSkill, callbacks })

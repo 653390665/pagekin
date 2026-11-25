@@ -494,8 +494,8 @@ describe('review/revision consumers using the main contract (synthetic transport
     async operation => {
       const f = setup([{ content: operation === 'review-chapter' ? review : revised, finishReason: 'stop' }])
       const stage = operation === 'review-chapter' ? 'review' : 'refinement'
-      f.args.context.writingSkills = { [stage]: { stage, skillId: 'user:causality', source: 'user',
-        name: 'Causality', content: 'FROZEN_SKILL_SENTINEL', writingLanguage: 'zh-CN', utf8Bytes: 21 } }
+      f.args.context.writingSkills = { [stage]: { guidance: { skillId: 'user:causality', kind: 'guidance', name: 'Causality',
+        stage, source: 'user', content: 'FROZEN_SKILL_SENTINEL', writingLanguage: 'zh-CN', utf8Bytes: 21 } } }
       await f.command(operation).execute(f.args)
 
       const userPrompt = f.provider.mock.calls[0]?.[0].find(message => message.role === 'user')?.content ?? ''

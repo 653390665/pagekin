@@ -8,6 +8,7 @@ import {
   type LocalWritingSkillInspection,
   type LocalWritingSkillSourceKind,
   type RemoteWritingSkillInspection,
+  type WritingSkillKind,
   type WritingSkillStage,
 } from '../../shared/writing-skills'
 import { currentInterfaceLocale, useLocaleStore } from '../../stores/locale-store'
@@ -186,7 +187,7 @@ export default function SkillSettings() {
   const project = useProjectStore(state => state.currentProject)
   const projectSession = useMemo(() => projectSessionContextFromProject(project), [project])
   const [skills, setSkills] = useState<LoadedSkill[]>([])
-  const [bindings, setBindings] = useState<Partial<Record<WritingSkillStage, string>>>({})
+  const [bindings, setBindings] = useState<Partial<Record<WritingSkillStage, Partial<Record<WritingSkillKind, string>>>>>({})
   const [sourceUrl, setSourceUrl] = useState('')
   const [candidate, setCandidate] = useState<SkillCandidate | null>(null)
   const [busy, setBusy] = useState(false)
@@ -279,15 +280,18 @@ export default function SkillSettings() {
     }
   }
 
-  const updateBinding = async (stage: WritingSkillStage, skillId: string) => {
+  const updateBinding = async (stage: WritingSkillStage, kind: WritingSkillKind, skillId: string) => {
     if (!projectSession) return
     setBusy(true)
     setError(null)
     try {
-      await saveWritingSkillBinding(projectSession, stage, skillId || null)
+      await saveWritingSkillBinding(projectSession, stage, kind, skillId || null)
       setBindings(previous => {
         const next = { ...previous }
-        if (skillId) next[stage] = skillId
+        const slot = { ...(next[stage] ?? {}) }
+        if (skillId) slot[kind] = skillId
+        else delete slot[kind]
+        if (Object.keys(slot).length) next[stage] = slot
         else delete next[stage]
         return next
       })
@@ -309,7 +313,11 @@ export default function SkillSettings() {
     try {
       if (projectSession) {
         for (const stage of WRITING_SKILL_STAGES) {
-          if (bindings[stage] === skill.skillId) await saveWritingSkillBinding(projectSession, stage, null)
+          for (const kind of ['guidance', 'style'] as const) {
+            if (bindings[stage]?.[kind] === skill.skillId) {
+              await saveWritingSkillBinding(projectSession, stage, kind, null)
+            }
+          }
         }
       }
       const result = await ipc.invoke('skills:uninstall-user', skill.metadata.name)
@@ -392,28 +400,45 @@ export default function SkillSettings() {
           <h3 id="writing-skill-bindings-title" className="text-sm font-semibold text-[var(--color-text)]">
             {text('当前项目阶段绑定', 'Current project stage bindings')}
           </h3>
-          <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+          <p className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">
             {projectSession
-              ? text('每个阶段最多启用一个 Skill；工作流启动时会冻结当次内容。', 'Each stage uses at most one skill; its content is frozen when the workflow starts.')
+              ? text(
+                '每个阶段可以各绑定一个方法档（怎么组织、守住哪些事实）和一个风格档（只改语体）。工作流启动时会冻结当次内容。',
+                'Each stage can hold one method skill (how to organise, which facts to keep) and one style skill (prose only). Content is frozen when the workflow starts.',
+              )
               : text('请先打开项目再绑定 Skill。', 'Open a project to bind skills.')}
           </p>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-3">
           {WRITING_SKILL_STAGES.map(stage => (
-            <label key={stage} className="space-y-1 text-xs text-[var(--color-text-secondary)]">
-              <span>{stageCopy(text, stage)}</span>
-              <NativeSelect
-                value={bindings[stage] ?? ''}
-                onChange={event => updateBinding(stage, event.target.value)}
-                disabled={busy || !projectSession}
-                aria-label={text(`${STAGE_COPY[stage][0]} Skill`, `${STAGE_COPY[stage][1]} skill`)}
-              >
-                <option value="">{text('不启用', 'Disabled')}</option>
-                {compatibleSkills.map(skill => (
-                  <option key={skill.skillId} value={skill.skillId}>{localizedSkillLabel(skill, text)}</option>
-                ))}
-              </NativeSelect>
-            </label>
+            <div key={stage} className="grid grid-cols-2 gap-3">
+              {(['guidance', 'style'] as const).map(kind => (
+                <label key={kind} className="space-y-1 text-xs text-[var(--color-text-secondary)]">
+                  <span>
+                    {stageCopy(text, stage)}
+                    <span className="ml-1 text-[var(--color-text-muted)]">
+                      {kind === 'guidance' ? text('· 方法', '· method') : text('· 风格', '· style')}
+                    </span>
+                  </span>
+                  <NativeSelect
+                    value={bindings[stage]?.[kind] ?? ''}
+                    onChange={event => updateBinding(stage, kind, event.target.value)}
+                    disabled={busy || !projectSession}
+                    aria-label={text(
+                      `${STAGE_COPY[stage][0]} ${kind === 'guidance' ? '方法' : '风格'} Skill`,
+                      `${STAGE_COPY[stage][1]} ${kind} skill`,
+                    )}
+                  >
+                    <option value="">{text('不启用', 'Disabled')}</option>
+                    {compatibleSkills
+                      .filter(skill => (skill.writingSkill.metadata.kind ?? 'guidance') === kind)
+                      .map(skill => (
+                        <option key={skill.skillId} value={skill.skillId}>{localizedSkillLabel(skill, text)}</option>
+                      ))}
+                  </NativeSelect>
+                </label>
+              ))}
+            </div>
           ))}
         </div>
       </section>
@@ -427,7 +452,8 @@ export default function SkillSettings() {
             {text('暂无可用 Skill', 'No skills available')}
           </div>
         ) : skills.map(skill => {
-          const activeStages = WRITING_SKILL_STAGES.filter(stage => bindings[stage] === skill.skillId)
+          const activeStages = WRITING_SKILL_STAGES.filter(stage =>
+            bindings[stage]?.guidance === skill.skillId || bindings[stage]?.style === skill.skillId)
           const damaged = skill.writingSkill.reasons.includes('bundle-damaged')
           let statusLabel = text('不兼容', 'Incompatible')
           if (skill.writingSkill.compatible) statusLabel = text('兼容', 'Compatible')

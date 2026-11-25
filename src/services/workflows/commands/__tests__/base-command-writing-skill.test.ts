@@ -46,10 +46,10 @@ describe('BaseWorkflowCommand writing skill injection', () => {
         projectSession: { projectId: 'project', projectPath: 'C:/novels/project', leaseId: 'lease' },
         writingLanguage: 'en-US', uiLocale: 'en-US', interfaceLocale: shown('en-US'), data: {}, cancelled: false,
         writingSkills: Object.freeze({
-          review: Object.freeze({
-            skillId: 'user:review-craft', name: 'Review craft', stage: 'review', source: 'user',
+          review: { guidance: Object.freeze({
+            kind: 'guidance', skillId: 'user:review-craft', name: 'Review craft', stage: 'review', source: 'user',
             writingLanguage: 'en-US', content: 'This must not be injected.', utf8Bytes: 26,
-          }),
+          }) },
         }),
       },
       callbacks: { log: vi.fn(), setProgress: vi.fn(), appendText: vi.fn() },
@@ -62,10 +62,11 @@ describe('BaseWorkflowCommand writing skill injection', () => {
   it('freezes one stage skill, prepends it below author contracts, and attributes its budget', async () => {
     const frozenSkill = Object.freeze({
       skillId: 'user:scene-craft',
+      kind: 'guidance' as const,
       name: 'Scene craft',
-      stage: 'drafting',
-      source: 'user',
-      writingLanguage: 'en-US',
+      stage: 'drafting' as const,
+      source: 'user' as const,
+      writingLanguage: 'en-US' as const,
       content: 'Prefer concrete action and causal change.',
       utf8Bytes: 41,
     })
@@ -111,7 +112,7 @@ describe('BaseWorkflowCommand writing skill injection', () => {
         runId: 'skill-run', projectPath: 'C:/novels/project',
         projectSession: { projectId: 'project', projectPath: 'C:/novels/project', leaseId: 'lease' },
         writingLanguage: 'en-US', uiLocale: 'en-US', interfaceLocale: shown('en-US'), data: {}, cancelled: false,
-        writingSkills: Object.freeze({ drafting: frozenSkill }),
+        writingSkills: Object.freeze({ drafting: { guidance: frozenSkill } }),
       },
       callbacks,
     })

@@ -4,6 +4,18 @@ export const WRITING_SKILL_STAGES = ['planning', 'drafting', 'review', 'refineme
 export type WritingSkillStage = typeof WRITING_SKILL_STAGES[number]
 export type WritingSkillLanguage = WritingLanguage | 'bilingual'
 export type WritingSkillSource = 'builtin' | 'user' | 'project'
+
+/**
+ * 一条 Skill 占哪个槽位。
+ *
+ * - `guidance`：创作方法（写什么、怎么组织、守住哪些事实）。每个阶段最多 1 个。
+ * - `style`：只改语体的风格档（句长、口语度、爽点密度、去 AI 腔）。每个阶段最多 1 个。
+ *
+ * 两个槽位各自独立绑定，互不覆盖：一个阶段可以同时有 method 和 style。
+ * 这是提示词工程师实测出的必要区分——27 个"正文提示词"的差别几乎全在语体，
+ * 而语体约束和创作方法约束挤在同一个槽里时，后绑的那个会把前一个挤掉。
+ */
+export type WritingSkillKind = 'guidance' | 'style'
 export type WritingSkillCompatibilityReason =
   | 'relative-reference'
   | 'script-dependency'
@@ -21,6 +33,8 @@ export interface WritingSkillMetadata {
   version?: string
   language: WritingSkillLanguage
   stage?: WritingSkillStage
+  /** 缺省按 guidance 处理：旧 Skill 全部是创作方法。 */
+  kind?: WritingSkillKind
 }
 
 export interface WritingSkillInspection {
@@ -266,6 +280,23 @@ function normalizedStage(value: string | undefined): WritingSkillStage | undefin
   return WRITING_SKILL_STAGES.find(stage => stage === value?.toLowerCase())
 }
 
+/**
+ * kind 的解析：显式声明优先；没有声明时按内容推断。
+ *
+ * 推断只在明确的风格信号上动手，且要求"只谈语体"——正文里出现 stage / 产物结构
+ * 之类的词就仍按 guidance 处理，避免把方法类 Skill 误降级成风格档。
+ */
+function normalizedKind(value: string | undefined, content: string): WritingSkillKind | undefined {
+  const explicit = value?.trim().toLowerCase()
+  if (explicit === 'style' || explicit === 'guidance') return explicit
+  if (explicit !== undefined) return undefined
+  const head = content.slice(0, 1200)
+  const styleSignals = /句长|短句成段|段落节奏|口语化|大白话|爽点密度|去\s*AI|AI\s*腔|语体|文风|叙事距离|人称|标点|形容词|比喻/i
+  const guidanceSignals = /大纲|细纲|章纲|世界观|角色卡|信息卡|蓝图|伏笔|结构|产物|字段|JSON/i
+  if (styleSignals.test(head) && !guidanceSignals.test(head)) return 'style'
+  return undefined
+}
+
 function suggestedStage(fields: Record<string, string>, content: string): WritingSkillStage {
   const explicit = normalizedStage(fields.stage)
   if (explicit) return explicit
@@ -324,6 +355,7 @@ function inspectSkill(raw: string, parsed: {
       version: fields.version,
       language: normalizedLanguage(fields.language),
       stage: normalizedStage(fields.stage),
+      kind: normalizedKind(fields.kind, content),
     },
     content,
     compatible: reasons.size === 0,

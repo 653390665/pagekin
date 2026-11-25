@@ -1068,10 +1068,12 @@ export class GenerateDraftCommand extends BaseWorkflowCommand {
             acknowledgedPreview = receipt.text
           }
           const draftingSession = injectWritingSkillIntoSession(keepReceiptFailuresOnCancel(session, context), context, 'drafting')
-          if (context.writingSkills?.drafting) {
+          const draftingSlot = context.writingSkills?.drafting
+          const draftingLabel = [draftingSlot?.guidance?.name, draftingSlot?.style?.name].filter(Boolean).join(' + ')
+          if (draftingLabel) {
             callbacks.log(uiText(
-              `本次 drafting 阶段使用已冻结写作 Skill：${context.writingSkills.drafting.name}`,
-              `Using the workflow-start-frozen writing skill for drafting: ${context.writingSkills.drafting.name}`,
+              `本次 drafting 阶段使用已冻结写作 Skill：${draftingLabel}`,
+              `Using the workflow-start-frozen writing skill for drafting: ${draftingLabel}`,
             ))
           }
           const recordedReconciliation = recovery?.draftReconciliation?.completedOutput

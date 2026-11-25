@@ -32,7 +32,7 @@ describe('writing skill project bindings', () => {
     invokeWithProjectSession.mockResolvedValue(false)
 
     const { loadWritingSkillBindings } = await import('../writing-skill-bindings')
-    await expect(loadWritingSkillBindings(session)).resolves.toEqual({ version: 1, bindings: {} })
+    await expect(loadWritingSkillBindings(session)).resolves.toEqual({ version: 2, bindings: {} })
     expect(invokeWithProjectSession).toHaveBeenCalledOnce()
     expect(invokeWithProjectSession).toHaveBeenCalledWith(
       session,
@@ -87,13 +87,13 @@ describe('writing skill project bindings', () => {
       .mockResolvedValueOnce({ success: true })
 
     const { saveWritingSkillBinding } = await import('../writing-skill-bindings')
-    await saveWritingSkillBinding(session, 'drafting', 'user:scene-craft')
+    await saveWritingSkillBinding(session, 'drafting', 'guidance', 'user:scene-craft')
 
     expect(invokeWithProjectSession).toHaveBeenLastCalledWith(
       session,
       'fs:write-file',
       'C:/novels/project-1/.ai-novel/writing-skills.json',
-      expect.stringContaining('"drafting": "user:scene-craft"'),
+      expect.stringContaining('"drafting": {'),
       session.projectPath,
     )
   })
@@ -107,7 +107,7 @@ describe('writing skill project bindings', () => {
     const { skillRegistry } = await import('../skill-registry')
     const { freezeWritingSkill } = await import('../writing-skill-bindings')
     await skillRegistry.loadAll()
-    const frozen = await freezeWritingSkill(session, 'refinement', 'en-US')
+    const frozen = await freezeWritingSkill(session, 'refinement', 'guidance', 'en-US')
 
     expect(frozen).toMatchObject({
       skillId: 'builtin:natural-prose-refinement',
@@ -129,12 +129,12 @@ describe('writing skill project bindings', () => {
       .mockResolvedValueOnce({ success: true })
 
     const { saveWritingSkillBinding } = await import('../writing-skill-bindings')
-    await saveWritingSkillBinding(session, 'drafting', null)
+    await saveWritingSkillBinding(session, 'drafting', 'guidance', null)
 
     const serialized = invokeWithProjectSession.mock.calls.at(-1)?.[3] as string
     expect(JSON.parse(serialized)).toEqual({
-      version: 1,
-      bindings: { planning: 'builtin:long-form-continuity' },
+      version: 2,
+      bindings: { planning: { guidance: 'builtin:long-form-continuity' } },
     })
   })
 })

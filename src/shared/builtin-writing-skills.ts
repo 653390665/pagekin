@@ -40,7 +40,7 @@ export function getBuiltinWritingSkills() {
         'zh-CN': '以作者已经确认的事实为最高依据。持续核对因果链、角色状态和未回收的叙事线索。每个场景围绕角色的主动选择、选择的代价，以及故事状态发生的具体变化展开。',
         'en-US': 'Treat established author facts as authoritative. Track causality, character state, and unresolved narrative threads. Build each scene around a character choice, its cost, and a concrete change in the story state.',
       },
-      writingSkill: inspectWritingSkillMarkdown(`---\nname: long-form-continuity\ndisplay_name: Long-form Continuity and Scene Progression\ndescription: Long-form continuity and scene progression\nversion: 1.0.0\nlanguage: bilingual\nstage: planning\n---\nTreat established author facts as authoritative. Track causality, character state, and unresolved narrative threads.`),
+      writingSkill: inspectWritingSkillMarkdown(`---\nname: long-form-continuity\ndisplay_name: Long-form Continuity and Scene Progression\ndescription: Long-form continuity and scene progression\nversion: 1.0.0\nlanguage: bilingual\nstage: planning\nkind: guidance\n---\nTreat established author facts as authoritative. Track causality, character state, and unresolved narrative threads.`),
     },
     {
       metadata: {
@@ -54,7 +54,7 @@ export function getBuiltinWritingSkills() {
         'zh-CN': '在不改变作者事实和情节结果的前提下润色正文。用有选择的具体动作替代空泛概述，调整句式节奏，保持视角人物的语言质感，并删除元话术和重复的过渡表达。',
         'en-US': 'Revise the prose without changing author facts or plot outcomes. Replace generic summaries with selective concrete action, vary sentence rhythm, preserve the viewpoint voice, and remove meta commentary and repetitive transitions.',
       },
-      writingSkill: inspectWritingSkillMarkdown(`---\nname: natural-prose-refinement\ndisplay_name: Natural Prose Refinement\ndescription: Natural prose refinement\nversion: 1.0.0\nlanguage: bilingual\nstage: refinement\n---\nRevise the prose without changing author facts or plot outcomes.`),
+      writingSkill: inspectWritingSkillMarkdown(`---\nname: natural-prose-refinement\ndisplay_name: Natural Prose Refinement\ndescription: Natural prose refinement\nversion: 1.0.0\nlanguage: bilingual\nstage: refinement\nkind: guidance\n---\nRevise the prose without changing author facts or plot outcomes.`),
     },
     {
       metadata: {
@@ -117,7 +117,7 @@ Review the target chapter as a fiction editor. Check each dimension in order:
 Use read_drafts to load the target chapter and read_architecture to compare it with the story plan.
 For each dimension, provide a 1-5 rating, a concise explanation, and actionable revision suggestions.`,
       },
-      writingSkill: inspectWritingSkillMarkdown(`---\nname: review-chapter\ndisplay_name: Chapter Review\ndescription: Reviews a chapter for plot logic, character consistency, pacing, foreshadowing, and prose quality.\nlanguage: bilingual\nstage: review\n---\nUse the read_drafts and read_architecture tools before reviewing the chapter.`),
+      writingSkill: inspectWritingSkillMarkdown(`---\nname: review-chapter\ndisplay_name: Chapter Review\ndescription: Reviews a chapter for plot logic, character consistency, pacing, foreshadowing, and prose quality.\nlanguage: bilingual\nstage: review\nkind: guidance\n---\nUse the read_drafts and read_architecture tools before reviewing the chapter.`),
     },
     {
       metadata: {
@@ -154,7 +154,7 @@ For every direction, provide:
 Use read_architecture and read_project_state first so the ideas do not contradict established project facts.
 Provide at least five distinct directions.`,
       },
-      writingSkill: inspectWritingSkillMarkdown(`---\nname: brainstorm\ndisplay_name: Creative Brainstorming\ndescription: Generates multiple creative directions and ideas for a chosen topic.\nlanguage: bilingual\nstage: planning\n---\nUse the read_architecture and read_project_state tools before brainstorming.`),
+      writingSkill: inspectWritingSkillMarkdown(`---\nname: brainstorm\ndisplay_name: Creative Brainstorming\ndescription: Generates multiple creative directions and ideas for a chosen topic.\nlanguage: bilingual\nstage: planning\nkind: guidance\n---\nUse the read_architecture and read_project_state tools before brainstorming.`),
     },
     {
       metadata: {
@@ -191,7 +191,7 @@ Analyze the target character in depth.
 
 Use read_characters for the character cards and read_architecture for the story structure before analyzing.`,
       },
-      writingSkill: inspectWritingSkillMarkdown(`---\nname: character-analysis\ndisplay_name: Character Analysis\ndescription: Analyzes a character's personality, motivation, arc, and relationships in depth.\nlanguage: bilingual\nstage: planning\n---\nUse the read_characters and read_architecture tools before analyzing the character.`),
+      writingSkill: inspectWritingSkillMarkdown(`---\nname: character-analysis\ndisplay_name: Character Analysis\ndescription: Analyzes a character's personality, motivation, arc, and relationships in depth.\nlanguage: bilingual\nstage: planning\nkind: guidance\n---\nUse the read_characters and read_architecture tools before analyzing the character.`),
     },
     {
       metadata: {
@@ -228,7 +228,7 @@ Run a comprehensive continuity check on the project.
 Use list_chapters to understand progress and read_architecture for established facts, then inspect the key points chapter by chapter.
 Return a table and label each finding as critical, warning, or clear.`,
       },
-      writingSkill: inspectWritingSkillMarkdown(`---\nname: continuity-check\ndisplay_name: Continuity Check\ndescription: Checks the novel for continuity and setting inconsistencies, contradictions, and omissions.\nlanguage: bilingual\nstage: review\n---\nUse the list_chapters and read_architecture tools for a chapter-by-chapter continuity check.`),
+      writingSkill: inspectWritingSkillMarkdown(`---\nname: continuity-check\ndisplay_name: Continuity Check\ndescription: Checks the novel for continuity and setting inconsistencies, contradictions, and omissions.\nlanguage: bilingual\nstage: review\nkind: guidance\n---\nUse the list_chapters and read_architecture tools for a chapter-by-chapter continuity check.`),
     },
     {
       metadata: {
@@ -264,7 +264,7 @@ Act as a professional writing coach and give guidance tailored to the user's que
 
 Use read_project_state first to understand the project's established style. Then give focused advice with a short before-and-after example.`,
       },
-      writingSkill: inspectWritingSkillMarkdown(`---\nname: writing-coach\ndisplay_name: Writing Coach\ndescription: Provides professional writing guidance and suggestions for improving prose.\nlanguage: bilingual\nstage: refinement\n---\nUse the read_project_state tool before giving tailored writing advice.`),
+      writingSkill: inspectWritingSkillMarkdown(`---\nname: writing-coach\ndisplay_name: Writing Coach\ndescription: Provides professional writing guidance and suggestions for improving prose.\nlanguage: bilingual\nstage: refinement\nkind: guidance\n---\nUse the read_project_state tool before giving tailored writing advice.`),
     },
   ]
   return builtins
@@ -275,7 +275,7 @@ export function readBuiltinWritingSkill(name: string, language: WritingLanguage)
   const skill = getBuiltinWritingSkills().find(entry => entry.metadata.name === name)
   if (!skill) return undefined
   const metadata = skill.writingSkill!.metadata
-  const fields = { name: metadata.name, display_name: metadata.displayName, description: metadata.description, version: metadata.version, language: metadata.language, stage: metadata.stage }
+  const fields = { name: metadata.name, display_name: metadata.displayName, description: metadata.description, version: metadata.version, language: metadata.language, stage: metadata.stage, kind: metadata.kind }
   const frontmatter = Object.entries(fields).filter(([, value]) => value !== undefined).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join('\n')
   return `---\n${frontmatter}\n---\n${skill.localizedContent?.[language] ?? skill.content}`
 }

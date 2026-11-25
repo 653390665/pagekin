@@ -95,9 +95,11 @@ describe('workflow writing skill snapshot', () => {
   it('freezes bindings once before step one and reuses the same immutable snapshot across steps', async () => {
     const snapshot = Object.freeze({
       drafting: Object.freeze({
-        skillId: 'user:scene-craft', name: 'Scene craft', stage: 'drafting' as const,
-        source: 'user' as const, writingLanguage: 'en-US' as const,
-        content: 'Frozen scene guidance', utf8Bytes: 21,
+        guidance: Object.freeze({
+          skillId: 'user:scene-craft', kind: 'guidance' as const, name: 'Scene craft', stage: 'drafting' as const,
+          source: 'user' as const, writingLanguage: 'en-US' as const,
+          content: 'Frozen scene guidance', utf8Bytes: 21,
+        }),
       }),
     })
     freezeWritingSkillsSnapshot.mockResolvedValue(snapshot)
@@ -120,7 +122,7 @@ describe('workflow writing skill snapshot', () => {
     expect(contexts[1].writingSkills).toBe(snapshot)
     expect(Object.isFrozen(contexts[0].writingSkills)).toBe(true)
     expect(useWorkflowStore.getState().history[0].writingSkills).toEqual([{
-      stage: 'drafting', skillId: 'user:scene-craft', name: 'Scene craft', source: 'user', utf8Bytes: 21,
+      stage: 'drafting', kind: 'guidance', skillId: 'user:scene-craft', name: 'Scene craft', source: 'user', utf8Bytes: 21,
     }])
   })
 

@@ -1464,11 +1464,11 @@ describe('ReviewChapterCommand reasoning stage', () => {
     const context = {
       ...workflowContext(),
       writingSkills: Object.freeze({
-        review: Object.freeze({
-          skillId: 'user:review-craft', name: 'Review craft', stage: 'review' as const,
+        review: { guidance: Object.freeze({
+          kind: 'guidance', skillId: 'user:review-craft', name: 'Review craft', stage: 'review' as const,
           source: 'user' as const, writingLanguage: 'zh-CN' as const,
           content: '检查角色动机与因果连续性。', utf8Bytes: 39,
-        }),
+        }) },
       }),
     }
     await chapterReviewCommand(completeWithLease).execute({

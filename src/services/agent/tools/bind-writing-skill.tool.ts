@@ -1,4 +1,4 @@
-import { WRITING_SKILL_STAGES, type WritingSkillStage } from '../../../shared/writing-skills'
+import { WRITING_SKILL_STAGES, type WritingSkillKind, type WritingSkillStage } from '../../../shared/writing-skills'
 import { saveWritingSkillBinding } from '../writing-skill-bindings'
 import { skillRegistry } from '../skill-registry'
 import { buildAgentTool } from '../tool-registry'
@@ -7,8 +7,8 @@ import { agentToolText, assertAgentToolActive, requireAgentProject } from './pro
 export const bindWritingSkillTool = buildAgentTool({
   name: 'bind_writing_skill',
   userFacingName: '绑定写作 Skill',
-  description: '在用户确认后，把一个已安装且兼容的写作 Skill 绑定到当前项目的一个创作阶段；同阶段原绑定会被替换。',
-  descriptionEn: 'After explicit user confirmation, bind one installed, compatible writing Skill to one stage of the current project, replacing the previous binding for that stage.',
+  description: '在用户确认后，把一个已安装且兼容的写作 Skill 绑定到当前项目的一个创作阶段；同阶段同类的原绑定会被替换。',
+  descriptionEn: 'After explicit user confirmation, bind one installed, compatible writing Skill to one stage of the current project, replacing the previous binding of the same kind for that stage.',
   source: 'builtin',
   inputSchema: {
     type: 'object',
@@ -23,6 +23,12 @@ export const bindWritingSkillTool = buildAgentTool({
         enum: [...WRITING_SKILL_STAGES],
         description: 'planning、drafting、review 或 refinement',
         descriptionEn: 'One of planning, drafting, review, or refinement',
+      },
+      kind: {
+        type: 'string',
+        enum: ['guidance', 'style'],
+        description: 'guidance 是创作方法，style 是只改语体的风格档；缺省按 guidance',
+        descriptionEn: 'guidance for craft method, style for prose style only; defaults to guidance',
       },
     },
     required: ['skill_id', 'stage'],
@@ -42,16 +48,19 @@ export const bindWritingSkillTool = buildAgentTool({
     }
     const { projectSession } = requireAgentProject(context)
     assertAgentToolActive(context)
+    const rawKind = args.kind
+    const kind: WritingSkillKind = rawKind === 'style' ? 'style' : 'guidance'
     if (context?.abortSignal) {
       await saveWritingSkillBinding(
         projectSession,
         stage as WritingSkillStage,
+        kind,
         skillId,
         context.abortSignal,
         context.markSideEffectStarted,
       )
     } else {
-      await saveWritingSkillBinding(projectSession, stage as WritingSkillStage, skillId)
+      await saveWritingSkillBinding(projectSession, stage as WritingSkillStage, kind, skillId)
     }
     return {
       success: true,

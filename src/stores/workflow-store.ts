@@ -106,6 +106,7 @@ export interface WorkflowRun {
   /** Safe display metadata for workflow-start-frozen writing skills. */
   writingSkills?: ReadonlyArray<{
     stage: WritingSkillStage
+    kind: 'guidance' | 'style'
     skillId: string
     name: string
     source: 'builtin' | 'user' | 'project'
@@ -676,13 +677,16 @@ export const useWorkflowStore = create<WorkflowState>()((set, get) => ({
       ))
       return runId
     }
-    const writingSkillSummaries = Object.values(context.writingSkills).map(skill => ({
-      stage: skill.stage,
-      skillId: skill.skillId,
-      name: skill.name,
-      source: skill.source,
-      utf8Bytes: skill.utf8Bytes,
-    }))
+    const writingSkillSummaries = Object.values(context.writingSkills)
+      .flatMap(slot => Object.values(slot ?? {}))
+      .map(skill => ({
+        stage: skill.stage,
+        kind: skill.kind,
+        skillId: skill.skillId,
+        name: skill.name,
+        source: skill.source,
+        utf8Bytes: skill.utf8Bytes,
+      }))
     if (writingSkillSummaries.length) {
       updateRunById(set, run.id, { writingSkills: Object.freeze(writingSkillSummaries) })
     }

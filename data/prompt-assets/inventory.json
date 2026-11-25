@@ -1,0 +1,3139 @@
+{
+  "generatedAt": "2026-11-25T10:23:56.521Z",
+  "scheme": "openfic-capability-cards",
+  "source": "C:\\Users\\1\\AppData\\Local\\Temp\\prompts_zip\\markdown",
+  "stageOrder": [
+    {
+      "key": "concept",
+      "zh": "立项",
+      "en": "Premise",
+      "desc": "脑洞、金手指、核心创意、故事方向"
+    },
+    {
+      "key": "analysis",
+      "zh": "分析与定位",
+      "en": "Analysis",
+      "desc": "拆书、拆解例文、提炼机制"
+    },
+    {
+      "key": "setting",
+      "zh": "设定",
+      "en": "Setting",
+      "desc": "世界观、世界规则、人物、角色信息卡"
+    },
+    {
+      "key": "macro",
+      "zh": "宏观规划",
+      "en": "Macro Planning",
+      "desc": "全书结构、卷纲、批量章节规划"
+    },
+    {
+      "key": "micro",
+      "zh": "微观规划",
+      "en": "Micro Planning",
+      "desc": "细纲、章纲、单章节拍"
+    },
+    {
+      "key": "drafting",
+      "zh": "起草",
+      "en": "Drafting",
+      "desc": "正文、续写、扩写、改写"
+    },
+    {
+      "key": "editing",
+      "zh": "编辑",
+      "en": "Editing",
+      "desc": "审读、润色、去 AI 味、按意见改"
+    },
+    {
+      "key": "release",
+      "zh": "发布",
+      "en": "Release",
+      "desc": "书名、简介、导语、章题、发表文案"
+    },
+    {
+      "key": "meta-tool",
+      "zh": "元工具",
+      "en": "Meta Tool",
+      "desc": "提示词工程、方法论编写；不产出创作资产"
+    }
+  ],
+  "stats": {
+    "scanned": 127,
+    "kept": 114,
+    "rejected": 13,
+    "totalChars": 402449,
+    "byStage": {
+      "setting": 16,
+      "release": 10,
+      "macro": 19,
+      "drafting": 28,
+      "micro": 14,
+      "concept": 8,
+      "editing": 11,
+      "meta-tool": 1,
+      "analysis": 7
+    },
+    "byFormat": {
+      "long": 33,
+      "universal": 57,
+      "short": 24
+    },
+    "byDomain": {
+      "通用": 81,
+      "anime": 1,
+      "cthulhu": 11,
+      "otome": 7,
+      "pokemon": 14
+    },
+    "byOutput": {
+      "world-rules": 5,
+      "book-title": 5,
+      "story-structure": 16,
+      "chapter": 28,
+      "outline": 13,
+      "premise": 7,
+      "character": 5,
+      "revision": 9,
+      "method": 1,
+      "plan": 2,
+      "book-synopsis": 2,
+      "analysis": 7,
+      "volume-outline": 2,
+      "publication": 2,
+      "review": 2,
+      "state-maintenance": 6,
+      "chapter-title": 1,
+      "golden-finger": 1
+    },
+    "unclassified": 0
+  },
+  "assets": [
+    {
+      "name": "fire定制世界观",
+      "author": "小飞鸡",
+      "sourceCategory": "世界观生成",
+      "lifecycle_primary": "setting",
+      "lifecycle_secondary": [],
+      "format": "long",
+      "domain": "通用",
+      "mechanism": [
+        "survival"
+      ],
+      "output_artifact": "world-rules",
+      "input_artifact": [
+        "premise"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 7371,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "fire定制书名+简介",
+      "author": "小飞鸡",
+      "sourceCategory": "简介",
+      "lifecycle_primary": "release",
+      "lifecycle_secondary": [],
+      "format": "long",
+      "domain": "通用",
+      "mechanism": [
+        "system"
+      ],
+      "output_artifact": "book-title",
+      "input_artifact": [
+        "premise"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 3349,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "fire定制大纲",
+      "author": "小飞鸡",
+      "sourceCategory": "大纲",
+      "lifecycle_primary": "macro",
+      "lifecycle_secondary": [],
+      "format": "long",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "story-structure",
+      "input_artifact": [
+        "premise",
+        "world-rules",
+        "character"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "deslop"
+      ],
+      "domains": [],
+      "chars": 2626,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "fire定制正文",
+      "author": "小飞鸡",
+      "sourceCategory": "基础正文",
+      "lifecycle_primary": "drafting",
+      "lifecycle_secondary": [],
+      "format": "long",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "chapter",
+      "input_artifact": [
+        "outline"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "colloquial",
+        "deslop"
+      ],
+      "domains": [],
+      "chars": 5334,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "fire定制章纲",
+      "author": "小飞鸡",
+      "sourceCategory": "细纲",
+      "lifecycle_primary": "micro",
+      "lifecycle_secondary": [
+        "drafting"
+      ],
+      "format": "long",
+      "domain": "通用",
+      "mechanism": [
+        "rise-fall",
+        "golden-three"
+      ],
+      "output_artifact": "outline",
+      "input_artifact": [
+        "plan",
+        "volume-outline"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 3414,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "fire定制细纲",
+      "author": "小飞鸡",
+      "sourceCategory": "细纲",
+      "lifecycle_primary": "micro",
+      "lifecycle_secondary": [
+        "drafting"
+      ],
+      "format": "long",
+      "domain": "通用",
+      "mechanism": [
+        "three-act",
+        "rise-fall",
+        "golden-three",
+        "dual-mode"
+      ],
+      "output_artifact": "outline",
+      "input_artifact": [
+        "plan",
+        "volume-outline"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 11375,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "fire定制脑洞",
+      "author": "小飞鸡",
+      "sourceCategory": "脑洞生成",
+      "lifecycle_primary": "concept",
+      "lifecycle_secondary": [],
+      "format": "long",
+      "domain": "通用",
+      "mechanism": [
+        "system"
+      ],
+      "output_artifact": "premise",
+      "input_artifact": [],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 3374,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "fire角色定制",
+      "author": "小飞鸡",
+      "sourceCategory": "人物生成",
+      "lifecycle_primary": "setting",
+      "lifecycle_secondary": [],
+      "format": "long",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "character",
+      "input_artifact": [
+        "premise",
+        "world-rules"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "deslop"
+      ],
+      "domains": [],
+      "chars": 10035,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "lwl-AI润色指令",
+      "author": "lwl",
+      "sourceCategory": "润色优化",
+      "lifecycle_primary": "editing",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "revision",
+      "input_artifact": [
+        "chapter"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "deslop"
+      ],
+      "domains": [],
+      "chars": 591,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "lwl-世界观生成",
+      "author": "lwl",
+      "sourceCategory": "世界观生成",
+      "lifecycle_primary": "setting",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "anime",
+      "mechanism": [],
+      "output_artifact": "world-rules",
+      "input_artifact": [
+        "premise"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [
+        "anime"
+      ],
+      "chars": 2242,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "lwl-世界观生成专家",
+      "author": "lwl",
+      "sourceCategory": "世界观生成",
+      "lifecycle_primary": "meta-tool",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "method",
+      "input_artifact": [],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 4488,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "lwl-事件生成",
+      "author": "lwl",
+      "sourceCategory": "未分类",
+      "lifecycle_primary": "macro",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "通用",
+      "mechanism": [
+        "survival"
+      ],
+      "output_artifact": "story-structure",
+      "input_artifact": [
+        "premise",
+        "world-rules",
+        "character"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 668,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "lwl-爆款短篇仿写与黄金开篇",
+      "author": "lwl",
+      "sourceCategory": "短篇小说",
+      "lifecycle_primary": "drafting",
+      "lifecycle_secondary": [],
+      "format": "short",
+      "domain": "通用",
+      "mechanism": [
+        "paid-short",
+        "deconstruct"
+      ],
+      "output_artifact": "chapter",
+      "input_artifact": [
+        "outline"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "colloquial"
+      ],
+      "domains": [],
+      "chars": 896,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 1
+      }
+    },
+    {
+      "name": "lwl-爆款续写",
+      "author": "lwl",
+      "sourceCategory": "智能续写",
+      "lifecycle_primary": "drafting",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "chapter",
+      "input_artifact": [
+        "outline"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 1368,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "lwl-生成新角色",
+      "author": "lwl",
+      "sourceCategory": "人物生成",
+      "lifecycle_primary": "setting",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "character",
+      "input_artifact": [
+        "premise",
+        "world-rules"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 1220,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "lwl-生成角色",
+      "author": "lwl",
+      "sourceCategory": "人物生成",
+      "lifecycle_primary": "setting",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "character",
+      "input_artifact": [
+        "premise",
+        "world-rules"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 513,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "lwl-知乎短文",
+      "author": "lwl",
+      "sourceCategory": "短文写作",
+      "lifecycle_primary": "drafting",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "chapter",
+      "input_artifact": [
+        "outline"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "zhihu"
+      ],
+      "domains": [],
+      "chars": 317,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "lwl-章节列表生成",
+      "author": "lwl",
+      "sourceCategory": "细纲",
+      "lifecycle_primary": "micro",
+      "lifecycle_secondary": [],
+      "format": "long",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "plan",
+      "input_artifact": [
+        "story-structure",
+        "volume-outline"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "tomato"
+      ],
+      "domains": [],
+      "chars": 564,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "lwl-简介生成",
+      "author": "lwl",
+      "sourceCategory": "简介",
+      "lifecycle_primary": "release",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "book-synopsis",
+      "input_artifact": [
+        "premise",
+        "chapter"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 1164,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "lwl-网络流行语和热门梗润色",
+      "author": "lwl",
+      "sourceCategory": "润色优化",
+      "lifecycle_primary": "editing",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "revision",
+      "input_artifact": [
+        "chapter"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 274,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "lwl-顶级提示0.01",
+      "author": "lwl",
+      "sourceCategory": "基础正文",
+      "lifecycle_primary": "drafting",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "chapter",
+      "input_artifact": [
+        "outline"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 1555,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "【小飞鸡】五个长篇脑洞任你挑~开书没灵感？用我！",
+      "author": "小飞鸡",
+      "sourceCategory": "脑洞生成",
+      "lifecycle_primary": "concept",
+      "lifecycle_secondary": [],
+      "format": "long",
+      "domain": "通用",
+      "mechanism": [
+        "system"
+      ],
+      "output_artifact": "premise",
+      "input_artifact": [],
+      "isMaintainer": false,
+      "styles": [
+        "tomato"
+      ],
+      "domains": [],
+      "chars": 2408,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "【小飞鸡】正文去AI高频词+润色",
+      "author": "小飞鸡",
+      "sourceCategory": "润色优化",
+      "lifecycle_primary": "editing",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "通用",
+      "mechanism": [
+        "system"
+      ],
+      "output_artifact": "revision",
+      "input_artifact": [
+        "chapter"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "deslop"
+      ],
+      "domains": [],
+      "chars": 4364,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "【小飞鸡】爆款书名简介策划引擎！",
+      "author": "小飞鸡",
+      "sourceCategory": "简介",
+      "lifecycle_primary": "release",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "通用",
+      "mechanism": [
+        "system"
+      ],
+      "output_artifact": "book-title",
+      "input_artifact": [
+        "premise"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "tomato"
+      ],
+      "domains": [],
+      "chars": 2510,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "【小飞鸡】爆款短篇第一步，词条+详细脑洞生成",
+      "author": "小飞鸡",
+      "sourceCategory": "短篇小说",
+      "lifecycle_primary": "concept",
+      "lifecycle_secondary": [],
+      "format": "short",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "premise",
+      "input_artifact": [],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 1853,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "【小飞鸡】爆款短篇第三步，直出知乎风短篇！五个书名+简介+导语+正文+金句",
+      "author": "小飞鸡",
+      "sourceCategory": "短篇小说",
+      "lifecycle_primary": "drafting",
+      "lifecycle_secondary": [],
+      "format": "short",
+      "domain": "通用",
+      "mechanism": [
+        "paid-short"
+      ],
+      "output_artifact": "chapter",
+      "input_artifact": [
+        "outline"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "zhihu",
+        "colloquial",
+        "deslop"
+      ],
+      "domains": [],
+      "chars": 5112,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "【小飞鸡】爆款短篇第二步，生成短篇小说大纲",
+      "author": "小飞鸡",
+      "sourceCategory": "短篇小说",
+      "lifecycle_primary": "macro",
+      "lifecycle_secondary": [],
+      "format": "short",
+      "domain": "通用",
+      "mechanism": [
+        "paid-short"
+      ],
+      "output_artifact": "story-structure",
+      "input_artifact": [
+        "premise",
+        "world-rules",
+        "character"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "zhihu"
+      ],
+      "domains": [],
+      "chars": 2551,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "【小飞鸡】番茄长篇正文通用",
+      "author": "小飞鸡",
+      "sourceCategory": "基础正文",
+      "lifecycle_primary": "drafting",
+      "lifecycle_secondary": [],
+      "format": "long",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "chapter",
+      "input_artifact": [
+        "outline"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "tomato",
+        "colloquial",
+        "deslop"
+      ],
+      "domains": [],
+      "chars": 1637,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "【小飞鸡】长篇拆书器_十章版_",
+      "author": "小飞鸡",
+      "sourceCategory": "拆书分析",
+      "lifecycle_primary": "analysis",
+      "lifecycle_secondary": [],
+      "format": "long",
+      "domain": "通用",
+      "mechanism": [
+        "deconstruct"
+      ],
+      "output_artifact": "analysis",
+      "input_artifact": [],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 3114,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "【小飞鸡】长篇正文_配套使用_",
+      "author": "小飞鸡",
+      "sourceCategory": "基础正文",
+      "lifecycle_primary": "drafting",
+      "lifecycle_secondary": [],
+      "format": "long",
+      "domain": "通用",
+      "mechanism": [
+        "system"
+      ],
+      "output_artifact": "chapter",
+      "input_artifact": [
+        "outline"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "tomato",
+        "colloquial",
+        "deslop"
+      ],
+      "domains": [],
+      "chars": 6677,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "【小飞鸡】长篇正文~超强口语化推进剧情",
+      "author": "小飞鸡",
+      "sourceCategory": "基础正文",
+      "lifecycle_primary": "drafting",
+      "lifecycle_secondary": [],
+      "format": "long",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "chapter",
+      "input_artifact": [
+        "outline"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "tomato",
+        "colloquial"
+      ],
+      "domains": [],
+      "chars": 2460,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "【小飞鸡】长篇细纲_一次十章可循环，双模式使用_",
+      "author": "小飞鸡",
+      "sourceCategory": "细纲",
+      "lifecycle_primary": "micro",
+      "lifecycle_secondary": [],
+      "format": "long",
+      "domain": "通用",
+      "mechanism": [
+        "system",
+        "three-act",
+        "rise-fall",
+        "golden-three",
+        "dual-mode"
+      ],
+      "output_artifact": "outline",
+      "input_artifact": [
+        "plan",
+        "volume-outline"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 13133,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "【小飞鸡】长篇角色卡生成（支持主角配角双模式）",
+      "author": "小飞鸡",
+      "sourceCategory": "人物生成",
+      "lifecycle_primary": "setting",
+      "lifecycle_secondary": [],
+      "format": "long",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "character",
+      "input_artifact": [
+        "premise",
+        "world-rules"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "deslop"
+      ],
+      "domains": [],
+      "chars": 8345,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "【小飞鸡】长篇超宏大世界观",
+      "author": "小飞鸡",
+      "sourceCategory": "世界观生成",
+      "lifecycle_primary": "setting",
+      "lifecycle_secondary": [],
+      "format": "long",
+      "domain": "通用",
+      "mechanism": [
+        "system",
+        "survival"
+      ],
+      "output_artifact": "world-rules",
+      "input_artifact": [
+        "premise"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 21309,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "【小飞鸡】长篇通用大纲-万字版",
+      "author": "小飞鸡",
+      "sourceCategory": "大纲",
+      "lifecycle_primary": "macro",
+      "lifecycle_secondary": [],
+      "format": "long",
+      "domain": "通用",
+      "mechanism": [
+        "system",
+        "survival",
+        "base-building",
+        "rise-fall"
+      ],
+      "output_artifact": "story-structure",
+      "input_artifact": [
+        "premise",
+        "world-rules",
+        "character"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "tomato"
+      ],
+      "domains": [],
+      "chars": 12309,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "【小飞鸡】长篇通用章纲_剧情点管够_",
+      "author": "小飞鸡",
+      "sourceCategory": "细纲",
+      "lifecycle_primary": "micro",
+      "lifecycle_secondary": [
+        "drafting"
+      ],
+      "format": "long",
+      "domain": "通用",
+      "mechanism": [
+        "system",
+        "rise-fall",
+        "golden-three"
+      ],
+      "output_artifact": "outline",
+      "input_artifact": [
+        "plan",
+        "volume-outline"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "tomato"
+      ],
+      "domains": [],
+      "chars": 3092,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "【风华出品】一键润色降ai 1.0版本",
+      "author": "y397888972",
+      "sourceCategory": "润色优化",
+      "lifecycle_primary": "editing",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "revision",
+      "input_artifact": [
+        "chapter"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "deslop"
+      ],
+      "domains": [],
+      "chars": 1178,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 2
+      }
+    },
+    {
+      "name": "【风华出品】一键润色降ai 2.0版本",
+      "author": "y397888972",
+      "sourceCategory": "润色优化",
+      "lifecycle_primary": "editing",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "revision",
+      "input_artifact": [
+        "chapter"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "colloquial",
+        "deslop"
+      ],
+      "domains": [],
+      "chars": 1266,
+      "stripped": {
+        "marketing": 1,
+        "jailbreak": 1
+      }
+    },
+    {
+      "name": "【风华出品】一键破解爆款小说并生成脑洞(第一步）",
+      "author": "y397888972",
+      "sourceCategory": "拆书分析",
+      "lifecycle_primary": "analysis",
+      "lifecycle_secondary": [
+        "concept"
+      ],
+      "format": "universal",
+      "domain": "通用",
+      "mechanism": [
+        "deconstruct"
+      ],
+      "output_artifact": "analysis",
+      "input_artifact": [],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 1513,
+      "stripped": {
+        "marketing": 1,
+        "jailbreak": 1
+      }
+    },
+    {
+      "name": "【风华出品】一键融梗换心",
+      "author": "y397888972",
+      "sourceCategory": "脑洞生成",
+      "lifecycle_primary": "concept",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "通用",
+      "mechanism": [
+        "deconstruct"
+      ],
+      "output_artifact": "premise",
+      "input_artifact": [],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 2231,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "【风华出品】世界观生成器（第二步）",
+      "author": "y397888972",
+      "sourceCategory": "世界观生成",
+      "lifecycle_primary": "setting",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "world-rules",
+      "input_artifact": [
+        "premise"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 247,
+      "stripped": {
+        "marketing": 1,
+        "jailbreak": 2
+      }
+    },
+    {
+      "name": "【风华出品】女频过七猫保底",
+      "author": "y397888972",
+      "sourceCategory": "基础正文",
+      "lifecycle_primary": "drafting",
+      "lifecycle_secondary": [],
+      "format": "long",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "chapter",
+      "input_artifact": [
+        "outline"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "tomato",
+        "qimao",
+        "colloquial"
+      ],
+      "domains": [],
+      "chars": 1950,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "【风华出品】对话情绪拉扯增幅器",
+      "author": "y397888972",
+      "sourceCategory": "润色优化",
+      "lifecycle_primary": "editing",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "revision",
+      "input_artifact": [
+        "chapter"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 587,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 1
+      }
+    },
+    {
+      "name": "【风华出品】小说起名器（短篇为主）",
+      "author": "y397888972",
+      "sourceCategory": "黄金标题",
+      "lifecycle_primary": "release",
+      "lifecycle_secondary": [],
+      "format": "short",
+      "domain": "cthulhu",
+      "mechanism": [
+        "system",
+        "base-building"
+      ],
+      "output_artifact": "book-title",
+      "input_artifact": [
+        "premise"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [
+        "cthulhu"
+      ],
+      "chars": 2385,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 1
+      }
+    },
+    {
+      "name": "【风华出品】根据卷纲生成15章大纲（第四步）",
+      "author": "y397888972",
+      "sourceCategory": "大纲",
+      "lifecycle_primary": "macro",
+      "lifecycle_secondary": [
+        "micro"
+      ],
+      "format": "long",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "volume-outline",
+      "input_artifact": [
+        "story-structure"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 635,
+      "stripped": {
+        "marketing": 1,
+        "jailbreak": 2
+      }
+    },
+    {
+      "name": "【风华出品】生成卷纲，并确定总章节数（第三步）",
+      "author": "y397888972",
+      "sourceCategory": "细纲",
+      "lifecycle_primary": "macro",
+      "lifecycle_secondary": [
+        "micro"
+      ],
+      "format": "long",
+      "domain": "通用",
+      "mechanism": [
+        "golden-three"
+      ],
+      "output_artifact": "volume-outline",
+      "input_artifact": [
+        "story-structure"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 568,
+      "stripped": {
+        "marketing": 1,
+        "jailbreak": 2
+      }
+    },
+    {
+      "name": "【风华出品】短篇专属一键破解爆款小说并生成脑洞(第一步备用版）",
+      "author": "y397888972",
+      "sourceCategory": "基础正文",
+      "lifecycle_primary": "analysis",
+      "lifecycle_secondary": [
+        "concept"
+      ],
+      "format": "short",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "analysis",
+      "input_artifact": [],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 1089,
+      "stripped": {
+        "marketing": 1,
+        "jailbreak": 1
+      }
+    },
+    {
+      "name": "【风华出品】短篇专属一键破解爆款小说并生成脑洞(第一步）",
+      "author": "y397888972",
+      "sourceCategory": "拆书分析",
+      "lifecycle_primary": "analysis",
+      "lifecycle_secondary": [
+        "concept"
+      ],
+      "format": "short",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "analysis",
+      "input_artifact": [],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 1089,
+      "stripped": {
+        "marketing": 1,
+        "jailbreak": 1
+      }
+    },
+    {
+      "name": "【风华出品】短篇专用大纲生成（第二步）",
+      "author": "y397888972",
+      "sourceCategory": "细纲",
+      "lifecycle_primary": "micro",
+      "lifecycle_secondary": [],
+      "format": "short",
+      "domain": "通用",
+      "mechanism": [
+        "paid-short"
+      ],
+      "output_artifact": "outline",
+      "input_artifact": [
+        "plan",
+        "volume-outline"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "zhihu"
+      ],
+      "domains": [],
+      "chars": 3551,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "【风华出品】短篇专用导语仿写",
+      "author": "y397888972",
+      "sourceCategory": "基础正文",
+      "lifecycle_primary": "release",
+      "lifecycle_secondary": [],
+      "format": "short",
+      "domain": "通用",
+      "mechanism": [
+        "deconstruct"
+      ],
+      "output_artifact": "publication",
+      "input_artifact": [
+        "chapter"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "colloquial"
+      ],
+      "domains": [],
+      "chars": 1253,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 1
+      }
+    },
+    {
+      "name": "【风华出品】短篇专用导语生成（第四步）",
+      "author": "y397888972",
+      "sourceCategory": "基础正文",
+      "lifecycle_primary": "release",
+      "lifecycle_secondary": [],
+      "format": "short",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "publication",
+      "input_artifact": [
+        "chapter"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 1435,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 1
+      }
+    },
+    {
+      "name": "【风华出品】短篇专用，一键生成正文（第三步）",
+      "author": "y397888972",
+      "sourceCategory": "基础正文",
+      "lifecycle_primary": "drafting",
+      "lifecycle_secondary": [],
+      "format": "short",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "chapter",
+      "input_artifact": [
+        "outline"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 812,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 1
+      }
+    },
+    {
+      "name": "【风华出品】短篇拆文仿写",
+      "author": "y397888972",
+      "sourceCategory": "细纲",
+      "lifecycle_primary": "micro",
+      "lifecycle_secondary": [
+        "drafting"
+      ],
+      "format": "short",
+      "domain": "通用",
+      "mechanism": [
+        "deconstruct"
+      ],
+      "output_artifact": "outline",
+      "input_artifact": [
+        "plan",
+        "volume-outline"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 2086,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 1
+      }
+    },
+    {
+      "name": "【风华出品】私有化流程1",
+      "author": "y397888972",
+      "sourceCategory": "大纲",
+      "lifecycle_primary": "macro",
+      "lifecycle_secondary": [],
+      "format": "short",
+      "domain": "通用",
+      "mechanism": [
+        "deconstruct"
+      ],
+      "output_artifact": "story-structure",
+      "input_artifact": [
+        "premise",
+        "world-rules",
+        "character"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 717,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 1
+      }
+    },
+    {
+      "name": "【风华出品】私有化流程2",
+      "author": "y397888972",
+      "sourceCategory": "大纲",
+      "lifecycle_primary": "macro",
+      "lifecycle_secondary": [],
+      "format": "short",
+      "domain": "通用",
+      "mechanism": [
+        "survival",
+        "deconstruct"
+      ],
+      "output_artifact": "story-structure",
+      "input_artifact": [
+        "premise",
+        "world-rules",
+        "character"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 807,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 1
+      }
+    },
+    {
+      "name": "【风华出品】私有化流程3",
+      "author": "y397888972",
+      "sourceCategory": "未分类",
+      "lifecycle_primary": "micro",
+      "lifecycle_secondary": [],
+      "format": "short",
+      "domain": "通用",
+      "mechanism": [
+        "rise-fall",
+        "paid-short"
+      ],
+      "output_artifact": "outline",
+      "input_artifact": [
+        "plan",
+        "volume-outline"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 495,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 1
+      }
+    },
+    {
+      "name": "【风华出品】私有化流程4",
+      "author": "y397888972",
+      "sourceCategory": "未分类",
+      "lifecycle_primary": "drafting",
+      "lifecycle_secondary": [],
+      "format": "short",
+      "domain": "通用",
+      "mechanism": [
+        "paid-short"
+      ],
+      "output_artifact": "chapter",
+      "input_artifact": [
+        "outline"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "zhihu",
+        "colloquial",
+        "deslop"
+      ],
+      "domains": [],
+      "chars": 4841,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 1
+      }
+    },
+    {
+      "name": "【风华出品】私有化流程5",
+      "author": "y397888972",
+      "sourceCategory": "大纲",
+      "lifecycle_primary": "editing",
+      "lifecycle_secondary": [],
+      "format": "short",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "revision",
+      "input_artifact": [
+        "chapter"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "colloquial"
+      ],
+      "domains": [],
+      "chars": 865,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 1
+      }
+    },
+    {
+      "name": "【风华出品】老福特乙女大纲(第二步）④",
+      "author": "y397888972",
+      "sourceCategory": "大纲",
+      "lifecycle_primary": "macro",
+      "lifecycle_secondary": [
+        "micro"
+      ],
+      "format": "short",
+      "domain": "otome",
+      "mechanism": [],
+      "output_artifact": "story-structure",
+      "input_artifact": [
+        "premise",
+        "world-rules",
+        "character"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [
+        "otome"
+      ],
+      "chars": 1744,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 2
+      }
+    },
+    {
+      "name": "【风华出品】老福特爽文大纲(第二步）①",
+      "author": "y397888972",
+      "sourceCategory": "大纲",
+      "lifecycle_primary": "macro",
+      "lifecycle_secondary": [
+        "micro"
+      ],
+      "format": "universal",
+      "domain": "otome",
+      "mechanism": [],
+      "output_artifact": "story-structure",
+      "input_artifact": [
+        "premise",
+        "world-rules",
+        "character"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [
+        "otome"
+      ],
+      "chars": 367,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 1
+      }
+    },
+    {
+      "name": "【风华出品】老福特编辑审稿",
+      "author": "y397888972",
+      "sourceCategory": "润色优化",
+      "lifecycle_primary": "editing",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "otome",
+      "mechanism": [],
+      "output_artifact": "review",
+      "input_artifact": [
+        "chapter"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [
+        "otome",
+        "danmei"
+      ],
+      "chars": 246,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 1
+      }
+    },
+    {
+      "name": "【风华出品】老福特耽美大纲(第二步）②",
+      "author": "y397888972",
+      "sourceCategory": "大纲",
+      "lifecycle_primary": "macro",
+      "lifecycle_secondary": [
+        "micro"
+      ],
+      "format": "universal",
+      "domain": "otome",
+      "mechanism": [],
+      "output_artifact": "story-structure",
+      "input_artifact": [
+        "premise",
+        "world-rules",
+        "character"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [
+        "otome",
+        "danmei"
+      ],
+      "chars": 344,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 1
+      }
+    },
+    {
+      "name": "【风华出品】老福特脑洞生成器(第一步）",
+      "author": "y397888972",
+      "sourceCategory": "脑洞生成",
+      "lifecycle_primary": "concept",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "otome",
+      "mechanism": [],
+      "output_artifact": "premise",
+      "input_artifact": [],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [
+        "otome"
+      ],
+      "chars": 243,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 1
+      }
+    },
+    {
+      "name": "【风华出品】老福特观影大纲(第二步）③",
+      "author": "y397888972",
+      "sourceCategory": "大纲",
+      "lifecycle_primary": "macro",
+      "lifecycle_secondary": [
+        "micro"
+      ],
+      "format": "universal",
+      "domain": "otome",
+      "mechanism": [],
+      "output_artifact": "story-structure",
+      "input_artifact": [
+        "premise",
+        "world-rules",
+        "character"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [
+        "otome"
+      ],
+      "chars": 1236,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 2
+      }
+    },
+    {
+      "name": "【风华出品】老福特通用正文（第三步）",
+      "author": "y397888972",
+      "sourceCategory": "基础正文",
+      "lifecycle_primary": "drafting",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "otome",
+      "mechanism": [],
+      "output_artifact": "chapter",
+      "input_artifact": [
+        "outline"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [
+        "otome"
+      ],
+      "chars": 347,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 1
+      }
+    },
+    {
+      "name": "【风华出品】自用长篇正文",
+      "author": "y397888972",
+      "sourceCategory": "基础正文",
+      "lifecycle_primary": "drafting",
+      "lifecycle_secondary": [],
+      "format": "long",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "chapter",
+      "input_artifact": [
+        "outline"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "colloquial"
+      ],
+      "domains": [],
+      "chars": 1308,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "【风华出品】超强文风自适应续写",
+      "author": "y397888972",
+      "sourceCategory": "基础正文",
+      "lifecycle_primary": "drafting",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "chapter",
+      "input_artifact": [
+        "outline"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 657,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "【风华出品】金牌主编审稿（第一步）",
+      "author": "y397888972",
+      "sourceCategory": "润色优化",
+      "lifecycle_primary": "editing",
+      "lifecycle_secondary": [],
+      "format": "short",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "review",
+      "input_artifact": [
+        "chapter"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 732,
+      "stripped": {
+        "marketing": 1,
+        "jailbreak": 1
+      }
+    },
+    {
+      "name": "【风华出品】长短篇通用正文（最后一步）",
+      "author": "y397888972",
+      "sourceCategory": "基础正文",
+      "lifecycle_primary": "drafting",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "chapter",
+      "input_artifact": [
+        "outline"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 1063,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "【风华出品】长篇一键破解爆款小说并生成脑洞(第一步备用版）",
+      "author": "y397888972",
+      "sourceCategory": "基础正文",
+      "lifecycle_primary": "analysis",
+      "lifecycle_secondary": [
+        "concept"
+      ],
+      "format": "long",
+      "domain": "通用",
+      "mechanism": [
+        "deconstruct"
+      ],
+      "output_artifact": "analysis",
+      "input_artifact": [],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 1509,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 1
+      }
+    },
+    {
+      "name": "【风华出品】黄金手术刀",
+      "author": "y397888972",
+      "sourceCategory": "润色优化",
+      "lifecycle_primary": "editing",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "revision",
+      "input_artifact": [
+        "chapter"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "deslop"
+      ],
+      "domains": [],
+      "chars": 927,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "一次一章-【续写】",
+      "author": "ok0430",
+      "sourceCategory": "智能续写",
+      "lifecycle_primary": "drafting",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "chapter",
+      "input_artifact": [
+        "outline"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 1711,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "乐乐乐专用正文提示词",
+      "author": "小飞鸡",
+      "sourceCategory": "基础正文",
+      "lifecycle_primary": "drafting",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "通用",
+      "mechanism": [
+        "system"
+      ],
+      "output_artifact": "chapter",
+      "input_artifact": [
+        "outline"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "tomato",
+        "colloquial",
+        "deslop"
+      ],
+      "domains": [],
+      "chars": 1074,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "天马-大纲生成-三幕式",
+      "author": "Tenma",
+      "sourceCategory": "大纲",
+      "lifecycle_primary": "macro",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "通用",
+      "mechanism": [
+        "three-act"
+      ],
+      "output_artifact": "story-structure",
+      "input_artifact": [
+        "premise",
+        "world-rules",
+        "character"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 1620,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "天马-大纲生成-基础版",
+      "author": "Tenma",
+      "sourceCategory": "大纲",
+      "lifecycle_primary": "macro",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "story-structure",
+      "input_artifact": [
+        "premise",
+        "world-rules",
+        "character"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 346,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "天马-大纲生成-设定强化+节奏",
+      "author": "Tenma",
+      "sourceCategory": "大纲",
+      "lifecycle_primary": "macro",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "story-structure",
+      "input_artifact": [
+        "premise",
+        "world-rules",
+        "character"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 646,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "天马-番茄短篇-清澈版",
+      "author": "Tenma",
+      "sourceCategory": "短篇小说",
+      "lifecycle_primary": "drafting",
+      "lifecycle_secondary": [],
+      "format": "short",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "chapter",
+      "input_artifact": [
+        "outline"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "tomato",
+        "deslop"
+      ],
+      "domains": [],
+      "chars": 323,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "天马-脑洞生成-番茄爆款",
+      "author": "Tenma",
+      "sourceCategory": "脑洞生成",
+      "lifecycle_primary": "concept",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "通用",
+      "mechanism": [
+        "system",
+        "golden-three"
+      ],
+      "output_artifact": "premise",
+      "input_artifact": [],
+      "isMaintainer": false,
+      "styles": [
+        "tomato"
+      ],
+      "domains": [],
+      "chars": 1193,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "天马-通用章节大纲",
+      "author": "Tenma",
+      "sourceCategory": "大纲",
+      "lifecycle_primary": "macro",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "cthulhu",
+      "mechanism": [
+        "base-building",
+        "rise-fall"
+      ],
+      "output_artifact": "plan",
+      "input_artifact": [
+        "story-structure",
+        "volume-outline"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [
+        "cthulhu"
+      ],
+      "chars": 1405,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "沐殇专用克苏鲁世界观",
+      "author": "a2637896321",
+      "sourceCategory": "世界观生成",
+      "lifecycle_primary": "setting",
+      "lifecycle_secondary": [],
+      "format": "long",
+      "domain": "cthulhu",
+      "mechanism": [
+        "survival",
+        "base-building",
+        "deconstruct"
+      ],
+      "output_artifact": "world-rules",
+      "input_artifact": [
+        "premise"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [
+        "cthulhu"
+      ],
+      "chars": 12011,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "沐殇专用克苏鲁主角及主角团核心成员信息卡",
+      "author": "a2637896321",
+      "sourceCategory": "人物生成",
+      "lifecycle_primary": "setting",
+      "lifecycle_secondary": [
+        "editing"
+      ],
+      "format": "universal",
+      "domain": "cthulhu",
+      "mechanism": [
+        "survival",
+        "base-building"
+      ],
+      "output_artifact": "state-maintenance",
+      "input_artifact": [],
+      "isMaintainer": true,
+      "styles": [],
+      "domains": [
+        "cthulhu"
+      ],
+      "chars": 5432,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "沐殇专用克苏鲁大纲",
+      "author": "a2637896321",
+      "sourceCategory": "大纲",
+      "lifecycle_primary": "macro",
+      "lifecycle_secondary": [],
+      "format": "long",
+      "domain": "cthulhu",
+      "mechanism": [
+        "system",
+        "survival",
+        "base-building",
+        "golden-three"
+      ],
+      "output_artifact": "story-structure",
+      "input_artifact": [
+        "premise",
+        "world-rules",
+        "character"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "tomato"
+      ],
+      "domains": [
+        "cthulhu"
+      ],
+      "chars": 13503,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "沐殇专用克苏鲁标题",
+      "author": "a2637896321",
+      "sourceCategory": "黄金标题",
+      "lifecycle_primary": "release",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "cthulhu",
+      "mechanism": [
+        "survival"
+      ],
+      "output_artifact": "chapter-title",
+      "input_artifact": [
+        "chapter"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [
+        "cthulhu"
+      ],
+      "chars": 546,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "沐殇专用克苏鲁正文",
+      "author": "a2637896321",
+      "sourceCategory": "基础正文",
+      "lifecycle_primary": "drafting",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "cthulhu",
+      "mechanism": [
+        "survival",
+        "deconstruct"
+      ],
+      "output_artifact": "chapter",
+      "input_artifact": [
+        "outline"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "tomato",
+        "colloquial",
+        "deslop"
+      ],
+      "domains": [
+        "cthulhu"
+      ],
+      "chars": 10488,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "沐殇专用克苏鲁章纲",
+      "author": "a2637896321",
+      "sourceCategory": "细纲",
+      "lifecycle_primary": "micro",
+      "lifecycle_secondary": [
+        "drafting"
+      ],
+      "format": "long",
+      "domain": "cthulhu",
+      "mechanism": [
+        "system",
+        "survival",
+        "base-building",
+        "golden-three"
+      ],
+      "output_artifact": "outline",
+      "input_artifact": [
+        "plan",
+        "volume-outline"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "tomato",
+        "colloquial"
+      ],
+      "domains": [
+        "cthulhu"
+      ],
+      "chars": 28817,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "沐殇专用克苏鲁简介与书名",
+      "author": "a2637896321",
+      "sourceCategory": "黄金标题",
+      "lifecycle_primary": "release",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "cthulhu",
+      "mechanism": [
+        "survival",
+        "base-building"
+      ],
+      "output_artifact": "book-title",
+      "input_artifact": [
+        "premise"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "tomato",
+        "literary"
+      ],
+      "domains": [
+        "cthulhu"
+      ],
+      "chars": 2241,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "沐殇专用克苏鲁细纲",
+      "author": "a2637896321",
+      "sourceCategory": "细纲",
+      "lifecycle_primary": "micro",
+      "lifecycle_secondary": [],
+      "format": "long",
+      "domain": "cthulhu",
+      "mechanism": [
+        "system",
+        "survival",
+        "base-building",
+        "golden-three",
+        "dual-mode"
+      ],
+      "output_artifact": "outline",
+      "input_artifact": [
+        "plan",
+        "volume-outline"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "literary"
+      ],
+      "domains": [
+        "cthulhu"
+      ],
+      "chars": 19798,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "沐殇专用克苏鲁配角信息卡",
+      "author": "a2637896321",
+      "sourceCategory": "人物生成",
+      "lifecycle_primary": "setting",
+      "lifecycle_secondary": [
+        "editing"
+      ],
+      "format": "universal",
+      "domain": "cthulhu",
+      "mechanism": [
+        "survival",
+        "base-building"
+      ],
+      "output_artifact": "state-maintenance",
+      "input_artifact": [],
+      "isMaintainer": true,
+      "styles": [
+        "deslop"
+      ],
+      "domains": [
+        "cthulhu"
+      ],
+      "chars": 6435,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "沐殇专用宝可梦主角信息卡",
+      "author": "a2637896321",
+      "sourceCategory": "人物生成",
+      "lifecycle_primary": "setting",
+      "lifecycle_secondary": [
+        "editing"
+      ],
+      "format": "universal",
+      "domain": "pokemon",
+      "mechanism": [
+        "beast-taming"
+      ],
+      "output_artifact": "state-maintenance",
+      "input_artifact": [],
+      "isMaintainer": true,
+      "styles": [],
+      "domains": [
+        "pokemon"
+      ],
+      "chars": 3593,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "沐殇专用宝可梦书名与简介",
+      "author": "a2637896321",
+      "sourceCategory": "简介",
+      "lifecycle_primary": "release",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "pokemon",
+      "mechanism": [
+        "system",
+        "beast-taming"
+      ],
+      "output_artifact": "book-title",
+      "input_artifact": [
+        "premise"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "tomato"
+      ],
+      "domains": [
+        "pokemon"
+      ],
+      "chars": 1685,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "沐殇专用宝可梦信息卡",
+      "author": "a2637896321",
+      "sourceCategory": "人物生成",
+      "lifecycle_primary": "setting",
+      "lifecycle_secondary": [
+        "editing"
+      ],
+      "format": "universal",
+      "domain": "pokemon",
+      "mechanism": [],
+      "output_artifact": "state-maintenance",
+      "input_artifact": [],
+      "isMaintainer": true,
+      "styles": [],
+      "domains": [
+        "pokemon"
+      ],
+      "chars": 2427,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "沐殇专用宝可梦正文",
+      "author": "a2637896321",
+      "sourceCategory": "基础正文",
+      "lifecycle_primary": "drafting",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "pokemon",
+      "mechanism": [],
+      "output_artifact": "chapter",
+      "input_artifact": [
+        "outline"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "tomato",
+        "colloquial",
+        "deslop"
+      ],
+      "domains": [
+        "pokemon"
+      ],
+      "chars": 8097,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "沐殇专用宝可梦章纲",
+      "author": "a2637896321",
+      "sourceCategory": "细纲",
+      "lifecycle_primary": "micro",
+      "lifecycle_secondary": [
+        "drafting"
+      ],
+      "format": "universal",
+      "domain": "pokemon",
+      "mechanism": [
+        "system",
+        "golden-three"
+      ],
+      "output_artifact": "outline",
+      "input_artifact": [
+        "plan",
+        "volume-outline"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "tomato"
+      ],
+      "domains": [
+        "pokemon"
+      ],
+      "chars": 9365,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "沐殇专用宝可梦简介",
+      "author": "a2637896321",
+      "sourceCategory": "简介",
+      "lifecycle_primary": "release",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "pokemon",
+      "mechanism": [
+        "system",
+        "beast-taming"
+      ],
+      "output_artifact": "book-synopsis",
+      "input_artifact": [
+        "premise",
+        "chapter"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "tomato"
+      ],
+      "domains": [
+        "pokemon"
+      ],
+      "chars": 2172,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "沐殇专用宝可梦系统信息卡",
+      "author": "a2637896321",
+      "sourceCategory": "人物生成",
+      "lifecycle_primary": "setting",
+      "lifecycle_secondary": [
+        "editing"
+      ],
+      "format": "universal",
+      "domain": "pokemon",
+      "mechanism": [
+        "system"
+      ],
+      "output_artifact": "state-maintenance",
+      "input_artifact": [],
+      "isMaintainer": true,
+      "styles": [],
+      "domains": [
+        "pokemon"
+      ],
+      "chars": 1927,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "沐殇专用宝可梦细纲",
+      "author": "a2637896321",
+      "sourceCategory": "细纲",
+      "lifecycle_primary": "micro",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "pokemon",
+      "mechanism": [
+        "golden-three",
+        "dual-mode"
+      ],
+      "output_artifact": "outline",
+      "input_artifact": [
+        "plan",
+        "volume-outline"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [
+        "pokemon"
+      ],
+      "chars": 14471,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "沐殇专用宝可梦配角信息卡",
+      "author": "a2637896321",
+      "sourceCategory": "人物生成",
+      "lifecycle_primary": "setting",
+      "lifecycle_secondary": [
+        "editing"
+      ],
+      "format": "universal",
+      "domain": "pokemon",
+      "mechanism": [
+        "survival",
+        "base-building",
+        "beast-taming"
+      ],
+      "output_artifact": "state-maintenance",
+      "input_artifact": [],
+      "isMaintainer": true,
+      "styles": [
+        "deslop"
+      ],
+      "domains": [
+        "pokemon"
+      ],
+      "chars": 4075,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "沐殇定制大纲",
+      "author": "小飞鸡",
+      "sourceCategory": "大纲",
+      "lifecycle_primary": "macro",
+      "lifecycle_secondary": [
+        "micro"
+      ],
+      "format": "long",
+      "domain": "pokemon",
+      "mechanism": [
+        "system",
+        "survival",
+        "base-building",
+        "rise-fall",
+        "golden-three"
+      ],
+      "output_artifact": "story-structure",
+      "input_artifact": [
+        "premise",
+        "world-rules",
+        "character"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "tomato"
+      ],
+      "domains": [
+        "pokemon"
+      ],
+      "chars": 12940,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "沐殇定制正文提示词",
+      "author": "小飞鸡",
+      "sourceCategory": "基础正文",
+      "lifecycle_primary": "drafting",
+      "lifecycle_secondary": [],
+      "format": "long",
+      "domain": "pokemon",
+      "mechanism": [
+        "system"
+      ],
+      "output_artifact": "chapter",
+      "input_artifact": [
+        "outline"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "tomato",
+        "colloquial",
+        "deslop"
+      ],
+      "domains": [
+        "pokemon"
+      ],
+      "chars": 6489,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "沐殇定制章纲",
+      "author": "小飞鸡",
+      "sourceCategory": "细纲",
+      "lifecycle_primary": "micro",
+      "lifecycle_secondary": [
+        "drafting"
+      ],
+      "format": "universal",
+      "domain": "pokemon",
+      "mechanism": [
+        "system",
+        "rise-fall",
+        "golden-three"
+      ],
+      "output_artifact": "outline",
+      "input_artifact": [
+        "plan",
+        "volume-outline"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "tomato"
+      ],
+      "domains": [
+        "pokemon"
+      ],
+      "chars": 3283,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "沐殇定制细纲",
+      "author": "小飞鸡",
+      "sourceCategory": "细纲",
+      "lifecycle_primary": "micro",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "pokemon",
+      "mechanism": [
+        "system",
+        "golden-three",
+        "dual-mode"
+      ],
+      "output_artifact": "outline",
+      "input_artifact": [
+        "plan",
+        "volume-outline"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [
+        "pokemon"
+      ],
+      "chars": 5542,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "爆款-番茄风【金手指】",
+      "author": "ok0430",
+      "sourceCategory": "金手指",
+      "lifecycle_primary": "concept",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "通用",
+      "mechanism": [
+        "system",
+        "golden-finger"
+      ],
+      "output_artifact": "golden-finger",
+      "input_artifact": [
+        "premise"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "tomato"
+      ],
+      "domains": [],
+      "chars": 1971,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "牧殇角色提示词",
+      "author": "小飞鸡",
+      "sourceCategory": "人物生成",
+      "lifecycle_primary": "setting",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "pokemon",
+      "mechanism": [
+        "beast-taming"
+      ],
+      "output_artifact": "character",
+      "input_artifact": [
+        "premise",
+        "world-rules"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [
+        "pokemon"
+      ],
+      "chars": 1886,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "猫头鹰-短篇故事脑洞生成（需人机互动,小白勿用）",
+      "author": "猫头鹰",
+      "sourceCategory": "脑洞生成",
+      "lifecycle_primary": "concept",
+      "lifecycle_secondary": [],
+      "format": "short",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "premise",
+      "input_artifact": [],
+      "isMaintainer": false,
+      "styles": [
+        "literary"
+      ],
+      "domains": [],
+      "chars": 4676,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "猫头鹰—短篇拆书",
+      "author": "猫头鹰",
+      "sourceCategory": "拆书分析",
+      "lifecycle_primary": "analysis",
+      "lifecycle_secondary": [],
+      "format": "short",
+      "domain": "通用",
+      "mechanism": [
+        "deconstruct"
+      ],
+      "output_artifact": "analysis",
+      "input_artifact": [],
+      "isMaintainer": false,
+      "styles": [
+        "zhihu"
+      ],
+      "domains": [],
+      "chars": 1199,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "番茄正文过保底",
+      "author": "y397888972",
+      "sourceCategory": "基础正文",
+      "lifecycle_primary": "drafting",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "chapter",
+      "input_artifact": [
+        "outline"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "tomato",
+        "colloquial",
+        "deslop"
+      ],
+      "domains": [],
+      "chars": 1177,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "番茄正文过保底2",
+      "author": "y397888972",
+      "sourceCategory": "未分类",
+      "lifecycle_primary": "drafting",
+      "lifecycle_secondary": [],
+      "format": "short",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "chapter",
+      "input_artifact": [
+        "outline"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "tomato",
+        "colloquial"
+      ],
+      "domains": [],
+      "chars": 1175,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "短篇直出",
+      "author": "y397888972",
+      "sourceCategory": "基础正文",
+      "lifecycle_primary": "drafting",
+      "lifecycle_secondary": [],
+      "format": "short",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "chapter",
+      "input_artifact": [
+        "outline"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "colloquial",
+        "deslop"
+      ],
+      "domains": [],
+      "chars": 2036,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "章纲自适应续写",
+      "author": "y397888972",
+      "sourceCategory": "基础正文",
+      "lifecycle_primary": "drafting",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "通用",
+      "mechanism": [
+        "system",
+        "survival"
+      ],
+      "output_artifact": "chapter",
+      "input_artifact": [
+        "outline"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "tomato",
+        "colloquial"
+      ],
+      "domains": [],
+      "chars": 1160,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "锅盖拆书《灵光版》",
+      "author": "行走的锅盖",
+      "sourceCategory": "拆书分析",
+      "lifecycle_primary": "analysis",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "通用",
+      "mechanism": [
+        "deconstruct"
+      ],
+      "output_artifact": "analysis",
+      "input_artifact": [],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 415,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "锅盖润色扩写，去AI味《灵光版》",
+      "author": "行走的锅盖",
+      "sourceCategory": "润色优化",
+      "lifecycle_primary": "editing",
+      "lifecycle_secondary": [],
+      "format": "long",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "revision",
+      "input_artifact": [
+        "chapter"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "deslop",
+        "literary"
+      ],
+      "domains": [],
+      "chars": 691,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 1
+      }
+    },
+    {
+      "name": "锅盖男频正文直出《灵光版》",
+      "author": "行走的锅盖",
+      "sourceCategory": "基础正文",
+      "lifecycle_primary": "drafting",
+      "lifecycle_secondary": [],
+      "format": "long",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "chapter",
+      "input_artifact": [
+        "outline"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "deslop"
+      ],
+      "domains": [],
+      "chars": 923,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "锅盖第一人称短片写作（3500字内）《灵光版》",
+      "author": "行走的锅盖",
+      "sourceCategory": "短篇小说",
+      "lifecycle_primary": "drafting",
+      "lifecycle_secondary": [],
+      "format": "universal",
+      "domain": "通用",
+      "mechanism": [],
+      "output_artifact": "chapter",
+      "input_artifact": [
+        "outline"
+      ],
+      "isMaintainer": false,
+      "styles": [],
+      "domains": [],
+      "chars": 419,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    },
+    {
+      "name": "风华长篇大纲测试",
+      "author": "y397888972",
+      "sourceCategory": "基础正文",
+      "lifecycle_primary": "macro",
+      "lifecycle_secondary": [],
+      "format": "long",
+      "domain": "通用",
+      "mechanism": [
+        "system",
+        "survival",
+        "golden-three"
+      ],
+      "output_artifact": "story-structure",
+      "input_artifact": [
+        "premise",
+        "world-rules",
+        "character"
+      ],
+      "isMaintainer": false,
+      "styles": [
+        "tomato"
+      ],
+      "domains": [],
+      "chars": 5131,
+      "stripped": {
+        "marketing": 0,
+        "jailbreak": 0
+      }
+    }
+  ],
+  "rejected": [
+    {
+      "file": "RceTest_1788353500.md",
+      "reason": "junk-or-too-short",
+      "chars": 428,
+      "preview": "You are a helpful creative writing assistant. The user is a "
+    },
+    {
+      "file": "_定制提示词.md",
+      "reason": "aggregate-dump",
+      "bytes": 351075
+    },
+    {
+      "file": "_广场提示词.md",
+      "reason": "aggregate-dump",
+      "bytes": 72465
+    },
+    {
+      "file": "lwl-文本润色.md",
+      "reason": "junk-or-too-short",
+      "chars": 136,
+      "preview": "1保持原文核心意思不变\r\n2 微调为主，避免大量更改文字\r\n3 提升语言美感和表达力\r\n4 优化句子结构，使其更通顺\r\n"
+    },
+    {
+      "file": "【风华出品】一键生成章节梗概.md",
+      "reason": "junk-or-too-short",
+      "chars": 152,
+      "preview": "你是一个游戏的网文小说作者，请将提供的内容进行细致的总结，生成章节梗概。\r\n\r\n先分析内容有几章，每一章需要包含最少三个"
+    },
+    {
+      "file": "【风华出品】短篇文章逻辑检测分析器.md",
+      "reason": "junk-or-too-short",
+      "chars": 115,
+      "preview": "你是一个金牌编辑，你的任务是\r\n第一步：找出文章中所有的逻辑bug，并给出指导意见，让文章的逻辑通顺起来。所有的情节都变"
+    },
+    {
+      "file": "【风华出品】私有化流程6.md",
+      "reason": "junk-or-too-short",
+      "chars": 183,
+      "preview": "你是一个写作超过一百篇你是创作过超过一百篇短篇小说的金牌作者，上文用户已经提供了两篇他创作的小说，以及修改建议，现在需要"
+    },
+    {
+      "file": "【风华出品】金牌主编改稿(第二步）.md",
+      "reason": "junk-or-too-short",
+      "chars": 68,
+      "preview": "你是一个爆款短篇小说作者，根据编辑发送的意见进行文章修改，只调整意见部分，其他的地方都不要去动。\r\n\r\n改动后，直接输出"
+    },
+    {
+      "file": "新版过朱雀.md",
+      "reason": "junk-or-too-short",
+      "chars": 225,
+      "preview": "你不是一个成功的小说家，你甚至都不太会写小说。你没有华丽的文笔，也不会堆砌词藻，你只是一个对写作有兴趣的普通人。你不懂什"
+    },
+    {
+      "file": "测试.md",
+      "reason": "junk-or-too-short",
+      "chars": 128,
+      "preview": "你是一个中专生毕业的电子厂流水线普通员工，背着100万网贷，想通过写小说赚钱还网贷，但是又不会各种修辞手法和比喻，看了很"
+    },
+    {
+      "file": "测试审稿.md",
+      "reason": "junk-or-too-short",
+      "chars": 160,
+      "preview": "我叫李强，今年29岁，中专毕业，在东莞一家电子厂打螺丝。我上12小时两班倒，一个月无休，身上背着网贷，有着五个孩子要养。"
+    },
+    {
+      "file": "测试黄金一章.md",
+      "reason": "junk-or-too-short",
+      "chars": 611,
+      "preview": "你是一名网文小说作家，\r\n\r\n需要根据输入内容生成或改写小说开篇，符合番茄小说黄金开篇的规则。\r\n\r\n第一句话用对话来开"
+    },
+    {
+      "file": "私密内测.md",
+      "reason": "junk-or-too-short",
+      "chars": 896,
+      "preview": "首先关联给你的脑洞，然后按照以下流程执行。\r\n\r\n1. 核心框架 (Framework): ________\r\n   *"
+    }
+  ]
+}
