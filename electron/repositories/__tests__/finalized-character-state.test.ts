@@ -361,6 +361,38 @@ describe('finalized character identities and derived state in the M02 database',
     expect(f.row()).toMatchObject({ cs_key_items: '', cs_location: '北塔', notes: '作者静态档案' })
   })
 
+  it('refuses to silently drop recorded key items and proposes them instead', () => {
+    const f = fixture(), first = f.context()
+    SummaryRepository.commitFinalizedCharacterStates(first, f.response(first, { keyItems: '干粮、水壶、城防地图' }), f.db)
+    expect(f.row().cs_key_items).toBe('干粮、水壶、城防地图')
+    FinalizationRepository.commit(draft(f.db, 2, 2))
+    const later = SummaryRepository.readFinalizedCharacterContext(2, scope, f.db)
+    // 候选要落在定稿摘要行上，先写入第 2 章的连续性底座。
+    SummaryRepository.saveFinalizedContinuity({ draftId: 2, chapterNumber: 2, chapterNotes: '第二章摘要',
+      facts: [], source: later.source, projectionGeneration: later.projectionGeneration })
+    // 第 2 章正文只写了钱袋：整列覆盖会让前三条无声消失。
+    const receipt = SummaryRepository.commitFinalizedCharacterStates(later, f.response(later, { keyItems: '钱袋' }), f.db)
+    expect(receipt).toMatchObject({ applied: 0, candidates: [expect.objectContaining({ reason: 'carry-over', field: 'keyItems' })] })
+    expect(f.row().cs_key_items).toBe('干粮、水壶、城防地图')
+    // 候选落在待确认链路里，角色页能看到“当前 / 建议”。
+    expect(SummaryRepository.listPendingFinalizedCharacterStateCandidates(f.db))
+      .toMatchObject([{ characterId: f.ids[0], field: 'keyItems' }])
+    const stored = SummaryRepository.readPendingFinalizedCharacterStateCandidate(
+      2, SummaryRepository.listPendingFinalizedCharacterStateCandidates(f.db)[0]!.candidateKey, f.db)
+    expect(stored).toMatchObject({ value: '钱袋', reason: 'carry-over' })
+  })
+
+  it('still writes the new list once every recorded key item survives it', () => {
+    const f = fixture(), first = f.context()
+    SummaryRepository.commitFinalizedCharacterStates(first, f.response(first, { keyItems: '干粮、水壶、城防地图' }), f.db)
+    FinalizationRepository.commit(draft(f.db, 2, 2))
+    const later = SummaryRepository.readFinalizedCharacterContext(2, scope, f.db)
+    const receipt = SummaryRepository.commitFinalizedCharacterStates(later,
+      f.response(later, { keyItems: '干粮、水壶、城防地图（第2章又用了一次）、铜钱' }), f.db)
+    expect(receipt).toMatchObject({ applied: 1, candidates: [] })
+    expect(f.row().cs_key_items).toBe('干粮、水壶、城防地图（第2章又用了一次）、铜钱')
+  })
+
   it('preserves legacy name projections as legacy and never backfills a missing identity receipt on retry', () => {
     const f = fixture(); f.saveNotes()
     const nameFact = { category: 'character-state', entities: ['林岚'], statement: '到北塔', sourceChapter: 1, evidence: prose.slice(2, 9) }

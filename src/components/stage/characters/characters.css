@@ -73,6 +73,13 @@
   font-weight: 600;
 }
 
+/* 累积字段被删条目时的提醒：一段说明，不能跟着其余行省略成一行。 */
+.cast-suggestion-note {
+  color: var(--warn);
+  white-space: normal;
+  line-height: 1.5;
+}
+
 .cast-suggestion-decide {
   display: flex;
   justify-content: flex-end;

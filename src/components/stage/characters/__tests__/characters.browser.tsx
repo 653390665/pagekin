@@ -29,9 +29,10 @@ const card = (characterId: string, name: string, role: CharacterCard['role'] = '
   ({ ...EMPTY_CARD, characterId, name, role })
 const linzhou = card('c-linzhou', '林舟', 'protagonist')
 const shenyan = card('c-shenyan', '沈砚')
-const stateCandidate = (key: string, field: PendingFinalizedCharacterStateCandidate['field'], value: string): PendingFinalizedCharacterStateCandidate => ({
+const stateCandidate = (key: string, field: PendingFinalizedCharacterStateCandidate['field'], value: string,
+  reason: PendingFinalizedCharacterStateCandidate['reason'] = 'author-protected'): PendingFinalizedCharacterStateCandidate => ({
   candidateKey: key, characterId: linzhou.characterId!, characterName: '林舟', displayName: '林舟', selectionKey: `state:${key}`,
-  field, value, reason: 'author-protected', expectedFieldRevision: 3, expectedFieldValueHash: 'b'.repeat(64),
+  field, value, reason, expectedFieldRevision: 3, expectedFieldValueHash: 'b'.repeat(64),
   source: { draftId: 7, finalizationId: 'final-7', chapterNumber: 7, contentHash: 'c'.repeat(64) },
 })
 
@@ -256,6 +257,27 @@ describe('角色名单', () => {
       .toMatchObject({ candidateKey: 's-location', decision: 'accept' })
     expect(banner()?.textContent).not.toContain('位置')
     expect(banner()?.textContent).toContain('关键物品')
+  })
+
+  it('状态建议删掉了已记条目时说明为什么不能直接采用，其余建议不带这段说明', async () => {
+    pendingStates = [stateCandidate('s-items', 'keyItems', '钱袋', 'carry-over'), stateCandidate('s-location', 'location', '北塔')]
+    await render()
+    await vi.waitFor(() => expect(banner()?.textContent).toContain('2 项待处理的角色建议'))
+
+    const items = [...host!.querySelectorAll('.cast-suggestion[data-kind="state"]')]
+      .find(row => row.textContent?.includes('关键物品'))!.querySelector('button')!
+    await act(async () => items.click())
+    await vi.waitFor(() => expect(banner()?.textContent).toContain('建议：钱袋'))
+    // 采用会让上一版记录里的条目消失，必须在这里说清楚，而不是只列当前与建议。
+    expect(banner()?.querySelector('.cast-suggestion-note')?.textContent).toContain('删掉了现有记录里的条目')
+    await click('拒绝状态建议')
+
+    await vi.waitFor(() => expect(banner()?.textContent).toContain('1 项待处理的角色建议'))
+    const location = [...host!.querySelectorAll('.cast-suggestion[data-kind="state"]')]
+      .find(row => row.textContent?.includes('位置'))!.querySelector('button')!
+    await act(async () => location.click())
+    await vi.waitFor(() => expect(banner()?.textContent).toContain('建议：北塔'))
+    expect(banner()?.querySelector('.cast-suggestion-note')).toBeNull()
   })
 
   /** Electron 把主进程的异常包成这样交给页面。 */

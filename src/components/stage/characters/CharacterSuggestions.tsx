@@ -116,6 +116,14 @@ function SessionSuggestions({ session }: { session: ProjectSessionContext }) {
                 <strong>{states.candidate.characterName} · {text(...STATE_FIELD_LABELS[states.candidate.field])}</strong>
                 <span>{text('当前：', 'Current: ')}{states.current || text('空', 'Empty')}</span>
                 <span>{text('建议：', 'Suggested: ')}{states.candidate.value}</span>
+                {states.candidate.reason === 'carry-over' && (
+                  <span className="cast-suggestion-note">
+                    {text(
+                      '这份建议删掉了现有记录里的条目。角色卡按整列覆盖保存，直接采用会让那些条目消失——正文确实用完或丢掉了才接受。',
+                      'This suggestion drops entries already on the card. The card is saved by replacing the whole field, so accepting it makes those entries disappear. Accept only if the prose really used up or lost them.',
+                    )}
+                  </span>
+                )}
               </div>
               <div className="cast-suggestion-decide">
                 <Button variant="text" size="sm" disabled={busy} onClick={() => { void states.decide('decline') }}>{text('拒绝状态建议', 'Reject state suggestion')}</Button>
