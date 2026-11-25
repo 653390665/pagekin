@@ -1,0 +1,272 @@
+name: PR CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      machines:
+        description: 'Windows test machines (1 for a same-commit timing baseline)'
+        type: choice
+        required: true
+        default: '4'
+        options: ['1', '4']
+
+# Test untrusted PR code without repository write access or model credentials.
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  # Branch protection requires the desktop check on every PR, so prose-only
+  # changes skip the Windows shards here instead of skipping the workflow.
+  changes:
+    name: Detect docs-only changes
+    if: ${{ github.event_name != 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.detect.outputs.docs_only }}
+    steps:
+      - name: Check out source
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      # HEAD is the PR merge commit; its first parent is the base branch tip.
+      # A PR that changes the classifier must not be judged by its own copy.
+      - name: Classify changed files
+        id: detect
+        if: ${{ github.event_name == 'pull_request' }}
+        run: |
+          git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed-files.txt"
+          cat "$RUNNER_TEMP/changed-files.txt"
+          if git diff --quiet HEAD^1 HEAD -- scripts/pr-docs-only.mjs; then
+            docs_only=$(node scripts/pr-docs-only.mjs < "$RUNNER_TEMP/changed-files.txt")
+          else
+            docs_only=false
+          fi
+          echo "docs_only=$docs_only" | tee -a "$GITHUB_OUTPUT"
+
+  desktop-tests:
+    name: Windows tests (${{ matrix.shard }}/${{ strategy.job-total }})
+    needs: changes
+    if: ${{ github.event_name != 'push' && needs.changes.outputs.docs_only != 'true' }}
+    runs-on: windows-2022
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(inputs.machines == '1' && '[1]' || '[1,2,3,4]') }}
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      CI: 'true'
+      TEST_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+
+    steps:
+      # Default PR checkout tests the proposed merge, not an unrelated branch.
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      # Keep the toolchain aligned with the existing Windows release workflow.
+      - name: Set up pnpm
+        uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda
+        with:
+          version: 11.11.0
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22.23.1
+
+      - name: Record tested commit
+        run: |
+          $testedCommit = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "TESTED_COMMIT=$testedCommit" >> $env:GITHUB_ENV
+          "UNIT_REPORT=$env:RUNNER_TEMP/desktop-unit-results.json" >> $env:GITHUB_ENV
+          Write-Output "CI_TESTED_COMMIT=$testedCommit"
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      # GitHub 的发布文件下载偶发 5xx。跳过安装脚本，让重试只包这一次下载，lockfile 错误不重试。
+      - name: Download Electron binary
+        timeout-minutes: 5
+        run: |
+          $waits = 10, 20, 40, 80
+          $maxAttempts = $waits.Count + 1
+          for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
+            node node_modules/electron/install.js
+            $code = $LASTEXITCODE
+            if ($code -eq 0) { exit 0 }
+            Write-Output "Electron download attempt $attempt/$maxAttempts failed with exit code $code."
+            if ($attempt -lt $maxAttempts) {
+              $wait = $waits[$attempt - 1]
+              Write-Output "Waiting $wait seconds before attempt $($attempt + 1)/$maxAttempts."
+              Start-Sleep -Seconds $wait
+            }
+          }
+          Write-Output "::error::Electron download failed after $maxAttempts attempts."
+          exit 1
+
+      - name: Run dependency build scripts
+        run: pnpm rebuild
+
+      - name: Type-check
+        if: ${{ matrix.shard == 1 }}
+        run: pnpm run typecheck
+
+      - name: Lint
+        if: ${{ matrix.shard == 1 }}
+        run: pnpm run lint
+
+      - name: Check translation coverage
+        if: ${{ matrix.shard == 1 }}
+        run: pnpm run check:i18n
+
+      - name: Resolve Windows test temp directory
+        run: |
+          node -e "const fs = require('node:fs'); const os = require('node:os'); const original = os.tmpdir(); const physical = fs.realpathSync.native(original); fs.appendFileSync(process.env.GITHUB_ENV, 'TEMP=' + physical + '\nTMP=' + physical + '\n'); console.log('tempAlias=' + (physical.toLocaleLowerCase('en-US') !== original.toLocaleLowerCase('en-US')))"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run desktop unit test shard
+        id: desktop-unit-tests
+        run: |
+          "started=$([DateTime]::UtcNow.ToString('o'))" >> $env:GITHUB_OUTPUT
+          pnpm test --reporter=default --reporter=./scripts/vitest-worker-diagnostics.cjs --fileParallelism=false --shard=$env:TEST_SHARD --reporter=json --outputFile.json=$env:UNIT_REPORT
+          exit $LASTEXITCODE
+
+      - name: Read Windows application failure metadata
+        if: ${{ always() && steps.desktop-unit-tests.outputs.started != '' }}
+        env:
+          TEST_STARTED_UTC: ${{ steps.desktop-unit-tests.outputs.started }}
+        run: ./scripts/windows-test-failure-metadata.ps1 -SinceUtc $env:TEST_STARTED_UTC
+
+      - name: Record unit test coverage and counts
+        if: ${{ always() && steps.desktop-unit-tests.outputs.started != '' }}
+        run: |
+          @'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const report = JSON.parse(fs.readFileSync(process.env.UNIT_REPORT, 'utf8'));
+          for (const suite of report.testResults) {
+            const counts = {};
+            for (const test of suite.assertionResults) counts[test.status] = (counts[test.status] || 0) + 1;
+            console.log('CI_UNIT_FILE=' + JSON.stringify({
+              file: path.relative(process.cwd(), suite.name).split(path.sep).join('/'),
+              status: suite.status, tests: suite.assertionResults.length, counts,
+            }));
+          }
+          const result = {
+            testedCommit: process.env.TESTED_COMMIT, shard: process.env.TEST_SHARD,
+            files: report.testResults.length, tests: report.numTotalTests,
+            passed: report.numPassedTests, failed: report.numFailedTests,
+            pending: report.numPendingTests, todo: report.numTodoTests, success: report.success,
+          };
+          console.log('CI_UNIT_RESULT=' + JSON.stringify(result));
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+            `Commit ${result.testedCommit}, shard ${result.shard}: ${result.files} files, ${result.tests} tests, ${result.passed} passed, ${result.failed} failed, ${result.pending} pending, ${result.todo} todo.\n`);
+          '@ | node
+          exit $LASTEXITCODE
+
+      - name: Install Playwright Chromium
+        if: ${{ matrix.shard == 1 }}
+        run: pnpm exec playwright install chromium
+
+      - name: Run renderer browser tests
+        if: ${{ matrix.shard == 1 }}
+        run: pnpm run test:browser
+
+      # Compile only: do not rebuild for Electron, package installers, or publish.
+      - name: Compile renderer and Electron sources
+        if: ${{ matrix.shard == 1 }}
+        run: pnpm run build
+
+      # Intentionally no artifact uploads or dependency cache: keep this daily
+      # gate separate from retained, release-qualified Windows/macOS packages.
+
+  docs-tests:
+    name: Docs content tests
+    needs: changes
+    if: ${{ github.event_name != 'push' && needs.changes.outputs.docs_only == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda
+        with:
+          version: 11.11.0
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22.23.1
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Run README content tests
+        run: node node_modules/vitest/vitest.mjs run scripts/__tests__/release-version.test.ts scripts/__tests__/readme-localization.test.ts src/components/settings/__tests__/settings-branding.test.ts
+
+  desktop:
+    name: Desktop PR CI (Windows)
+    if: ${{ always() && github.event_name != 'push' }}
+    needs: [changes, desktop-tests, docs-tests]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every Windows shard to pass unless the PR only changes docs
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
+          SHARD_RESULT: ${{ needs.desktop-tests.result }}
+          DOCS_TESTS_RESULT: ${{ needs.docs-tests.result }}
+        run: |
+          echo "changes=$CHANGES_RESULT docs_only=$DOCS_ONLY shards=$SHARD_RESULT docs_tests=$DOCS_TESTS_RESULT"
+          test "$SHARD_RESULT" = success && exit 0
+          test "$CHANGES_RESULT" = success && test "$DOCS_ONLY" = true && test "$SHARD_RESULT" = skipped && test "$DOCS_TESTS_RESULT" = success
+
+  # 两个各自绿的 PR 合并后可能让守卫测试变红，PR 检查看不到，只在合并后报警，不拦 PR。
+  master-guards:
+    name: Master guard tests
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda
+        with:
+          version: 11.11.0
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22.23.1
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Run guard tests
+        run: pnpm test:guards

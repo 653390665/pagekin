@@ -1,0 +1,31 @@
+import { createHash } from 'node:crypto'
+import type BetterSqlite3 from 'better-sqlite3'
+import type { SchemaReader, SchemaWriter } from './registry'
+
+export function sqliteSchemaFingerprint(db: BetterSqlite3.Database): string {
+  const schema = db.prepare("SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name").all()
+  // Exact DDL, including constraints, indexes, triggers and views. Unknown forks
+  // cannot be admitted merely because selected table/column names look familiar.
+  return createHash('sha256').update(JSON.stringify(schema)).digest('hex')
+}
+
+export class SqliteSchemaAdapter implements SchemaWriter {
+  /** 升级前已验不过的审修循环（no-new-failures）；不传即从严。 */
+  constructor(readonly database: BetterSqlite3.Database, readonly acceptedReviewCycleFailures?: AcceptedReviewCycleFailures) {}
+  readUserVersion(): number { return this.database.pragma('user_version', { simple: true }) as number }
+  readSchemaFingerprint(): string { return sqliteSchemaFingerprint(this.database) }
+  integrityCheck(): boolean { return this.database.pragma('integrity_check', { simple: true }) === 'ok' }
+  foreignKeyCheck(): boolean { return (this.database.pragma('foreign_key_check') as unknown[]).length === 0 }
+  transaction<T>(operation: () => T): T { return this.database.transaction(operation)() }
+  writeUserVersion(version: number): void {
+    if (!Number.isSafeInteger(version) || version < 0) throw new Error('INVALID_SCHEMA_VERSION')
+    this.database.pragma(`user_version = ${version}`)
+  }
+  executeMigrationSql(sql: string): void { this.database.exec(sql) }
+}
+
+export type AcceptedReviewCycleFailures = () => ReadonlySet<string>
+
+export function acceptedReviewCycleFailures(reader: SchemaReader): AcceptedReviewCycleFailures | undefined {
+  return reader instanceof SqliteSchemaAdapter ? reader.acceptedReviewCycleFailures : undefined
+}
