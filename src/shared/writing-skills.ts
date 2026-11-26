@@ -346,7 +346,9 @@ function inspectSkill(raw: string, parsed: {
   if (/(?:^|[\s`'"(])scripts?[/\\][^\s`'")]+/im.test(content)
     || /\b(?:run|execute)\s+(?:the\s+)?script\b/i.test(content)
     || /运行.{0,12}脚本/.test(content)) reasons.add('script-dependency')
-  if (/(?:^|[\s`'"(])hooks?[/\\][^\s`'")]+/im.test(content)
+  // 只认「像路径」的写法：hook 后面还得有扩展名或再一层目录。
+  // `**Core Hook/Key Element**` 这类标题里的 Hook/ 不是文件路径，不能误判成依赖。
+  if (/(?:^|[\s`'"(])hooks?[/\\][^\s`'")\s]*[./\\]/im.test(content)
     || /\b(?:install|run|execute)\s+(?:the\s+)?hook\b/i.test(content)
     || /安装.{0,12}钩子/.test(content)) reasons.add('hook-dependency')
   if (/\bsub-?agents?\b|\bdelegate\b.{0,30}\bagents?\b|子代理|子智能体/.test(body)) {
