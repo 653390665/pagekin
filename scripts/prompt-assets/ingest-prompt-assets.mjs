@@ -272,6 +272,14 @@ function headerField(raw, label) {
   return m ? m[1].trim() : ''
 }
 
+/**
+ * 论坛复制残留：原文的「【」被转成 [lbk]，「】」转成 [rbk]。
+ * 不清掉的话，模型会看到字面的 [lbk]角色[rbk] 而不是标题。
+ */
+function normalizeForumEscapes(value) {
+  return value.replace(/\[lbk\]/g, "\u3010").replace(/\[rbk\]/g, "\u3011")
+}
+
 function stripFences(text) {
   return text.replace(FENCE, '').replace(/^\s*`{3,}[a-zA-Z]*\s*$/gm, '').trim()
 }
@@ -394,7 +402,7 @@ async function main() {
 
     const bodyStart = raw.indexOf(HEADER_MARKER)
     let body = bodyStart >= 0 ? raw.slice(bodyStart + HEADER_MARKER.length) : raw
-    body = stripFences(body)
+    body = stripFences(normalizeForumEscapes(body))
 
     const mkt = stripSignalLines(body, MARKETING_LINE_SIGNALS)
     body = mkt.text
@@ -489,7 +497,9 @@ async function main() {
   }
 
   // ===== 输出：目录按 8 阶段，文件名带 format + domain =====
-  rmSync(outRoot, { recursive: true, force: true })
+  // 只清阶段目录，别把根目录的手写文件（LANDING.md）也删掉。
+  mkdirSync(outRoot, { recursive: true })
+  for (const stage of STAGES) rmSync(path.join(outRoot, stage.key), { recursive: true, force: true })
   for (const a of assets) {
     const dir = path.join(outRoot, a.lifecycle_primary)
     mkdirSync(dir, { recursive: true })

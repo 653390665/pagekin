@@ -1,6 +1,6 @@
 # 提示词资产清单（OpenFic 四轴分类）
 
-扫描 127 → 保留 114 → 剔除 13｜共 402449 字
+扫描 127 → 保留 114 → 剔除 13｜共 401737 字
 
 ## 分类方案
 
@@ -20,8 +20,8 @@
 | 字数 | 格式 | 题材 | 产出 → 输入 | 装置 | 名称 |
 |---|---|---|---|---|---|
 | 4676 | short | 通用 | premise → — | — | 猫头鹰-短篇故事脑洞生成（需人机互动,小白勿用） |
-| 3374 | long | 通用 | premise → — | system | fire定制脑洞 |
-| 2408 | long | 通用 | premise → — | system | 【小飞鸡】五个长篇脑洞任你挑~开书没灵感？用我！ |
+| 3318 | long | 通用 | premise → — | system | fire定制脑洞 |
+| 2352 | long | 通用 | premise → — | system | 【小飞鸡】五个长篇脑洞任你挑~开书没灵感？用我！ |
 | 2231 | universal | 通用 | premise → — | — | 【风华出品】一键融梗换心 |
 | 1971 | universal | 通用 | golden-finger → premise | system·golden-finger | 爆款-番茄风【金手指】 |
 | 1853 | short | 通用 | premise → — | — | 【小飞鸡】爆款短篇第一步，词条+详细脑洞生成 |
@@ -44,11 +44,11 @@
 
 | 字数 | 格式 | 题材 | 产出 → 输入 | 装置 | 名称 |
 |---|---|---|---|---|---|
-| 21309 | long | 通用 | world-rules → premise | system·survival | 【小飞鸡】长篇超宏大世界观 |
-| 12011 | long | cthulhu | world-rules → premise | survival·base-building | 沐殇专用克苏鲁世界观 |
-| 10035 | long | 通用 | character → premise+world-rules | — | fire角色定制 |
-| 8345 | long | 通用 | character → premise+world-rules | — | 【小飞鸡】长篇角色卡生成（支持主角配角双模式） |
-| 7371 | long | 通用 | world-rules → premise | survival | fire定制世界观 |
+| 21261 | long | 通用 | world-rules → premise | system·survival | 【小飞鸡】长篇超宏大世界观 |
+| 11963 | long | cthulhu | world-rules → premise | survival·base-building | 沐殇专用克苏鲁世界观 |
+| 9979 | long | 通用 | character → premise+world-rules | — | fire角色定制 |
+| 8289 | long | 通用 | character → premise+world-rules | — | 【小飞鸡】长篇角色卡生成（支持主角配角双模式） |
+| 7315 | long | 通用 | world-rules → premise | survival | fire定制世界观 |
 | 6435 | universal | cthulhu | state-maintenance → — | survival·base-building | 沐殇专用克苏鲁配角信息卡 |
 | 5432 | universal | cthulhu | state-maintenance → — | survival·base-building | 沐殇专用克苏鲁主角及主角团核心成员信息卡 |
 | 4075 | universal | pokemon | state-maintenance → — | survival·base-building | 沐殇专用宝可梦配角信息卡 |
@@ -97,9 +97,9 @@
 | 9365 | universal | pokemon | outline → plan+volume-outline | system·golden-three | 沐殇专用宝可梦章纲 |
 | 5542 | universal | pokemon | outline → plan+volume-outline | system·golden-three | 沐殇定制细纲 |
 | 3551 | short | 通用 | outline → plan+volume-outline | paid-short | 【风华出品】短篇专用大纲生成（第二步） |
-| 3414 | long | 通用 | outline → plan+volume-outline | rise-fall·golden-three | fire定制章纲 |
+| 3358 | long | 通用 | outline → plan+volume-outline | rise-fall·golden-three | fire定制章纲 |
 | 3283 | universal | pokemon | outline → plan+volume-outline | system·rise-fall | 沐殇定制章纲 |
-| 3092 | long | 通用 | outline → plan+volume-outline | system·rise-fall | 【小飞鸡】长篇通用章纲_剧情点管够_ |
+| 3036 | long | 通用 | outline → plan+volume-outline | system·rise-fall | 【小飞鸡】长篇通用章纲_剧情点管够_ |
 | 2086 | short | 通用 | outline → plan+volume-outline | — | 【风华出品】短篇拆文仿写 |
 | 564 | long | 通用 | plan → story-structure+volume-outline | — | lwl-章节列表生成 |
 | 495 | short | 通用 | outline → plan+volume-outline | rise-fall·paid-short | 【风华出品】私有化流程3 |
@@ -110,10 +110,10 @@
 |---|---|---|---|---|---|
 | 10488 | universal | cthulhu | chapter → outline | survival | 沐殇专用克苏鲁正文 |
 | 8097 | universal | pokemon | chapter → outline | — | 沐殇专用宝可梦正文 |
-| 6677 | long | 通用 | chapter → outline | system | 【小飞鸡】长篇正文_配套使用_ |
-| 6489 | long | pokemon | chapter → outline | system | 沐殇定制正文提示词 |
-| 5334 | long | 通用 | chapter → outline | — | fire定制正文 |
-| 5112 | short | 通用 | chapter → outline | paid-short | 【小飞鸡】爆款短篇第三步，直出知乎风短篇！五个书名+简介+导语+正文+金句 |
+| 6621 | long | 通用 | chapter → outline | system | 【小飞鸡】长篇正文_配套使用_ |
+| 6433 | long | pokemon | chapter → outline | system | 沐殇定制正文提示词 |
+| 5278 | long | 通用 | chapter → outline | — | fire定制正文 |
+| 5056 | short | 通用 | chapter → outline | paid-short | 【小飞鸡】爆款短篇第三步，直出知乎风短篇！五个书名+简介+导语+正文+金句 |
 | 4841 | short | 通用 | chapter → outline | paid-short | 【风华出品】私有化流程4 |
 | 2460 | long | 通用 | chapter → outline | — | 【小飞鸡】长篇正文~超强口语化推进剧情 |
 | 2036 | short | 通用 | chapter → outline | — | 短篇直出 |

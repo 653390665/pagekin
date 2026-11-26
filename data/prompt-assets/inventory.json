@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-11-25T10:23:56.521Z",
+  "generatedAt": "2026-11-26T16:23:29.057Z",
   "scheme": "openfic-capability-cards",
-  "source": "C:\\Users\\1\\AppData\\Local\\Temp\\prompts_zip\\markdown",
+  "source": "data/prompt-assets-raw",
   "stageOrder": [
     {
       "key": "concept",
@@ -62,7 +62,7 @@
     "scanned": 127,
     "kept": 114,
     "rejected": 13,
-    "totalChars": 402449,
+    "totalChars": 401737,
     "byStage": {
       "setting": 16,
       "release": 10,
@@ -127,7 +127,7 @@
       "isMaintainer": false,
       "styles": [],
       "domains": [],
-      "chars": 7371,
+      "chars": 7315,
       "stripped": {
         "marketing": 0,
         "jailbreak": 0
@@ -202,7 +202,7 @@
         "deslop"
       ],
       "domains": [],
-      "chars": 5334,
+      "chars": 5278,
       "stripped": {
         "marketing": 0,
         "jailbreak": 0
@@ -230,7 +230,7 @@
       "isMaintainer": false,
       "styles": [],
       "domains": [],
-      "chars": 3414,
+      "chars": 3358,
       "stripped": {
         "marketing": 0,
         "jailbreak": 0
@@ -282,7 +282,7 @@
       "isMaintainer": false,
       "styles": [],
       "domains": [],
-      "chars": 3374,
+      "chars": 3318,
       "stripped": {
         "marketing": 0,
         "jailbreak": 0
@@ -307,7 +307,7 @@
         "deslop"
       ],
       "domains": [],
-      "chars": 10035,
+      "chars": 9979,
       "stripped": {
         "marketing": 0,
         "jailbreak": 0
@@ -636,7 +636,7 @@
         "tomato"
       ],
       "domains": [],
-      "chars": 2408,
+      "chars": 2352,
       "stripped": {
         "marketing": 0,
         "jailbreak": 0
@@ -736,7 +736,7 @@
         "deslop"
       ],
       "domains": [],
-      "chars": 5112,
+      "chars": 5056,
       "stripped": {
         "marketing": 0,
         "jailbreak": 0
@@ -840,7 +840,7 @@
         "deslop"
       ],
       "domains": [],
-      "chars": 6677,
+      "chars": 6621,
       "stripped": {
         "marketing": 0,
         "jailbreak": 0
@@ -919,7 +919,7 @@
         "deslop"
       ],
       "domains": [],
-      "chars": 8345,
+      "chars": 8289,
       "stripped": {
         "marketing": 0,
         "jailbreak": 0
@@ -944,7 +944,7 @@
       "isMaintainer": false,
       "styles": [],
       "domains": [],
-      "chars": 21309,
+      "chars": 21261,
       "stripped": {
         "marketing": 0,
         "jailbreak": 0
@@ -1006,7 +1006,7 @@
         "tomato"
       ],
       "domains": [],
-      "chars": 3092,
+      "chars": 3036,
       "stripped": {
         "marketing": 0,
         "jailbreak": 0
@@ -2099,7 +2099,7 @@
       "domains": [
         "cthulhu"
       ],
-      "chars": 12011,
+      "chars": 11963,
       "stripped": {
         "marketing": 0,
         "jailbreak": 0
@@ -2662,7 +2662,7 @@
       "domains": [
         "pokemon"
       ],
-      "chars": 6489,
+      "chars": 6433,
       "stripped": {
         "marketing": 0,
         "jailbreak": 0
