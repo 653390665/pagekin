@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-26T16:23:29.057Z",
+  "generatedAt": "2026-11-26T17:01:19.623Z",
   "scheme": "openfic-capability-cards",
   "source": "data/prompt-assets-raw",
   "stageOrder": [
@@ -62,7 +62,7 @@
     "scanned": 127,
     "kept": 114,
     "rejected": 13,
-    "totalChars": 401737,
+    "totalChars": 401073,
     "byStage": {
       "setting": 16,
       "release": 10,
@@ -127,10 +127,10 @@
       "isMaintainer": false,
       "styles": [],
       "domains": [],
-      "chars": 7315,
+      "chars": 7268,
       "stripped": {
         "marketing": 0,
-        "jailbreak": 0
+        "jailbreak": 1
       }
     },
     {
@@ -151,10 +151,10 @@
       "isMaintainer": false,
       "styles": [],
       "domains": [],
-      "chars": 3349,
+      "chars": 3302,
       "stripped": {
         "marketing": 0,
-        "jailbreak": 0
+        "jailbreak": 1
       }
     },
     {
@@ -177,10 +177,10 @@
         "deslop"
       ],
       "domains": [],
-      "chars": 2626,
+      "chars": 2579,
       "stripped": {
         "marketing": 0,
-        "jailbreak": 0
+        "jailbreak": 1
       }
     },
     {
@@ -202,10 +202,10 @@
         "deslop"
       ],
       "domains": [],
-      "chars": 5278,
+      "chars": 5235,
       "stripped": {
         "marketing": 0,
-        "jailbreak": 0
+        "jailbreak": 1
       }
     },
     {
@@ -230,10 +230,10 @@
       "isMaintainer": false,
       "styles": [],
       "domains": [],
-      "chars": 3358,
+      "chars": 3317,
       "stripped": {
         "marketing": 0,
-        "jailbreak": 0
+        "jailbreak": 1
       }
     },
     {
@@ -260,10 +260,10 @@
       "isMaintainer": false,
       "styles": [],
       "domains": [],
-      "chars": 11375,
+      "chars": 11347,
       "stripped": {
         "marketing": 0,
-        "jailbreak": 0
+        "jailbreak": 1
       }
     },
     {
@@ -282,10 +282,10 @@
       "isMaintainer": false,
       "styles": [],
       "domains": [],
-      "chars": 3318,
+      "chars": 3273,
       "stripped": {
         "marketing": 0,
-        "jailbreak": 0
+        "jailbreak": 1
       }
     },
     {
@@ -307,10 +307,10 @@
         "deslop"
       ],
       "domains": [],
-      "chars": 9979,
+      "chars": 9936,
       "stripped": {
         "marketing": 0,
-        "jailbreak": 0
+        "jailbreak": 1
       }
     },
     {
@@ -708,10 +708,10 @@
       "isMaintainer": false,
       "styles": [],
       "domains": [],
-      "chars": 1853,
+      "chars": 1810,
       "stripped": {
         "marketing": 0,
-        "jailbreak": 0
+        "jailbreak": 1
       }
     },
     {
@@ -736,10 +736,10 @@
         "deslop"
       ],
       "domains": [],
-      "chars": 5056,
+      "chars": 5014,
       "stripped": {
         "marketing": 0,
-        "jailbreak": 0
+        "jailbreak": 1
       }
     },
     {
@@ -764,10 +764,10 @@
         "zhihu"
       ],
       "domains": [],
-      "chars": 2551,
+      "chars": 2508,
       "stripped": {
         "marketing": 0,
-        "jailbreak": 0
+        "jailbreak": 1
       }
     },
     {
@@ -790,10 +790,10 @@
         "deslop"
       ],
       "domains": [],
-      "chars": 1637,
+      "chars": 1595,
       "stripped": {
         "marketing": 0,
-        "jailbreak": 0
+        "jailbreak": 1
       }
     },
     {
@@ -865,10 +865,10 @@
         "colloquial"
       ],
       "domains": [],
-      "chars": 2460,
+      "chars": 2420,
       "stripped": {
         "marketing": 0,
-        "jailbreak": 0
+        "jailbreak": 1
       }
     },
     {
@@ -919,10 +919,10 @@
         "deslop"
       ],
       "domains": [],
-      "chars": 8289,
+      "chars": 8246,
       "stripped": {
         "marketing": 0,
-        "jailbreak": 0
+        "jailbreak": 1
       }
     },
     {
@@ -2928,10 +2928,10 @@
         "colloquial"
       ],
       "domains": [],
-      "chars": 1160,
+      "chars": 1090,
       "stripped": {
         "marketing": 0,
-        "jailbreak": 0
+        "jailbreak": 1
       }
     },
     {

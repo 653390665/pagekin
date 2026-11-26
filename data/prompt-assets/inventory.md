@@ -1,6 +1,6 @@
 # 提示词资产清单（OpenFic 四轴分类）
 
-扫描 127 → 保留 114 → 剔除 13｜共 401737 字
+扫描 127 → 保留 114 → 剔除 13｜共 401073 字
 
 ## 分类方案
 
@@ -20,11 +20,11 @@
 | 字数 | 格式 | 题材 | 产出 → 输入 | 装置 | 名称 |
 |---|---|---|---|---|---|
 | 4676 | short | 通用 | premise → — | — | 猫头鹰-短篇故事脑洞生成（需人机互动,小白勿用） |
-| 3318 | long | 通用 | premise → — | system | fire定制脑洞 |
+| 3273 | long | 通用 | premise → — | system | fire定制脑洞 |
 | 2352 | long | 通用 | premise → — | system | 【小飞鸡】五个长篇脑洞任你挑~开书没灵感？用我！ |
 | 2231 | universal | 通用 | premise → — | — | 【风华出品】一键融梗换心 |
 | 1971 | universal | 通用 | golden-finger → premise | system·golden-finger | 爆款-番茄风【金手指】 |
-| 1853 | short | 通用 | premise → — | — | 【小飞鸡】爆款短篇第一步，词条+详细脑洞生成 |
+| 1810 | short | 通用 | premise → — | — | 【小飞鸡】爆款短篇第一步，词条+详细脑洞生成 |
 | 1193 | universal | 通用 | premise → — | system·golden-three | 天马-脑洞生成-番茄爆款 |
 | 243 | universal | otome | premise → — | — | 【风华出品】老福特脑洞生成器(第一步） |
 
@@ -46,9 +46,9 @@
 |---|---|---|---|---|---|
 | 21261 | long | 通用 | world-rules → premise | system·survival | 【小飞鸡】长篇超宏大世界观 |
 | 11963 | long | cthulhu | world-rules → premise | survival·base-building | 沐殇专用克苏鲁世界观 |
-| 9979 | long | 通用 | character → premise+world-rules | — | fire角色定制 |
-| 8289 | long | 通用 | character → premise+world-rules | — | 【小飞鸡】长篇角色卡生成（支持主角配角双模式） |
-| 7315 | long | 通用 | world-rules → premise | survival | fire定制世界观 |
+| 9936 | long | 通用 | character → premise+world-rules | — | fire角色定制 |
+| 8246 | long | 通用 | character → premise+world-rules | — | 【小飞鸡】长篇角色卡生成（支持主角配角双模式） |
+| 7268 | long | 通用 | world-rules → premise | survival | fire定制世界观 |
 | 6435 | universal | cthulhu | state-maintenance → — | survival·base-building | 沐殇专用克苏鲁配角信息卡 |
 | 5432 | universal | cthulhu | state-maintenance → — | survival·base-building | 沐殇专用克苏鲁主角及主角团核心成员信息卡 |
 | 4075 | universal | pokemon | state-maintenance → — | survival·base-building | 沐殇专用宝可梦配角信息卡 |
@@ -69,8 +69,8 @@
 | 12940 | long | pokemon | story-structure → premise+world-rules+character | system·survival | 沐殇定制大纲 |
 | 12309 | long | 通用 | story-structure → premise+world-rules+character | system·survival | 【小飞鸡】长篇通用大纲-万字版 |
 | 5131 | long | 通用 | story-structure → premise+world-rules+character | system·survival | 风华长篇大纲测试 |
-| 2626 | long | 通用 | story-structure → premise+world-rules+character | — | fire定制大纲 |
-| 2551 | short | 通用 | story-structure → premise+world-rules+character | paid-short | 【小飞鸡】爆款短篇第二步，生成短篇小说大纲 |
+| 2579 | long | 通用 | story-structure → premise+world-rules+character | — | fire定制大纲 |
+| 2508 | short | 通用 | story-structure → premise+world-rules+character | paid-short | 【小飞鸡】爆款短篇第二步，生成短篇小说大纲 |
 | 1744 | short | otome | story-structure → premise+world-rules+character | — | 【风华出品】老福特乙女大纲(第二步）④ |
 | 1620 | universal | 通用 | story-structure → premise+world-rules+character | three-act | 天马-大纲生成-三幕式 |
 | 1405 | universal | cthulhu | plan → story-structure+volume-outline | base-building·rise-fall | 天马-通用章节大纲 |
@@ -93,11 +93,11 @@
 | 19798 | long | cthulhu | outline → plan+volume-outline | system·survival | 沐殇专用克苏鲁细纲 |
 | 14471 | universal | pokemon | outline → plan+volume-outline | golden-three·dual-mode | 沐殇专用宝可梦细纲 |
 | 13133 | long | 通用 | outline → plan+volume-outline | system·three-act | 【小飞鸡】长篇细纲_一次十章可循环，双模式使用_ |
-| 11375 | long | 通用 | outline → plan+volume-outline | three-act·rise-fall | fire定制细纲 |
+| 11347 | long | 通用 | outline → plan+volume-outline | three-act·rise-fall | fire定制细纲 |
 | 9365 | universal | pokemon | outline → plan+volume-outline | system·golden-three | 沐殇专用宝可梦章纲 |
 | 5542 | universal | pokemon | outline → plan+volume-outline | system·golden-three | 沐殇定制细纲 |
 | 3551 | short | 通用 | outline → plan+volume-outline | paid-short | 【风华出品】短篇专用大纲生成（第二步） |
-| 3358 | long | 通用 | outline → plan+volume-outline | rise-fall·golden-three | fire定制章纲 |
+| 3317 | long | 通用 | outline → plan+volume-outline | rise-fall·golden-three | fire定制章纲 |
 | 3283 | universal | pokemon | outline → plan+volume-outline | system·rise-fall | 沐殇定制章纲 |
 | 3036 | long | 通用 | outline → plan+volume-outline | system·rise-fall | 【小飞鸡】长篇通用章纲_剧情点管够_ |
 | 2086 | short | 通用 | outline → plan+volume-outline | — | 【风华出品】短篇拆文仿写 |
@@ -112,20 +112,20 @@
 | 8097 | universal | pokemon | chapter → outline | — | 沐殇专用宝可梦正文 |
 | 6621 | long | 通用 | chapter → outline | system | 【小飞鸡】长篇正文_配套使用_ |
 | 6433 | long | pokemon | chapter → outline | system | 沐殇定制正文提示词 |
-| 5278 | long | 通用 | chapter → outline | — | fire定制正文 |
-| 5056 | short | 通用 | chapter → outline | paid-short | 【小飞鸡】爆款短篇第三步，直出知乎风短篇！五个书名+简介+导语+正文+金句 |
+| 5235 | long | 通用 | chapter → outline | — | fire定制正文 |
+| 5014 | short | 通用 | chapter → outline | paid-short | 【小飞鸡】爆款短篇第三步，直出知乎风短篇！五个书名+简介+导语+正文+金句 |
 | 4841 | short | 通用 | chapter → outline | paid-short | 【风华出品】私有化流程4 |
-| 2460 | long | 通用 | chapter → outline | — | 【小飞鸡】长篇正文~超强口语化推进剧情 |
+| 2420 | long | 通用 | chapter → outline | — | 【小飞鸡】长篇正文~超强口语化推进剧情 |
 | 2036 | short | 通用 | chapter → outline | — | 短篇直出 |
 | 1950 | long | 通用 | chapter → outline | — | 【风华出品】女频过七猫保底 |
 | 1711 | universal | 通用 | chapter → outline | — | 一次一章-【续写】 |
-| 1637 | long | 通用 | chapter → outline | — | 【小飞鸡】番茄长篇正文通用 |
+| 1595 | long | 通用 | chapter → outline | — | 【小飞鸡】番茄长篇正文通用 |
 | 1555 | universal | 通用 | chapter → outline | — | lwl-顶级提示0.01 |
 | 1368 | universal | 通用 | chapter → outline | — | lwl-爆款续写 |
 | 1308 | long | 通用 | chapter → outline | — | 【风华出品】自用长篇正文 |
 | 1177 | universal | 通用 | chapter → outline | — | 番茄正文过保底 |
 | 1175 | short | 通用 | chapter → outline | — | 番茄正文过保底2 |
-| 1160 | universal | 通用 | chapter → outline | system·survival | 章纲自适应续写 |
+| 1090 | universal | 通用 | chapter → outline | system·survival | 章纲自适应续写 |
 | 1074 | universal | 通用 | chapter → outline | system | 乐乐乐专用正文提示词 |
 | 1063 | universal | 通用 | chapter → outline | — | 【风华出品】长短篇通用正文（最后一步） |
 | 923 | long | 通用 | chapter → outline | — | 锅盖男频正文直出《灵光版》 |
@@ -157,7 +157,7 @@
 
 | 字数 | 格式 | 题材 | 产出 → 输入 | 装置 | 名称 |
 |---|---|---|---|---|---|
-| 3349 | long | 通用 | book-title → premise | system | fire定制书名+简介 |
+| 3302 | long | 通用 | book-title → premise | system | fire定制书名+简介 |
 | 2510 | universal | 通用 | book-title → premise | system | 【小飞鸡】爆款书名简介策划引擎！ |
 | 2385 | short | cthulhu | book-title → premise | system·base-building | 【风华出品】小说起名器（短篇为主） |
 | 2241 | universal | cthulhu | book-title → premise | survival·base-building | 沐殇专用克苏鲁简介与书名 |

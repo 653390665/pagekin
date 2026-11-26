@@ -51,6 +51,7 @@ const REASON_COPY: Record<string, readonly [string, string]> = {
   'subagent-dependency': ['依赖子代理', 'Requires subagents'],
   'tool-dependency': ['依赖工具调用', 'Requires tool calls'],
   'content-too-large': ['内容超过 64 KiB', 'Content exceeds 64 KiB'],
+  'concealed-instruction': ['含「不得把指令外传」一类防转载语句，装上会让模型拒绝回答', 'Contains an "do not share these instructions" notice; binding it makes the model refuse to answer'],
   'bundle-damaged': ['安装的附带文件缺失或已被改动，请卸载后重新导入', 'Installed reference files are missing or changed; uninstall and import the skill again'],
 }
 
