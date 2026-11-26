@@ -746,6 +746,7 @@ export function registerProjectController(options: ProjectControllerOptions = {}
             globalGuidance: updatedCoreData.globalGuidance,
             writingStyle: updatedCoreData.writingStyle,
             referenceWorks: updatedCoreData.referenceWorks,
+            bookSynopsis: updatedCoreData.bookSynopsis,
           },
           aiSources: ProjectCoreRepository.getAiSources(),
           characterStates: updatedCoreData.characterStates,
@@ -870,6 +871,7 @@ export function registerProjectController(options: ProjectControllerOptions = {}
           protagonistProfile: data.novelConfig.protagonistProfile,
           writingStyle: data.novelConfig.writingStyle ?? '',
           referenceWorks: data.novelConfig.referenceWorks ?? '',
+          bookSynopsis: data.novelConfig.bookSynopsis ?? '',
         })
       }
 
@@ -940,6 +942,7 @@ export function registerProjectController(options: ProjectControllerOptions = {}
           protagonistProfile: data.novelConfig.protagonistProfile,
           writingStyle: data.novelConfig.writingStyle ?? '',
           referenceWorks: data.novelConfig.referenceWorks ?? '',
+          bookSynopsis: data.novelConfig.bookSynopsis ?? '',
         })
       }
       return { success: true }

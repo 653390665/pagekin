@@ -40,6 +40,7 @@ export interface ProjectCoreRow {
     characters_arch: string
     synopsis: string
     character_states: string
+    book_synopsis: string
     created_at: string
     updated_at: string
 }
@@ -69,6 +70,7 @@ export interface ProjectCoreData {
     charactersArch: string
     synopsis: string
     characterStates: string
+    bookSynopsis: string
 }
 
 export type ProjectCoreSynopsisExpected = Pick<ProjectCoreData,
@@ -124,6 +126,7 @@ function rowToData(row: ProjectCoreRow): ProjectCoreData {
         charactersArch: row.characters_arch,
         synopsis: row.synopsis,
         characterStates: row.character_states,
+        bookSynopsis: row.book_synopsis ?? '',
     }
 }
 
@@ -196,6 +199,7 @@ export class ProjectCoreRepository {
             worldbuilding: 'worldbuilding',
             synopsis: 'synopsis',
             characterStates: 'character_states',
+            bookSynopsis: 'book_synopsis',
         }
 
         const setClauses: string[] = []

@@ -7,9 +7,9 @@ import { SqliteSchemaAdapter, type AcceptedReviewCycleFailures } from '../migrat
 import fieldPolicyDocument from './portable-project-field-policy.json'
 
 export const PORTABLE_PROJECT_FORMAT_VERSION = 1 as const
-export const PORTABLE_SOURCE_SCHEMA_VERSION = 12 as const
+export const PORTABLE_SOURCE_SCHEMA_VERSION = 13 as const
 /** 可恢复的旧包版本：v1.2.0-Preview 到 v1.4.0 导出的是 7，之后到 M08 之前是 8。 */
-export const PORTABLE_READABLE_SOURCE_SCHEMA_VERSIONS = Object.freeze([7, 8, 9, 10, 11, PORTABLE_SOURCE_SCHEMA_VERSION] as const)
+export const PORTABLE_READABLE_SOURCE_SCHEMA_VERSIONS = Object.freeze([7, 8, 9, 10, 11, 12, PORTABLE_SOURCE_SCHEMA_VERSION] as const)
 export type PortableSourceSchemaVersion = typeof PORTABLE_READABLE_SOURCE_SCHEMA_VERSIONS[number]
 
 export type PortableFieldDisposition = 'preserve-domain' | 'historical-nonreplayable'
@@ -88,13 +88,16 @@ export function listPortableFieldPolicyKeys(): readonly string[] {
 function quoteIdentifier(value: string): string { return `"${value.replaceAll('"', '""')}"` }
 
 const liveRowViews = new Set<string>(LIVE_ROW_VIEWS.map(item => item.view))
+/** M12 加的这一列：v12 及更早的包里都没有它。 */
+const m12Fields = new Set(['project_core.book_synopsis'])
 const fieldsAddedAfter: Readonly<Record<PortableSourceSchemaVersion, ReadonlySet<string>>> = {
-  7: new Set([...m07Fields, ...m08Fields, ...m09Fields, ...m10Fields]),
-  8: new Set([...m08Fields, ...m09Fields, ...m10Fields]),
-  9: new Set([...m09Fields, ...m10Fields]),
-  10: m10Fields,
-  11: new Set(),
-  12: new Set(),
+  7: new Set([...m07Fields, ...m08Fields, ...m09Fields, ...m10Fields, ...m12Fields]),
+  8: new Set([...m08Fields, ...m09Fields, ...m10Fields, ...m12Fields]),
+  9: new Set([...m09Fields, ...m10Fields, ...m12Fields]),
+  10: new Set([...m10Fields, ...m12Fields]),
+  11: m12Fields,
+  12: m12Fields,
+  13: new Set(),
 }
 
 /**

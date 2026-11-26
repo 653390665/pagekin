@@ -633,7 +633,7 @@ describe('升级通道放行已有的坏循环，不放行新弄坏的（ADR-002
     closeProjectDatabase()
     const raw = new Database(databasePath())
     try {
-      raw.exec('DROP INDEX idx_annotation_history_draft; DROP TABLE annotation_history; ALTER TABLE project_core DROP COLUMN ai_sources')
+      raw.exec('DROP INDEX idx_annotation_history_draft; DROP TABLE annotation_history; ALTER TABLE project_core DROP COLUMN ai_sources; ALTER TABLE project_core DROP COLUMN book_synopsis')
       raw.pragma('user_version = 9')
     } finally { raw.close() }
   }
@@ -647,10 +647,10 @@ describe('升级通道放行已有的坏循环，不放行新弄坏的（ADR-002
     const before = [...unprovableReviewCycleIds(db())]
     closeProjectDatabase()
     const raw = new Database(databasePath())
-    try { raw.pragma('user_version = 11') } finally { raw.close() }
+    try { raw.exec('ALTER TABLE project_core DROP COLUMN book_synopsis'); raw.pragma('user_version = 11') } finally { raw.close() }
 
     initProjectDatabase(projectRoot)
-    expect(db().pragma('user_version', { simple: true })).toBe(12)
+    expect(db().pragma('user_version', { simple: true })).toBe(CURRENT_DESKTOP_SCHEMA_VERSION)
     expect([...unprovableReviewCycleIds(db())]).toEqual(before)
   })
 

@@ -21,7 +21,7 @@ import {
   isGeneratedGlobalGuidanceValid,
   preserveAuthorText,
 } from '../novel-config-expansion'
-import { recordAiSources } from '../../../shared/novel-config-ai-sources'
+import { configText, recordAiSources } from '../../../shared/novel-config-ai-sources'
 import { parseBookTitleCandidates } from '../../../shared/book-title'
 
 /**
@@ -40,6 +40,11 @@ export type GeneratableField =
    * 所以提交路径与其余字段不同（见 executeWithinGeneration 的分支）。
    */
   | 'bookTitle'
+  /**
+   * 作品简介。落点是 project_core.book_synopsis，走 NovelConfig 通道，
+   * 与 synopsis（情节总大纲）互不相干。
+   */
+  | 'bookSynopsis'
 
 type FieldGenerationInput = Pick<ProjectData, 'name' | 'novelConfig' | 'aiSources'>
 
@@ -51,6 +56,7 @@ const FIELD_OPERATIONS = {
   globalGuidance: 'generate-field:global-guidance',
   writingStyle: 'generate-field:writing-style',
   bookTitle: 'generate-field:book-title',
+  bookSynopsis: 'generate-field:book-synopsis',
 } as const satisfies Record<GeneratableField, GenerationOperation>
 
 const FIELD_LABELS: Record<GeneratableField, readonly [string, string]> = {
@@ -61,6 +67,7 @@ const FIELD_LABELS: Record<GeneratableField, readonly [string, string]> = {
   globalGuidance: ['全局写作要求', 'Global writing guidance'],
   writingStyle: ['文风配置', 'Writing-style guide'],
   bookTitle: ['书名', 'Book title'],
+  bookSynopsis: ['作品简介', 'Book blurb'],
 }
 
 /**
@@ -215,8 +222,20 @@ export class GenerateFieldCommand extends BaseWorkflowCommand<string> {
     // updateNovelConfig 是同步操作，此处检查与修改之间不会让出事件循环。
     this.assertNotCancelled(context)
     const { updateNovelConfig, setAiSources, saveProject } = projectState
-    const expandedResult = preserveAuthorText(config[this.fieldKey], cleanResult)
-    const written: Partial<NovelConfig> = { [this.fieldKey]: expandedResult }
+    // 简介是一份成品文案：把作者原文和新生成的拼在一起会变成两段互不相干的简介，
+    // 所以这一项是替换而不是扩写。作者原文确实会被换掉，日志里说清楚。
+    const hadAuthorText = this.fieldKey === 'bookSynopsis' && configText(config[this.fieldKey]).trim() !== ''
+    const expandedResult = this.fieldKey === 'bookSynopsis'
+      ? cleanResult
+      : preserveAuthorText(config[this.fieldKey], cleanResult)
+    if (hadAuthorText) {
+      callbacks.log(workflowUiText(
+        context,
+        '原有简介已被这次生成的替换。',
+        'The previous blurb was replaced by the generated one.',
+      ))
+    }
+    const written: Partial<NovelConfig> = { [this.fieldKey as keyof NovelConfig]: expandedResult }
     const aiSources = recordAiSources(config, expectedInput.aiSources, written)
     const mainOwned = this.requireGenerationExecution().mainOwned
     let generatedSaved = false
@@ -374,6 +393,23 @@ export class GenerateFieldCommand extends BaseWorkflowCommand<string> {
         `Genre is ${config.genre || 'unspecified'}${config.subGenre ? ` (${config.subGenre})` : ''}, ` +
         `audience is ${config.targetAudience || 'unspecified'}. ` +
         `Each title must signal the core conflict or a contrast in one glance, and the five must not be synonyms of each other.`,
+      ],
+      bookSynopsis: [
+        `写一段 180–260 字、可以直接贴到发布页的作品简介。` +
+        `一句话一段，每段都要有具体的人、地点或动作，不要罗列设定名词。` +
+        `开头第一段就交代主角的处境和冲突，不要写“本书讲述了”“这是一个关于”。` +
+        `中间用一两段写清最抓人的场面或反差，让人看出这本书和同类作品哪里不同。` +
+        `结尾停在悬念上，不要交代结局，也不要把全书大纲复述一遍。` +
+        `不加书名号、不加小标题、不加 Markdown、不加“标签：”之类的前缀，只输出简介正文。` +
+        `适配${config.genre || '当前题材'}${config.subGenre ? `（${config.subGenre}）` : ''}，` +
+        `面向${config.targetAudience || '目标受众'}。`,
+        `Write a 180–260-word blurb that can be pasted straight into a store page. ` +
+        `One sentence per paragraph, each with a concrete person, place, or action rather than a list of setting nouns. ` +
+        `Open with the protagonist's situation and the conflict; never start with "This book tells the story of". ` +
+        `Use the middle to show the single most gripping scene or contrast, so a reader sees how this differs from its shelf neighbours. ` +
+        `Stop on an unresolved hook: do not state the ending, and do not retell the outline. ` +
+        `No title brackets, headings, Markdown, or "Tags:" prefixes; output only the blurb itself. ` +
+        `Suited to ${config.genre || 'the genre'}${config.subGenre ? ` (${config.subGenre})` : ''}, for ${config.targetAudience || 'the target audience'}.`,
       ],
     }
     return promptLanguageText(writingLanguage, ...fieldPrompts[this.fieldKey])

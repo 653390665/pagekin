@@ -85,9 +85,9 @@ describe('installed M08 lane', () => {
         relationships: db.prepare('SELECT * FROM character_relationships ORDER BY relationship_id').all(),
       }
       const result = migrateSchema(new SqliteSchemaAdapter(db), getDesktopMigrationRegistry(), CURRENT_DESKTOP_SCHEMA_VERSION)
-      expect(CURRENT_DESKTOP_SCHEMA_VERSION).toBe(12)
-      expect(result.completedSteps).toEqual(['M08', 'M09', 'M10', 'M11'])
-      expect(verifySchema(new SqliteSchemaAdapter(db), getDesktopMigrationRegistry(), 12).version).toBe(12)
+      expect(CURRENT_DESKTOP_SCHEMA_VERSION).toBe(13)
+      expect(result.completedSteps).toEqual(['M08', 'M09', 'M10', 'M11', 'M12'])
+      expect(verifySchema(new SqliteSchemaAdapter(db), getDesktopMigrationRegistry(), 13).version).toBe(13)
       expect(events(db)).toEqual(EXPECTED_BASELINE)
       expect(db.prepare('SELECT * FROM characters ORDER BY character_id').all()).toEqual(before.characters)
       expect(db.prepare('SELECT * FROM character_relationships ORDER BY relationship_id').all()).toEqual(before.relationships)
@@ -128,7 +128,7 @@ describe('installed M08 lane', () => {
     try {
       db.prepare('UPDATE character_relationships SET provenance_json=? WHERE relationship_id=?')
         .run(JSON.stringify({ kind: 'legacy', sourceKey: 'C:/Users/秘密/vela.db', token: 'tok-秘密' }), 'rel-ally')
-      migrateSchema(new SqliteSchemaAdapter(db), getDesktopMigrationRegistry(), 9)
+      migrateSchema(new SqliteSchemaAdapter(db), getDesktopMigrationRegistry(), CURRENT_DESKTOP_SCHEMA_VERSION)
       const file = path.join(dir, 'project.db')
       fs.writeFileSync(file, db.serialize())
       sanitizePortableDatabase(file)

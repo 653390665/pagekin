@@ -392,6 +392,36 @@ function SetupSession({ projectKey }: { projectKey: string }) {
             </div>
             <GenerateError field="coreOutline" label={text('核心大纲', 'Core outline')} form={form} />
           </section>
+
+          {/*
+            作品简介放在最后：它是发布环节的成品文案，不影响写作链路，
+            也不进「设定细则」的 AI 来源标记（那一组是写作时要读进去的字段）。
+          */}
+          <section className="stage-setup-outline stage-setup-blurb" aria-labelledby={`${baseId}-blurb`}>
+            <div className="stage-setup-outline-head">
+              <h2 id={`${baseId}-blurb`} className="stage-setup-label">{text('作品简介', 'Book blurb')}</h2>
+              <AiButton field="bookSynopsis" label={text('作品简介', 'Book blurb')} form={form} disabledReason={aiReason} />
+            </div>
+            <textarea
+              id={`${baseId}-blurb-input`}
+              className="stage-setup-outline-input"
+              aria-labelledby={`${baseId}-blurb`}
+              value={configText(config.bookSynopsis)}
+              placeholder={text(
+                '给读者看的简介，不是情节大纲。留空的话 AI 会按上面的设定和大纲写一段。',
+                'The blurb readers see, not a plot outline. Leave it blank and AI will draft one from the setup above.',
+              )}
+              onChange={event => form.update('bookSynopsis', event.target.value)}
+            />
+            <div className="stage-setup-outline-foot">
+              <span>{text(
+                '只在发布和书架里用，不参与写作。生成会替换整段，不与原文合并。',
+                'Used on the store page and the shelf only, never in drafting. Generating replaces the whole blurb.',
+              )}</span>
+              <span className="pi-num-ui">{text(`${countDraftUnits(configText(config.bookSynopsis))} 字`, `${countDraftUnits(configText(config.bookSynopsis))} ${pluralEn(countDraftUnits(configText(config.bookSynopsis)), 'word')}`)}</span>
+            </div>
+            <GenerateError field="bookSynopsis" label={text('作品简介', 'Book blurb')} form={form} />
+          </section>
         </div>
       </div>
 

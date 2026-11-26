@@ -697,6 +697,11 @@ export interface NovelConfig {
   globalGuidance: string
   writingStyle?: string
   referenceWorks?: string
+  /**
+   * 作品简介：给读者看的营销文案，与 `synopsis`（情节总大纲）不同。
+   * 不参与写作提示词，只在发布与书房里用；旧作品为空。
+   */
+  bookSynopsis?: string
 }
 
 export interface FileNode {
