@@ -98,6 +98,9 @@ if (args.includes('--lines')) {
       .map(([slot, names]) => `${slot}×${names.length}`)
       .join('  ')
     console.log(`${''.padEnd(16)}      ${slots}`)
+    if (line.stepCount) {
+      console.log(`${''.padEnd(16)}      ${line.stepCount} 步流程，但只落在 ${line.slotCount} 格（${line.exclusiveBindable} 格唯一，其余每格要挑一条）`)
+    }
     if (line.mutexSlots.length) {
       console.log(`${''.padEnd(16)}      互斥：${line.mutexSlots.join(', ')}（同一格只能挑一条绑）`)
     }
@@ -107,6 +110,35 @@ if (args.includes('--lines')) {
     }
     if (line.missing.length) console.log(`${''.padEnd(16)}      !! 缺：${line.missing.join('、')}`)
     console.log('')
+  }
+  console.log('看某条线的完整步骤：--line <id> --steps')
+  process.exit(0)
+}
+
+// 一条线的逐步顺序：原作者教程里的第几步、什么时候用、落在哪一格。
+if (flag('--line') && args.includes('--steps')) {
+  const line = index.lines.find(l => l.id === flag('--line'))
+  if (!line) { console.error(`没有这条产品线：${flag('--line')}`); process.exit(1) }
+  console.log(`${line.id}  ${line.label}`)
+  if (!line.steps) {
+    console.log('这条线是平铺的单点工具，没有先后顺序。')
+    process.exit(0)
+  }
+  console.log(`\n${line.stepCount} 步流程；Pagekin 只有 4 阶段 × 2 类型 = 8 格，这条线落在 ${line.slotCount} 格。\n`)
+  for (const step of line.steps) {
+    const slot = step.slots.length ? step.slots.join(', ') : `（${step.disposition}，不进 Skill）`
+    console.log(`${String(step.step).padStart(2)}. ${step.use.padEnd(26)} ${slot}`)
+    console.log(`    ${step.asset}`)
+    if (step.note) console.log(`    ${step.note}`)
+  }
+  const bySlot = {}
+  for (const step of line.steps) for (const slot of step.slots) (bySlot[slot] ??= []).push(step.step)
+  console.log('')
+  for (const [slot, stepNumbers] of Object.entries(bySlot)) {
+    const picks = stepNumbers.length > 1
+      ? `${stepNumbers.length} 步挤在这一格（${stepNumbers.join('、')}）——只能绑一条，其余是备选`
+      : `只有第 ${stepNumbers[0]} 步，绑上即可`
+    console.log(`  ${slot.padEnd(20)} ${picks}`)
   }
   process.exit(0)
 }

@@ -329,10 +329,28 @@ const GUARDS = {
 // 一条线 = 同一个卖家写给同一批客户、互相引用的那几步。装的时候按线一次装齐，
 // 比在 118 条里翻找省事，也不像合并版那样把不相干的东西捆成一份。
 // 注意：线 ≠ 作者。小飞鸡一个人就有通用长篇 / 爆款短篇 / fire 英文 / 沐殇宝可梦 / 乐乐乐 五条线。
+//
+// `steps` 记的是**原作者自己教程里的顺序**，和 `slots`（落在 Pagekin 哪一格）是两件事：
+// 一条线可能 12 步，但 Pagekin 只有 3 格能用，所以 9 步只能是备选。
+// 没有 steps 的线是「平铺的单点工具」，本来就没有先后。
 
 const LINES = {
   'xfj-long': {
     label: '小飞鸡 · 中文长篇通用',
+    /** 教程出处：小飞鸡长篇通用整套提示词使用教程（第一步…第九步）。 */
+    steps: [
+      { step: 1, asset: '【小飞鸡】五个长篇脑洞任你挑~开书没灵感？用我！', use: '开书前一次', note: '从零生成 5 个男频长篇创意；也可跳过，直接自己定创意。' },
+      { step: 2, asset: '【小飞鸡】长篇超宏大世界观', use: '开书前一次', note: '全套里最大的一份；力量体系、势力、危机、地点分节展开。' },
+      { step: 3, asset: '【小飞鸡】长篇角色卡生成（支持主角配角双模式）', use: '开书前一次', note: '两条分支：主角/重要配角详档、次要配角批量。' },
+      { step: 4, asset: '【小飞鸡】长篇通用大纲-万字版', use: '全书一次', note: '起承转合四段 + 子阶段 + 金手指 + 爽点组合。' },
+      { step: 5, asset: '【小飞鸡】长篇细纲_一次十章可循环，双模式使用_', use: '每 10 章一次', note: '第 1–10 章用开书分支，第 11 章起永久换循环分支。' },
+      { step: 6, asset: '【小飞鸡】长篇通用章纲_剧情点管够_', use: '每章一次', note: '单章章纲，约 1200 字。' },
+      { step: 7, asset: '【小飞鸡】长篇正文_配套使用_', use: '每章一次', note: '主力正文：上章结尾 + 章纲 + 角色 → 2000–2500 字。' },
+      { step: 8, asset: '【小飞鸡】长篇正文~超强口语化推进剧情', use: '每章一次（与 7 二选一）', note: '同上但更口语，章节衔接诊断更细。' },
+      { step: 9, asset: '【小飞鸡】番茄长篇正文通用', use: '每章一次（与 7/8 语义不同）', note: '这条是改写已有文本，不是从章纲创作。' },
+      { step: 10, asset: '【小飞鸡】正文去AI高频词+润色', use: '成稿后', note: '去 AI 高频词。' },
+      { step: 11, asset: '【小飞鸡】爆款书名简介策划引擎！', use: '发布前', note: '由 generate-field:book-title / book-synopsis 承担，不装 Skill。' },
+    ],
     assets: [
       '【小飞鸡】五个长篇脑洞任你挑~开书没灵感？用我！', '【小飞鸡】长篇超宏大世界观',
       '【小飞鸡】长篇角色卡生成（支持主角配角双模式）', '【小飞鸡】长篇通用大纲-万字版',
@@ -344,6 +362,11 @@ const LINES = {
   },
   'xfj-short': {
     label: '小飞鸡 · 爆款短篇（知乎盐选）',
+    steps: [
+      { step: 1, asset: '【小飞鸡】爆款短篇第一步，词条+详细脑洞生成', use: '开书前一次' },
+      { step: 2, asset: '【小飞鸡】爆款短篇第二步，生成短篇小说大纲', use: '一次', note: '含付费点位置。' },
+      { step: 3, asset: '【小飞鸡】爆款短篇第三步，直出知乎风短篇！五个书名+简介+导语+正文+金句', use: '一次', note: '一次出全书：书名、简介、导语、正文、金句。' },
+    ],
     assets: [
       '【小飞鸡】爆款短篇第一步，词条+详细脑洞生成',
       '【小飞鸡】爆款短篇第二步，生成短篇小说大纲',
@@ -352,6 +375,16 @@ const LINES = {
   },
   'fire-en': {
     label: '小飞鸡 · fire 英文长篇',
+    steps: [
+      { step: 1, asset: 'fire定制脑洞', use: '开书前一次' },
+      { step: 2, asset: 'fire定制世界观', use: '开书前一次' },
+      { step: 3, asset: 'fire角色定制', use: '开书前一次', note: '两条分支：主配详档、次配批量。' },
+      { step: 4, asset: 'fire定制大纲', use: '全书一次' },
+      { step: 5, asset: 'fire定制细纲', use: '每 10 章一次', note: '开书 / 循环两条分支。' },
+      { step: 6, asset: 'fire定制章纲', use: '每章一次' },
+      { step: 7, asset: 'fire定制正文', use: '每章一次', note: '纯英文，8000–10000 词。' },
+      { step: 8, asset: 'fire定制书名+简介', use: '发布前', note: '不装 Skill。' },
+    ],
     assets: [
       'fire定制脑洞', 'fire定制世界观', 'fire角色定制', 'fire定制大纲',
       'fire定制细纲', 'fire定制章纲', 'fire定制正文', 'fire定制书名+简介',
@@ -359,6 +392,17 @@ const LINES = {
   },
   'ms-cthulhu': {
     label: '沐殇 · 克苏鲁求生',
+    steps: [
+      { step: 1, asset: '沐殇专用克苏鲁世界观', use: '开书前一次' },
+      { step: 2, asset: '沐殇专用克苏鲁大纲', use: '全书一次', note: '模式 A 出骨架、模式 B 在骨架上细化。' },
+      { step: 3, asset: '沐殇专用克苏鲁细纲', use: '每 10 章一次', note: '开书 / 大纲驱动两条分支。' },
+      { step: 4, asset: '沐殇专用克苏鲁章纲', use: '每章一次' },
+      { step: 5, asset: '沐殇专用克苏鲁正文', use: '每章一次' },
+      { step: 6, asset: '沐殇专用克苏鲁主角及主角团核心成员信息卡', use: '角色变化时' },
+      { step: 7, asset: '沐殇专用克苏鲁配角信息卡', use: '角色变化时' },
+      { step: 8, asset: '沐殇专用克苏鲁标题', use: '发布前', note: '不装 Skill。' },
+      { step: 9, asset: '沐殇专用克苏鲁简介与书名', use: '发布前', note: '不装 Skill。' },
+    ],
     assets: [
       '沐殇专用克苏鲁世界观', '沐殇专用克苏鲁大纲', '沐殇专用克苏鲁细纲', '沐殇专用克苏鲁章纲',
       '沐殇专用克苏鲁正文', '沐殇专用克苏鲁主角及主角团核心成员信息卡', '沐殇专用克苏鲁配角信息卡',
@@ -367,6 +411,17 @@ const LINES = {
   },
   'ms-pokemon': {
     label: '沐殇 · 宝可梦（自有）',
+    steps: [
+      { step: 1, asset: '沐殇专用宝可梦细纲', use: '每 10 章一次', note: '开书 / 大纲驱动两条分支。' },
+      { step: 2, asset: '沐殇专用宝可梦章纲', use: '每章一次' },
+      { step: 3, asset: '沐殇专用宝可梦正文', use: '每章一次' },
+      { step: 4, asset: '沐殇专用宝可梦主角信息卡', use: '角色变化时' },
+      { step: 5, asset: '沐殇专用宝可梦信息卡', use: '角色变化时' },
+      { step: 6, asset: '沐殇专用宝可梦系统信息卡', use: '设定变化时' },
+      { step: 7, asset: '沐殇专用宝可梦配角信息卡', use: '角色变化时' },
+      { step: 8, asset: '沐殇专用宝可梦书名与简介', use: '发布前', note: '不装 Skill。' },
+      { step: 9, asset: '沐殇专用宝可梦简介', use: '发布前', note: '不装 Skill。' },
+    ],
     assets: [
       '沐殇专用宝可梦细纲', '沐殇专用宝可梦章纲', '沐殇专用宝可梦正文',
       '沐殇专用宝可梦主角信息卡', '沐殇专用宝可梦信息卡', '沐殇专用宝可梦系统信息卡',
@@ -375,16 +430,35 @@ const LINES = {
   },
   'xfj-pkm': {
     label: '小飞鸡 · 沐殇宝可梦（定制）',
+    steps: [
+      { step: 1, asset: '沐殇定制大纲', use: '全书一次' },
+      { step: 2, asset: '沐殇定制细纲', use: '每 10 章一次', note: '开书 / 大纲驱动两条分支。' },
+      { step: 3, asset: '沐殇定制章纲', use: '每章一次' },
+      { step: 4, asset: '沐殇定制正文提示词', use: '每章一次', note: '搞笑沙雕风。' },
+      { step: 5, asset: '牧殇角色提示词', use: '角色变化时', note: '被「宝可梦主角信息卡」完全覆盖，排除。' },
+    ],
     assets: ['沐殇定制大纲', '沐殇定制细纲', '沐殇定制章纲', '沐殇定制正文提示词', '牧殇角色提示词'],
   },
   'lelele-style': {
     label: '小飞鸡 · 乐乐乐语体（6 档）',
+    steps: [
+      { step: 1, asset: '乐乐乐专用正文提示词', use: '每章一次', note: '6 档语体互斥，各拆成一份 style。' },
+    ],
     assets: ['乐乐乐专用正文提示词'],
   },
   'fh-short-paid': {
     label: '风华 · 短篇付费',
     sibling: 'fh-private',
     siblingNote: '同一形状的另一条线是「风华 私有化流程」：它要求先交一份爆款短篇做例文，拆完再融梗重写，收尾是编辑改稿。这条线不要求例文，收尾是写导语。两条线的 drafting 互斥——一格只能绑一个。',
+    steps: [
+      { step: 1, asset: '【风华出品】短篇专属一键破解爆款小说并生成脑洞(第一步）', use: '开书前一次' },
+      { step: 2, asset: '【风华出品】短篇专用大纲生成（第二步）', use: '一次', note: '九到十章，含付费点。' },
+      { step: 3, asset: '【风华出品】短篇专用，一键生成正文（第三步）', use: '每章一次（与「短篇直出」二选一）', note: '1000–1200 字/章，按【】扩写。' },
+      { step: 4, asset: '短篇直出', use: '每章一次（与「第三步」二选一）', note: '一万字以上、极简精炼、自带爆点。' },
+      { step: 5, asset: '【风华出品】短篇专用导语生成（第四步）', use: '成稿后' },
+      { step: 6, asset: '【风华出品】短篇专用导语仿写', use: '成稿后（与「导语生成」二选一）', note: '仿写现成导语，不是从零生成。' },
+      { step: 7, asset: '【风华出品】小说起名器（短篇为主）', use: '发布前', note: '不装 Skill。' },
+    ],
     assets: [
       '【风华出品】短篇专属一键破解爆款小说并生成脑洞(第一步）',
       '【风华出品】短篇专用大纲生成（第二步）',
@@ -399,6 +473,14 @@ const LINES = {
     label: '风华 · 私有化流程',
     sibling: 'fh-short-paid',
     siblingNote: '同一形状的另一条线是「风华 短篇付费」：它不要求例文，收尾是写导语。这条线必须先有一份别人的爆款短篇做例文（拆书 → 融梗 → 四段大纲 → 正文 → 编辑改稿）。两条线的 drafting 互斥——一格只能绑一个。',
+    steps: [
+      { step: 1, asset: '【风华出品】私有化流程1', use: '开书前一次', note: '拆短篇创意写作技巧。' },
+      { step: 2, asset: '【风华出品】私有化流程2', use: '开书前一次', note: '根据【例文拆书】+【融梗】重生脑洞。' },
+      { step: 3, asset: '【风华出品】私有化流程3', use: '一次', note: '开头 / 付费前 / 付费后 / 结尾四段。' },
+      { step: 4, asset: '【风华出品】短篇拆文仿写', use: '可选', note: '拆一篇例文再仿写。' },
+      { step: 5, asset: '【风华出品】私有化流程4', use: '每章一次', note: '9000–13000 字，第一人称。' },
+      { step: 6, asset: '【风华出品】私有化流程5', use: '成稿后', note: '金牌编辑改稿。' },
+    ],
     assets: [
       '【风华出品】私有化流程1', '【风华出品】私有化流程2', '【风华出品】私有化流程3',
       '【风华出品】短篇拆文仿写', '【风华出品】私有化流程4', '【风华出品】私有化流程5',
@@ -406,6 +488,15 @@ const LINES = {
   },
   'fh-lof': {
     label: '风华 · 老福特同人',
+    steps: [
+      { step: 1, asset: '【风华出品】老福特脑洞生成器(第一步）', use: '开书前一次' },
+      { step: 2, asset: '【风华出品】老福特爽文大纲(第二步）①', use: '一次（四路选一）', note: '爽文 / 耽美 / 观影 / 乙女，四份大纲是四条不同题材的路，不是先后步骤。' },
+      { step: 3, asset: '【风华出品】老福特耽美大纲(第二步）②', use: '一次（四路选一）' },
+      { step: 4, asset: '【风华出品】老福特观影大纲(第二步）③', use: '一次（四路选一）' },
+      { step: 5, asset: '【风华出品】老福特乙女大纲(第二步）④', use: '一次（四路选一）' },
+      { step: 6, asset: '【风华出品】老福特通用正文（第三步）', use: '每章一次' },
+      { step: 7, asset: '【风华出品】老福特编辑审稿', use: '成稿后' },
+    ],
     assets: [
       '【风华出品】老福特脑洞生成器(第一步）',
       '【风华出品】老福特爽文大纲(第二步）①', '【风华出品】老福特耽美大纲(第二步）②',
@@ -415,6 +506,11 @@ const LINES = {
   },
   'fh-volume': {
     label: '风华 · 卷纲长篇',
+    steps: [
+      { step: 1, asset: '【风华出品】生成卷纲，并确定总章节数（第三步）', use: '全书一次' },
+      { step: 2, asset: '【风华出品】根据卷纲生成15章大纲（第四步）', use: '每卷一次', note: '卷纲本身落不了库，见 docs/提示词Skill库.md。' },
+      { step: 3, asset: '风华长篇大纲测试', use: '测试稿', note: '作者自己的试写，不是流程的一步。' },
+    ],
     assets: ['【风华出品】生成卷纲，并确定总章节数（第三步）', '【风华出品】根据卷纲生成15章大纲（第四步）', '风华长篇大纲测试'],
   },
 }
@@ -422,7 +518,14 @@ const LINES = {
 const LINE_OF = new Map()
 const LINES_BY_ID = new Map()
 for (const [id, line] of Object.entries(LINES)) {
-  LINES_BY_ID.set(id, { id, label: line.label, sibling: line.sibling, assets: line.assets, missing: [] })
+  LINES_BY_ID.set(id, {
+    id,
+    label: line.label,
+    sibling: line.sibling,
+    assets: line.assets,
+    steps: line.steps ?? null,
+    missing: [],
+  })
   for (const asset of line.assets) {
     if (!assetIndex.has(asset)) LINES_BY_ID.get(id).missing.push(asset)
     else LINE_OF.set(asset, id)
@@ -826,6 +929,30 @@ manifest.lines = [...LINES_BY_ID.values()].map(line => {
   const slotsWithSeveral = Object.entries(slotCount)
     .filter(([, names]) => names.length > 1)
     .map(([slot]) => slot)
+
+  // 步骤：原作者教程里的顺序，附带这一步落在哪一格、能不能真绑上。
+  const steps = (line.steps ?? []).map(step => {
+    const entry = manifest.assets.find(a => a.name === step.asset)
+    const variants = entry?.variants
+      ?.map(vid => manifest.variants.find(v => v.id === vid))
+      .filter(Boolean) ?? []
+    return {
+      step: step.step,
+      asset: step.asset,
+      use: step.use,
+      note: step.note,
+      disposition: entry?.disposition ?? 'missing',
+      slots: entry?.skillId
+        ? [`${entry.stage}/${entry.kind}`]
+        : variants.map(v => `${v.stage}/${v.kind}`),
+      skillIds: entry?.skillId ? [entry.skillId] : variants.map(v => v.id),
+    }
+  })
+
+  // 「几步 / 几格」：这正是「装 12 用 3」的账面。
+  // 只数能被绑的格（release / excluded 的步骤不算进流程），并且按「这一格里到底有几条」判是唯一还是要挑。
+  const bindableSlots = Object.entries(slotCount)
+  const exclusiveBindable = bindableSlots.filter(([, names]) => names.length === 1).length
   return {
     id: line.id,
     label: line.label,
@@ -839,6 +966,13 @@ manifest.lines = [...LINES_BY_ID.values()].map(line => {
     slotsWithSeveral,
     /** 其中真正互斥（同一件事的两种相反做法）的格，见 SLOT_MUTEX。 */
     mutexSlots: SLOT_MUTEX.filter(m => m.line === line.id).map(m => m.slot),
+    steps: steps.length ? steps : undefined,
+    /** 能被绑的步骤数（不含 release / excluded）。 */
+    stepCount: steps.filter(step => step.slots.length > 0).length || undefined,
+    /** 这些步骤实际落在几格。 */
+    slotCount: bindableSlots.length,
+    /** 该格里只有一份、绑上就能确定的阶段数；其余是「一条线在该格有多条，只能挑一条」。 */
+    exclusiveBindable,
   }
 })
 
@@ -869,7 +1003,14 @@ lines.push('按产品线（--line 可一次装齐）：')
 for (const line of manifest.lines) {
   const contested = line.mutexSlots.length ? `  互斥：${line.mutexSlots.join(', ')}` : ''
   lines.push(`  ${line.id.padEnd(16)} ${String(line.assetCount).padStart(2)} 条  ${line.label}${contested}`)
+  if (line.stepCount) {
+    const choose = line.slotCount - line.exclusiveBindable
+    lines.push(`  ${''.padEnd(16)} ${line.stepCount} 步 → ${line.slotCount} 格（${line.exclusiveBindable} 格只有一条、绑上即用${choose > 0 ? `；${choose} 格有多条、要挑` : ''}）`)
+  }
   if (line.missing.length) lines.push(`  !! ${line.id} 引用了不存在的资产：${line.missing.join('、')}`)
+  if (problems.length === 0 && line.steps?.some(step => step.disposition === 'missing')) {
+    lines.push(`  !! ${line.id} 的步骤引用了没装配的资产`)
+  }
 }
 if (problems.length) { lines.push(''); lines.push('!! 问题'); problems.forEach(p => lines.push('  ' + p)) }
 writeFileSync(path.join(OUT, 'build-report.txt'), lines.join('\n') + '\n', 'utf8')

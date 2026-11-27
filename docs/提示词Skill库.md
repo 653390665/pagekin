@@ -176,11 +176,33 @@ for (const skill of this.listAll()) { … }   // 全部注册，无数量限制
 
 ```powershell
 node scripts/prompt-assets/install-prompt-skills.mjs --lines
+node scripts/prompt-assets/install-prompt-skills.mjs --line xfj-long --steps
 node scripts/prompt-assets/install-prompt-skills.mjs --line fh-short-paid --dry
 ```
 
 `index.json` 的 `lines` 记着每条线包含哪些 Skill、落在哪一格、哪几格互斥，
 `slotMutex` 记着互斥的具体理由。装的时候会把这些提醒打出来。
+
+### 步骤表：装 12 不等于用 12
+
+`lines[].steps` 记的是**原作者自己教程里的顺序**——第几步、什么时候用，以及这一步落在 Pagekin 哪一格。
+`--steps` 会把它打出来。`xfj-long` 的实际形状：
+
+```
+11 条资产 → 12 份 Skill → 10 步能绑 → 只有 3 格
+  planning/guidance     6 步挤在一格（脑洞 / 世界观 / 角色卡 / 大纲 / 细纲 / 章纲）：只能绑一条
+  drafting/guidance     3 步挤在一格（三个正文提示词）：只能绑一条
+  refinement/guidance   1 步：绑上即用
+```
+
+这不是配置问题，是结构问题：**小飞鸡的 8 个 planning 提示词是一条流水线的 8 步，
+Pagekin 的 planning 只有一个注入格**，而它背后有 9 个不同的注入点（核心创意、世界观、
+角色架构、情节大纲、蓝图目录…）共用同一份 Skill。绑「万字大纲」会让「核心创意」那一刻
+也被要求写万字大纲。
+
+所以 `--steps` 里也标了每一格「几步挤在一起」。要真正逐步使用，需要把 planning 拆成多个格
+（`writing-skills.ts` 的 `WRITING_SKILL_STAGES` 4 → 8，含绑定文件 v2→v3 迁移），
+目前没做。
 
 ---
 
