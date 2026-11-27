@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-27T00:22:08.271Z",
+  "generatedAt": "2026-11-27T00:24:30.205Z",
   "source": "data/prompt-assets",
   "assets": [
     {
@@ -1697,7 +1697,7 @@
     "variants": 20,
     "files": 118,
     "sourceBytes": 924648,
-    "skillBytes": 911155,
+    "skillBytes": 1239340,
     "strippedProtocolBytes": 7213,
     "cutBytes": 15365
   }

@@ -246,5 +246,6 @@ Pagekin 的角色记录只有 7 个长文本字段，且**校验路径分两种*
 |---|---|
 | `tsc --noEmit` | 0 error |
 | shared + agent 测试 | 1240 passed（含 6 个 hook 路径测试） |
-| 生成幂等 | 重跑 build，`index.json` 与 118 个文件一致 |
-| 可安装性 | `check-prompt-skills.mts` 118/118 通过 |
+| 生成幂等 | 重跑 build，id 集合与内容不变 |
+| 可安装性 | `check-prompt-skills.mts` 118/118 通过，退出码 0 |
+| 体积 | 118 个文件共 1.2MB，最大 52.3KB，无一个超 64KiB |

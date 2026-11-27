@@ -596,7 +596,8 @@ manifest.totals = {
   variants: manifest.variants.length,
   files: manifest.assets.filter(a => a.skillId).length + manifest.variants.length,
   sourceBytes: manifest.assets.reduce((s, a) => s + (a.sourceBytes ?? 0), 0),
-  skillBytes: manifest.assets.reduce((s, a) => s + (a.skillBytes ?? 0), 0),
+  skillBytes: manifest.assets.reduce((s, a) => s + (a.skillBytes ?? 0), 0)
+    + manifest.variants.reduce((s, v) => s + v.bytes, 0),
   strippedProtocolBytes: manifest.assets.reduce((s, a) => s + (a.strippedProtocol?.bytes ?? 0), 0),
   cutBytes: manifest.assets.reduce((s, a) => s + (a.cutOutputTail?.bytes ?? 0), 0),
 }
