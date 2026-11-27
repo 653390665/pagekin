@@ -163,6 +163,7 @@ export const enUS = {
   'error.generationRevisionUnchanged': 'The revision came back empty or identical to the original, so it was not saved. Adjust the review notes, then try again.',
   'error.generationSkillUnavailable': 'A selected writing Skill was removed or is not compatible with this book (for example, it is in another language). Choose the Skills again in Settings, then generate.',
   'error.generationSkillBundleDamaged': 'Files bundled with the writing Skill were changed or are missing, so nothing was generated. Re-import the Skill in Settings.',
+  'error.generationSkillBindingsUnreadable': "This book's writing Skill bindings could not be read (an older format, or the file was edited), so nothing was generated. Re-select the bindings for this project in Settings → Writing Skills and try again — saving rewrites the file in the current format.",
   'error.generationFinalizationRecoveryUnavailable': "This step's generation record changed, so it was not generated again.",
   'error.characterProposalAlreadyDecided': 'These character proposals were already handled, so this action had no effect. Refresh the list to see their current state.',
   'error.characterRosterChanged': 'The cast changed in the meantime (a character was added, renamed, or removed), so this change did not take effect. Refresh and try again.',

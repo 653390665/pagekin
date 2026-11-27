@@ -14,6 +14,7 @@ import {
   injectWritingSkillIntoSession,
   injectWritingSkillIntoTask,
   keepReceiptFailuresOnCancel,
+  writingSkillSizeNote,
   type CommandExecuteParams,
   type LLMCompletion,
 } from './base-command'
@@ -1072,8 +1073,8 @@ export class GenerateDraftCommand extends BaseWorkflowCommand {
           const draftingLabel = [draftingSlot?.guidance?.name, draftingSlot?.style?.name].filter(Boolean).join(' + ')
           if (draftingLabel) {
             callbacks.log(uiText(
-              `本次 drafting 阶段使用已冻结写作 Skill：${draftingLabel}`,
-              `Using the workflow-start-frozen writing skill for drafting: ${draftingLabel}`,
+              `本次 drafting 阶段使用已冻结写作 Skill：${draftingLabel} ${writingSkillSizeNote(context, 'drafting')}`,
+              `Using the workflow-start-frozen writing skill for drafting: ${draftingLabel} ${writingSkillSizeNote(context, 'drafting')}`,
             ))
           }
           const recordedReconciliation = recovery?.draftReconciliation?.completedOutput

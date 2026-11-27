@@ -127,6 +127,40 @@ export function keepReceiptFailuresOnCancel(session: GenerationSession, context:
   }
 }
 
+/**
+ * 注入日志里的体积说明。
+ *
+ * Skill 是整段拼进 user message 的：绑一份 29KB 的规划提示词，会让带硬上限的请求
+ * （角色架构那两步固定 32 KiB）直接抛 PromptBudgetExhaustedError。
+ * 不打这两个数，作者只能看到「生成了几次之后突然失败」，无从判断是不是 Skill 太大。
+ *
+ * 传入 task 时带上「本请求 / 上限」；只有 session 级注入、手上没有具体 task 时，
+ * 只报 Skill 本身的体积。
+ */
+export function writingSkillSizeNote(
+  context: WorkflowContext,
+  stage: WritingSkillStage,
+  task?: GenerationTask,
+): string {
+  const slot = context.writingSkills?.[stage]
+  const skillBytes = new TextEncoder().encode(
+    [slot?.guidance?.content, slot?.style?.content].filter(Boolean).join(''),
+  ).byteLength
+  const skillKb = (skillBytes / 1024).toFixed(1)
+  if (!task) {
+    return workflowUiText(context, `（Skill ${skillKb}KB）`, `(skill ${skillKb}KB)`)
+  }
+  const totalBytes = new TextEncoder().encode(task.messages.map(message => message.content).join('')).byteLength
+  const limit = task.promptBudget?.limitUtf8Bytes
+  return limit === undefined
+    ? workflowUiText(context, `（Skill ${skillKb}KB，本请求不设固定上限）`, `(skill ${skillKb}KB; this request has no fixed cap)`)
+    : workflowUiText(
+      context,
+      `（Skill ${skillKb}KB，本请求 ${(totalBytes / 1024).toFixed(1)}KB / 上限 ${(limit / 1024).toFixed(1)}KB）`,
+      `(skill ${skillKb}KB; this request ${(totalBytes / 1024).toFixed(1)}KB of ${(limit / 1024).toFixed(1)}KB)`,
+    )
+}
+
 export function injectWritingSkillIntoSession(
   session: GenerationSession,
   context: WorkflowContext,
@@ -518,10 +552,11 @@ export abstract class BaseWorkflowCommand<TResult = string> {
       if ((injection.skillName || injection.styleName) && writingSkillStage && !execution.loggedWritingSkillStages.has(writingSkillStage)) {
         execution.loggedWritingSkillStages.add(writingSkillStage)
         const parts = [injection.skillName, injection.styleName].filter(Boolean).join(' + ')
+        const sizeNote = writingSkillSizeNote(context!, writingSkillStage, injection.task)
         callbacks.log(workflowUiText(
           execution.context,
-          `本次 ${writingSkillStage} 阶段使用已冻结写作 Skill：${parts}`,
-          `Using the workflow-start-frozen writing skill for ${writingSkillStage}: ${parts}`,
+          `本次 ${writingSkillStage} 阶段使用已冻结写作 Skill：${parts} ${sizeNote}`,
+          `Using the workflow-start-frozen writing skill for ${writingSkillStage}: ${parts} ${sizeNote}`,
         ))
       }
       const outcome = await execution.session.complete(injection.task, { signal: execution.signal })

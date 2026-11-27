@@ -4,6 +4,7 @@ import type { MainGenerationRunHandle } from '../../generation/generation-runtim
 import {
   BaseWorkflowCommand,
   injectWritingSkillIntoSession,
+  writingSkillSizeNote,
   type CommandExecuteParams,
   type WorkflowGenerationRuntimeDependencies,
 } from './base-command'
@@ -403,8 +404,8 @@ export class GenerateDirectoryCommand extends BaseWorkflowCommand<ChapterBluepri
         if (planningLabel) {
           callbacks.log(workflowUiText(
             context,
-            `本次 planning 阶段使用已冻结写作 Skill：${planningLabel}`,
-            `Using the workflow-start-frozen writing skill for planning: ${planningLabel}`,
+            `本次 planning 阶段使用已冻结写作 Skill：${planningLabel} ${writingSkillSizeNote(context, 'planning')}`,
+            `Using the workflow-start-frozen writing skill for planning: ${planningLabel} ${writingSkillSizeNote(context, 'planning')}`,
           ))
         }
         const executor = createStructuredBatchExecutor({

@@ -218,6 +218,10 @@ const ERROR_KEYS = {
   GENERATION_SKILL_MISSING: 'error.generationSkillUnavailable',
   GENERATION_SKILL_INCOMPATIBLE: 'error.generationSkillUnavailable',
   GENERATION_SKILL_BUNDLE_DAMAGED: 'error.generationSkillBundleDamaged',
+  // 绑定文件的格式或版本不对、里面的 Skill id 不合法。作者能照做的只有一件事：
+  // 回设置页重新绑一次（页面会按当前格式重写这个文件）。
+  GENERATION_SKILL_BINDINGS_INVALID: 'error.generationSkillBindingsUnreadable',
+  GENERATION_SKILL_ID_INVALID: 'error.generationSkillBindingsUnreadable',
   // 途中保存了模型设置：续跑情节大纲时主进程抛前者，#453 的分派复核抛后者（#441）。
   GENERATION_MODEL_CHANGED: 'error.generationModelChanged',
   GENERATION_IMPORT_MODEL_CHANGED: 'error.generationModelChanged',

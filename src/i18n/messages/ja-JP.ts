@@ -166,6 +166,7 @@ export const jaJP = {
   'error.generationRevisionUnchanged': '改稿の結果が空か元の本文と同じだったため、保存されませんでした。レビューのメモを調整してから、もう一度お試しください。',
   'error.generationSkillUnavailable': '選択した執筆 Skill が削除されたか、この作品に対応していません（例：別の言語用）。設定で Skill を選び直してから、生成してください。',
   'error.generationSkillBundleDamaged': '執筆 Skill に同梱されたファイルが変更されたか見つからないため、何も生成されませんでした。設定で Skill を取り込み直してください。',
+  'error.generationSkillBindingsUnreadable': 'この作品の執筆 Skill の紐づけを読み取れませんでした（古い形式か、ファイルが変更されています）。何も生成されていません。「設定 → 執筆 Skill」でこの作品の紐づけを選び直してから、もう一度お試しください。保存時に現在の形式で書き直されます。',
   'error.generationFinalizationRecoveryUnavailable': 'このステップの生成記録が変更されたため、もう一度は生成されませんでした。',
   'error.characterProposalAlreadyDecided': 'これらの人物の提案はすでに処理されているため、この操作は無効でした。一覧を更新して、現在の状態を確認してください。',
   'error.characterRosterChanged': 'その間に登場人物が変更された（人物の追加、名前の変更、削除）ため、この変更は反映されませんでした。更新してから、もう一度お試しください。',

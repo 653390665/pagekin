@@ -165,6 +165,7 @@ export const zhCN = {
   'error.generationRevisionUnchanged': '修稿结果为空或与原稿相同，没有保存。请调整修改意见后重试。',
   'error.generationSkillUnavailable': '选用的写作 Skill 已被删除，或与这本书不兼容（例如语言不同）。请在设置里重新选择后再生成。',
   'error.generationSkillBundleDamaged': '写作 Skill 附带的文件被改动或缺失，没有生成。请在设置里重新导入这个 Skill。',
+  'error.generationSkillBindingsUnreadable': '这本书的写作 Skill 绑定记录没能读出来（格式旧了，或文件被改过），这次没有生成。到「设置 → 写作 Skills」把这个项目的绑定重新选一遍再试——保存时会按当前格式重写它。',
   'error.generationFinalizationRecoveryUnavailable': '这一步的生成记录已变化，本次没有重新生成。',
   'error.characterProposalAlreadyDecided': '这批角色提议已经处理过了，本次操作没有生效。刷新列表查看当前状态。',
   'error.characterRosterChanged': '角色名单在这期间被改动了（新增、改名或删除了角色），本次修改没有生效。刷新后再操作一次。',

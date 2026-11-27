@@ -533,18 +533,40 @@ export function buildGenerationSourceBinding(deps: GenerationSourceBindingDepend
         if (input.importSlot || editorInlineInput || input.finalizationGenerationSlot) importPrompts[key] = JSON.parse(selected?.toString('utf8') ?? builtin);
     }
     const bindingsBytes = observe(deps.projectStorageRoot, 'writing-skills.json', true);
-    const bindings = bindingsBytes ? JSON.parse(bindingsBytes.toString('utf8')) : { version: 1, bindings: {} };
-    if (bindings.version !== 1 || !bindings.bindings || typeof bindings.bindings !== 'object' || Array.isArray(bindings.bindings))
+    const bindings = bindingsBytes ? JSON.parse(bindingsBytes.toString('utf8')) : { version: 2, bindings: {} };
+    // 绑定文件有两个版本，主进程必须都认：
+    //   v1: bindings[stage] = id                （旧版页面，语义等同 guidance）
+    //   v2: bindings[stage][kind] = id          （现在页面写的，同阶段可以同时有方法和语体）
+    // 只认 v1 的话，作者在设置页绑一次 Skill，之后这个项目的每次生成都会在来源快照阶段
+    // 被判 GENERATION_SKILL_BINDINGS_INVALID——报错点离「绑定」很远，极难定位。
+    if ((bindings.version !== 1 && bindings.version !== 2)
+        || !bindings.bindings || typeof bindings.bindings !== 'object' || Array.isArray(bindings.bindings))
         fail('GENERATION_SKILL_BINDINGS_INVALID');
+    /**
+     * 取出某一阶段某一类的绑定 id。
+     * v2 的 stage 值是 { guidance?, style? }；v1 的 stage 值是一个字符串，算作 guidance。
+     * 两种形状都出现（比如手改过文件）时按 v2 读，字符串那一条当 guidance。
+     */
+    const bindingIdFor = (stage: string, kind: 'guidance' | 'style'): unknown => {
+        const slot = (bindings.bindings as Record<string, unknown>)[stage];
+        if (slot === undefined || slot === null) return undefined;
+        if (typeof slot === 'string') return kind === 'guidance' ? slot : undefined;
+        if (typeof slot === 'object' && !Array.isArray(slot)) return (slot as Record<string, unknown>)[kind];
+        return undefined;
+    };
     const skills: {
         stage: string;
         identity: string;
         hash: string;
     }[] = [];
+    // 两个类都要读：只读 guidance 会让语体档在快照里消失，改了语体也能续跑同一份旧快照。
+    // 形状保持 {stage, identity, hash}：v1 文件与「只绑 guidance 的 v2」产出的数组与改动前逐字节一致，
+    // 在跑的续跑任务不会因为这次修复被判成「来源已变更」；只有同一阶段真绑了 style 时才多一条。
     for (const stage of input.skillStages) {
-        const id = bindings.bindings[stage];
+      for (const kind of ['guidance', 'style'] as const) {
+        const id = bindingIdFor(stage, kind);
         if (id === undefined) {
-            skills.push({ stage, identity: 'unbound', hash: hash('') });
+            if (kind === 'guidance') skills.push({ stage, identity: 'unbound', hash: hash('') });
             continue;
         }
         if (typeof id !== 'string' || !/^(builtin|user|project):[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(id))
@@ -568,6 +590,7 @@ export function buildGenerationSourceBinding(deps: GenerationSourceBindingDepend
         if (scope !== 'builtin' && !inspected.compatible || !['bilingual', facts.language].includes(inspected.metadata.language))
             fail('GENERATION_SKILL_INCOMPATIBLE');
         skills.push({ stage, identity: id, hash: hash(bundled.length ? JSON.stringify([text, ...bundled]) : text) });
+      }
     }
     for (const file of observed) {
         const now = readFile(file.root, file.relative, true);
