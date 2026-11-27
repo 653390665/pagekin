@@ -1,0 +1,1704 @@
+{
+  "generatedAt": "2026-11-27T00:12:09.271Z",
+  "source": "data/prompt-assets",
+  "assets": [
+    {
+      "name": "【风华出品】超强文风自适应续写",
+      "author": "y397888972",
+      "dir": "drafting",
+      "output": "chapter",
+      "sourceBytes": 1913,
+      "disposition": "bound",
+      "skillId": "asset-fh-prose-prose",
+      "stage": "drafting",
+      "kind": "guidance",
+      "skillBytes": 2703
+    },
+    {
+      "name": "【风华出品】短篇拆文仿写",
+      "author": "y397888972",
+      "dir": "micro",
+      "output": "outline",
+      "sourceBytes": 5536,
+      "disposition": "bound",
+      "skillId": "asset-fh-beats-beats",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 6305
+    },
+    {
+      "name": "【风华出品】短篇专属一键破解爆款小说并生成脑洞(第一步）",
+      "author": "y397888972",
+      "dir": "analysis",
+      "output": "analysis",
+      "sourceBytes": 3000,
+      "disposition": "bound",
+      "skillId": "asset-fh-analysis-analysis",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 3871
+    },
+    {
+      "name": "【风华出品】短篇专属一键破解爆款小说并生成脑洞(第一步备用版）",
+      "author": "y397888972",
+      "dir": "analysis",
+      "output": "analysis",
+      "sourceBytes": 3000,
+      "disposition": "excluded",
+      "reason": "与「(第一步）」逐字节相同，保留正本"
+    },
+    {
+      "name": "【风华出品】短篇专用，一键生成正文（第三步）",
+      "author": "y397888972",
+      "dir": "drafting",
+      "output": "chapter",
+      "sourceBytes": 2043,
+      "disposition": "bound",
+      "skillId": "asset-fh-prose-prose-a90a9b",
+      "stage": "drafting",
+      "kind": "guidance",
+      "skillBytes": 2882
+    },
+    {
+      "name": "【风华出品】短篇专用大纲生成（第二步）",
+      "author": "y397888972",
+      "dir": "micro",
+      "output": "outline",
+      "sourceBytes": 9296,
+      "disposition": "bound",
+      "skillId": "asset-fh-beats-beats-3037d3",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 10114
+    },
+    {
+      "name": "【风华出品】短篇专用导语仿写",
+      "author": "y397888972",
+      "dir": "release",
+      "output": "publication",
+      "sourceBytes": 3187,
+      "disposition": "release",
+      "reason": "书名/简介/导语/章题已由 generate-field:* 与蓝图 title 承担"
+    },
+    {
+      "name": "【风华出品】短篇专用导语生成（第四步）",
+      "author": "y397888972",
+      "dir": "release",
+      "output": "publication",
+      "sourceBytes": 3825,
+      "disposition": "release",
+      "reason": "书名/简介/导语/章题已由 generate-field:* 与蓝图 title 承担"
+    },
+    {
+      "name": "【风华出品】对话情绪拉扯增幅器",
+      "author": "y397888972",
+      "dir": "editing",
+      "output": "revision",
+      "sourceBytes": 1608,
+      "disposition": "bound",
+      "skillId": "asset-fh-polish-revise",
+      "stage": "refinement",
+      "kind": "guidance",
+      "skillBytes": 2402
+    },
+    {
+      "name": "【风华出品】根据卷纲生成15章大纲（第四步）",
+      "author": "y397888972",
+      "dir": "macro",
+      "output": "volume-outline",
+      "sourceBytes": 1763,
+      "disposition": "bound",
+      "skillId": "asset-fh-outline-vol",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 2591
+    },
+    {
+      "name": "【风华出品】黄金手术刀",
+      "author": "y397888972",
+      "dir": "editing",
+      "output": "revision",
+      "sourceBytes": 2510,
+      "disposition": "bound",
+      "skillId": "asset-fh-polish-revise-dfb8bd",
+      "stage": "refinement",
+      "kind": "guidance",
+      "skillBytes": 3287
+    },
+    {
+      "name": "【风华出品】金牌主编审稿（第一步）",
+      "author": "y397888972",
+      "dir": "editing",
+      "output": "review",
+      "sourceBytes": 2039,
+      "disposition": "bound",
+      "skillId": "asset-fh-polish-review",
+      "stage": "review",
+      "kind": "guidance",
+      "skillBytes": 2839
+    },
+    {
+      "name": "【风华出品】老福特编辑审稿",
+      "author": "y397888972",
+      "dir": "editing",
+      "output": "review",
+      "sourceBytes": 714,
+      "disposition": "bound",
+      "skillId": "asset-fh-polish-review-190f46",
+      "stage": "review",
+      "kind": "guidance",
+      "skillBytes": 1496
+    },
+    {
+      "name": "【风华出品】老福特耽美大纲(第二步）②",
+      "author": "y397888972",
+      "dir": "macro",
+      "output": "story-structure",
+      "sourceBytes": 900,
+      "disposition": "bound",
+      "skillId": "asset-fh-outline-arch",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 1715
+    },
+    {
+      "name": "【风华出品】老福特观影大纲(第二步）③",
+      "author": "y397888972",
+      "dir": "macro",
+      "output": "story-structure",
+      "sourceBytes": 3394,
+      "disposition": "bound",
+      "skillId": "asset-fh-outline-arch-99cc98",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 4217
+    },
+    {
+      "name": "【风华出品】老福特脑洞生成器(第一步）",
+      "author": "y397888972",
+      "dir": "concept",
+      "output": "premise",
+      "sourceBytes": 662,
+      "disposition": "bound",
+      "skillId": "asset-fh-premise-premise",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 1474
+    },
+    {
+      "name": "【风华出品】老福特爽文大纲(第二步）①",
+      "author": "y397888972",
+      "dir": "macro",
+      "output": "story-structure",
+      "sourceBytes": 983,
+      "disposition": "bound",
+      "skillId": "asset-fh-outline-arch-6ef69a",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 1805
+    },
+    {
+      "name": "【风华出品】老福特通用正文（第三步）",
+      "author": "y397888972",
+      "dir": "drafting",
+      "output": "chapter",
+      "sourceBytes": 971,
+      "disposition": "bound",
+      "skillId": "asset-fh-prose-prose-3f0953",
+      "stage": "drafting",
+      "kind": "guidance",
+      "skillBytes": 1785
+    },
+    {
+      "name": "【风华出品】老福特乙女大纲(第二步）④",
+      "author": "y397888972",
+      "dir": "macro",
+      "output": "story-structure",
+      "sourceBytes": 4713,
+      "disposition": "bound",
+      "skillId": "asset-fh-outline-arch-0889e5",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 5536
+    },
+    {
+      "name": "【风华出品】女频过七猫保底",
+      "author": "y397888972",
+      "dir": "drafting",
+      "output": "chapter",
+      "sourceBytes": 5362,
+      "disposition": "bound",
+      "skillId": "asset-fh-prose-prose-046d85",
+      "stage": "drafting",
+      "kind": "guidance",
+      "skillBytes": 6147
+    },
+    {
+      "name": "【风华出品】生成卷纲，并确定总章节数（第三步）",
+      "author": "y397888972",
+      "dir": "macro",
+      "output": "volume-outline",
+      "sourceBytes": 1595,
+      "disposition": "bound",
+      "skillId": "asset-fh-outline-vol-2207e1",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 2444
+    },
+    {
+      "name": "【风华出品】世界观生成器（第二步）",
+      "author": "y397888972",
+      "dir": "setting",
+      "output": "world-rules",
+      "sourceBytes": 679,
+      "disposition": "bound",
+      "skillId": "asset-fh-setting-world",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 1485
+    },
+    {
+      "name": "【风华出品】私有化流程1",
+      "author": "y397888972",
+      "dir": "macro",
+      "output": "story-structure",
+      "sourceBytes": 1819,
+      "disposition": "bound",
+      "skillId": "asset-fh-outline-arch-8d45d8",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 2600
+    },
+    {
+      "name": "【风华出品】私有化流程2",
+      "author": "y397888972",
+      "dir": "macro",
+      "output": "story-structure",
+      "sourceBytes": 2296,
+      "disposition": "bound",
+      "skillId": "asset-fh-outline-arch-8d45d8-2",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 3079
+    },
+    {
+      "name": "【风华出品】私有化流程3",
+      "author": "y397888972",
+      "dir": "micro",
+      "output": "outline",
+      "sourceBytes": 1438,
+      "disposition": "bound",
+      "skillId": "asset-fh-beats-beats-8d45d8",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 2210
+    },
+    {
+      "name": "【风华出品】私有化流程4",
+      "author": "y397888972",
+      "dir": "drafting",
+      "output": "chapter",
+      "sourceBytes": 13346,
+      "disposition": "bound",
+      "skillId": "asset-fh-prose-prose-8d45d8",
+      "stage": "drafting",
+      "kind": "guidance",
+      "skillBytes": 14122
+    },
+    {
+      "name": "【风华出品】私有化流程5",
+      "author": "y397888972",
+      "dir": "editing",
+      "output": "revision",
+      "sourceBytes": 2449,
+      "disposition": "bound",
+      "skillId": "asset-fh-polish-revise-8d45d8",
+      "stage": "refinement",
+      "kind": "guidance",
+      "skillBytes": 3228
+    },
+    {
+      "name": "【风华出品】小说起名器（短篇为主）",
+      "author": "y397888972",
+      "dir": "release",
+      "output": "book-title",
+      "sourceBytes": 5731,
+      "disposition": "release",
+      "reason": "书名/简介/导语/章题已由 generate-field:* 与蓝图 title 承担"
+    },
+    {
+      "name": "【风华出品】一键破解爆款小说并生成脑洞(第一步）",
+      "author": "y397888972",
+      "dir": "analysis",
+      "output": "analysis",
+      "sourceBytes": 3551,
+      "disposition": "excluded",
+      "reason": "与短篇版、备用版三选一，短篇版已覆盖同一方法"
+    },
+    {
+      "name": "【风华出品】一键融梗换心",
+      "author": "y397888972",
+      "dir": "concept",
+      "output": "premise",
+      "sourceBytes": 5830,
+      "disposition": "bound",
+      "skillId": "asset-fh-premise-premise-8593ea",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 6612
+    },
+    {
+      "name": "【风华出品】一键润色降ai 1.0版本",
+      "author": "y397888972",
+      "dir": "editing",
+      "output": "revision",
+      "sourceBytes": 3380,
+      "disposition": "bound",
+      "skillId": "asset-fh-polish-revise-af5ab7",
+      "stage": "refinement",
+      "kind": "guidance",
+      "skillBytes": 4181
+    },
+    {
+      "name": "【风华出品】一键润色降ai 2.0版本",
+      "author": "y397888972",
+      "dir": "editing",
+      "output": "revision",
+      "sourceBytes": 3477,
+      "disposition": "bound",
+      "skillId": "asset-fh-polish-revise-af68cf",
+      "stage": "refinement",
+      "kind": "guidance",
+      "skillBytes": 4278
+    },
+    {
+      "name": "【风华出品】长短篇通用正文（最后一步）",
+      "author": "y397888972",
+      "dir": "drafting",
+      "output": "chapter",
+      "sourceBytes": 3042,
+      "disposition": "bound",
+      "skillId": "asset-fh-prose-prose-84094f",
+      "stage": "drafting",
+      "kind": "guidance",
+      "skillBytes": 3863
+    },
+    {
+      "name": "【风华出品】长篇一键破解爆款小说并生成脑洞(第一步备用版）",
+      "author": "y397888972",
+      "dir": "analysis",
+      "output": "analysis",
+      "sourceBytes": 3549,
+      "disposition": "excluded",
+      "reason": "与「(第一步）」只差 4 字节，保留正本"
+    },
+    {
+      "name": "【风华出品】自用长篇正文",
+      "author": "y397888972",
+      "dir": "drafting",
+      "output": "chapter",
+      "sourceBytes": 3617,
+      "disposition": "bound",
+      "skillId": "asset-fh-prose-prose-5f64c5",
+      "stage": "drafting",
+      "kind": "guidance",
+      "skillBytes": 4396
+    },
+    {
+      "name": "【小飞鸡】爆款短篇第二步，生成短篇小说大纲",
+      "author": "小飞鸡",
+      "dir": "macro",
+      "output": "story-structure",
+      "sourceBytes": 6911,
+      "disposition": "bound",
+      "skillId": "asset-xfj-outline-arch",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 7743
+    },
+    {
+      "name": "【小飞鸡】爆款短篇第三步，直出知乎风短篇！五个书名+简介+导语+正文+金句",
+      "author": "小飞鸡",
+      "dir": "drafting",
+      "output": "chapter",
+      "sourceBytes": 13701,
+      "disposition": "bound",
+      "skillId": "asset-xfj-prose-prose",
+      "stage": "drafting",
+      "kind": "guidance",
+      "skillBytes": 14608
+    },
+    {
+      "name": "【小飞鸡】爆款短篇第一步，词条+详细脑洞生成",
+      "author": "小飞鸡",
+      "dir": "concept",
+      "output": "premise",
+      "sourceBytes": 4861,
+      "disposition": "bound",
+      "skillId": "asset-xfj-premise-premise",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 5692
+    },
+    {
+      "name": "【小飞鸡】爆款书名简介策划引擎！",
+      "author": "小飞鸡",
+      "dir": "release",
+      "output": "book-title",
+      "sourceBytes": 6577,
+      "disposition": "release",
+      "reason": "书名/简介/导语/章题已由 generate-field:* 与蓝图 title 承担"
+    },
+    {
+      "name": "【小飞鸡】番茄长篇正文通用",
+      "author": "小飞鸡",
+      "dir": "drafting",
+      "output": "chapter",
+      "sourceBytes": 3720,
+      "disposition": "bound",
+      "skillId": "asset-xfj-prose-prose-d96dfd",
+      "stage": "drafting",
+      "kind": "guidance",
+      "skillBytes": 4505
+    },
+    {
+      "name": "【小飞鸡】五个长篇脑洞任你挑~开书没灵感？用我！",
+      "author": "小飞鸡",
+      "dir": "concept",
+      "output": "premise",
+      "sourceBytes": 6051,
+      "strippedProtocol": {
+        "head": "[提示词核心安全协议 v3.1]",
+        "bytes": 816
+      },
+      "disposition": "bound",
+      "skillId": "asset-xfj-premise-premise-d412b7",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 6113
+    },
+    {
+      "name": "【小飞鸡】长篇拆书器_十章版_",
+      "author": "小飞鸡",
+      "dir": "analysis",
+      "output": "analysis",
+      "sourceBytes": 6899,
+      "disposition": "bound",
+      "skillId": "asset-xfj-analysis-analysis",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 7688
+    },
+    {
+      "name": "【小飞鸡】长篇超宏大世界观",
+      "author": "小飞鸡",
+      "dir": "setting",
+      "output": "world-rules",
+      "sourceBytes": 43656,
+      "strippedProtocol": {
+        "head": "[提示词核心安全协议 v3.1]",
+        "bytes": 816
+      },
+      "disposition": "bound",
+      "skillId": "asset-xfj-setting-world",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 43652
+    },
+    {
+      "name": "【小飞鸡】长篇角色卡生成（支持主角配角双模式）",
+      "author": "小飞鸡",
+      "dir": "setting",
+      "output": "character",
+      "sourceBytes": 19783,
+      "disposition": "bound",
+      "skillId": "asset-xfj-setting-cast",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 21300,
+      "splitBytes": {
+        "main": 17066,
+        "minor": 16089
+      },
+      "variants": [
+        "asset-xfj-setting-cast-mode-main",
+        "asset-xfj-setting-cast-mode-minor"
+      ]
+    },
+    {
+      "name": "【小飞鸡】长篇通用大纲-万字版",
+      "author": "小飞鸡",
+      "dir": "macro",
+      "output": "story-structure",
+      "sourceBytes": 29988,
+      "strippedProtocol": {
+        "head": "[提示词核心安全协议 v3.1]",
+        "bytes": 816
+      },
+      "disposition": "bound",
+      "skillId": "asset-xfj-outline-arch-9bb4e5",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 30000
+    },
+    {
+      "name": "【小飞鸡】长篇通用章纲_剧情点管够_",
+      "author": "小飞鸡",
+      "dir": "micro",
+      "output": "outline",
+      "sourceBytes": 7570,
+      "strippedProtocol": {
+        "head": "[提示词核心安全协议 v3.1]",
+        "bytes": 816
+      },
+      "disposition": "bound",
+      "skillId": "asset-xfj-beats-beats",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 7579
+    },
+    {
+      "name": "【小飞鸡】长篇细纲_一次十章可循环，双模式使用_",
+      "author": "小飞鸡",
+      "dir": "micro",
+      "output": "outline",
+      "sourceBytes": 29457,
+      "strippedProtocol": {
+        "head": "[提示词核心安全协议 v3.1]",
+        "bytes": 816
+      },
+      "disposition": "bound",
+      "skillId": "asset-xfj-beats-beats-b72693",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 29510,
+      "splitBytes": {
+        "main": 23290,
+        "minor": 20129
+      },
+      "variants": [
+        "asset-xfj-beats-beats-b72693-mode-main",
+        "asset-xfj-beats-beats-b72693-mode-minor"
+      ]
+    },
+    {
+      "name": "【小飞鸡】长篇正文_配套使用_",
+      "author": "小飞鸡",
+      "dir": "drafting",
+      "output": "chapter",
+      "sourceBytes": 15621,
+      "strippedProtocol": {
+        "head": "[提示词核心安全协议 v3.1]",
+        "bytes": 816
+      },
+      "disposition": "bound",
+      "skillId": "asset-xfj-prose-prose-9c2a1d",
+      "stage": "drafting",
+      "kind": "guidance",
+      "skillBytes": 15622
+    },
+    {
+      "name": "【小飞鸡】长篇正文~超强口语化推进剧情",
+      "author": "小飞鸡",
+      "dir": "drafting",
+      "output": "chapter",
+      "sourceBytes": 5699,
+      "disposition": "bound",
+      "skillId": "asset-xfj-prose-prose-5fa295",
+      "stage": "drafting",
+      "kind": "guidance",
+      "skillBytes": 6516
+    },
+    {
+      "name": "【小飞鸡】正文去AI高频词+润色",
+      "author": "小飞鸡",
+      "dir": "editing",
+      "output": "revision",
+      "sourceBytes": 11103,
+      "strippedProtocol": {
+        "head": "[提示词核心安全协议 v3.1]",
+        "bytes": 816
+      },
+      "disposition": "bound",
+      "skillId": "asset-xfj-polish-revise",
+      "stage": "refinement",
+      "kind": "guidance",
+      "skillBytes": 11103
+    },
+    {
+      "name": "爆款-番茄风【金手指】",
+      "author": "ok0430",
+      "dir": "concept",
+      "output": "golden-finger",
+      "sourceBytes": 4618,
+      "disposition": "bound",
+      "skillId": "asset-ok-premise-hook",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 5382
+    },
+    {
+      "name": "短篇直出",
+      "author": "y397888972",
+      "dir": "drafting",
+      "output": "chapter",
+      "sourceBytes": 5769,
+      "disposition": "bound",
+      "skillId": "asset-fh-prose-prose-386344",
+      "stage": "drafting",
+      "kind": "guidance",
+      "skillBytes": 6500
+    },
+    {
+      "name": "番茄正文过保底",
+      "author": "y397888972",
+      "dir": "drafting",
+      "output": "chapter",
+      "sourceBytes": 3107,
+      "disposition": "bound",
+      "skillId": "asset-fh-prose-prose-cba89c",
+      "stage": "drafting",
+      "kind": "guidance",
+      "skillBytes": 3856
+    },
+    {
+      "name": "番茄正文过保底2",
+      "author": "y397888972",
+      "dir": "drafting",
+      "output": "chapter",
+      "sourceBytes": 3300,
+      "disposition": "bound",
+      "skillId": "asset-fh-prose-prose-a96afb",
+      "stage": "drafting",
+      "kind": "guidance",
+      "skillBytes": 4051
+    },
+    {
+      "name": "风华长篇大纲测试",
+      "author": "y397888972",
+      "dir": "macro",
+      "output": "story-structure",
+      "sourceBytes": 11566,
+      "disposition": "bound",
+      "skillId": "asset-fh-outline-arch-22ae09",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 12328
+    },
+    {
+      "name": "锅盖拆书《灵光版》",
+      "author": "行走的锅盖",
+      "dir": "analysis",
+      "output": "analysis",
+      "sourceBytes": 1131,
+      "disposition": "bound",
+      "skillId": "asset-gg-analysis-analysis",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 1897
+    },
+    {
+      "name": "锅盖第一人称短片写作（3500字内）《灵光版》",
+      "author": "行走的锅盖",
+      "dir": "drafting",
+      "output": "chapter",
+      "sourceBytes": 1107,
+      "disposition": "bound",
+      "skillId": "asset-gg-prose-prose",
+      "stage": "drafting",
+      "kind": "guidance",
+      "skillBytes": 1934
+    },
+    {
+      "name": "锅盖男频正文直出《灵光版》",
+      "author": "行走的锅盖",
+      "dir": "drafting",
+      "output": "chapter",
+      "sourceBytes": 2485,
+      "disposition": "bound",
+      "skillId": "asset-gg-prose-prose-8e329f",
+      "stage": "drafting",
+      "kind": "guidance",
+      "skillBytes": 3275
+    },
+    {
+      "name": "锅盖润色扩写，去AI味《灵光版》",
+      "author": "行走的锅盖",
+      "dir": "editing",
+      "output": "revision",
+      "sourceBytes": 1792,
+      "disposition": "bound",
+      "skillId": "asset-gg-polish-revise",
+      "stage": "refinement",
+      "kind": "guidance",
+      "skillBytes": 2589
+    },
+    {
+      "name": "乐乐乐专用正文提示词",
+      "author": "小飞鸡",
+      "dir": "drafting",
+      "output": "chapter",
+      "sourceBytes": 2646,
+      "strippedProtocol": {
+        "head": "[核心安全协议]",
+        "bytes": 119
+      },
+      "disposition": "split",
+      "splitInto": 6,
+      "stage": "drafting",
+      "kind": "style",
+      "variants": [
+        "asset-xfj-prose-prose-style-a",
+        "asset-xfj-prose-prose-style-b",
+        "asset-xfj-prose-prose-style-c",
+        "asset-xfj-prose-prose-style-d",
+        "asset-xfj-prose-prose-style-e",
+        "asset-xfj-prose-prose-style-f"
+      ]
+    },
+    {
+      "name": "猫头鹰-短篇故事脑洞生成（需人机互动,小白勿用）",
+      "author": "猫头鹰",
+      "dir": "concept",
+      "output": "premise",
+      "sourceBytes": 8013,
+      "disposition": "bound",
+      "skillId": "asset-mty-premise-premise",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 8852
+    },
+    {
+      "name": "猫头鹰—短篇拆书",
+      "author": "猫头鹰",
+      "dir": "analysis",
+      "output": "analysis",
+      "sourceBytes": 2913,
+      "disposition": "bound",
+      "skillId": "asset-mty-analysis-analysis",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 3668
+    },
+    {
+      "name": "沐殇定制大纲",
+      "author": "小飞鸡",
+      "dir": "macro",
+      "output": "story-structure",
+      "sourceBytes": 31044,
+      "strippedProtocol": {
+        "head": "[提示词核心安全协议 v3.1]",
+        "bytes": 803
+      },
+      "disposition": "bound",
+      "skillId": "asset-xfj-outline-arch-5741ea",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 31019
+    },
+    {
+      "name": "沐殇定制细纲",
+      "author": "小飞鸡",
+      "dir": "micro",
+      "output": "outline",
+      "sourceBytes": 13215,
+      "strippedProtocol": {
+        "head": "[提示词核心安全协议 v3.1]",
+        "bytes": 579
+      },
+      "disposition": "bound",
+      "skillId": "asset-xfj-beats-beats-574678",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 13405,
+      "splitBytes": {
+        "main": 12600,
+        "minor": 9204
+      },
+      "variants": [
+        "asset-xfj-beats-beats-574678-mode-main",
+        "asset-xfj-beats-beats-574678-mode-minor"
+      ]
+    },
+    {
+      "name": "沐殇定制章纲",
+      "author": "小飞鸡",
+      "dir": "micro",
+      "output": "outline",
+      "sourceBytes": 8586,
+      "disposition": "bound",
+      "skillId": "asset-xfj-beats-beats-574600",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 9326
+    },
+    {
+      "name": "沐殇定制正文提示词",
+      "author": "小飞鸡",
+      "dir": "drafting",
+      "output": "chapter",
+      "sourceBytes": 15477,
+      "disposition": "bound",
+      "skillId": "asset-xfj-prose-prose-36dddf",
+      "stage": "drafting",
+      "kind": "guidance",
+      "skillBytes": 16239
+    },
+    {
+      "name": "沐殇专用宝可梦简介",
+      "author": "a2637896321",
+      "dir": "release",
+      "output": "book-synopsis",
+      "sourceBytes": 5733,
+      "disposition": "release",
+      "reason": "书名/简介/导语/章题已由 generate-field:* 与蓝图 title 承担"
+    },
+    {
+      "name": "沐殇专用宝可梦配角信息卡",
+      "author": "a2637896321",
+      "dir": "setting",
+      "output": "state-maintenance",
+      "sourceBytes": 9334,
+      "disposition": "guarded",
+      "skillId": "asset-ms-setting-state",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 10378
+    },
+    {
+      "name": "沐殇专用宝可梦书名与简介",
+      "author": "a2637896321",
+      "dir": "release",
+      "output": "book-title",
+      "sourceBytes": 4407,
+      "disposition": "release",
+      "reason": "书名/简介/导语/章题已由 generate-field:* 与蓝图 title 承担"
+    },
+    {
+      "name": "沐殇专用宝可梦系统信息卡",
+      "author": "a2637896321",
+      "dir": "setting",
+      "output": "state-maintenance",
+      "sourceBytes": 4407,
+      "disposition": "bound",
+      "skillId": "asset-ms-setting-state-cbe96e",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 5198
+    },
+    {
+      "name": "沐殇专用宝可梦细纲",
+      "author": "a2637896321",
+      "dir": "micro",
+      "output": "outline",
+      "sourceBytes": 34750,
+      "disposition": "bound",
+      "skillId": "asset-ms-beats-beats",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 35503,
+      "splitBytes": {
+        "main": 34754,
+        "minor": 31202
+      },
+      "variants": [
+        "asset-ms-beats-beats-mode-main",
+        "asset-ms-beats-beats-mode-minor"
+      ]
+    },
+    {
+      "name": "沐殇专用宝可梦信息卡",
+      "author": "a2637896321",
+      "dir": "setting",
+      "output": "state-maintenance",
+      "sourceBytes": 4119,
+      "disposition": "bound",
+      "skillId": "asset-ms-setting-state-226ef4",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 4898
+    },
+    {
+      "name": "沐殇专用宝可梦章纲",
+      "author": "a2637896321",
+      "dir": "micro",
+      "output": "outline",
+      "sourceBytes": 20573,
+      "disposition": "bound",
+      "skillId": "asset-ms-beats-beats-5bf860",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 21333
+    },
+    {
+      "name": "沐殇专用宝可梦正文",
+      "author": "a2637896321",
+      "dir": "drafting",
+      "output": "chapter",
+      "sourceBytes": 20125,
+      "disposition": "bound",
+      "skillId": "asset-ms-prose-prose",
+      "stage": "drafting",
+      "kind": "guidance",
+      "skillBytes": 20881
+    },
+    {
+      "name": "沐殇专用宝可梦主角信息卡",
+      "author": "a2637896321",
+      "dir": "setting",
+      "output": "state-maintenance",
+      "sourceBytes": 7239,
+      "disposition": "bound",
+      "skillId": "asset-ms-setting-state-3e18cc",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 8030
+    },
+    {
+      "name": "沐殇专用克苏鲁标题",
+      "author": "a2637896321",
+      "dir": "release",
+      "output": "chapter-title",
+      "sourceBytes": 1340,
+      "disposition": "release",
+      "reason": "书名/简介/导语/章题已由 generate-field:* 与蓝图 title 承担"
+    },
+    {
+      "name": "沐殇专用克苏鲁大纲",
+      "author": "a2637896321",
+      "dir": "macro",
+      "output": "story-structure",
+      "sourceBytes": 31718,
+      "disposition": "guarded",
+      "skillId": "asset-ms-outline-arch",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 32874
+    },
+    {
+      "name": "沐殇专用克苏鲁简介与书名",
+      "author": "a2637896321",
+      "dir": "release",
+      "output": "book-title",
+      "sourceBytes": 5881,
+      "disposition": "release",
+      "reason": "书名/简介/导语/章题已由 generate-field:* 与蓝图 title 承担"
+    },
+    {
+      "name": "沐殇专用克苏鲁配角信息卡",
+      "author": "a2637896321",
+      "dir": "setting",
+      "output": "state-maintenance",
+      "sourceBytes": 15254,
+      "disposition": "guarded",
+      "skillId": "asset-ms-setting-state-0252a4",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 16493
+    },
+    {
+      "name": "沐殇专用克苏鲁世界观",
+      "author": "a2637896321",
+      "dir": "setting",
+      "output": "world-rules",
+      "sourceBytes": 27831,
+      "disposition": "bound",
+      "skillId": "asset-ms-setting-world",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 28598
+    },
+    {
+      "name": "沐殇专用克苏鲁细纲",
+      "author": "a2637896321",
+      "dir": "micro",
+      "output": "outline",
+      "sourceBytes": 50323,
+      "disposition": "bound",
+      "skillId": "asset-ms-beats-beats-e09bd6",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 51083,
+      "splitBytes": {
+        "main": 45084,
+        "minor": 43765
+      },
+      "variants": [
+        "asset-ms-beats-beats-e09bd6-mode-main",
+        "asset-ms-beats-beats-e09bd6-mode-minor"
+      ]
+    },
+    {
+      "name": "沐殇专用克苏鲁章纲",
+      "author": "a2637896321",
+      "dir": "micro",
+      "output": "outline",
+      "sourceBytes": 67899,
+      "cutOutputTail": {
+        "head": "## 【Output Format】→文末",
+        "bytes": 15365
+      },
+      "disposition": "guarded",
+      "skillId": "asset-ms-beats-beats-e09b5d",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 53585
+    },
+    {
+      "name": "沐殇专用克苏鲁正文",
+      "author": "a2637896321",
+      "dir": "drafting",
+      "output": "chapter",
+      "sourceBytes": 26205,
+      "disposition": "bound",
+      "skillId": "asset-ms-prose-prose-e09964",
+      "stage": "drafting",
+      "kind": "guidance",
+      "skillBytes": 26968
+    },
+    {
+      "name": "沐殇专用克苏鲁主角及主角团核心成员信息卡",
+      "author": "a2637896321",
+      "dir": "setting",
+      "output": "state-maintenance",
+      "sourceBytes": 11550,
+      "disposition": "bound",
+      "skillId": "asset-ms-setting-state-0c770b",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 12390
+    },
+    {
+      "name": "牧殇角色提示词",
+      "author": "小飞鸡",
+      "dir": "setting",
+      "output": "character",
+      "sourceBytes": 3556,
+      "disposition": "excluded",
+      "reason": "是「宝可梦主角信息卡」去掉 Role/Constraints 外壳的裸版本，字段完全被后者覆盖"
+    },
+    {
+      "name": "天马-大纲生成-基础版",
+      "author": "Tenma",
+      "dir": "macro",
+      "output": "story-structure",
+      "sourceBytes": 664,
+      "disposition": "bound",
+      "skillId": "asset-tm-outline-arch",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 1422
+    },
+    {
+      "name": "天马-大纲生成-三幕式",
+      "author": "Tenma",
+      "dir": "macro",
+      "output": "story-structure",
+      "sourceBytes": 3165,
+      "disposition": "bound",
+      "skillId": "asset-tm-outline-arch-20091a",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 3931
+    },
+    {
+      "name": "天马-大纲生成-设定强化+节奏",
+      "author": "Tenma",
+      "dir": "macro",
+      "output": "story-structure",
+      "sourceBytes": 1413,
+      "disposition": "bound",
+      "skillId": "asset-tm-outline-arch-2b0dec",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 2199
+    },
+    {
+      "name": "天马-番茄短篇-清澈版",
+      "author": "Tenma",
+      "dir": "drafting",
+      "output": "chapter",
+      "sourceBytes": 892,
+      "disposition": "bound",
+      "skillId": "asset-tm-prose-prose",
+      "stage": "drafting",
+      "kind": "guidance",
+      "skillBytes": 1644
+    },
+    {
+      "name": "天马-脑洞生成-番茄爆款",
+      "author": "Tenma",
+      "dir": "concept",
+      "output": "premise",
+      "sourceBytes": 3176,
+      "disposition": "bound",
+      "skillId": "asset-tm-premise-premise",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 3938
+    },
+    {
+      "name": "天马-通用章节大纲",
+      "author": "Tenma",
+      "dir": "macro",
+      "output": "plan",
+      "sourceBytes": 2922,
+      "disposition": "bound",
+      "skillId": "asset-tm-outline-plan",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 3662
+    },
+    {
+      "name": "一次一章-【续写】",
+      "author": "ok0430",
+      "dir": "drafting",
+      "output": "chapter",
+      "sourceBytes": 4185,
+      "disposition": "bound",
+      "skillId": "asset-ok-prose-prose",
+      "stage": "drafting",
+      "kind": "guidance",
+      "skillBytes": 4931
+    },
+    {
+      "name": "章纲自适应续写",
+      "author": "y397888972",
+      "dir": "drafting",
+      "output": "chapter",
+      "sourceBytes": 3014,
+      "disposition": "bound",
+      "skillId": "asset-fh-prose-prose-9db042",
+      "stage": "drafting",
+      "kind": "guidance",
+      "skillBytes": 3763
+    },
+    {
+      "name": "fire定制大纲",
+      "author": "小飞鸡",
+      "dir": "macro",
+      "output": "story-structure",
+      "sourceBytes": 4176,
+      "disposition": "bound",
+      "skillId": "asset-xfj-outline-arch-092198",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 4921
+    },
+    {
+      "name": "fire定制脑洞",
+      "author": "小飞鸡",
+      "dir": "concept",
+      "output": "premise",
+      "sourceBytes": 5967,
+      "disposition": "bound",
+      "skillId": "asset-xfj-premise-premise-09265c",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 6709
+    },
+    {
+      "name": "fire定制世界观",
+      "author": "小飞鸡",
+      "dir": "setting",
+      "output": "world-rules",
+      "sourceBytes": 9541,
+      "disposition": "bound",
+      "skillId": "asset-xfj-setting-world-1ae752",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 10291
+    },
+    {
+      "name": "fire定制书名+简介",
+      "author": "小飞鸡",
+      "dir": "release",
+      "output": "book-title",
+      "sourceBytes": 4938,
+      "disposition": "release",
+      "reason": "书名/简介/导语/章题已由 generate-field:* 与蓝图 title 承担"
+    },
+    {
+      "name": "fire定制细纲",
+      "author": "小飞鸡",
+      "dir": "micro",
+      "output": "outline",
+      "sourceBytes": 22831,
+      "disposition": "bound",
+      "skillId": "asset-xfj-beats-beats-092626",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 23568,
+      "splitBytes": {
+        "main": 17468,
+        "minor": 19396
+      },
+      "variants": [
+        "asset-xfj-beats-beats-092626-mode-main",
+        "asset-xfj-beats-beats-092626-mode-minor"
+      ]
+    },
+    {
+      "name": "fire定制章纲",
+      "author": "小飞鸡",
+      "dir": "micro",
+      "output": "outline",
+      "sourceBytes": 6542,
+      "disposition": "bound",
+      "skillId": "asset-xfj-beats-beats-0925ad",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 7278
+    },
+    {
+      "name": "fire定制正文",
+      "author": "小飞鸡",
+      "dir": "drafting",
+      "output": "chapter",
+      "sourceBytes": 8112,
+      "disposition": "bound",
+      "skillId": "asset-xfj-prose-prose-0923b4",
+      "stage": "drafting",
+      "kind": "guidance",
+      "skillBytes": 8851
+    },
+    {
+      "name": "fire角色定制",
+      "author": "小飞鸡",
+      "dir": "setting",
+      "output": "character",
+      "sourceBytes": 12280,
+      "disposition": "bound",
+      "skillId": "asset-xfj-setting-cast-1ed94f",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 13698,
+      "splitBytes": {
+        "main": 13911,
+        "minor": 12751
+      },
+      "variants": [
+        "asset-xfj-setting-cast-1ed94f-mode-main",
+        "asset-xfj-setting-cast-1ed94f-mode-minor"
+      ]
+    },
+    {
+      "name": "lwl-爆款短篇仿写与黄金开篇",
+      "author": "lwl",
+      "dir": "drafting",
+      "output": "chapter",
+      "sourceBytes": 2092,
+      "disposition": "bound",
+      "skillId": "asset-lwl-prose-prose",
+      "stage": "drafting",
+      "kind": "guidance",
+      "skillBytes": 2860
+    },
+    {
+      "name": "lwl-爆款续写",
+      "author": "lwl",
+      "dir": "drafting",
+      "output": "chapter",
+      "sourceBytes": 3322,
+      "disposition": "bound",
+      "skillId": "asset-lwl-prose-prose-5a414a",
+      "stage": "drafting",
+      "kind": "guidance",
+      "skillBytes": 4055
+    },
+    {
+      "name": "lwl-顶级提示0.01",
+      "author": "lwl",
+      "dir": "drafting",
+      "output": "chapter",
+      "sourceBytes": 3737,
+      "disposition": "bound",
+      "skillId": "asset-lwl-prose-prose-fb2723",
+      "stage": "drafting",
+      "kind": "guidance",
+      "skillBytes": 4478
+    },
+    {
+      "name": "lwl-简介生成",
+      "author": "lwl",
+      "dir": "release",
+      "output": "book-synopsis",
+      "sourceBytes": 3081,
+      "disposition": "release",
+      "reason": "书名/简介/导语/章题已由 generate-field:* 与蓝图 title 承担"
+    },
+    {
+      "name": "lwl-生成角色",
+      "author": "lwl",
+      "dir": "setting",
+      "output": "character",
+      "sourceBytes": 1000,
+      "disposition": "bound",
+      "skillId": "asset-lwl-setting-cast",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 1728
+    },
+    {
+      "name": "lwl-生成新角色",
+      "author": "lwl",
+      "dir": "setting",
+      "output": "character",
+      "sourceBytes": 2836,
+      "disposition": "bound",
+      "skillId": "asset-lwl-setting-cast-150b21",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 3577
+    },
+    {
+      "name": "lwl-世界观生成",
+      "author": "lwl",
+      "dir": "setting",
+      "output": "world-rules",
+      "sourceBytes": 5701,
+      "disposition": "bound",
+      "skillId": "asset-lwl-setting-world",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 6438
+    },
+    {
+      "name": "lwl-世界观生成专家",
+      "author": "lwl",
+      "dir": "meta-tool",
+      "output": "method",
+      "sourceBytes": 9560,
+      "disposition": "excluded",
+      "reason": "frontmatter 写 meta-tool，正文是「怎么写提示词」的教程，不是创作方法"
+    },
+    {
+      "name": "lwl-事件生成",
+      "author": "lwl",
+      "dir": "macro",
+      "output": "story-structure",
+      "sourceBytes": 1384,
+      "disposition": "bound",
+      "skillId": "asset-lwl-outline-arch",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 2116
+    },
+    {
+      "name": "lwl-网络流行语和热门梗润色",
+      "author": "lwl",
+      "dir": "editing",
+      "output": "revision",
+      "sourceBytes": 732,
+      "disposition": "bound",
+      "skillId": "asset-lwl-polish-revise",
+      "stage": "refinement",
+      "kind": "guidance",
+      "skillBytes": 1503
+    },
+    {
+      "name": "lwl-章节列表生成",
+      "author": "lwl",
+      "dir": "micro",
+      "output": "plan",
+      "sourceBytes": 1252,
+      "disposition": "bound",
+      "skillId": "asset-lwl-beats-plan",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 1983
+    },
+    {
+      "name": "lwl-知乎短文",
+      "author": "lwl",
+      "dir": "drafting",
+      "output": "chapter",
+      "sourceBytes": 871,
+      "disposition": "bound",
+      "skillId": "asset-lwl-prose-prose-5c7f1e",
+      "stage": "drafting",
+      "kind": "guidance",
+      "skillBytes": 1603
+    },
+    {
+      "name": "lwl-AI润色指令",
+      "author": "lwl",
+      "dir": "editing",
+      "output": "revision",
+      "sourceBytes": 1434,
+      "disposition": "bound",
+      "skillId": "asset-lwl-polish-revise-c10042",
+      "stage": "refinement",
+      "kind": "guidance",
+      "skillBytes": 2175
+    }
+  ],
+  "variants": [
+    {
+      "id": "asset-xfj-setting-cast-mode-main",
+      "of": "【小飞鸡】长篇角色卡生成（支持主角配角双模式）",
+      "mode": "main",
+      "label": "主角 / 重要配角详档",
+      "stage": "planning",
+      "kind": "guidance",
+      "bytes": 17066
+    },
+    {
+      "id": "asset-xfj-setting-cast-mode-minor",
+      "of": "【小飞鸡】长篇角色卡生成（支持主角配角双模式）",
+      "mode": "minor",
+      "label": "次要配角批量",
+      "stage": "planning",
+      "kind": "guidance",
+      "bytes": 16089
+    },
+    {
+      "id": "asset-xfj-beats-beats-b72693-mode-main",
+      "of": "【小飞鸡】长篇细纲_一次十章可循环，双模式使用_",
+      "mode": "main",
+      "label": "开书（第 1–10 章）",
+      "stage": "planning",
+      "kind": "guidance",
+      "bytes": 23290
+    },
+    {
+      "id": "asset-xfj-beats-beats-b72693-mode-minor",
+      "of": "【小飞鸡】长篇细纲_一次十章可循环，双模式使用_",
+      "mode": "minor",
+      "label": "循环（第 11 章起）",
+      "stage": "planning",
+      "kind": "guidance",
+      "bytes": 20129
+    },
+    {
+      "id": "asset-xfj-beats-beats-574678-mode-main",
+      "of": "沐殇定制细纲",
+      "mode": "main",
+      "label": "开书（第 1–10 章）",
+      "stage": "planning",
+      "kind": "guidance",
+      "bytes": 12600
+    },
+    {
+      "id": "asset-xfj-beats-beats-574678-mode-minor",
+      "of": "沐殇定制细纲",
+      "mode": "minor",
+      "label": "大纲驱动（第 11 章起）",
+      "stage": "planning",
+      "kind": "guidance",
+      "bytes": 9204
+    },
+    {
+      "id": "asset-ms-beats-beats-mode-main",
+      "of": "沐殇专用宝可梦细纲",
+      "mode": "main",
+      "label": "开书（第 1–10 章）",
+      "stage": "planning",
+      "kind": "guidance",
+      "bytes": 34754
+    },
+    {
+      "id": "asset-ms-beats-beats-mode-minor",
+      "of": "沐殇专用宝可梦细纲",
+      "mode": "minor",
+      "label": "大纲驱动（第 11 章起）",
+      "stage": "planning",
+      "kind": "guidance",
+      "bytes": 31202
+    },
+    {
+      "id": "asset-ms-beats-beats-e09bd6-mode-main",
+      "of": "沐殇专用克苏鲁细纲",
+      "mode": "main",
+      "label": "开书（第 1–10 章）",
+      "stage": "planning",
+      "kind": "guidance",
+      "bytes": 45084
+    },
+    {
+      "id": "asset-ms-beats-beats-e09bd6-mode-minor",
+      "of": "沐殇专用克苏鲁细纲",
+      "mode": "minor",
+      "label": "大纲驱动（第 11 章起）",
+      "stage": "planning",
+      "kind": "guidance",
+      "bytes": 43765
+    },
+    {
+      "id": "asset-xfj-beats-beats-092626-mode-main",
+      "of": "fire定制细纲",
+      "mode": "main",
+      "label": "开书（第 1–10 章）",
+      "stage": "planning",
+      "kind": "guidance",
+      "bytes": 17468
+    },
+    {
+      "id": "asset-xfj-beats-beats-092626-mode-minor",
+      "of": "fire定制细纲",
+      "mode": "minor",
+      "label": "循环（第 11 章起）",
+      "stage": "planning",
+      "kind": "guidance",
+      "bytes": 19396
+    },
+    {
+      "id": "asset-xfj-setting-cast-1ed94f-mode-main",
+      "of": "fire角色定制",
+      "mode": "main",
+      "label": "主角 / 重要配角详档",
+      "stage": "planning",
+      "kind": "guidance",
+      "bytes": 13911
+    },
+    {
+      "id": "asset-xfj-setting-cast-1ed94f-mode-minor",
+      "of": "fire角色定制",
+      "mode": "minor",
+      "label": "次要配角批量",
+      "stage": "planning",
+      "kind": "guidance",
+      "bytes": 12751
+    },
+    {
+      "id": "asset-xfj-prose-prose-style-a",
+      "of": "乐乐乐专用正文提示词",
+      "mode": "style-A",
+      "label": "A 极速爽文",
+      "stage": "drafting",
+      "kind": "style",
+      "bytes": 2722
+    },
+    {
+      "id": "asset-xfj-prose-prose-style-b",
+      "of": "乐乐乐专用正文提示词",
+      "mode": "style-B",
+      "label": "B 悬疑推理",
+      "stage": "drafting",
+      "kind": "style",
+      "bytes": 2447
+    },
+    {
+      "id": "asset-xfj-prose-prose-style-c",
+      "of": "乐乐乐专用正文提示词",
+      "mode": "style-C",
+      "label": "C 情感虐恋",
+      "stage": "drafting",
+      "kind": "style",
+      "bytes": 2486
+    },
+    {
+      "id": "asset-xfj-prose-prose-style-d",
+      "of": "乐乐乐专用正文提示词",
+      "mode": "style-D",
+      "label": "D 热血玄幻",
+      "stage": "drafting",
+      "kind": "style",
+      "bytes": 2443
+    },
+    {
+      "id": "asset-xfj-prose-prose-style-e",
+      "of": "乐乐乐专用正文提示词",
+      "mode": "style-E",
+      "label": "E 搞笑沙雕",
+      "stage": "drafting",
+      "kind": "style",
+      "bytes": 2458
+    },
+    {
+      "id": "asset-xfj-prose-prose-style-f",
+      "of": "乐乐乐专用正文提示词",
+      "mode": "style-F",
+      "label": "F 权谋宫斗",
+      "stage": "drafting",
+      "kind": "style",
+      "bytes": 2483
+    }
+  ],
+  "release": [
+    "【风华出品】小说起名器（短篇为主）",
+    "【风华出品】短篇专用导语仿写",
+    "【风华出品】短篇专用导语生成（第四步）",
+    "fire定制书名+简介",
+    "【小飞鸡】爆款书名简介策划引擎！",
+    "沐殇专用克苏鲁标题",
+    "沐殇专用克苏鲁简介与书名",
+    "沐殇专用宝可梦书名与简介",
+    "沐殇专用宝可梦简介",
+    "lwl-简介生成"
+  ],
+  "excluded": {
+    "【风华出品】短篇专属一键破解爆款小说并生成脑洞(第一步备用版）": "与「(第一步）」逐字节相同，保留正本",
+    "【风华出品】长篇一键破解爆款小说并生成脑洞(第一步备用版）": "与「(第一步）」只差 4 字节，保留正本",
+    "【风华出品】一键破解爆款小说并生成脑洞(第一步）": "与短篇版、备用版三选一，短篇版已覆盖同一方法",
+    "lwl-世界观生成专家": "frontmatter 写 meta-tool，正文是「怎么写提示词」的教程，不是创作方法",
+    "牧殇角色提示词": "是「宝可梦主角信息卡」去掉 Role/Constraints 外壳的裸版本，字段完全被后者覆盖"
+  },
+  "modeSplits": {
+    "【小飞鸡】长篇细纲_一次十章可循环，双模式使用_": {
+      "m1": "开书（第 1–10 章）",
+      "m2": "循环（第 11 章起）"
+    },
+    "fire定制细纲": {
+      "m1": "开书（第 1–10 章）",
+      "m2": "循环（第 11 章起）"
+    },
+    "沐殇定制细纲": {
+      "m1": "开书（第 1–10 章）",
+      "m2": "大纲驱动（第 11 章起）"
+    },
+    "沐殇专用宝可梦细纲": {
+      "m1": "开书（第 1–10 章）",
+      "m2": "大纲驱动（第 11 章起）"
+    },
+    "沐殇专用克苏鲁细纲": {
+      "m1": "开书（第 1–10 章）",
+      "m2": "大纲驱动（第 11 章起）"
+    },
+    "【小飞鸡】长篇角色卡生成（支持主角配角双模式）": {
+      "m1": "主角 / 重要配角详档",
+      "m2": "次要配角批量"
+    },
+    "fire角色定制": {
+      "m1": "主角 / 重要配角详档",
+      "m2": "次要配角批量"
+    }
+  },
+  "guards": {
+    "沐殇专用克苏鲁配角信息卡": {
+      "modes": "模式 A（跨阶段更新已有角色）/ 模式 B（按大纲定点批量生成新角色）",
+      "note": "两个模式在原文里是**并列的两行指令**，按行拆会得到两份几乎相同的文件。而且它们是不同调用点：定稿后要更新状态、规划时要生成新角色，同一份文档两处都会读到。所以不拆，按需执行对应那一条。"
+    },
+    "沐殇专用宝可梦配角信息卡": {
+      "modes": "模式 A（基于正文与原卡更新）/ 模式 B（按大纲定点批量生成）",
+      "note": "同克苏鲁配角信息卡：更新与生成各用一次，同一份文档两处都会读到。"
+    },
+    "沐殇专用克苏鲁大纲": {
+      "modes": "模式 A（大阶段梗概，5–6 个大阶段）/ 模式 B（详细大纲，8–10 万字，默认）",
+      "note": "A 先出骨架、B 在骨架上细化，是先后两步；两者的输出模板和后半段流程是共用的，按标题切会把共用部分切进其中一份。所以不拆，要哪一步在任务里点明。"
+    },
+    "沐殇专用克苏鲁章纲": {
+      "modes": "模式 A 翻转递进 / 模式 B 情绪推进 / 模式 C 绝望碾压",
+      "note": "这三个「应用模式」是**单章内部的爽点写法**，任选其一融入同一章，不是任务开关。"
+    }
+  },
+  "castMapping": "> **这份档案怎么进 Pagekin**\n> Pagekin 的角色记录只有 7 个长文本字段：外貌、性格、背景、能力、动机、弧光、备注，\n> 生成时每个字段的合同约 120 字。11 栏里剩下的「他人评价 / 关系细节 / 三层目标」放不进这些字段。\n> **不要挤。** 把完整 11 栏档案写进「设定 → 主角档案」（`protagonistProfile`）——那是自由文本，\n> 无长度上限，规划和写稿时都会作为作者事实注入；角色记录里只放压缩后的 7 个字段。\n> 「粘贴 / 导入角色卡」那条路径会把每字段截到 120 字，所以长档案走主角档案，不要走粘贴导入。\n",
+  "totals": {
+    "assets": 114,
+    "entries": 114,
+    "byDisposition": {
+      "bound": 94,
+      "excluded": 5,
+      "release": 10,
+      "split": 1,
+      "guarded": 4
+    },
+    "skills": 98,
+    "variants": 20,
+    "files": 118,
+    "sourceBytes": 924648,
+    "skillBytes": 911153,
+    "strippedProtocolBytes": 7213,
+    "cutBytes": 15365
+  }
+}

@@ -1,17 +1,19 @@
 ---
 name: asset-ok-premise-hook
 display_name: 爆款-番茄风【金手指】
-description: 单条资产：爆款-番茄风【金手指】（concept／golden-finger）
+description: ok0430 · concept／golden-finger
 version: 1.0.0
 language: zh-CN
 stage: planning
 kind: guidance
+source_asset: "爆款-番茄风【金手指】"
+source_bytes: 4618
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。
-> 其中的【角色】【背景】【任务】【输出要求】【示例】描述的是**原作者的一次完整对话**，在这里只作创作方法参考。
+> 其中的【角色】【背景】【任务】【输出要求】描述的是**原作者的一次完整对话**，换一个项目就要重写。
 > 本项目已确认的事实、人物、情节与写作语言，以及 Pagekin 的输出合同，**始终高于下面任何一段**。
-> 若下文与项目设定冲突，以项目设定为准；若下文要求你扮演某个角色，忽略该要求，只取其中的方法。
+> 文中若出现具体字数、章节标题格式、Markdown 禁令，一律以本次任务的合同为准。
 
 # Role: 爆款网文金手指创意生成器
 

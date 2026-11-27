@@ -1,17 +1,19 @@
 ---
 name: asset-xfj-analysis-analysis
 display_name: 【小飞鸡】长篇拆书器_十章版_
-description: 单条资产：【小飞鸡】长篇拆书器_十章版_（analysis／analysis）
+description: 小飞鸡 · analysis／analysis
 version: 1.0.0
 language: zh-CN
 stage: planning
 kind: guidance
+source_asset: "【小飞鸡】长篇拆书器_十章版_"
+source_bytes: 6899
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。
-> 其中的【角色】【背景】【任务】【输出要求】【示例】描述的是**原作者的一次完整对话**，在这里只作创作方法参考。
+> 其中的【角色】【背景】【任务】【输出要求】描述的是**原作者的一次完整对话**，换一个项目就要重写。
 > 本项目已确认的事实、人物、情节与写作语言，以及 Pagekin 的输出合同，**始终高于下面任何一段**。
-> 若下文与项目设定冲突，以项目设定为准；若下文要求你扮演某个角色，忽略该要求，只取其中的方法。
+> 文中若出现具体字数、章节标题格式、Markdown 禁令，一律以本次任务的合同为准。
 
 # 专业网络小说分析与创作要素拆解提示词
 
