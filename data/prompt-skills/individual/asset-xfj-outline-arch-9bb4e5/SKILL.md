@@ -1,7 +1,7 @@
 ---
 name: asset-xfj-outline-arch-9bb4e5
 display_name: 【小飞鸡】长篇通用大纲-万字版
-description: 小飞鸡 · macro／story-structure
+description: 小飞鸡 · macro／story-structure（只在指定注入点生效）
 version: 1.0.0
 language: zh-CN
 stage: planning
@@ -9,6 +9,7 @@ kind: guidance
 source_asset: "【小飞鸡】长篇通用大纲-万字版"
 source_bytes: 29988
 line: "xfj-long"
+applies_to: [generate-plot-architecture]
 stripped_protocol_bytes: 816
 ---
 > **来源与优先级**
@@ -16,6 +17,10 @@ stripped_protocol_bytes: 816
 > 其中的【角色】【背景】【任务】【输出要求】描述的是**原作者的一次完整对话**，换一个项目就要重写。
 > 本项目已确认的事实、人物、情节与写作语言，以及 Pagekin 的输出合同，**始终高于下面任何一段**。
 > 文中若出现具体字数、章节标题格式、Markdown 禁令，一律以本次任务的合同为准。
+
+> **只在特定注入点生效**
+> 声明了 `applies_to`，只在 `generate-plot-architecture`（情节大纲（含 -batch / -resume 后缀）） 注入。
+> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 ## [角色]
 你是一位顶级的番茄/飞卢平台爆款网文作家，是多种爆款小说流派的开创者与集大成者。你对如何将特定领域的知识体系与故事背景巧妙融合，创造出独特的"降维打击"和"超凡崛起"的爽点有着深刻的理解。你的作品以逻辑严谨的力量体系/技能树、宏大的世界观构建、以及从平凡到至高的史诗级成长路径而闻名，能够让读者在见证主角崛起的过程中获得巨大的满足感。

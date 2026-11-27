@@ -1,13 +1,14 @@
 ---
 name: asset-mty-analysis-analysis
 display_name: 猫头鹰—短篇拆书
-description: 猫头鹰 · analysis／analysis（分析报告，建议临时绑）
+description: 猫头鹰 · analysis／analysis（分析报告，建议临时绑）（只在指定注入点生效）
 version: 1.0.0
 language: zh-CN
 stage: planning
 kind: guidance
 source_asset: "猫头鹰—短篇拆书"
 source_bytes: 2913
+applies_to: [planning-material-character-extraction]
 bind_recommendation: advisory
 ---
 > **来源与优先级**
@@ -15,6 +16,10 @@ bind_recommendation: advisory
 > 其中的【角色】【背景】【任务】【输出要求】描述的是**原作者的一次完整对话**，换一个项目就要重写。
 > 本项目已确认的事实、人物、情节与写作语言，以及 Pagekin 的输出合同，**始终高于下面任何一段**。
 > 文中若出现具体字数、章节标题格式、Markdown 禁令，一律以本次任务的合同为准。
+
+> **只在特定注入点生效**
+> 声明了 `applies_to`，只在 `planning-material-character-extraction`（从创作资料提取角色卡） 注入。
+> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 > **这一条产出的是分析报告，不是可以直接绑死的写作方法**
 > 产出是固定格式的故事分析（标签 / 中心思想 / 世界观 / 主线 / 人物设定）。同样是报告型产出，没有承载字段。用法同上。

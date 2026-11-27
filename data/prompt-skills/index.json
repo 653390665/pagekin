@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-27T13:51:09.789Z",
+  "generatedAt": "2026-11-27T22:14:21.655Z",
   "source": "data/prompt-assets",
   "assets": [
     {
@@ -557,7 +557,10 @@
       "skillId": "asset-xfj-premise-premise-d412b7",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 6130,
+      "appliesTo": [
+        "generate-core-seed"
+      ],
+      "skillBytes": 6467,
       "line": "xfj-long"
     },
     {
@@ -570,7 +573,10 @@
       "skillId": "asset-xfj-analysis-analysis",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 8199,
+      "appliesTo": [
+        "planning-material-character-extraction"
+      ],
+      "skillBytes": 8567,
       "bindRecommendation": "advisory"
     },
     {
@@ -587,7 +593,10 @@
       "skillId": "asset-xfj-setting-world",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 43669,
+      "appliesTo": [
+        "generate-world-building"
+      ],
+      "skillBytes": 43986,
       "line": "xfj-long"
     },
     {
@@ -600,11 +609,14 @@
       "skillId": "asset-xfj-setting-cast",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 21318,
+      "appliesTo": [
+        "character-architecture-details"
+      ],
+      "skillBytes": 21693,
       "line": "xfj-long",
       "splitBytes": {
-        "main": 17004,
-        "minor": 16027
+        "main": 17379,
+        "minor": 16402
       },
       "variants": [
         "asset-xfj-setting-cast-mode-main",
@@ -625,7 +637,10 @@
       "skillId": "asset-xfj-outline-arch-9bb4e5",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 30017,
+      "appliesTo": [
+        "generate-plot-architecture"
+      ],
+      "skillBytes": 30376,
       "line": "xfj-long"
     },
     {
@@ -642,7 +657,10 @@
       "skillId": "asset-xfj-beats-beats",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 7596,
+      "appliesTo": [
+        "chapter-blueprint-directory"
+      ],
+      "skillBytes": 7963,
       "line": "xfj-long"
     },
     {
@@ -659,11 +677,14 @@
       "skillId": "asset-xfj-beats-beats-b72693",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 29527,
+      "appliesTo": [
+        "chapter-blueprint-directory"
+      ],
+      "skillBytes": 29894,
       "line": "xfj-long",
       "splitBytes": {
-        "main": 22681,
-        "minor": 19655
+        "main": 23048,
+        "minor": 20022
       },
       "variants": [
         "asset-xfj-beats-beats-b72693-mode-main",
@@ -796,7 +817,10 @@
       "skillId": "asset-gg-analysis-analysis",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 2190,
+      "appliesTo": [
+        "planning-material-character-extraction"
+      ],
+      "skillBytes": 2558,
       "bindRecommendation": "advisory"
     },
     {
@@ -880,7 +904,10 @@
       "skillId": "asset-mty-analysis-analysis",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 3985,
+      "appliesTo": [
+        "planning-material-character-extraction"
+      ],
+      "skillBytes": 4353,
       "bindRecommendation": "advisory"
     },
     {
@@ -970,7 +997,10 @@
       "skillId": "asset-ms-setting-state",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 10397,
+      "appliesTo": [
+        "character-architecture-details"
+      ],
+      "skillBytes": 10772,
       "line": "ms-pokemon"
     },
     {
@@ -992,7 +1022,10 @@
       "skillId": "asset-ms-setting-state-cbe96e",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 5217,
+      "appliesTo": [
+        "character-architecture-details"
+      ],
+      "skillBytes": 5592,
       "line": "ms-pokemon"
     },
     {
@@ -1026,7 +1059,10 @@
       "skillId": "asset-ms-setting-state-226ef4",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 4917,
+      "appliesTo": [
+        "character-architecture-details"
+      ],
+      "skillBytes": 5292,
       "line": "ms-pokemon"
     },
     {
@@ -1065,7 +1101,10 @@
       "skillId": "asset-ms-setting-state-3e18cc",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 8049,
+      "appliesTo": [
+        "character-architecture-details"
+      ],
+      "skillBytes": 8424,
       "line": "ms-pokemon"
     },
     {
@@ -1109,7 +1148,10 @@
       "skillId": "asset-ms-setting-state-0252a4",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 16512,
+      "appliesTo": [
+        "character-architecture-details"
+      ],
+      "skillBytes": 16887,
       "line": "ms-cthulhu"
     },
     {
@@ -1186,7 +1228,10 @@
       "skillId": "asset-ms-setting-state-0c770b",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 12409,
+      "appliesTo": [
+        "character-architecture-details"
+      ],
+      "skillBytes": 12784,
       "line": "ms-cthulhu"
     },
     {
@@ -1569,7 +1614,10 @@
       "label": "主角 / 重要配角详档",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 17004
+      "bytes": 17379,
+      "appliesTo": [
+        "character-architecture-details"
+      ]
     },
     {
       "id": "asset-xfj-setting-cast-mode-minor",
@@ -1578,7 +1626,10 @@
       "label": "次要配角批量",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 16027
+      "bytes": 16402,
+      "appliesTo": [
+        "character-architecture-details"
+      ]
     },
     {
       "id": "asset-xfj-beats-beats-b72693-mode-main",
@@ -1587,7 +1638,10 @@
       "label": "开书（第 1–10 章）",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 22681
+      "bytes": 23048,
+      "appliesTo": [
+        "chapter-blueprint-directory"
+      ]
     },
     {
       "id": "asset-xfj-beats-beats-b72693-mode-minor",
@@ -1596,7 +1650,10 @@
       "label": "循环（第 11 章起）",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 19655
+      "bytes": 20022,
+      "appliesTo": [
+        "chapter-blueprint-directory"
+      ]
     },
     {
       "id": "asset-xfj-beats-beats-574678-mode-main",
@@ -1826,7 +1883,7 @@
     "variants": 20,
     "files": 118,
     "sourceBytes": 924648,
-    "skillBytes": 1242897,
+    "skillBytes": 1249857,
     "strippedProtocolBytes": 7213,
     "strippedRefusalBytes": 1686,
     "refusalSentences": 31,
@@ -3114,5 +3171,147 @@
     "【小飞鸡】长篇拆书器_十章版_",
     "猫头鹰—短篇拆书",
     "锅盖拆书《灵光版》"
-  ]
+  ],
+  "injectionPoints": {
+    "generate-global-config": "全局配置推断（设定页那 9 个必填字段）",
+    "generate-global-config-replacement": "全局配置整段替换（作者点「重新生成」时）",
+    "generate-global-guidance-replacement": "全局写作要求重写",
+    "generate-core-seed": "核心创意（一句话故事前提）",
+    "character-architecture-manifest": "角色架构：身份清单",
+    "character-architecture-details": "角色架构：角色详情（自带 32 KiB 上限）",
+    "generate-world-building": "世界观",
+    "generate-plot-architecture": "情节大纲（含 -batch / -resume 后缀）",
+    "chapter-blueprint-directory": "章节蓝图目录（含 :compact-single: 后缀）",
+    "chapter-draft": "起草正文",
+    "batch-chapters": "批量起草",
+    "editor-inline": "编辑器内联改写",
+    "review-chapter": "审稿",
+    "refine-draft": "修稿",
+    "refine-from-review": "按审稿意见修稿",
+    "import-inference": "导入反推全局设定",
+    "import-chapter-blueprints": "导入反推蓝图",
+    "planning-material-character-extraction": "从创作资料提取角色卡"
+  },
+  "appliesTo": {
+    "【小飞鸡】五个长篇脑洞任你挑~开书没灵感？用我！": {
+      "points": [
+        "generate-core-seed"
+      ],
+      "skillIds": [
+        "asset-xfj-premise-premise-d412b7"
+      ]
+    },
+    "【小飞鸡】长篇超宏大世界观": {
+      "points": [
+        "generate-world-building"
+      ],
+      "skillIds": [
+        "asset-xfj-setting-world"
+      ]
+    },
+    "【小飞鸡】长篇角色卡生成（支持主角配角双模式）": {
+      "points": [
+        "character-architecture-details"
+      ],
+      "skillIds": [
+        "asset-xfj-setting-cast"
+      ]
+    },
+    "【小飞鸡】长篇通用大纲-万字版": {
+      "points": [
+        "generate-plot-architecture"
+      ],
+      "skillIds": [
+        "asset-xfj-outline-arch-9bb4e5"
+      ]
+    },
+    "【小飞鸡】长篇细纲_一次十章可循环，双模式使用_": {
+      "points": [
+        "chapter-blueprint-directory"
+      ],
+      "skillIds": [
+        "asset-xfj-beats-beats-b72693"
+      ]
+    },
+    "【小飞鸡】长篇通用章纲_剧情点管够_": {
+      "points": [
+        "chapter-blueprint-directory"
+      ],
+      "skillIds": [
+        "asset-xfj-beats-beats"
+      ]
+    },
+    "沐殇专用克苏鲁主角及主角团核心成员信息卡": {
+      "points": [
+        "character-architecture-details"
+      ],
+      "skillIds": [
+        "asset-ms-setting-state-0c770b"
+      ]
+    },
+    "沐殇专用克苏鲁配角信息卡": {
+      "points": [
+        "character-architecture-details"
+      ],
+      "skillIds": [
+        "asset-ms-setting-state-0252a4"
+      ]
+    },
+    "沐殇专用宝可梦主角信息卡": {
+      "points": [
+        "character-architecture-details"
+      ],
+      "skillIds": [
+        "asset-ms-setting-state-3e18cc"
+      ]
+    },
+    "沐殇专用宝可梦信息卡": {
+      "points": [
+        "character-architecture-details"
+      ],
+      "skillIds": [
+        "asset-ms-setting-state-226ef4"
+      ]
+    },
+    "沐殇专用宝可梦系统信息卡": {
+      "points": [
+        "character-architecture-details"
+      ],
+      "skillIds": [
+        "asset-ms-setting-state-cbe96e"
+      ]
+    },
+    "沐殇专用宝可梦配角信息卡": {
+      "points": [
+        "character-architecture-details"
+      ],
+      "skillIds": [
+        "asset-ms-setting-state"
+      ]
+    },
+    "【小飞鸡】长篇拆书器_十章版_": {
+      "points": [
+        "planning-material-character-extraction"
+      ],
+      "skillIds": [
+        "asset-xfj-analysis-analysis"
+      ]
+    },
+    "猫头鹰—短篇拆书": {
+      "points": [
+        "planning-material-character-extraction"
+      ],
+      "skillIds": [
+        "asset-mty-analysis-analysis"
+      ]
+    },
+    "锅盖拆书《灵光版》": {
+      "points": [
+        "planning-material-character-extraction"
+      ],
+      "skillIds": [
+        "asset-gg-analysis-analysis"
+      ]
+    }
+  }
 }

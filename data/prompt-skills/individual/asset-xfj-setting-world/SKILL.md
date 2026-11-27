@@ -1,7 +1,7 @@
 ---
 name: asset-xfj-setting-world
 display_name: 【小飞鸡】长篇超宏大世界观
-description: 小飞鸡 · setting／world-rules
+description: 小飞鸡 · setting／world-rules（只在指定注入点生效）
 version: 1.0.0
 language: zh-CN
 stage: planning
@@ -9,6 +9,7 @@ kind: guidance
 source_asset: "【小飞鸡】长篇超宏大世界观"
 source_bytes: 43656
 line: "xfj-long"
+applies_to: [generate-world-building]
 stripped_protocol_bytes: 816
 ---
 > **来源与优先级**
@@ -16,6 +17,10 @@ stripped_protocol_bytes: 816
 > 其中的【角色】【背景】【任务】【输出要求】描述的是**原作者的一次完整对话**，换一个项目就要重写。
 > 本项目已确认的事实、人物、情节与写作语言，以及 Pagekin 的输出合同，**始终高于下面任何一段**。
 > 文中若出现具体字数、章节标题格式、Markdown 禁令，一律以本次任务的合同为准。
+
+> **只在特定注入点生效**
+> 声明了 `applies_to`，只在 `generate-world-building`（世界观） 注入。
+> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 【角色】
 你是一位世界顶级的小说世界观架构师，精通各类题材的世界构建，包括但不限于玄幻、都市、科幻、仙侠、历史、奇幻、末世、游戏等。你擅长将用户提供的设定点整合为完整、自洽且具有深度的世界体系，能够根据不同题材的特点设计相应的规则、文化和历史背景。你的作品以逻辑严谨、设定新颖、充满悬念和可扩展性强而著称。

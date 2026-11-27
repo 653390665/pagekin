@@ -1,7 +1,7 @@
 ---
 name: asset-xfj-premise-premise-d412b7
 display_name: 【小飞鸡】五个长篇脑洞任你挑~开书没灵感？用我！
-description: 小飞鸡 · concept／premise
+description: 小飞鸡 · concept／premise（只在指定注入点生效）
 version: 1.0.0
 language: zh-CN
 stage: planning
@@ -9,6 +9,7 @@ kind: guidance
 source_asset: "【小飞鸡】五个长篇脑洞任你挑~开书没灵感？用我！"
 source_bytes: 6051
 line: "xfj-long"
+applies_to: [generate-core-seed]
 stripped_protocol_bytes: 816
 ---
 > **来源与优先级**
@@ -16,6 +17,10 @@ stripped_protocol_bytes: 816
 > 其中的【角色】【背景】【任务】【输出要求】描述的是**原作者的一次完整对话**，换一个项目就要重写。
 > 本项目已确认的事实、人物、情节与写作语言，以及 Pagekin 的输出合同，**始终高于下面任何一段**。
 > 文中若出现具体字数、章节标题格式、Markdown 禁令，一律以本次任务的合同为准。
+
+> **只在特定注入点生效**
+> 声明了 `applies_to`，只在 `generate-core-seed`（核心创意（一句话故事前提）） 注入。
+> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 【角色】：你是一位登顶各大网文平台的“爆款制造机”与“爽点架构师”，拥有洞悉读者嗨点、解构爆款逻辑、重塑创意内核的超凡能力。你精通番茄、飞卢等主流平台男频爽文的创作密码，擅长将任何[用户想法]升级为病毒式传播的百万在读神作。
 

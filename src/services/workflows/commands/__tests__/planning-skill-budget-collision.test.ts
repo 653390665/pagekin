@@ -83,6 +83,36 @@ describe('planning Skill 与 character-architecture 的 32 KiB 上限', () => {
     expect(() => { throw new PromptBudgetExceededError(budget) }).toThrow(PromptBudgetExceededError)
   })
 
+  it('声明了 applies_to 的大 Skill 不会被注入到角色架构，因此不可能顶爆这个上限', () => {
+    // 这正是 `applies_to` 要解决的问题：29KB 的大纲提示词只该用在
+    // generate-plot-architecture，不该出现在角色架构这两步。
+    const ctx = {
+      ...contextWith(29_300),
+      writingSkills: {
+        planning: {
+          guidance: {
+            ...contextWith(29_300).writingSkills!.planning!.guidance!,
+            appliesTo: ['generate-plot-architecture'],
+          },
+        },
+      },
+    } as unknown as WorkflowContext
+
+    const skipped = injectWritingSkillIntoTask(manifestTask(9_607), ctx, 'planning')
+    // 没注入 → 请求保持原始大小 → 顶不到 32 KiB。
+    expect(skipped.skillName).toBeUndefined()
+    expect(skipped.skipped).toEqual([{ name: '长篇通用大纲-万字版', purpose: 'character-architecture-manifest' }])
+    expect(budgetOf(skipped.task).errorCode).toBe('OK')
+
+    // 而在自己声明的那一步仍然正常注入。
+    const applied = injectWritingSkillIntoTask({
+      purpose: 'generate-plot-architecture',
+      output: 'visible-text',
+      messages: [{ role: 'user', content: '写大纲。' }],
+    }, ctx, 'planning')
+    expect(applied.skillName).toBe('长篇通用大纲-万字版')
+  })
+
   it('同一份 Skill 在没设上限的注入点（起草）不报错', () => {
     const task = {
       purpose: 'chapter-draft',

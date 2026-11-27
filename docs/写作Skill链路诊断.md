@@ -155,7 +155,11 @@ planning 的 9 个注入点全部真注入，而且全是同一个 stage：
 | ✅ 已加测试 | v1/v2/空绑定/坏版本/哈希一致/换语体/只绑 style | `writing-skill-binding-version.test.ts`（7 例） |
 | ✅ 已加测试 | 29KB Skill 撞 32 KiB 上限会抛错 | `planning-skill-budget-collision.test.ts`（3 例） |
 | ✅ 已加测试 | 体积说明的 5 种情形 | `writing-skill-size-note.test.ts`（5 例） |
-| ⬜ 待做 | `applies_to` 按操作过滤 | `writing-skills.ts` + 注入函数 |
+| ✅ 已修 | `applies_to` 按注入点收窄 | frontmatter 解析 + 冻结透传 + 注入过滤 |
+| ✅ 已加测试 | applies_to 的 8 种注入情形 | `writing-skill-applies-to.test.ts`（8 例） |
+| ✅ 已加测试 | frontmatter 三种写法与空数组 | `writing-skill-applies-to-parse.test.ts`（7 例） |
+| ✅ 已加测试 | **真实产物端到端**：从 `data/prompt-skills/` 读回来再注入 | `prompt-skills-applies-to-end-to-end.test.ts`（3 例） |
+| ✅ 已加测试 | 大 Skill 声明 applies_to 后不可能顶爆 32 KiB | `planning-skill-budget-collision.test.ts` 第 3 例 |
 | ⬜ 不做 | 拆 planning 4→8 格 | 收益不匹配成本 |
 
 ### 错误码文案
@@ -181,7 +185,7 @@ planning 的 9 个注入点全部真注入，而且全是同一个 stage：
 `generate-draft` 与 `directory` 的日志也接上了同一段说明（它们只有 session 级注入，
 手上没有具体 task，所以只报 Skill 体积）。
 
-### 为什么 `applies_to` 比拆格好
+### `applies_to`：按注入点收窄（已实现）
 
 拆格要动 `WRITING_SKILL_STAGES`（4→8）、绑定文件 v2→v3 迁移、9 处注入点的 stage 参数。
 
@@ -193,17 +197,67 @@ const injection = writingSkillStage && context
   ? injectWritingSkillIntoTask(baseTask, context, writingSkillStage)   // task.purpose 就在手上
 ```
 
-所以只需：SKILL.md 支持 `applies_to: ['chapter-blueprint-directory']`，注入时若声明了且不含 `task.purpose` 就跳过。**绑定文件不动、stage 枚举不动、9 处调用点不动。**
+所以只加了三层，**绑定文件不动、stage 枚举不动、9 处调用点不动**：
 
-效果：
+| 层 | 改动 |
+|---|---|
+| frontmatter | `applies_to: [chapter-blueprint-directory]`（数组 / 单值 / JSON 字符串三种写法都认） |
+| 冻结 | `FrozenWritingSkill.appliesTo` 透传，判定不变 |
+| 注入 | 声明了且 `task.purpose` 不匹配 → 跳过，并把「为什么跳过」交给调用方 |
+
+匹配按**前缀**而不是全等，因为 purpose 常带后缀：
 
 ```
-planning 格绑「细纲」，标 applies_to: [chapter-blueprint-directory]
-  → generate-core-seed           不注入
-  → generate-world-building      不注入
-  → character-architecture       不注入
-  → generate-plan-outline        不注入
-  → chapter-blueprint-directory  ✅ 注入
+generate-plot-architecture        ← generate-plot-architecture-batch / -resume
+chapter-blueprint-directory       ← chapter-blueprint-directory:compact-single:chapter-3
 ```
+
+不反向匹配（声明比 purpose 更细时不命中），避免「写得太细」意外抓到别的操作。
+
+**没有 `applies_to` 的旧 Skill 行为完全不变**——这是这套改动最重要的约束，有专门测试锁住。
+
+### 实际绑定的 15 条
+
+```
+xfj-long（小飞鸡通用长篇）
+  脑洞        → generate-core-seed
+  世界观      → generate-world-building
+  角色卡      → character-architecture-details
+  万字大纲    → generate-plot-architecture
+  细纲        → chapter-blueprint-directory
+  章纲        → chapter-blueprint-directory
+
+ms-cthulhu / ms-pokemon（信息卡）
+  6 张信息卡  → character-architecture-details
+
+拆书 3 条
+  → planning-material-character-extraction
+```
+
+其余 99 条 Skill 保持缺省（该阶段全注入）。
+
+### 效果与一处仍存在的重叠
+
+`planning` 那 6 步现在各占不同注入点，绑一条只影响它自己那一步。两个例外：
+
+| 位置 | 情况 |
+|---|---|
+| `chapter-blueprint-directory` | 细纲与章纲都指向它 —— **真的可以二选一或合并**，这不是缺陷，是页面上确实只有「一次出 N 章蓝图」这一个动作 |
+| 6 张信息卡 | 都指向 `character-architecture-details` —— 同样是「一次为所有角色出详情」，一格只能挑一张信息卡 |
+
+`check-prompt-skills.mts` 会把这类重叠打出来（`N 条共享注入点 M 处重复`），不是报错，是提醒。
+
+顺带的好处：**角色架构那两步的 32 KiB 上限不再有撞上的可能**——29KB 的大纲提示词根本不会被送进去。这一条有专门测试（`planning-skill-budget-collision.test.ts` 第 3 例）。
+
+### 写错注入点会怎样
+
+不会静默失效。构建脚本对着 `INJECTION_POINTS` 表逐个校验，写错一个字母就：
+
+```
+!! applies_to 有错（写错注入点会让 Skill 静默失效）
+   【小飞鸡】长篇通用大纲-万字版：applies_to 里的 generate-plot-architectur 不是已知注入点
+```
+
+这份表同时是 `index.json` 的 `injectionPoints`，`check` 会再核一遍。
 
 一次绑一个、用对一个。想同时用「世界观 + 角色卡 + 细纲」才需要拆格——那是真正的产品决策。

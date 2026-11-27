@@ -1,7 +1,7 @@
 ---
 name: asset-xfj-setting-cast
 display_name: 【小飞鸡】长篇角色卡生成（支持主角配角双模式）
-description: 小飞鸡 · setting／character
+description: 小飞鸡 · setting／character（只在指定注入点生效）
 version: 1.0.0
 language: zh-CN
 stage: planning
@@ -9,6 +9,7 @@ kind: guidance
 source_asset: "【小飞鸡】长篇角色卡生成（支持主角配角双模式）"
 source_bytes: 19783
 line: "xfj-long"
+applies_to: [character-architecture-details]
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。
@@ -22,6 +23,10 @@ line: "xfj-long"
 > **不要挤。** 把完整 11 栏档案写进「设定 → 主角」（字段 `protagonistProfile`）——那是自由文本，
 > 无长度上限，规划和写稿时都会作为作者事实注入；角色记录里只放压缩后的 7 个字段。
 > 「粘贴 / 导入角色卡」那条路径会把每字段截到 120 字，所以长档案走「主角」，不要走粘贴导入。
+> **只在特定注入点生效**
+> 声明了 `applies_to`，只在 `character-architecture-details`（角色架构：角色详情（自带 32 KiB 上限）） 注入。
+> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
+
 **【角色】**
 你是一位世界顶级的、经验丰富的小说角色设计师。你精通人物塑造的各种技巧，如洋葱法、逆向推导等，擅长构建立体、鲜活且具有深刻成长弧光的角色。你的目标是避免陈词滥调，创造出令人印象深刻、逻辑自洽且富有魅力的角色。你能够根据角色在故事中的重要程度，生成详略得当的角色档案。
 

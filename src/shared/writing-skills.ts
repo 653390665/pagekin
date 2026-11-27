@@ -37,6 +37,18 @@ export interface WritingSkillMetadata {
   stage?: WritingSkillStage
   /** 缺省按 guidance 处理：旧 Skill 全部是创作方法。 */
   kind?: WritingSkillKind
+  /**
+   * 只在这些操作上注入。缺省 = 该阶段的所有注入点都注入。
+   *
+   * 为什么需要：Pagekin 的 planning 一格背后有 9 个注入点（核心创意、世界观、
+   * 角色架构、情节大纲、蓝图目录…），它们共用同一份 Skill。一份「长篇大纲」提示词
+   * 绑上去，核心创意那一步也会被要求写万字大纲；而角色架构那两步还自带 32 KiB
+   * 硬上限，大 Skill 会把它们顶到抛错。
+   *
+   * 值是这个注入点真实用的 purpose，例如 `chapter-blueprint-directory`、
+   * `generate-core-seed`。写错不会静默失效：注入时会打出「跳过」及其原因。
+   */
+  appliesTo?: readonly string[]
 }
 
 export interface WritingSkillInspection {
@@ -283,6 +295,26 @@ function normalizedStage(value: string | undefined): WritingSkillStage | undefin
 }
 
 /**
+ * `applies_to` 的解析。接受三种写法，因为 frontmatter 是手写/脚本生成的：
+ *   applies_to: [chapter-blueprint-directory, generate-core-seed]
+ *   applies_to: chapter-blueprint-directory
+ *   applies_to: '["chapter-blueprint-directory"]'
+ * 空数组与缺省不同：空数组合法但永远不注入，等于禁用——所以空数组按「未声明」处理，
+ * 免得一个笔误让 Skill 静默失效。
+ */
+function normalizedAppliesTo(value: string | undefined): readonly string[] | undefined {
+  if (value === undefined) return undefined
+  const raw = value.trim()
+  if (!raw || raw === '[]') return undefined
+  const inner = raw.startsWith('[') && raw.endsWith(']') ? raw.slice(1, -1) : raw
+  const entries = inner
+    .split(',')
+    .map(entry => entry.trim().replace(/^["']|["']$/g, '').trim())
+    .filter(Boolean)
+  return entries.length ? Object.freeze([...new Set(entries)]) : undefined
+}
+
+/**
  * kind 的解析：显式声明优先；没有声明时按内容推断。
  *
  * 推断只在明确的风格信号上动手，且要求"只谈语体"——正文里出现 stage / 产物结构
@@ -378,6 +410,7 @@ function inspectSkill(raw: string, parsed: {
       language: normalizedLanguage(fields.language),
       stage: normalizedStage(fields.stage),
       kind: normalizedKind(fields.kind, content),
+      ...(normalizedAppliesTo(fields.applies_to) ? { appliesTo: normalizedAppliesTo(fields.applies_to)! } : {}),
     },
     content,
     compatible: reasons.size === 0,

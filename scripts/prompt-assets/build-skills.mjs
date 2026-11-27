@@ -556,6 +556,74 @@ const ADVISORY = {
     '产出是四维单章分析（结构 / 人物动态 / 叙事体验 / 叙事价值）。报告型产出，没有承载字段。用法同上。',
 }
 
+/**
+ * 每个注入点真实用的 purpose（`task.purpose`）。
+ * 这是 `applies_to` 的合法取值表，也是 build 时的校验依据：
+ * 写错一个字母，注入点永远匹配不上，Skill 静默失效——比报错更难查。
+ */
+const INJECTION_POINTS = {
+  'generate-global-config': '全局配置推断（设定页那 9 个必填字段）',
+  'generate-global-config-replacement': '全局配置整段替换（作者点「重新生成」时）',
+  'generate-global-guidance-replacement': '全局写作要求重写',
+  'generate-core-seed': '核心创意（一句话故事前提）',
+  'character-architecture-manifest': '角色架构：身份清单',
+  'character-architecture-details': '角色架构：角色详情（自带 32 KiB 上限）',
+  'generate-world-building': '世界观',
+  'generate-plot-architecture': '情节大纲（含 -batch / -resume 后缀）',
+  'chapter-blueprint-directory': '章节蓝图目录（含 :compact-single: 后缀）',
+  'chapter-draft': '起草正文',
+  'batch-chapters': '批量起草',
+  'editor-inline': '编辑器内联改写',
+  'review-chapter': '审稿',
+  'refine-draft': '修稿',
+  'refine-from-review': '按审稿意见修稿',
+  'import-inference': '导入反推全局设定',
+  'import-chapter-blueprints': '导入反推蓝图',
+  'planning-material-character-extraction': '从创作资料提取角色卡',
+}
+
+/**
+ * 哪些资产该只在某几个注入点生效。
+ *
+ * 依据是这批提示词自己的语义：一条「万字大纲」提示词被塞进「核心创意」那一步，
+ * 模型会被要求同时产一句话前提和一万字大纲；「章纲」塞进「世界观」同理。
+ * 没列的资产保持缺省（该阶段全注入），与改造前完全一致。
+ */
+const APPLIES_TO = {
+  // 小飞鸡通用长篇：6 步各归各位
+  '【小飞鸡】五个长篇脑洞任你挑~开书没灵感？用我！': ['generate-core-seed'],
+  '【小飞鸡】长篇超宏大世界观': ['generate-world-building'],
+  // 角色卡只在「详情」那一步：清单那步只产 slotId/name/role/relations，不需要 11 栏模板；
+  // 而且两步都自带 32 KiB 上限，16.6KB 的详档塞进清单那步会逼近上限。
+  '【小飞鸡】长篇角色卡生成（支持主角配角双模式）': ['character-architecture-details'],
+  '【小飞鸡】长篇通用大纲-万字版': ['generate-plot-architecture'],
+  '【小飞鸡】长篇细纲_一次十章可循环，双模式使用_': ['chapter-blueprint-directory'],
+  '【小飞鸡】长篇通用章纲_剧情点管够_': ['chapter-blueprint-directory'],
+  // 正文/润色本来就各占一格，不需要收窄；写在这里只是把「不设 applies_to」的理由记下来。
+  // fire 英文线与 ms-* 自有线同理未列，保持缺省。
+  // 信息卡：只在角色详情那一步用（定稿后的状态更新走另一条链路，不读写作 Skill）
+  沐殇专用克苏鲁主角及主角团核心成员信息卡: ['character-architecture-details'],
+  沐殇专用克苏鲁配角信息卡: ['character-architecture-details'],
+  沐殇专用宝可梦主角信息卡: ['character-architecture-details'],
+  沐殇专用宝可梦信息卡: ['character-architecture-details'],
+  沐殇专用宝可梦系统信息卡: ['character-architecture-details'],
+  沐殇专用宝可梦配角信息卡: ['character-architecture-details'],
+  // 拆书：报告型产出，只在「从资料提取角色卡」这一处勉强对口；其余注入点按声明跳过，
+  // 免得 4000 字的 Markdown 报告要求去撞 JSON 合同。
+  '【小飞鸡】长篇拆书器_十章版_': ['planning-material-character-extraction'],
+  '猫头鹰—短篇拆书': ['planning-material-character-extraction'],
+  '锅盖拆书《灵光版》': ['planning-material-character-extraction'],
+}
+
+// applies_to 写错一个字母，Skill 就永远匹配不上，静默失效——比报错更难查。
+// 所以在这里对着注入点表逐个校验。
+const badAppliesTo = Object.entries(APPLIES_TO).flatMap(([asset, points]) => {
+  if (!assetIndex.has(asset)) return [`${asset}：applies_to 指向不存在的资产`]
+  return points
+    .filter(point => !(point in INJECTION_POINTS))
+    .map(point => `${asset}：applies_to 里的 ${point} 不是已知注入点`)
+})
+
 /** 角色卡那两条的接法：11 栏详细档案放哪。 */
 const CAST_MAPPING = [
   '> **这份档案怎么进 Pagekin**',
@@ -732,11 +800,21 @@ for (const [name, info] of orderedAssets) {
   const lineId = LINE_OF.get(name)
   const line = lineId ? LINES_BY_ID.get(lineId) : null
   const advisory = ADVISORY[name]
+  const appliesTo = APPLIES_TO[name]
+  const appliesToNote = appliesTo
+    ? [
+      '> **只在特定注入点生效**',
+      `> 声明了 \`applies_to\`，只在 ${appliesTo.map(point => `\`${point}\`（${INJECTION_POINTS[point] ?? '未知'}）`).join('、')} 注入。`,
+      '> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。',
+      '',
+    ].join('\n') + '\n'
+    : ''
   const notes = [
     guard
       ? ['> **这份文件里有两套口径**', `> ${guard.modes}。`, `> ${guard.note}`, ''].join('\n') + '\n'
       : '',
     CAST_ASSETS.has(name) ? CAST_MAPPING : '',
+    appliesToNote,
     advisory
       ? ['> **这一条产出的是分析报告，不是可以直接绑死的写作方法**', `> ${advisory}`, ''].join('\n') + '\n'
       : '',
@@ -748,13 +826,14 @@ for (const [name, info] of orderedAssets) {
   const bytes = writeSkill(id, front({
     name: id,
     displayName: name,
-    description: `${info.author} · ${info.dir}／${info.output || '—'}${guard ? '（含两套口径，见开头）' : ''}${advisory ? '（分析报告，建议临时绑）' : ''}`,
+    description: `${info.author} · ${info.dir}／${info.output || '—'}${guard ? '（含两套口径，见开头）' : ''}${advisory ? '（分析报告，建议临时绑）' : ''}${appliesTo ? '（只在指定注入点生效）' : ''}`,
     stage,
     kind,
     extra: [
       `source_asset: ${JSON.stringify(name)}`,
       `source_bytes: ${record.sourceBytes}`,
       ...(lineId ? [`line: ${JSON.stringify(lineId)}`] : []),
+      ...(appliesTo ? [`applies_to: [${appliesTo.join(', ')}]`] : []),
       ...(advisory ? ['bind_recommendation: advisory'] : []),
       ...(stripped ? [`stripped_protocol_bytes: ${stripped.bytes}`] : []),
       ...(cut ? [`cut_output_tail_bytes: ${cut.bytes}`] : []),
@@ -765,6 +844,7 @@ for (const [name, info] of orderedAssets) {
   record.skillId = id
   record.stage = stage
   record.kind = kind
+  if (appliesTo) record.appliesTo = appliesTo
   record.skillBytes = bytes
   if (lineId) record.line = lineId
   if (advisory) record.bindRecommendation = 'advisory'
@@ -791,13 +871,14 @@ for (const [name, info] of orderedAssets) {
       const vBytes = writeSkill(vid, front({
         name: vid,
         displayName: `${name} · ${label}`,
-        description: `${info.author} · 只含「${label}」这一条分支，与另一条互斥`,
+        description: `${info.author} · 只含「${label}」这一条分支，与另一条互斥${appliesTo ? '（只在指定注入点生效）' : ''}`,
         stage,
         kind,
         extra: [
           `source_asset: ${JSON.stringify(name)}`,
           `variant_of: ${JSON.stringify(id)}`,
           `mode: ${mode === 1 ? 'main' : 'minor'}`,
+          ...(appliesTo ? [`applies_to: [${appliesTo.join(', ')}]`] : []),
           `removed_other_mode_lines: ${removed}`,
           `dropped_sections: ${JSON.stringify([...droppedByVariant])}`,
         ],
@@ -807,6 +888,12 @@ for (const [name, info] of orderedAssets) {
         dropTemplates
           ? '> 原作者写给别的产品的输出模板与示例也已移出（见 frontmatter 的 dropped_sections），格式以 Pagekin 本次任务的合同为准。'
           : '> 这一份的输出模板就是交付物，已完整保留；写进哪里见下面那段说明。',
+        ...(appliesTo ? [
+          '',
+          '> **只在特定注入点生效**',
+          `> 声明了 \`applies_to\`，只在 ${appliesTo.map(point => `\`${point}\`（${INJECTION_POINTS[point] ?? '未知'}）`).join('、')} 注入。`,
+          '> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。',
+        ] : []),
         '',
         ...(CAST_ASSETS.has(name) ? [CAST_MAPPING] : []),
       ].join('\n') + '\n' + text)
@@ -815,6 +902,7 @@ for (const [name, info] of orderedAssets) {
       manifest.variants.push({
         id: vid, of: name, mode: mode === 1 ? 'main' : 'minor',
         label, stage, kind, bytes: vBytes,
+        ...(appliesTo ? { appliesTo } : {}),
       })
       if (vBytes > MAX_BYTES) problems.push(`${vid} ${(vBytes / 1024).toFixed(1)}KB 超过 64KiB`)
     }
@@ -978,6 +1066,14 @@ manifest.lines = [...LINES_BY_ID.values()].map(line => {
 
 manifest.slotMutex = SLOT_MUTEX
 manifest.advisory = Object.keys(ADVISORY)
+manifest.injectionPoints = INJECTION_POINTS
+// 带 applies_to 的 Skill：只在列出的注入点注入。这份表决定「6 步挤一格」到底挤不挤。
+manifest.appliesTo = Object.fromEntries(
+  Object.entries(APPLIES_TO).map(([asset, points]) => {
+    const entry = manifest.assets.find(a => a.name === asset)
+    return [asset, { points, skillIds: entry?.skillId ? [entry.skillId] : (entry?.variants ?? []) }]
+  }),
+)
 
 writeFileSync(path.join(OUT, 'index.json'), JSON.stringify(manifest, null, 2), 'utf8')
 
@@ -1013,5 +1109,10 @@ for (const line of manifest.lines) {
   }
 }
 if (problems.length) { lines.push(''); lines.push('!! 问题'); problems.forEach(p => lines.push('  ' + p)) }
+if (badAppliesTo.length) {
+  lines.push('')
+  lines.push('!! applies_to 有错（写错注入点会让 Skill 静默失效）')
+  badAppliesTo.forEach(p => lines.push('  ' + p))
+}
 writeFileSync(path.join(OUT, 'build-report.txt'), lines.join('\n') + '\n', 'utf8')
 console.log(lines.join('\n'))

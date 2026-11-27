@@ -33,6 +33,8 @@ export interface FrozenWritingSkill {
   readonly writingLanguage: WritingLanguage
   readonly content: string
   readonly utf8Bytes: number
+  /** 只在这些操作上注入；缺省 = 该阶段所有注入点。见 WritingSkillMetadata.appliesTo。 */
+  readonly appliesTo?: readonly string[]
 }
 
 /** 每个阶段最多两份：method（guidance）+ style。 */
@@ -179,7 +181,7 @@ export async function saveWritingSkillBinding(
 }
 
 function freezeSkill(
-  skill: { metadata: { displayName?: string; name: string; kind?: WritingSkillKind }; source: WritingSkillSource; content: string; localizedContent?: Partial<Record<WritingLanguage, string>> },
+  skill: { metadata: { displayName?: string; name: string; kind?: WritingSkillKind; appliesTo?: readonly string[] }; source: WritingSkillSource; content: string; localizedContent?: Partial<Record<WritingLanguage, string>> },
   skillId: string,
   stage: WritingSkillStage,
   kind: WritingSkillKind,
@@ -195,6 +197,7 @@ function freezeSkill(
     writingLanguage,
     content,
     utf8Bytes: new TextEncoder().encode(content).byteLength,
+    ...(skill.metadata.appliesTo ? { appliesTo: skill.metadata.appliesTo } : {}),
   })
 }
 

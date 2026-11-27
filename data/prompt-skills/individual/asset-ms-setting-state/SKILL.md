@@ -1,7 +1,7 @@
 ---
 name: asset-ms-setting-state
 display_name: 沐殇专用宝可梦配角信息卡
-description: a2637896321 · setting／state-maintenance（含两套口径，见开头）
+description: a2637896321 · setting／state-maintenance（含两套口径，见开头）（只在指定注入点生效）
 version: 1.0.0
 language: zh-CN
 stage: planning
@@ -9,6 +9,7 @@ kind: guidance
 source_asset: "沐殇专用宝可梦配角信息卡"
 source_bytes: 9334
 line: "ms-pokemon"
+applies_to: [character-architecture-details]
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。
@@ -19,6 +20,10 @@ line: "ms-pokemon"
 > **这份文件里有两套口径**
 > 模式 A（基于正文与原卡更新）/ 模式 B（按大纲定点批量生成）。
 > 同克苏鲁配角信息卡：更新与生成各用一次，同一份文档两处都会读到。
+
+> **只在特定注入点生效**
+> 声明了 `applies_to`，只在 `character-architecture-details`（角色架构：角色详情（自带 32 KiB 上限）） 注入。
+> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 # 角色
 你是一位世界顶级的、经验丰富的小说角色设计师，专注于**“魔兽（宝可梦）入侵现实”类末世/都市异能题材**。你精通人物塑造的各种技巧，擅长构建立体、鲜活且具有深刻成长弧光的角色。你的目标是避免陈词滥调，创造出令人印象深刻、逻辑自洽且富有魅力的角色。

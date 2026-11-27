@@ -22,6 +22,7 @@ import { workflowUiText, workflowWritingLanguage } from '../workflow-project-ses
 import { localize } from '../../../i18n/core'
 import type { Locale } from '../../../i18n/types'
 import type { WritingSkillStage } from '../../../shared/writing-skills'
+import type { FrozenWritingSkill } from '../../agent/writing-skill-bindings'
 import { ipc } from '../../ipc-client'
 import { displayedErrorMessage } from '../../../i18n/app-errors'
 import type { VisibleCompositionReceipt } from '../../../shared/generation-owner-contract'
@@ -51,16 +52,40 @@ type WorkflowLLMOptions = {
   writingSkillStage?: WritingSkillStage
 }
 
+/**
+ * 这条 Skill 是否应当注入到当前这次请求（`task.purpose`）。
+ *
+ * `applies_to` 缺省 = 该阶段所有注入点都注入（旧 Skill 全部这样，行为不变）。
+ * 声明了但本条不在列 → 不注入，并让调用方拿到原因，好在日志里说清楚。
+ *
+ * 匹配规则（purpose 常带后缀，必须按前缀认）：
+ *   entry === purpose                              exact
+ *   purpose 以 `entry-` 开头                       generate-plot-architecture → …-batch / …-resume
+ *   purpose 以 `entry:` 开头                       chapter-blueprint-directory → …:compact-single:…
+ * 不允许反向（entry 比 purpose 更长）：写得太细的声明不会意外命中别的操作。
+ */
+function appliesToPurpose(skill: FrozenWritingSkill | undefined, purpose: string): boolean {
+  if (!skill?.appliesTo) return true
+  return skill.appliesTo.some(entry =>
+    purpose === entry || purpose.startsWith(`${entry}-`) || purpose.startsWith(`${entry}:`))
+}
+
 export function injectWritingSkillIntoTask(
   task: GenerationTask,
   context: WorkflowContext,
   stage: WritingSkillStage,
-): { task: GenerationTask; skillName?: string; styleName?: string } {
-  const guidance = context.writingSkills?.[stage]?.guidance
-  const style = context.writingSkills?.[stage]?.style
-  if (!guidance && !style) return { task }
+): { task: GenerationTask; skillName?: string; styleName?: string; skipped?: { name: string; purpose: string }[] } {
+  const bound = context.writingSkills?.[stage]
+  if (!bound?.guidance && !bound?.style) return { task }
+  const purpose = task.purpose
+  const skipped = [bound.guidance, bound.style]
+    .filter((skill): skill is FrozenWritingSkill => Boolean(skill) && !appliesToPurpose(skill, purpose))
+    .map(skill => ({ name: skill.name, purpose }))
+  const guidance = appliesToPurpose(bound.guidance, purpose) ? bound.guidance : undefined
+  const style = appliesToPurpose(bound.style, purpose) ? bound.style : undefined
+  if (!guidance && !style) return { task, ...(skipped.length ? { skipped } : {}) }
   const userMessageIndex = task.messages.findIndex(message => message.role === 'user')
-  if (userMessageIndex < 0) return { task }
+  if (userMessageIndex < 0) return { task, ...(skipped.length ? { skipped } : {}) }
   const writingLanguage = workflowWritingLanguage(context)
   const zh = writingLanguage !== 'en-US'
 
@@ -106,6 +131,7 @@ export function injectWritingSkillIntoTask(
     task: { ...task, messages, promptBudget },
     skillName: guidance?.name,
     styleName: style?.name,
+    ...(skipped.length ? { skipped } : {}),
   }
 }
 
@@ -143,8 +169,12 @@ export function writingSkillSizeNote(
   task?: GenerationTask,
 ): string {
   const slot = context.writingSkills?.[stage]
+  // 只算真的会注入的那部分：带 applies_to 的 Skill 在别的注入点按声明跳过，
+  // 把它算进体积会让人以为「这次带了 29KB」而实际一分没带。
+  const purpose = task?.purpose
+  const counted = [slot?.guidance, slot?.style].filter(skill => skill && (!purpose || appliesToPurpose(skill, purpose)))
   const skillBytes = new TextEncoder().encode(
-    [slot?.guidance?.content, slot?.style?.content].filter(Boolean).join(''),
+    counted.map(skill => skill!.content).join(''),
   ).byteLength
   const skillKb = (skillBytes / 1024).toFixed(1)
   if (!task) {
@@ -219,7 +249,12 @@ interface ActiveGenerationExecution {
   context: WorkflowContext
   session: GenerationSession
   signal: AbortSignal
-  loggedWritingSkillStages: Set<WritingSkillStage>
+  /**
+   * 已打过注入日志的键，形如 `planning:generate-core-seed`。
+   * 按「阶段 + 操作」而不是只按阶段记：带 applies_to 的 Skill 可能只在某一处注入，
+   * 只按阶段记会让「这一步按声明跳过了」完全看不见。
+   */
+  loggedWritingSkillStages: Set<string>
   runtime: GenerationRuntime
   mainOwned: boolean
 }
@@ -549,15 +584,28 @@ export abstract class BaseWorkflowCommand<TResult = string> {
       const injection = writingSkillStage && context
         ? injectWritingSkillIntoTask(baseTask, context, writingSkillStage)
         : { task: baseTask }
-      if ((injection.skillName || injection.styleName) && writingSkillStage && !execution.loggedWritingSkillStages.has(writingSkillStage)) {
-        execution.loggedWritingSkillStages.add(writingSkillStage)
-        const parts = [injection.skillName, injection.styleName].filter(Boolean).join(' + ')
-        const sizeNote = writingSkillSizeNote(context!, writingSkillStage, injection.task)
-        callbacks.log(workflowUiText(
-          execution.context,
-          `本次 ${writingSkillStage} 阶段使用已冻结写作 Skill：${parts} ${sizeNote}`,
-          `Using the workflow-start-frozen writing skill for ${writingSkillStage}: ${parts} ${sizeNote}`,
-        ))
+      // 日志按「阶段 + 具体操作」记一次：带 applies_to 的 Skill 可能只在某一处注入，
+      // 只按阶段记会让「这一步跳过了」完全看不见。
+      const logKey = `${writingSkillStage}:${baseTask.purpose}`
+      if (writingSkillStage && !execution.loggedWritingSkillStages.has(logKey)) {
+        execution.loggedWritingSkillStages.add(logKey)
+        if (injection.skillName || injection.styleName) {
+          const parts = [injection.skillName, injection.styleName].filter(Boolean).join(' + ')
+          const sizeNote = writingSkillSizeNote(context!, writingSkillStage, injection.task)
+          callbacks.log(workflowUiText(
+            execution.context,
+            `本次 ${writingSkillStage} 阶段使用已冻结写作 Skill：${parts} ${sizeNote}`,
+            `Using the workflow-start-frozen writing skill for ${writingSkillStage}: ${parts} ${sizeNote}`,
+          ))
+        } else if (injection.skipped?.length) {
+          // 声明了 applies_to 但当前操作不在列：说清楚是「按声明跳过」，不是没绑。
+          const names = injection.skipped.map(entry => entry.name).join(' / ')
+          callbacks.log(workflowUiText(
+            execution.context,
+            `已跳过写作 Skill：${names}（声明的适用操作不含 ${baseTask.purpose}）`,
+            `Skipped writing skill ${names}: its applies_to does not include ${baseTask.purpose}`,
+          ))
+        }
       }
       const outcome = await execution.session.complete(injection.task, { signal: execution.signal })
       this.reportGenerationPromptBudget(callbacks, outcome.receipt)

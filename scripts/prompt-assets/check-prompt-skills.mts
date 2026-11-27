@@ -137,3 +137,47 @@ if (linesWithSteps.length) {
     console.log(`  ${line.id.padEnd(16)} ${String(line.stepCount).padStart(2)} 步 → ${line.slotCount} 格${note}`)
   }
 }
+
+// ── applies_to 与注入点是否对得上 ──
+// 声明了 applies_to 的 Skill，只会在列出的 purpose 上注入。写错一个字母就永远不注入，
+// 而「没注入」在运行时不报错——所以在这里逐条核对，并把每格实际被几份 Skill 覆盖打出来。
+const appliesToEntries = Object.entries(index.appliesTo ?? {})
+if (appliesToEntries.length) {
+  const knownPoints = new Set(Object.keys(index.injectionPoints ?? {}))
+  const orphans = appliesToEntries.flatMap(([asset, value]) =>
+    value.points.filter(point => !knownPoints.has(point)).map(point => `${asset} → ${point}`))
+  if (orphans.length) {
+    console.log(`\n!! applies_to 里有 ${orphans.length} 个未知注入点（这些 Skill 永远不会注入）：`)
+    orphans.forEach(item => console.log(`   ${item}`))
+  } else {
+    console.log(`\napplies_to：${appliesToEntries.length} 条 Skill 声明了注入点，全部是已知 purpose`)
+  }
+
+  // 同一格、同一条线里，几条 Skill 的注入点互不重叠时，绑谁都只会在自己那一步生效。
+  const byLine = new Map()
+  for (const [asset, value] of appliesToEntries) {
+    const entry = index.assets.find(a => a.name === asset)
+    if (!entry?.line || !entry.stage) continue
+    const key = `${entry.line} ${entry.stage}`
+    const row = byLine.get(key) ?? []
+    row.push({ asset, points: value.points })
+    byLine.set(key, row)
+  }
+  for (const [key, row] of [...byLine.entries()].sort()) {
+    if (row.length < 2) continue
+    const seen = new Map()
+    const overlaps = []
+    for (const item of row) {
+      for (const point of item.points) {
+        if (seen.has(point)) overlaps.push(`${point}（${seen.get(point)} 与 ${item.asset}）`)
+        else seen.set(point, item.asset)
+      }
+    }
+    if (overlaps.length) {
+      console.log(`  ${key}：${row.length} 条共享注入点 ${overlaps.length} 处重复`)
+      overlaps.forEach(item => console.log(`     ${item}`))
+    } else {
+      console.log(`  ${key}：${row.length} 条各占不同注入点，绑一条只影响它自己那一步`)
+    }
+  }
+}
