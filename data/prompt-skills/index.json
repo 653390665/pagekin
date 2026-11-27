@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-27T00:12:09.271Z",
+  "generatedAt": "2026-11-27T00:22:08.271Z",
   "source": "data/prompt-assets",
   "assets": [
     {
@@ -515,10 +515,10 @@
       "skillId": "asset-xfj-setting-cast",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 21300,
+      "skillBytes": 21301,
       "splitBytes": {
-        "main": 17066,
-        "minor": 16089
+        "main": 17004,
+        "minor": 16027
       },
       "variants": [
         "asset-xfj-setting-cast-mode-main",
@@ -573,8 +573,8 @@
       "kind": "guidance",
       "skillBytes": 29510,
       "splitBytes": {
-        "main": 23290,
-        "minor": 20129
+        "main": 22681,
+        "minor": 19655
       },
       "variants": [
         "asset-xfj-beats-beats-b72693-mode-main",
@@ -812,7 +812,7 @@
       "kind": "guidance",
       "skillBytes": 13405,
       "splitBytes": {
-        "main": 12600,
+        "main": 12158,
         "minor": 9204
       },
       "variants": [
@@ -898,7 +898,7 @@
       "kind": "guidance",
       "skillBytes": 35503,
       "splitBytes": {
-        "main": 34754,
+        "main": 34312,
         "minor": 31202
       },
       "variants": [
@@ -1020,8 +1020,8 @@
       "kind": "guidance",
       "skillBytes": 51083,
       "splitBytes": {
-        "main": 45084,
-        "minor": 43765
+        "main": 44868,
+        "minor": 43543
       },
       "variants": [
         "asset-ms-beats-beats-e09bd6-mode-main",
@@ -1230,8 +1230,8 @@
       "kind": "guidance",
       "skillBytes": 23568,
       "splitBytes": {
-        "main": 17468,
-        "minor": 19396
+        "main": 16814,
+        "minor": 19134
       },
       "variants": [
         "asset-xfj-beats-beats-092626-mode-main",
@@ -1272,10 +1272,10 @@
       "skillId": "asset-xfj-setting-cast-1ed94f",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 13698,
+      "skillBytes": 13699,
       "splitBytes": {
-        "main": 13911,
-        "minor": 12751
+        "main": 13852,
+        "minor": 12692
       },
       "variants": [
         "asset-xfj-setting-cast-1ed94f-mode-main",
@@ -1441,7 +1441,7 @@
       "label": "主角 / 重要配角详档",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 17066
+      "bytes": 17004
     },
     {
       "id": "asset-xfj-setting-cast-mode-minor",
@@ -1450,7 +1450,7 @@
       "label": "次要配角批量",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 16089
+      "bytes": 16027
     },
     {
       "id": "asset-xfj-beats-beats-b72693-mode-main",
@@ -1459,7 +1459,7 @@
       "label": "开书（第 1–10 章）",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 23290
+      "bytes": 22681
     },
     {
       "id": "asset-xfj-beats-beats-b72693-mode-minor",
@@ -1468,7 +1468,7 @@
       "label": "循环（第 11 章起）",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 20129
+      "bytes": 19655
     },
     {
       "id": "asset-xfj-beats-beats-574678-mode-main",
@@ -1477,7 +1477,7 @@
       "label": "开书（第 1–10 章）",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 12600
+      "bytes": 12158
     },
     {
       "id": "asset-xfj-beats-beats-574678-mode-minor",
@@ -1495,7 +1495,7 @@
       "label": "开书（第 1–10 章）",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 34754
+      "bytes": 34312
     },
     {
       "id": "asset-ms-beats-beats-mode-minor",
@@ -1513,7 +1513,7 @@
       "label": "开书（第 1–10 章）",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 45084
+      "bytes": 44868
     },
     {
       "id": "asset-ms-beats-beats-e09bd6-mode-minor",
@@ -1522,7 +1522,7 @@
       "label": "大纲驱动（第 11 章起）",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 43765
+      "bytes": 43543
     },
     {
       "id": "asset-xfj-beats-beats-092626-mode-main",
@@ -1531,7 +1531,7 @@
       "label": "开书（第 1–10 章）",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 17468
+      "bytes": 16814
     },
     {
       "id": "asset-xfj-beats-beats-092626-mode-minor",
@@ -1540,7 +1540,7 @@
       "label": "循环（第 11 章起）",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 19396
+      "bytes": 19134
     },
     {
       "id": "asset-xfj-setting-cast-1ed94f-mode-main",
@@ -1549,7 +1549,7 @@
       "label": "主角 / 重要配角详档",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 13911
+      "bytes": 13852
     },
     {
       "id": "asset-xfj-setting-cast-1ed94f-mode-minor",
@@ -1558,7 +1558,7 @@
       "label": "次要配角批量",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 12751
+      "bytes": 12692
     },
     {
       "id": "asset-xfj-prose-prose-style-a",
@@ -1682,7 +1682,7 @@
       "note": "这三个「应用模式」是**单章内部的爽点写法**，任选其一融入同一章，不是任务开关。"
     }
   },
-  "castMapping": "> **这份档案怎么进 Pagekin**\n> Pagekin 的角色记录只有 7 个长文本字段：外貌、性格、背景、能力、动机、弧光、备注，\n> 生成时每个字段的合同约 120 字。11 栏里剩下的「他人评价 / 关系细节 / 三层目标」放不进这些字段。\n> **不要挤。** 把完整 11 栏档案写进「设定 → 主角档案」（`protagonistProfile`）——那是自由文本，\n> 无长度上限，规划和写稿时都会作为作者事实注入；角色记录里只放压缩后的 7 个字段。\n> 「粘贴 / 导入角色卡」那条路径会把每字段截到 120 字，所以长档案走主角档案，不要走粘贴导入。\n",
+  "castMapping": "> **这份档案怎么进 Pagekin**\n> Pagekin 的角色记录只有 7 个长文本字段：外貌、性格、背景、能力、动机、弧光、备注，\n> 生成时每个字段的合同约 120 字。11 栏里剩下的「他人评价 / 关系细节 / 三层目标」放不进这些字段。\n> **不要挤。** 把完整 11 栏档案写进「设定 → 主角」（字段 `protagonistProfile`）——那是自由文本，\n> 无长度上限，规划和写稿时都会作为作者事实注入；角色记录里只放压缩后的 7 个字段。\n> 「粘贴 / 导入角色卡」那条路径会把每字段截到 120 字，所以长档案走「主角」，不要走粘贴导入。\n",
   "totals": {
     "assets": 114,
     "entries": 114,
@@ -1697,7 +1697,7 @@
     "variants": 20,
     "files": 118,
     "sourceBytes": 924648,
-    "skillBytes": 911153,
+    "skillBytes": 911155,
     "strippedProtocolBytes": 7213,
     "cutBytes": 15365
   }

@@ -9,7 +9,7 @@ kind: guidance
 source_asset: "沐殇专用克苏鲁细纲"
 variant_of: "asset-ms-beats-beats-e09bd6"
 mode: main
-removed_other_mode_lines: 1
+removed_other_mode_lines: 3
 dropped_sections: ["第X章：【章节名】"]
 ---
 > **来源与优先级**
@@ -312,8 +312,6 @@ dropped_sections: ["第X章：【章节名】"]
 
 在模式一中，你要通过“全球恐慌”和“第一夜的死亡淘汰（通过区域频道人数锐减体现）”立住主角“普通人却意志坚定”的人设。
 
-在模式二中，你要严格执行大纲的每一个小阶段，将枯燥的升级转化为惊心动魄的探索与博弈，并穿插有人情味的日常温情时刻。
-
 ---
 
 工作流程
@@ -357,7 +355,6 @@ dropped_sections: ["第X章：【章节名】"]
 
 一、任务确认
 
-工作模式：【模式一 / 模式二】
 章节范围：第X-Y章
 对应大纲子阶段：【大纲中的具体小阶段描述】
 上一章结尾衔接点：【提取的上一章结尾关键动作/状态】

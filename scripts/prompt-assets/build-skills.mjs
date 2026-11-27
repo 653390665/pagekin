@@ -176,14 +176,14 @@ function tagModes(parts) {
  * 单分支里没有可选项，按行去掉提到另一套模式的行，并去掉「提供两种模式」的引导句。
  */
 function cleanSplit(text, mode) {
-  const other = mode === 1 ? MODE_TWO_WORDS : MODE_ONE_WORDS
-  const otherHead = mode === 1 ? MODE_TWO : MODE_ONE
+  const other = mode === 1
+    ? /循环生成模式|循环创新|大纲驱动模式|模式\s*[二2]/
+    : /开书模式|黄金三章|模式\s*[一1]/
   const scaffolding = /提供两种(?:工作)?模式|两种工作模式|请在开始前(?:先)?明确选择|开始前明确(?:选择|说明)/
   const kept = []
   let removed = 0
   for (const line of text.split('\n')) {
-    const t = line.trim().replace(/\*\*/g, '')
-    if (scaffolding.test(line) || other.test(line) || otherHead.test(t)) { removed++; continue }
+    if (scaffolding.test(line) || other.test(line)) { removed++; continue }
     // 「按角色类型选对应的模板 A 或模板 B」：单分支里只该留自己那一份。
     const trimmed = mode === 1
       ? line.replace(/或\s*"?输出模板-次要配角"?/g, '')
@@ -192,7 +192,11 @@ function cleanSplit(text, mode) {
       .replace(/[（(]\s*双模式通用框架\s*[）)]/g, '')
       .replace(/[（(]\s*双模式通用\s*[）)]/g, '')
       .replace(/^(\s*(?:#+\s*)?)\d+\.\s*工作模式[：:].*$/g, '')
-      .replace(/依所选模式|根据所选模式/g, '按本份分支'))
+      .replace(/依所选模式|根据所选模式/g, '按本份分支')
+      .replace(/智能切换创作模式/g, '按本份分支执行')
+      // 输出模板里的「工作模式：【模式一 / 模式二】」只剩本分支。
+      .replace(/工作模式[：:]\s*【模式一\s*\/\s*模式二】/g, mode === 1 ? '工作模式：开书' : '工作模式：循环')
+      .replace(/工作模式[：:]\s*【?模式[一二]\s*\/\s*模式[一二]】?/g, mode === 1 ? '工作模式：开书' : '工作模式：循环'))
   }
   return { text: kept.join('\n').replace(/\n{3,}/g, '\n\n').trim(), removed }
 }
@@ -274,9 +278,9 @@ const CAST_MAPPING = [
   '> **这份档案怎么进 Pagekin**',
   '> Pagekin 的角色记录只有 7 个长文本字段：外貌、性格、背景、能力、动机、弧光、备注，',
   '> 生成时每个字段的合同约 120 字。11 栏里剩下的「他人评价 / 关系细节 / 三层目标」放不进这些字段。',
-  '> **不要挤。** 把完整 11 栏档案写进「设定 → 主角档案」（`protagonistProfile`）——那是自由文本，',
+  '> **不要挤。** 把完整 11 栏档案写进「设定 → 主角」（字段 `protagonistProfile`）——那是自由文本，',
   '> 无长度上限，规划和写稿时都会作为作者事实注入；角色记录里只放压缩后的 7 个字段。',
-  '> 「粘贴 / 导入角色卡」那条路径会把每字段截到 120 字，所以长档案走主角档案，不要走粘贴导入。',
+  '> 「粘贴 / 导入角色卡」那条路径会把每字段截到 120 字，所以长档案走「主角」，不要走粘贴导入。',
   '',
 ].join('\n')
 
@@ -502,7 +506,9 @@ for (const [name, info] of orderedAssets) {
       }), [
         '> **本份只执行一条分支**',
         `> 只含「${label}」。另一条分支是同一作者写给自己切换用的，已移出；需要时改绑另一份。`,
-        '> 原作者写给别的产品的输出模板与示例也已移出（见 frontmatter 的 dropped_sections），格式以 Pagekin 本次任务的合同为准。',
+        dropTemplates
+          ? '> 原作者写给别的产品的输出模板与示例也已移出（见 frontmatter 的 dropped_sections），格式以 Pagekin 本次任务的合同为准。'
+          : '> 这一份的输出模板就是交付物，已完整保留；写进哪里见下面那段说明。',
         '',
         ...(CAST_ASSETS.has(name) ? [CAST_MAPPING] : []),
       ].join('\n') + '\n' + text)
