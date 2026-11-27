@@ -1,13 +1,28 @@
 资产 114 条 → 条目 114 条
   一条一份 Skill          98
   拆出的互斥分支 / 语体   20
+  分析报告型（临时绑）    3
+  含两套口径（见开头）    4
   由字段生成承担          10
   明确排除                5
-SKILL.md 共 118 个，1210KB
-原文 903KB；切掉安全协议尾巴 7.0KB，切掉超限文件的输出模板 15.0KB
+SKILL.md 共 118 个，1214KB
+原文 903KB；切掉安全协议块 7.0KB、拒绝回答句 31 句/1.6KB，切掉超限文件的输出模板 15.0KB
 
 按阶段（一格一个，共 8 格）：
   planning    guidance  60  style  0  互斥分支 14
   drafting    guidance  27  style  7  互斥分支  0
   refinement  guidance   9  style  0  互斥分支  0
   review      guidance   2  style  0  互斥分支  0
+
+按产品线（--line 可一次装齐）：
+  xfj-long         11 条  小飞鸡 · 中文长篇通用
+  xfj-short         3 条  小飞鸡 · 爆款短篇（知乎盐选）
+  fire-en           8 条  小飞鸡 · fire 英文长篇
+  ms-cthulhu        9 条  沐殇 · 克苏鲁求生
+  ms-pokemon        9 条  沐殇 · 宝可梦（自有）
+  xfj-pkm           5 条  小飞鸡 · 沐殇宝可梦（定制）
+  lelele-style      1 条  小飞鸡 · 乐乐乐语体（6 档）
+  fh-short-paid     7 条  风华 · 短篇付费  互斥：drafting
+  fh-private        6 条  风华 · 私有化流程
+  fh-lof            7 条  风华 · 老福特同人
+  fh-volume         3 条  风华 · 卷纲长篇  互斥：planning

@@ -8,6 +8,7 @@ stage: planning
 kind: guidance
 source_asset: "【小飞鸡】爆款短篇第二步，生成短篇小说大纲"
 source_bytes: 6911
+line: "xfj-short"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

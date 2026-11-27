@@ -8,6 +8,7 @@ stage: planning
 kind: guidance
 source_asset: "【小飞鸡】长篇通用章纲_剧情点管够_"
 source_bytes: 7570
+line: "xfj-long"
 stripped_protocol_bytes: 816
 ---
 > **来源与优先级**

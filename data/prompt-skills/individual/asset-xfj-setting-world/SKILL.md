@@ -8,6 +8,7 @@ stage: planning
 kind: guidance
 source_asset: "【小飞鸡】长篇超宏大世界观"
 source_bytes: 43656
+line: "xfj-long"
 stripped_protocol_bytes: 816
 ---
 > **来源与优先级**

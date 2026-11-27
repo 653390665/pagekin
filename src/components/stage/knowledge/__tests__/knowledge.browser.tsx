@@ -72,6 +72,7 @@ beforeEach(() => {
     ]
     if (channel === 'kb:clear-all') return { success: true }
     if (channel === 'kb:save-document-copy') return { success: true }
+    if (channel === 'kb:import-planning-text') return { success: true, docId: 'pasted', chunkCount: 2 }
     if (channel === 'kb:backfill-vectors') return { success: true, processed: 4, failed: 0 }
     if (channel === 'db:blueprint-get-all') return []
     if (channel === 'dialog:select-knowledge-files') return [{ grantId: 'grant-1', displayName: '守塔人小传.txt' }]
@@ -811,6 +812,37 @@ describe('知识库', () => {
     expect(invoke.mock.calls.map(([channel]) => channel)).not.toContain('kb:clear-all')
     await click('清空知识库')
     await vi.waitFor(() => expect(invoke.mock.calls.map(([channel]) => channel)).toContain('kb:clear-all'))
+  })
+
+  it('粘贴文本：空内容不能提交，提交后走与导入文件同一条通道', async () => {
+    await renderPage()
+    await click('粘贴文本')
+    const dialog = () => document.querySelector('[role="dialog"]')!
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain('粘贴文本到知识库'))
+    const submit = () => dialog().querySelector<HTMLButtonElement>('button[form="kb-paste-form"]')!
+    expect(submit().disabled, '没有内容时不能提交').toBe(true)
+
+    await type(dialog().querySelector<HTMLInputElement>('input')!, '第 3 章拆书报告')
+    await type(dialog().querySelector<HTMLTextAreaElement>('textarea')!, '宏观结构：三段式；逐章拆解：见下。')
+    await vi.waitFor(() => expect(submit().disabled).toBe(false))
+    await act(async () => submit().click())
+
+    await vi.waitFor(() => expect(invoke.mock.calls.map(([channel]) => channel)).toContain('kb:import-planning-text'))
+    const call = invoke.mock.calls.find(([channel]) => channel === 'kb:import-planning-text')!
+    expect(call.slice(1, 4)).toEqual(['宏观结构：三段式；逐章拆解：见下。', '第 3 章拆书报告', 'C:/novels/night-train'])
+    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull())
+  })
+
+  it('粘贴文本：名称留空时用默认名，不会因为没填名字而拒绝', async () => {
+    await renderPage()
+    await click('粘贴文本')
+    const dialog = () => document.querySelector('[role="dialog"]')!
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain('粘贴文本到知识库'))
+    await type(dialog().querySelector<HTMLTextAreaElement>('textarea')!, '只有内容，没有名字。')
+    await act(async () => dialog().querySelector<HTMLButtonElement>('button[form="kb-paste-form"]')!.click())
+    await vi.waitFor(() => expect(invoke.mock.calls.map(([channel]) => channel)).toContain('kb:import-planning-text'))
+    const call = invoke.mock.calls.find(([channel]) => channel === 'kb:import-planning-text')!
+    expect(call[3]).toBe('粘贴的文本')
   })
 
   it.each([

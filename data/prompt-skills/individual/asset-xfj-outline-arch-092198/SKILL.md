@@ -8,6 +8,7 @@ stage: planning
 kind: guidance
 source_asset: "fire定制大纲"
 source_bytes: 4176
+line: "fire-en"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

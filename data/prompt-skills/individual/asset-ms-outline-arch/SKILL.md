@@ -8,6 +8,7 @@ stage: planning
 kind: guidance
 source_asset: "沐殇专用克苏鲁大纲"
 source_bytes: 31718
+line: "ms-cthulhu"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

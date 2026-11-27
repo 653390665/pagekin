@@ -8,6 +8,7 @@ stage: refinement
 kind: guidance
 source_asset: "【小飞鸡】正文去AI高频词+润色"
 source_bytes: 11103
+line: "xfj-long"
 stripped_protocol_bytes: 816
 ---
 > **来源与优先级**

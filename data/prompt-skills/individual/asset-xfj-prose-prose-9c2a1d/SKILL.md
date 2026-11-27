@@ -8,6 +8,7 @@ stage: drafting
 kind: guidance
 source_asset: "【小飞鸡】长篇正文_配套使用_"
 source_bytes: 15621
+line: "xfj-long"
 stripped_protocol_bytes: 816
 ---
 > **来源与优先级**

@@ -8,6 +8,7 @@ stage: drafting
 kind: guidance
 source_asset: "【小飞鸡】爆款短篇第三步，直出知乎风短篇！五个书名+简介+导语+正文+金句"
 source_bytes: 13701
+line: "xfj-short"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

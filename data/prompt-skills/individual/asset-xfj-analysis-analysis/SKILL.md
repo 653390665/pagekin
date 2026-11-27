@@ -1,19 +1,23 @@
 ---
 name: asset-xfj-analysis-analysis
 display_name: 【小飞鸡】长篇拆书器_十章版_
-description: 小飞鸡 · analysis／analysis
+description: 小飞鸡 · analysis／analysis（分析报告，建议临时绑）
 version: 1.0.0
 language: zh-CN
 stage: planning
 kind: guidance
 source_asset: "【小飞鸡】长篇拆书器_十章版_"
 source_bytes: 6899
+bind_recommendation: advisory
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。
 > 其中的【角色】【背景】【任务】【输出要求】描述的是**原作者的一次完整对话**，换一个项目就要重写。
 > 本项目已确认的事实、人物、情节与写作语言，以及 Pagekin 的输出合同，**始终高于下面任何一段**。
 > 文中若出现具体字数、章节标题格式、Markdown 禁令，一律以本次任务的合同为准。
+
+> **这一条产出的是分析报告，不是可以直接绑死的写作方法**
+> 产出是 4000–6000 字三段式 Markdown 报告（宏观分析 / 逐章拆解 / 评估建议）。planning 的每个注入点都要求 JSON 或结构化输出，绑死会让模型同时收到「输出报告」和「输出 JSON」两套合同。用法：临时绑 → 跑一次 → 解绑；或者把结果粘进知识库（正文页「粘贴文本」）。
 
 # 专业网络小说分析与创作要素拆解提示词
 

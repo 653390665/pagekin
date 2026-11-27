@@ -8,6 +8,7 @@ stage: planning
 kind: guidance
 source_asset: "【风华出品】老福特乙女大纲(第二步）④"
 source_bytes: 4713
+line: "fh-lof"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

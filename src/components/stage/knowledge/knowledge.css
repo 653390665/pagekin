@@ -60,6 +60,43 @@
   flex-wrap: wrap;
 }
 
+/* 粘贴文本：窄栏里按钮文字会折行，与「导入创作资料」同一个处理。 */
+.stage-kb-docs .stage-kb-paste {
+  width: 100%;
+  height: auto;
+  min-height: 32px;
+  justify-content: center;
+  line-height: 1.3;
+  white-space: normal;
+}
+
+.stage-kb-paste-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.stage-kb-paste-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  font-size: var(--fs-12);
+  color: var(--ink-3);
+}
+
+.stage-kb-paste-text {
+  min-height: 220px;
+  font-family: inherit;
+  line-height: 1.6;
+}
+
+.stage-kb-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  justify-content: center;
+}
+
 .stage-kb-docs .pi-seg-item {
   flex: 1;
   padding: 0 var(--s-2);

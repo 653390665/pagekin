@@ -8,6 +8,7 @@ stage: planning
 kind: guidance
 source_asset: "沐殇专用克苏鲁主角及主角团核心成员信息卡"
 source_bytes: 11550
+line: "ms-cthulhu"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

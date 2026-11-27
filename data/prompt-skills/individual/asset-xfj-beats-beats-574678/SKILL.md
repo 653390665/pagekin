@@ -8,6 +8,7 @@ stage: planning
 kind: guidance
 source_asset: "沐殇定制细纲"
 source_bytes: 13215
+line: "xfj-pkm"
 stripped_protocol_bytes: 579
 ---
 > **来源与优先级**

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { BookOpen, FileText, FileUp, RefreshCw, Search, X } from 'lucide-react'
+import { BookOpen, ClipboardPaste, FileText, FileUp, RefreshCw, Search, X } from 'lucide-react'
 import type { KBDocument } from '../../../services/knowledge-service'
 import type { ModelProfile } from '../../../shared/ipc-channels'
 import { countDraftUnits } from '../../../shared/draft-units'
@@ -11,8 +11,10 @@ import { captureProjectSession } from '../../project-session-gate'
 import { Button } from '../../ui/Button'
 import { DangerConfirm } from '../../ui/DangerConfirm'
 import { EmptyState } from '../../ui/EmptyState'
+import { Input } from '../../ui/Input'
 import { Notice } from '../../ui/Notice'
 import { SegmentedControl } from '../../ui/SegmentedControl'
+import { Textarea } from '../../ui/Textarea'
 import { InkDialog } from '../InkDialog'
 import { commandLabel } from '../shortcut-keys'
 import { highlight } from './search-highlight'
@@ -50,6 +52,9 @@ export default function StageKnowledge({ tabId }: { tabId: string }) {
   const [pendingDocId, setPendingDocId] = useState<string | null>(null)
   const [clearOpen, setClearOpen] = useState(false)
   const [extraction, setExtraction] = useState<PendingExtraction | null>(null)
+  const [pasteOpen, setPasteOpen] = useState(false)
+  const [pasteName, setPasteName] = useState('')
+  const [pasteText, setPasteText] = useState('')
   const saveRef = useRef(kb.saveDocument)
   useEffect(() => { saveRef.current = kb.saveDocument })
   // 与正文编辑器一样，注册在页面卸载后仍保留，关标签时由编辑器仓库移除。
@@ -96,6 +101,25 @@ export default function StageKnowledge({ tabId }: { tabId: string }) {
     setExtraction(null)
   }
 
+  const openPaste = () => {
+    setPasteName('')
+    setPasteText('')
+    setPasteOpen(true)
+  }
+
+  const submitPaste = async (event: FormEvent) => {
+    event.preventDefault()
+    if (!pasteText.trim() || kb.pasting) return
+    const saved = await kb.importPastedText(pasteName, pasteText)
+    if (saved) {
+      setPasteOpen(false)
+      setPasteName('')
+      setPasteText('')
+      // 切到「我导入的」，让刚存进来的这份在左列看得到。
+      setShelf('imported')
+    }
+  }
+
   const openSettings = () => navigate({ kind: 'settings', section: 'embedding' })
 
   return (
@@ -111,6 +135,9 @@ export default function StageKnowledge({ tabId }: { tabId: string }) {
           <p className="stage-kb-help">{text('写作和审稿时，AI 会从这里查找相关资料。', 'AI looks up related material here while writing and reviewing.')}</p>
           <Button variant="secondary" className="stage-kb-import" disabled={kb.importing} onClick={startImport}>
             <FileUp size={14} aria-hidden="true" />{kb.importing ? text('导入中…', 'Importing…') : text('导入创作资料', 'Import planning material')}
+          </Button>
+          <Button variant="outline" size="sm" className="stage-kb-paste" disabled={kb.pasting} onClick={openPaste}>
+            <ClipboardPaste size={14} aria-hidden="true" />{kb.pasting ? text('存入中…', 'Adding…') : text('粘贴文本', 'Paste text')}
           </Button>
           <SegmentedControl<Shelf>
             label={text('资料来源', 'Material source')}
@@ -156,8 +183,13 @@ export default function StageKnowledge({ tabId }: { tabId: string }) {
               <EmptyState
                 icon={<BookOpen />}
                 heading={text('知识库里还没有资料', 'No material yet')}
-                description={text('导入人物小传、设定笔记等创作资料，写作和审稿时 AI 会从这里查找；定稿的章节会自动收进来。', 'Import character notes, world notes and other material. AI looks things up here while writing and reviewing, and finalized chapters are added automatically.')}
-                action={<Button variant="primary" disabled={kb.importing} onClick={startImport}>{text('导入创作资料', 'Import planning material')}</Button>}
+                description={text('导入人物小传、设定笔记等创作资料，写作和审稿时 AI 会从这里查找；定稿的章节会自动收进来。也可以把模型跑出来的拆书报告、脑洞、大纲直接粘贴进来。', 'Import character notes, world notes and other material. AI looks things up here while writing and reviewing, and finalized chapters are added automatically. You can also paste a breakdown report, premise or outline the model produced.')}
+                action={(
+                  <div className="stage-kb-empty-actions">
+                    <Button variant="primary" disabled={kb.importing} onClick={startImport}>{text('导入创作资料', 'Import planning material')}</Button>
+                    <Button variant="secondary" disabled={kb.pasting} onClick={openPaste}>{text('粘贴文本', 'Paste text')}</Button>
+                  </div>
+                )}
               />
             ) : <p className="stage-kb-help stage-kb-hint">{text('从左边选一份资料查看原文。', 'Pick a material on the left to read it.')}</p>
           ) : (
@@ -332,6 +364,52 @@ export default function StageKnowledge({ tabId }: { tabId: string }) {
             `继续的话，本次选中的全部文字会发给「${extraction?.model.name ?? ''}」（${extraction?.model.modelName ?? ''}，${extraction?.model.baseUrl ?? ''}），用来提取可编辑的角色卡。`,
             `If you continue, all selected text is sent to “${extraction?.model.name ?? ''}” (${extraction?.model.modelName ?? ''}, ${extraction?.model.baseUrl ?? ''}) to extract editable character cards.`,
           )}</p>
+        </InkDialog>
+        <InkDialog
+          open={pasteOpen}
+          onOpenChange={open => { if (!open && !kb.pasting) setPasteOpen(false) }}
+          title={text('粘贴文本到知识库', 'Paste text into the knowledge base')}
+          description={text(
+            '适合拆书报告、脑洞、大纲这类模型已经产出、但作品里没有对应字段的内容。存进来之后可以在知识库里改，写作和审稿时也会查到。',
+            'For breakdown reports, premises and outlines the model produced but the book has no field for. Once stored you can edit it here, and writing and review will look it up.',
+          )}
+          footer={(
+            <>
+              <Button variant="secondary" disabled={kb.pasting} onClick={() => setPasteOpen(false)}>{text('取消', 'Cancel')}</Button>
+              <Button variant="primary" type="submit" form="kb-paste-form" disabled={kb.pasting || !pasteText.trim()}>
+                {kb.pasting ? text('存入中…', 'Adding…') : text('存入知识库', 'Add to knowledge base')}
+              </Button>
+            </>
+          )}
+        >
+          <form id="kb-paste-form" className="stage-kb-paste-form" onSubmit={event => void submitPaste(event)}>
+            <label className="stage-kb-paste-field">
+              <span>{text('名称', 'Name')}</span>
+              <Input
+                value={pasteName}
+                onChange={event => setPasteName(event.target.value)}
+                placeholder={text('例如：第 3 章拆书报告', 'For example: breakdown of chapter 3')}
+                aria-label={text('资料名称', 'Material name')}
+              />
+            </label>
+            <label className="stage-kb-paste-field">
+              <span>{text('内容', 'Text')}</span>
+              <Textarea
+                className="stage-kb-paste-text"
+                value={pasteText}
+                onChange={event => setPasteText(event.target.value)}
+                placeholder={text('把要留着的文字粘贴到这里……', 'Paste the text you want to keep…')}
+                aria-label={text('粘贴的内容', 'Pasted text')}
+                rows={12}
+                autoFocus
+              />
+            </label>
+            <p className="stage-kb-help">
+              {pasteText.trim()
+                ? text(`${countDraftUnits(pasteText).toLocaleString(locale)} 字`, `${countDraftUnits(pasteText).toLocaleString(locale)} ${pluralEn(countDraftUnits(pasteText), 'word')}`)
+                : text('名称为空时用「粘贴的文本」。', 'An empty name becomes “Pasted text”.')}
+            </p>
+          </form>
         </InkDialog>
       </div>
     </div>

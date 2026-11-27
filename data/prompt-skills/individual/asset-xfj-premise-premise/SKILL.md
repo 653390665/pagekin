@@ -8,6 +8,7 @@ stage: planning
 kind: guidance
 source_asset: "【小飞鸡】爆款短篇第一步，词条+详细脑洞生成"
 source_bytes: 4861
+line: "xfj-short"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

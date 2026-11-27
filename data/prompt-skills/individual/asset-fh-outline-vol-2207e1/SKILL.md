@@ -8,6 +8,7 @@ stage: planning
 kind: guidance
 source_asset: "【风华出品】生成卷纲，并确定总章节数（第三步）"
 source_bytes: 1595
+line: "fh-volume"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

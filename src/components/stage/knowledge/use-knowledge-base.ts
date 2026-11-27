@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { appErrorMessage } from '../../../i18n/app-errors'
 import { ipc } from '../../../services/ipc-client'
 import {
+  importKnowledgeText,
   selectPlanningMaterials,
   unwrapKnowledgeValue,
   type KBDocument, type KBStatsData, type SearchResult, type VectorRebuildStatus,
@@ -157,6 +158,7 @@ export function useKnowledgeBase(draftSlot?: KnowledgeDraftSlot) {
   const [topK, setTopK] = useState(10)
   const [clearing, setClearing] = useState(false)
   const [importing, setImporting] = useState(false)
+  const [pasting, setPasting] = useState(false)
   const [loadError, setLoadError] = useState('')
   const [localDraft, setLocalDraft] = useState<KnowledgeDraft>(EMPTY_DRAFT)
   const localDraftRef = useRef(localDraft)
@@ -417,6 +419,35 @@ export function useKnowledgeBase(draftSlot?: KnowledgeDraftSlot) {
     }
   }
 
+  /**
+   * 粘贴一段文本入库：拆书报告、脑洞、大纲这类「模型已经产出、但 Pagekin 没有字段承载」的东西。
+   * 入库后能在知识库页编辑、能被写作与审稿检索到；不触发角色卡提取。
+   */
+  const importPastedText = async (fileName: string, content: string): Promise<boolean> => {
+    const projectSession = captureProjectSession(useProjectStore.getState().currentProject)
+    if (!projectSession) return false
+    const name = fileName.trim() || '粘贴的文本'
+    setPasting(true)
+    try {
+      const result = unwrapKnowledgeValue(await importKnowledgeText(projectSession, content, name))
+      if (!isProjectSessionCurrent(projectSession)) return false
+      if (!result.success) {
+        toast.error(knowledgeFailureMessage(result, '存入知识库失败', 'Could not add this text to the knowledge base.'))
+        return false
+      }
+      await loadData()
+      await loadStatus()
+      clearResults()
+      toast.success(text('已存入知识库；写作时能查到这段内容', 'Added to the knowledge base. Writing can now find this text.'))
+      return true
+    } catch (error) {
+      if (isProjectSessionCurrent(projectSession)) toast.error(appErrorMessage(currentInterfaceLocale(), error))
+      return false
+    } finally {
+      if (isProjectSessionCurrent(projectSession)) setPasting(false)
+    }
+  }
+
   /** 「刷新资料」：资料列表与索引状态一起重读。 */
   const reload = useCallback(async () => {
     await Promise.all([loadData(), loadStatus()])
@@ -429,6 +460,6 @@ export function useKnowledgeBase(draftSlot?: KnowledgeDraftSlot) {
     openDocument, saveDocument, reindexDocument,
     searchQuery, setSearchQuery, topK, setTopK, changeLimit, searchResults, setSearchResults, searchedQuery, clearResults, searching, search,
     clearing, clearAll,
-    importing, importPlanningMaterials,
+    importing, importPlanningMaterials, pasting, importPastedText,
   }
 }

@@ -8,6 +8,7 @@ stage: planning
 kind: guidance
 source_asset: "【风华出品】根据卷纲生成15章大纲（第四步）"
 source_bytes: 1763
+line: "fh-volume"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

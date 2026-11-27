@@ -8,6 +8,7 @@ stage: planning
 kind: guidance
 source_asset: "沐殇专用克苏鲁章纲"
 source_bytes: 67899
+line: "ms-cthulhu"
 cut_output_tail_bytes: 15365
 ---
 > **来源与优先级**

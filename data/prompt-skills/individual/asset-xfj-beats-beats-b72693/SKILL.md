@@ -8,6 +8,7 @@ stage: planning
 kind: guidance
 source_asset: "【小飞鸡】长篇细纲_一次十章可循环，双模式使用_"
 source_bytes: 29457
+line: "xfj-long"
 stripped_protocol_bytes: 816
 ---
 > **来源与优先级**

@@ -8,6 +8,7 @@ stage: review
 kind: guidance
 source_asset: "【风华出品】老福特编辑审稿"
 source_bytes: 714
+line: "fh-lof"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

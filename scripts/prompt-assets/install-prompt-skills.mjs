@@ -3,10 +3,12 @@
  *
  * 用法：
  *   node scripts/prompt-assets/install-prompt-skills.mjs --list
- *   node scripts/prompt-assets/install-prompt-skills.mjs --stage planning
- *   node scripts/prompt-assets/install-prompt-skills.mjs --search 克苏鲁
- *   node scripts/prompt-assets/install-prompt-skills.mjs --id asset-ms-beats-beats-e09bd6-mode-main
- *   node scripts/prompt-assets/install-prompt-skills.mjs --all
+ *   node scripts/prompt-assets/install-prompt-skills.mjs --lines                列出产品线
+ *   node scripts/prompt-assets/install-prompt-skills.mjs --line xfj-long        装一整条线
+ *   node scripts/prompt-assets/install-prompt-skills.mjs --stage planning        装一个阶段的
+ *   node scripts/prompt-assets/install-prompt-skills.mjs --search 克苏鲁         按名字搜
+ *   node scripts/prompt-assets/install-prompt-skills.mjs --id <skill-id>
+ *   node scripts/prompt-assets/install-prompt-skills.mjs --all                  全装
  *   （任意组合，加 --dry 只打印目标路径）
  *
  * 安装目标：<应用数据根>/generations/<最新 generation>/skills/<skill-id>/SKILL.md
@@ -15,6 +17,7 @@
  * 不硬编码用户路径。装完在「设定 → 写作 Skills」点刷新即可看到。
  *
  * 装多少条没有上限；限制的是「同时生效」——4 阶段 × 2 类型 = 8 格，一格一个。
+ * 所以一条线装进去后，同格的那几条要自己挑一条绑。
  */
 import { readFileSync, readdirSync, mkdirSync, cpSync, existsSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -55,6 +58,8 @@ function readFront(file) {
     stage: pick('stage'),
     kind: pick('kind'),
     sourceAsset: pick('source_asset').replace(/^"|"$/g, ''),
+    line: pick('line').replace(/^"|"$/g, ''),
+    advisory: pick('bind_recommendation') === 'advisory',
     bytes: Buffer.byteLength(raw),
   }
 }
@@ -79,7 +84,32 @@ const flag = name => {
 }
 
 const units = listUnits()
+const index = JSON.parse(readFileSync(path.join(SKILLS, 'index.json'), 'utf8'))
 const STAGE_LABEL = { planning: '规划', drafting: '起草', refinement: '润色', review: '审稿' }
+const byId = new Map(units.map(unit => [unit.id, unit]))
+
+if (args.includes('--lines')) {
+  console.log('产品线（--line <id> 一次装齐）：\n')
+  for (const line of index.lines) {
+    const missingFromLine = line.assetCount - line.skillCount
+    const note = missingFromLine > 0 ? `（另有 ${missingFromLine} 条由字段生成承担，不进 Skill）` : ''
+    console.log(`${line.id.padEnd(16)} ${String(line.skillCount).padStart(2)} 份  ${line.label}${note}`)
+    const slots = Object.entries(line.slots)
+      .map(([slot, names]) => `${slot}×${names.length}`)
+      .join('  ')
+    console.log(`${''.padEnd(16)}      ${slots}`)
+    if (line.mutexSlots.length) {
+      console.log(`${''.padEnd(16)}      互斥：${line.mutexSlots.join(', ')}（同一格只能挑一条绑）`)
+    }
+    if (line.sibling) {
+      const sibling = index.lines.find(l => l.id === line.sibling)
+      console.log(`${''.padEnd(16)}      兄弟线：${sibling?.label ?? line.sibling}`)
+    }
+    if (line.missing.length) console.log(`${''.padEnd(16)}      !! 缺：${line.missing.join('、')}`)
+    console.log('')
+  }
+  process.exit(0)
+}
 
 if (args.includes('--list') || args.length === 0 || (args.length === 1 && dry)) {
   const byStage = {}
@@ -88,19 +118,30 @@ if (args.includes('--list') || args.length === 0 || (args.length === 1 && dry)) 
     const list = byStage[stage] ?? []
     console.log(`\n${stage}（${STAGE_LABEL[stage]}）  ${list.length} 条`)
     for (const u of list) {
-      console.log(`  ${String((u.meta.bytes / 1024).toFixed(0)).padStart(3)}KB ${u.meta.kind.padEnd(8)} ${u.id.padEnd(42)} ${u.meta.displayName}`)
+      const mark = u.meta.advisory ? ' ⚠临时绑' : ''
+      console.log(`  ${String((u.meta.bytes / 1024).toFixed(0)).padStart(3)}KB ${u.meta.kind.padEnd(8)} ${u.id.padEnd(42)} ${u.meta.displayName}${mark}`)
     }
   }
-  console.log(`\n共 ${units.length} 条。用 --stage / --search / --id / --all 选择要装的。`)
-  console.log('示例：node scripts/prompt-assets/install-prompt-skills.mjs --search 克苏鲁 --dry')
+  console.log(`\n共 ${units.length} 条。用 --lines / --line / --stage / --search / --id / --all 选择。`)
+  console.log('示例：node scripts/prompt-assets/install-prompt-skills.mjs --line xfj-long --dry')
   process.exit(0)
 }
 
 const picks = []
+const lineId = flag('--line')
 const stage = flag('--stage')
 const search = flag('--search')
 const id = flag('--id')
+
 if (args.includes('--all')) picks.push(...units)
+if (lineId) {
+  const line = index.lines.find(l => l.id === lineId)
+  if (!line) {
+    console.error(`没有这条产品线：${lineId}\n用 --lines 看有哪些。`)
+    process.exit(1)
+  }
+  picks.push(...line.skillIds.map(skillId => byId.get(skillId)).filter(Boolean))
+}
 if (stage) picks.push(...units.filter(u => u.meta.stage === stage))
 if (id) {
   const hit = units.filter(u => u.id === id)
@@ -117,9 +158,13 @@ if (search) {
 
 const unique = [...new Map(picks.map(u => [u.id, u])).values()]
 if (unique.length === 0) {
-  console.error('没有匹配的 Skill。用 --list 看有哪些。')
+  console.error('没有匹配的 Skill。用 --list 或 --lines 看有哪些。')
   process.exit(1)
 }
+
+// 同一格里有多条时要提醒：装得下，但绑的时候只能挑一条。
+const slotCount = {}
+for (const unit of unique) (slotCount[`${unit.meta.stage}/${unit.meta.kind}`] ??= []).push(unit)
 
 const target = generationsRoot()
 console.log(`目标：${target.skills}`)
@@ -141,11 +186,35 @@ for (const unit of unique) {
   console.log(`  ${unit.id} → ${dirName}/SKILL.md`)
 }
 
+const advisory = unique.filter(u => u.meta.advisory)
+if (advisory.length) {
+  console.log('\n⚠ 这几条产出的是分析报告，绑死会污染该阶段的输出合同：')
+  for (const unit of advisory) console.log(`  ${unit.meta.displayName}`)
+  console.log('  用法：临时绑 → 跑一次 → 解绑；或把跑出来的报告粘进知识库（正文页「粘贴文本」）。')
+}
+
+const mutexLines = index.slotMutex.filter(m => unique.some(u => u.meta.line === m.line))
+if (mutexLines.length) {
+  console.log('\n⚠ 同一格里互斥的：')
+  for (const entry of mutexLines) {
+    console.log(`  ${entry.slot}：${entry.options.join('  /  ')}`)
+    console.log(`    ${entry.reason}`)
+  }
+}
+
+const crowded = Object.entries(slotCount)
+  .filter(([, list]) => list.length > 1)
+  .map(([slot, list]) => `${slot} 有 ${list.length} 条`)
+if (crowded.length) {
+  console.log(`\n提醒：${crowded.join('；')}。装进去了，但每格只能绑一条。`)
+}
+
 if (!dry) {
   writeFileSync(path.join(SKILLS, 'installed.json'), JSON.stringify({
     installedAt: new Date().toISOString(),
     generation: target.generation,
-    units: unique.map(u => ({ id: u.id, name: u.meta.name, stage: u.meta.stage, kind: u.meta.kind })),
+    line: lineId ?? null,
+    units: unique.map(u => ({ id: u.id, name: u.meta.name, stage: u.meta.stage, kind: u.meta.kind, line: u.meta.line })),
   }, null, 2), 'utf8')
   console.log('\n装好了。在 Pagekin「设定 → 写作 Skills → 本机 Skill」点刷新。')
   console.log('然后按阶段绑定：每格一个，共 4 阶段 × 2 类型 = 8 格。')

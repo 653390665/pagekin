@@ -145,3 +145,22 @@ export async function importPlanningMaterial(
     projectSession.projectPath,
   )
 }
+
+/**
+ * 把一段文本（粘贴进来的拆书报告、脑洞、大纲等）写进知识库。
+ * 与 importPlanningMaterial 走同一条通道与同一种语料：入库后能被检索、能在知识库页编辑，
+ * 只是不触发角色卡提取——粘贴的东西通常不是人物小传。
+ */
+export async function importKnowledgeText(
+  projectSession: ProjectSessionContext,
+  text: string,
+  fileName: string,
+) {
+  return ipc.invokeWithProjectSession(
+    projectSession,
+    'kb:import-planning-text',
+    text,
+    fileName,
+    projectSession.projectPath,
+  )
+}

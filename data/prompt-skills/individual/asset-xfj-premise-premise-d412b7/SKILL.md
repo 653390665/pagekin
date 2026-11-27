@@ -8,6 +8,7 @@ stage: planning
 kind: guidance
 source_asset: "【小飞鸡】五个长篇脑洞任你挑~开书没灵感？用我！"
 source_bytes: 6051
+line: "xfj-long"
 stripped_protocol_bytes: 816
 ---
 > **来源与优先级**

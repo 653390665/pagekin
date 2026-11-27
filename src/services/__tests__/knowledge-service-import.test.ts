@@ -10,6 +10,7 @@ vi.mock('../ipc-client', () => ({
 }))
 
 import {
+  importKnowledgeText,
   importPlanningMaterial,
   selectPlanningMaterials,
 } from '../knowledge-service'
@@ -50,6 +51,21 @@ describe('planning material knowledge import', () => {
       'kb:import-planning-text',
       '作者的世界观事实',
       'world.md',
+      projectSession.projectPath,
+    )
+  })
+
+  it('writes pasted text into the same corpus, so it is searchable later', async () => {
+    invokeWithProjectSession.mockResolvedValue({ success: true, docId: 'doc-2', chunkCount: 3 })
+
+    await expect(importKnowledgeText(projectSession, '拆书报告正文', '第 3 章拆书报告'))
+      .resolves.toMatchObject({ success: true, docId: 'doc-2' })
+    // 与导入文件走同一条通道：粘贴的内容不该落在另一套语料里。
+    expect(invokeWithProjectSession).toHaveBeenCalledWith(
+      projectSession,
+      'kb:import-planning-text',
+      '拆书报告正文',
+      '第 3 章拆书报告',
       projectSession.projectPath,
     )
   })

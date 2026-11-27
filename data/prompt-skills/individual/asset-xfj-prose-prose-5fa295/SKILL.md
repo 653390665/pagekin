@@ -8,6 +8,7 @@ stage: drafting
 kind: guidance
 source_asset: "【小飞鸡】长篇正文~超强口语化推进剧情"
 source_bytes: 5699
+line: "xfj-long"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。
