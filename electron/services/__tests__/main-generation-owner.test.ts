@@ -811,7 +811,9 @@ describe('explicit planning recovery with real SQLite', () => {
     const rows = BlueprintRepository.getAll(), operations = f.db.prepare('SELECT * FROM blueprint_commit_operations').all()
     const attempts = f.db.prepare('SELECT * FROM generation_attempts').all(), runs = f.db.prepare('SELECT * FROM generation_runs').all()
     const writingSkillsPath = path.join(f.root, 'project', 'writing-skills.json')
-    fs.writeFileSync(writingSkillsPath, JSON.stringify({ version: 2, bindings: {} }))
+    // 触发「重建来源失败」：绑定指向一个不存在的 Skill（v1 与 v2 都会在重建时被拒）。
+    // 注意不能用 `{ version: 2, bindings: {} }` —— 空绑定是合法状态，不会让重建失败。
+    fs.writeFileSync(writingSkillsPath, JSON.stringify({ version: 1, bindings: { planning: 'user:vanished' } }))
     const context = f.owner.readContext(run.handle)
     expect.soft(context.planningContinuation).toMatchObject({ state: 'source-changed', remainingRange: { from: 2, to: 3 } })
     expect.soft(context.blueprintRecovery).toMatchObject({ draft: raw, editRange: { from: 2, to: 3 },
