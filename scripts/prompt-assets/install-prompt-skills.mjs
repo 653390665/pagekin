@@ -19,7 +19,7 @@
  * 装多少条没有上限；限制的是「同时生效」——4 阶段 × 2 类型 = 8 格，一格一个。
  * 所以一条线装进去后，同格的那几条要自己挑一条绑。
  */
-import { readFileSync, readdirSync, mkdirSync, cpSync, existsSync, writeFileSync } from 'node:fs'
+import { readFileSync, readdirSync, mkdirSync, existsSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 const SKILLS = 'data/prompt-skills'
@@ -205,6 +205,8 @@ console.log(`选中 ${unique.length} 条`)
 
 if (!dry) mkdirSync(target.skills, { recursive: true })
 
+// Windows 上 cpSync 往 APPDATA 下写会偶发 ESRCH（目录刚建好就报「找不到路径」，
+// 同一路径紧接着 writeFileSync 却成功）。这里用读+写，稳且没有元数据要保留。
 for (const unit of unique) {
   // 目录名就是 Skill id：注册中心取 frontmatter 的 name，两者保持一致。
   const dirName = unit.meta.name || unit.id
@@ -214,7 +216,7 @@ for (const unit of unique) {
   }
   const dest = path.join(target.skills, dirName)
   mkdirSync(dest, { recursive: true })
-  cpSync(unit.file, path.join(dest, 'SKILL.md'))
+  writeFileSync(path.join(dest, 'SKILL.md'), readFileSync(unit.file))
   console.log(`  ${unit.id} → ${dirName}/SKILL.md`)
 }
 
