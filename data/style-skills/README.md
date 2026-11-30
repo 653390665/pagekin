@@ -27,16 +27,17 @@
 
 ## 安装
 
-工作台「设置 → 写作 Skills → 本机 Skill → 选择文件夹」，逐个选这里的子目录。
-安装后落在全局数据根的 `skills/` 下，在任何项目里都能选。
-
-也可直接把子目录拷进去：
+这些已并入统一的构建产物与账本：`build-skills.mjs` 会把它们写进
+`data/prompt-skills/individual/<name>/`，并登记在 `index.json` 的 `styleSkills` 与 `loose` 里。
 
 ```powershell
-$root = Join-Path $env:APPDATA 'ai-novel-writer\generations'
-$gen  = (Get-ChildItem $root -Directory | Sort-Object Name -Descending | Select-Object -First 1).FullName
-Copy-Item .\data\style-skills\* (Join-Path $gen 'skills') -Recurse -Force
+node scripts/prompt-assets/install-prompt-skills.mjs --search 番茄     # 按语体搜
+node scripts/prompt-assets/install-prompt-skills.mjs --all             # 连它们一起装
+node scripts/prompt-assets/install-prompt-skills.mjs --all --dry       # 只看会装哪些
 ```
+
+也可以在工作台「设置 → 写作 Skills → 本机 Skill → 选择文件夹」逐个选这里的子目录。
+安装后落在应用数据根的 `generations/<receipt 里的 generation>/skills/` 下，在任何项目里都能选。
 
 ## 绑定
 

@@ -97,6 +97,9 @@ function readFront(file) {
     kind: pick('kind'),
     sourceAsset: pick('source_asset').replace(/^"|"$/g, ''),
     line: pick('line').replace(/^"|"$/g, ''),
+    format: pick('format'),
+    domain: pick('domain'),
+    styles: pick('styles').replace(/^\[|\]$/g, ''),
     advisory: pick('bind_recommendation') === 'advisory',
     bytes: Buffer.byteLength(raw),
   }
@@ -337,10 +340,45 @@ if (id) {
 }
 if (search) {
   const q = search.toLowerCase()
-  picks.push(...units.filter(u =>
-    u.id.toLowerCase().includes(q)
-    || u.meta.displayName.toLowerCase().includes(q)
-    || u.meta.sourceAsset.toLowerCase().includes(q)))
+  // 名字之外也搜四轴标签：`--search 通用` 应该能找到 domain=通用 的那批，
+  // `--search 长篇` 应该能找到 format=long 的 41 条——以前只能碰名字里有那个词的。
+  //
+  // 别名表按「中文标签」与「frontmatter 里的英文键」双向都能命中，
+  // 所以 `--search 去AI味` 和 `--search deslop` 走同一条路。
+  const ALIASES = {
+    // format
+    '长篇': 'format:long', long: 'format:long',
+    '短篇': 'format:short', short: 'format:short',
+    '通用': 'format:universal', universal: 'format:universal',
+    // domain
+    '克苏鲁': 'domain:cthulhu', cthulhu: 'domain:cthulhu',
+    '宝可梦': 'domain:pokemon', pokemon: 'domain:pokemon',
+    '乙女': 'domain:otome', '老福特': 'domain:otome', otome: 'domain:otome',
+    '二次元': 'domain:anime', anime: 'domain:anime',
+    // styles
+    '番茄': 'styles:tomato', '番茄爽文': 'styles:tomato', tomato: 'styles:tomato',
+    '知乎': 'styles:zhihu', '知乎短篇': 'styles:zhihu', zhihu: 'styles:zhihu',
+    '七猫': 'styles:qimao', '七猫保底': 'styles:qimao', qimao: 'styles:qimao',
+    '口语': 'styles:colloquial', '口语化': 'styles:colloquial', colloquial: 'styles:colloquial',
+    '去ai': 'styles:deslop', '去ai味': 'styles:deslop', '去 ai 味': 'styles:deslop', deslop: 'styles:deslop',
+    '文学': 'styles:literary', '克制文学': 'styles:literary', literary: 'styles:literary',
+  }
+  const wanted = ALIASES[q]
+  const styleList = (u) => u.meta.styles.split(',').map(s => s.trim()).filter(Boolean)
+
+  picks.push(...units.filter(u => {
+    if (u.id.toLowerCase().includes(q)) return true
+    if (u.meta.displayName.toLowerCase().includes(q)) return true
+    if (u.meta.sourceAsset.toLowerCase().includes(q)) return true
+    // 标签命中：先看别名，再看原始值（`--search cthulhu` 这种）。
+    if (wanted?.startsWith('format:') && u.meta.format === wanted.slice(7)) return true
+    if (wanted?.startsWith('domain:') && u.meta.domain === wanted.slice(7)) return true
+    if (wanted?.startsWith('styles:') && styleList(u).includes(wanted.slice(7))) return true
+    if (u.meta.domain.toLowerCase() === q) return true
+    if (u.meta.format.toLowerCase() === q) return true
+    if (styleList(u).includes(q)) return true
+    return false
+  }))
 }
 
 const unique = [...new Map(picks.map(u => [u.id, u])).values()]

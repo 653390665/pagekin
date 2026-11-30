@@ -63,6 +63,13 @@ export interface WritingSkillMetadata {
    */
   bindRecommendation?: 'advisory'
   /**
+   * 同一格里要求相反、绑了这条另一条就没意义的 Skill 名字（互斥）。
+   *
+   * 结构上一格只能绑一个，所以两条不会同时生效；这个字段只用来提示
+   * 「你选了其中一条」。值是对手方的 displayName。
+   */
+  slotMutex?: readonly string[]
+  /**
    * 四轴里能给人看的那三个（OpenFic 分类）。
    *
    * 它们**不参与任何运行时判断**——不决定注入点、不决定槽位、不过滤。
@@ -455,6 +462,7 @@ function inspectSkill(raw: string, parsed: {
       ...(normalizedFormat(fields.format) ? { format: normalizedFormat(fields.format)! } : {}),
       ...(fields.domain?.trim() ? { domain: fields.domain.trim() } : {}),
       ...(normalizedAppliesTo(fields.styles) ? { styles: normalizedAppliesTo(fields.styles)! } : {}),
+      ...(normalizedAppliesTo(fields.slot_mutex) ? { slotMutex: normalizedAppliesTo(fields.slot_mutex)! } : {}),
     },
     content,
     compatible: reasons.size === 0,

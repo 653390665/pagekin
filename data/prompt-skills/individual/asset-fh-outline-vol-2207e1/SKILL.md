@@ -11,6 +11,7 @@ source_bytes: 1595
 format: long
 domain: 通用
 line: "fh-volume"
+slot_mutex: ["【风华出品】根据卷纲生成15章大纲（第四步）"]
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

@@ -12,15 +12,20 @@ import { afterEach, describe, expect, it } from 'vitest'
  *   - 目标 generation：receipt 权威，多目录不猜
  *   - --all / --line：父本默认不装
  *   - --verify：装盘与构建产物逐字节对得上
+ *
+ * 两个实现细节：
+ * 1. 沙箱自带 cwd。脚本的 `SKILLS` 是相对 cwd 的 `data/prompt-skills`，
+ *    不隔离就会把 `installed.json` 写进仓库、覆盖作者真实的装盘记录。
+ * 2. 复制不用 `fs.cpSync(recursive)`：本机 node v22.22.2 从 G: 往 C: 递归复制
+ *    会直接崩（0xC0000409），崩在子进程里只报「Worker exited unexpectedly」。
  */
 const SCRIPT = path.resolve('scripts/prompt-assets/install-prompt-skills.mjs')
-// 脚本的 `SKILLS` 是相对 cwd 的 `data/prompt-skills`；测试改 cwd 到沙箱，
-// 否则它会把 `installed.json` 写进仓库、覆盖作者真实的装盘记录。
 const SOURCE_DATA = path.resolve('data/prompt-skills')
 const INDEX = JSON.parse(fs.readFileSync(path.join(SOURCE_DATA, 'index.json'), 'utf8'))
 const GEN = '22222222-2222-2222-2222-222222222222'
 const OLD = '11111111-1111-1111-1111-111111111111'
 const sandboxes: string[] = []
+const TOTAL_FILES = INDEX.totals.files as number
 
 afterEach(() => {
   for (const dir of sandboxes.splice(0)) fs.rmSync(dir, { recursive: true, force: true })
@@ -36,11 +41,6 @@ function copyTree(from: string, to: string): void {
   }
 }
 
-/**
- * 一个隔离的「数据根 + 构建产物」沙箱。
- *
- * 不用 `fs.cpSync`：本机 node v22.22.2 从 G: 往 C: 递归复制会直接崩溃（0xC0000409）。
- */
 function fixture({ generations = [GEN], receipt }: { generations?: string[]; receipt?: { generation: string; completed?: boolean } | null } = {}) {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'install-target-'))
   sandboxes.push(base)
@@ -64,20 +64,22 @@ function fixture({ generations = [GEN], receipt }: { generations?: string[]; rec
   return { cwd: base, app, skills: path.join(app, 'generations', active, 'skills') }
 }
 
-function install(fixtureDir: { cwd: string; app: string }, args: string[]) {
+type Fixture = ReturnType<typeof fixture>
+
+function install(fix: Fixture, args: string[]) {
   const result = spawnSync(process.execPath, [SCRIPT, ...args], {
     encoding: 'utf8',
-    cwd: fixtureDir.cwd,
-    env: { ...process.env, AI_NOVEL_APP_DATA_HOME: fixtureDir.app },
+    cwd: fix.cwd,
+    env: { ...process.env, AI_NOVEL_APP_DATA_HOME: fix.app },
   })
   return { code: result.status, out: `${result.stdout ?? ''}${result.stderr ?? ''}` }
 }
 
 const parents = INDEX.parents as { skillId: string; line: string | null }[]
+const styleSkillIds = (INDEX.styleSkills as { skillId: string }[]).map(skill => skill.skillId)
 
 describe('装盘：目标 generation 由 receipt 决定', () => {
   it('receipt 指向的不是字典序最大的那个也照样用', () => {
-    // GEN (2…) < OLD (1…) 在字典序上其实更大；换个方向：指向 OLD。
     const fix = fixture({ generations: [GEN, OLD], receipt: { generation: OLD } })
     const { code, out } = install(fix, ['--all', '--dry'])
     expect(code).toBe(0)
@@ -96,8 +98,7 @@ describe('装盘：目标 generation 由 receipt 决定', () => {
   })
 
   it('receipt 未完成 → 退出码 1', () => {
-    const fix = fixture({ receipt: { generation: GEN, completed: false } })
-    expect(install(fix, ['--all', '--dry']).code).toBe(1)
+    expect(install(fixture({ receipt: { generation: GEN, completed: false } }), ['--all', '--dry']).code).toBe(1)
   })
 
   it('receipt 指向不存在的目录 → 退出码 1，不自己新建', () => {
@@ -110,17 +111,16 @@ describe('装盘：目标 generation 由 receipt 决定', () => {
 })
 
 describe('装盘：父本默认不装', () => {
-  it('--all 装 111 份并说明跳过 7 份父本', () => {
+  it('--all 装除父本外的全部（含 4 份自写风格档）', () => {
     const fix = fixture()
     const { code, out } = install(fix, ['--all', '--dry'])
     expect(code).toBe(0)
-    expect(out).toContain('选中 111')
+    expect(out).toContain(`选中 ${TOTAL_FILES - parents.length}`)
     expect(out).toContain(`跳过 ${parents.length} 份拆分前父本`)
   })
 
-  it('--all --with-parents 装 118 份', () => {
-    const fix = fixture()
-    expect(install(fix, ['--all', '--with-parents', '--dry']).out).toContain('选中 118')
+  it('--all --with-parents 装全部文件', () => {
+    expect(install(fixture(), ['--all', '--with-parents', '--dry']).out).toContain(`选中 ${TOTAL_FILES}`)
   })
 
   it('--line 默认不装该线的父本，并提示怎么装', () => {
@@ -142,11 +142,23 @@ describe('装盘：父本默认不装', () => {
   })
 
   it('--id 明确点名父本时不拦', () => {
-    const fix = fixture()
     const parent = parents[0]!.skillId
-    const { code, out } = install(fix, ['--id', parent, '--dry'])
+    const { code, out } = install(fixture(), ['--id', parent, '--dry'])
     expect(code).toBe(0)
     expect(out).toContain(`${parent}/SKILL.md`)
+  })
+})
+
+describe('装盘：自写风格档进了产物就能装', () => {
+  it('4 份风格档都在 --all 的清单里', () => {
+    const { out } = install(fixture(), ['--all', '--dry'])
+    for (const id of styleSkillIds) expect(out).toContain(`${id}/SKILL.md`)
+  })
+
+  it('--search 番茄 能按语体标签命中', () => {
+    const { out } = install(fixture(), ['--search', '番茄', '--dry'])
+    expect(out).toMatch(/选中 \d+ 条/)
+    expect(out).toContain('style-tomato-serial/SKILL.md')
   })
 })
 

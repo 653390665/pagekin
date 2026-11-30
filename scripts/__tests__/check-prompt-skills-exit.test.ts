@@ -114,6 +114,17 @@ describe('check-prompt-skills 的退出码', () => {
     expect(out).toContain(VARIANT)
   })
 
+  it('把 format 写成不认识的值 → exit 1，指出标签无法解析', () => {
+    const cwd = sandbox()
+    const file = skillFile(cwd, PARENT)
+    fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^format: long$/m, 'format: Long-Form'), 'utf8')
+
+    const { code, out } = runCheck(cwd)
+    expect(code).toBe(1)
+    expect(out).toContain('四轴标签')
+    expect(out).toContain(PARENT)
+  })
+
   it('仓库里的产物没有被这些用例改动', () => {
     expect(runCheck(path.resolve('.')).code).toBe(0)
   })

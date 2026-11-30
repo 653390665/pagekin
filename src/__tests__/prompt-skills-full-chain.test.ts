@@ -8,7 +8,8 @@ import type { WorkflowContext } from '../stores/workflow-store'
 import type { GenerationTask } from '../services/generation/generation-harness'
 
 /**
- * 全链路实跑：118 份 SKILL.md 从磁盘到提示词，每一段都过一遍。
+ * 全链路实跑：全部 SKILL.md 从磁盘到提示词，每一段都过一遍。
+ * 份数由 index.json 推出（资产 + 拆分分支 + 自写风格档），不写死。
  *
  * 用的是运行时自己的函数，不是测试夹具：
  *   ② 注册  parseSkillMd        —— skill-registry 扫目录时用的同一个
@@ -23,6 +24,12 @@ import type { GenerationTask } from '../services/generation/generation-harness'
 const ROOT = path.resolve(__dirname, '../../data/prompt-skills')
 const INDIVIDUAL = path.join(ROOT, 'individual')
 const index = JSON.parse(readFileSync(path.join(ROOT, 'index.json'), 'utf8'))
+/** 账本里的全部文件：资产 + 拆分分支 + 自写风格档。用推导，不写死数字。 */
+const ALL_SKILL_IDS: string[] = [
+  ...index.assets.map((a: { skillId?: string }) => a.skillId),
+  ...index.variants.map((v: { id: string }) => v.id),
+  ...((index.styleSkills ?? []) as { skillId: string }[]).map(s => s.skillId),
+].filter(Boolean) as string[]
 
 function readdirSyncSafe(): string[] {
   return readdirSync(INDIVIDUAL).filter(name => existsSync(path.join(INDIVIDUAL, name, 'SKILL.md')))
@@ -68,27 +75,23 @@ const task = (purpose: string): GenerationTask => ({
 
 const INJECTION_POINTS = Object.keys(index.injectionPoints) as string[]
 
-describe('全链路：118 份 SKILL.md 从磁盘到提示词', () => {
+describe('全链路：122 份 SKILL.md 从磁盘到提示词', () => {
   it('① 磁盘上每个账本条目都有一份 SKILL.md，没有孤儿目录', () => {
     const onDisk = readdirSyncSafe()
-    const ledger = [...index.assets.map((a: { skillId?: string }) => a.skillId),
-      ...index.variants.map((v: { id: string }) => v.id)].filter(Boolean) as string[]
-    expect(new Set(onDisk)).toEqual(new Set(ledger))
-    expect(onDisk).toHaveLength(118)
+    expect(new Set(onDisk)).toEqual(new Set(ALL_SKILL_IDS))
+    // 数字由账本推出来：加一条线、多一份自写风格档，这里不会假红。
+    expect(onDisk).toHaveLength(ALL_SKILL_IDS.length)
+    expect(onDisk).toHaveLength(index.totals.files)
   })
 
-  it('② 118 份全部能过注册：没有一份被 name 白名单静默丢弃', () => {
-    const all = [...index.assets.map((a: { skillId?: string }) => a.skillId),
-      ...index.variants.map((v: { id: string }) => v.id)].filter(Boolean) as string[]
-    const registered = registerAll(all)
+  it('② 全部能过注册：没有一份被 name 白名单静默丢弃', () => {
+    const registered = registerAll(ALL_SKILL_IDS)
     // parseSkillMd 在 name 不合法时 return null —— 静默丢弃，界面上看不见。
-    expect(registered.size, `丢了 ${all.length - registered.size} 份`).toBe(all.length)
+    expect(registered.size, `丢了 ${ALL_SKILL_IDS.length - registered.size} 份`).toBe(ALL_SKILL_IDS.length)
   })
 
-  it('③ 118 份全部兼容，且 stage/kind 与账本一致', () => {
-    const all = [...index.assets.map((a: { skillId?: string }) => a.skillId),
-      ...index.variants.map((v: { id: string }) => v.id)].filter(Boolean) as string[]
-    const registered = registerAll(all)
+  it('③ 全部兼容，且 stage/kind 与账本一致', () => {
+    const registered = registerAll(ALL_SKILL_IDS)
     const incompatible = [...registered.entries()]
       .filter(([, skill]) => !skill!.writingSkill.compatible)
       .map(([id, skill]) => `${id}: ${skill!.writingSkill.reasons.join(',')}`)
@@ -97,6 +100,7 @@ describe('全链路：118 份 SKILL.md 从磁盘到提示词', () => {
     const mismatched = [...registered.entries()].flatMap(([id, skill]) => {
       const ledger = index.assets.find((a: { skillId?: string }) => a.skillId === id)
         ?? index.variants.find((v: { id: string }) => v.id === id)
+        ?? (index.styleSkills ?? []).find((s: { skillId: string }) => s.skillId === id)
       if (!ledger) return [`${id} 不在账本里`]
       const declaredStage = skill!.writingSkill.metadata.stage
       const declaredKind = skill!.writingSkill.metadata.kind ?? 'guidance'
@@ -107,16 +111,17 @@ describe('全链路：118 份 SKILL.md 从磁盘到提示词', () => {
     expect(mismatched).toEqual([])
   })
 
-  it('④ 分类表（产品线内 / 父本 / 散件）恰好覆盖 118 份，且父本都标了 superseded_by', () => {
+  it('④ 分类表（产品线内 / 父本 / 散件）恰好覆盖全部文件，且父本都标了 superseded_by', () => {
     const inLines = new Set(index.lines.flatMap((line: { skillIds: string[] }) => line.skillIds))
     const parents = index.parents as { skillId: string; variants: string[] }[]
     const loose = index.loose as { skillId: string }[]
-    const all = [...index.assets.map((a: { skillId?: string }) => a.skillId),
-      ...index.variants.map((v: { id: string }) => v.id)].filter(Boolean) as string[]
 
-    // 71 + 7 + 40 = 118。任何一个不进这三类，就是「装了但 --line 装不到、界面上也不知该怎么用」。
-    expect(new Set([...inLines, ...parents.map(p => p.skillId), ...loose.map(l => l.skillId)]).size).toBe(all.length)
-    expect(inLines.size + parents.length + loose.length).toBe(all.length)
+    // 三个分类之和必须等于磁盘上的全部文件——任何一个不进这三类，
+    // 就是「装了但 --line 装不到、界面上也不知该怎么用」。
+    expect(new Set([...inLines, ...parents.map(p => p.skillId), ...loose.map(l => l.skillId)]).size)
+      .toBe(ALL_SKILL_IDS.length)
+    expect(inLines.size + parents.length + loose.length).toBe(ALL_SKILL_IDS.length)
+    expect(ALL_SKILL_IDS.length).toBe((index.totals?.files as number))
 
     // 父本必须能注册到、并且 frontmatter 指向它自己的分支。
     const registered = registerAll(parents.map(p => p.skillId))

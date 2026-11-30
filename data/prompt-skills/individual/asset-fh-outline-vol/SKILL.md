@@ -11,6 +11,7 @@ source_bytes: 1763
 format: long
 domain: 通用
 line: "fh-volume"
+slot_mutex: ["【风华出品】生成卷纲，并确定总章节数（第三步）"]
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

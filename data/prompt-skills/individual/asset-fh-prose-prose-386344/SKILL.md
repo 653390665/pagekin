@@ -12,6 +12,7 @@ format: short
 domain: 通用
 styles: [colloquial, deslop]
 line: "fh-short-paid"
+slot_mutex: ["【风华出品】短篇专用，一键生成正文（第三步）"]
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

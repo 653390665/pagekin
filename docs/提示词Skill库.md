@@ -51,7 +51,7 @@ node scripts/prompt-assets/build-skills.mjs
 data/prompt-skills/
 ├── index.json                 114 条各自的去向，逐条可查
 ├── build-report.txt           每次生成的统计
-└── individual/<id>/SKILL.md   一条一份，共 118 个
+└── individual/<id>/SKILL.md   一条一份，共 122 个（含 4 份自写风格档）
 ```
 
 ### 一条一份，不合并
@@ -261,12 +261,14 @@ applies_to: [generate-plot-architecture]
 ```powershell
 node scripts/prompt-assets/install-prompt-skills.mjs --lines                     # 看有哪些产品线
 node scripts/prompt-assets/install-prompt-skills.mjs --line xfj-long             # 装一整条线
-node scripts/prompt-assets/install-prompt-skills.mjs --list                      # 分三类列出全部 118 份
+node scripts/prompt-assets/install-prompt-skills.mjs --list                      # 分三类列出全部 122 份
 node scripts/prompt-assets/install-prompt-skills.mjs --stage planning            # 装一个阶段的
-node scripts/prompt-assets/install-prompt-skills.mjs --search 克苏鲁             # 按名字搜
+node scripts/prompt-assets/install-prompt-skills.mjs --search 克苏鲁             # 按名字或标签搜
+node scripts/prompt-assets/install-prompt-skills.mjs --search 长篇               # 按 format 标签搜
+node scripts/prompt-assets/install-prompt-skills.mjs --search 去AI味             # 按语体标签搜
 node scripts/prompt-assets/install-prompt-skills.mjs --id asset-ms-beats-beats-e09bd6-mode-main
-node scripts/prompt-assets/install-prompt-skills.mjs --all                       # 全装（111 条，跳过拆分前父本）
-node scripts/prompt-assets/install-prompt-skills.mjs --all --with-parents        # 连 7 份父本一起装（118 条）
+node scripts/prompt-assets/install-prompt-skills.mjs --all                       # 全装（115 份，跳过 7 份拆分前父本）
+node scripts/prompt-assets/install-prompt-skills.mjs --all --with-parents        # 连 7 份父本一起装（122 份）
 node scripts/prompt-assets/install-prompt-skills.mjs --line fh-short-paid --dry   # 只看路径
 node scripts/prompt-assets/install-prompt-skills.mjs --verify                    # 核对已装的与构建产物逐字节一致
 ```
@@ -302,7 +304,7 @@ node scripts/prompt-assets/install-prompt-skills.mjs --verify                   
 
 ### 三份分类：产品线内 / 拆分前父本 / 散件
 
-`index.json` 把 118 份分成三类，`--list` 也按这三块列：
+`index.json` 把 122 份分成三类，`--list` 也按这三块列：
 
 | 分类 | 份数 | 怎么装 |
 |---|---|---|
@@ -335,7 +337,7 @@ styles: [literary]    # tomato / zhihu / qimao / colloquial / deslop / literary
 版本 1.0.0 | 语言 zh-CN | 大小 52.3KB | 生效步骤 chapter-blueprint-directory | 启用阶段 未启用
 ```
 
-覆盖率（按 **SKILL.md 份数**统计，拆分过的父本与分支各算一份）：`format` 118/118、`domain` 118/118、`styles` 60/118（原文没标的就不写）。
+覆盖率（按 **SKILL.md 份数**统计，拆分过的父本与分支各算一份）：`format` 122/122、`domain` 122/122、`styles` 60/122（原文没标的就不写）。
 
 | format | 份数 | | domain | 份数 | | styles | 份数 |
 |---|---|---|---|---|---|---|---|
@@ -436,15 +438,15 @@ Pagekin 的角色记录只有 7 个长文本字段，且**校验路径分两种*
 | 不超 64 KiB | 装不进去 |
 | `compatible` | 依赖脚本/hook/子代理/工具，或带防转载尾巴 |
 | `index.json` 与磁盘一致 | `--line` 会漏装或多装 |
-| 分类表覆盖全部 118 份 | 有孤儿 = 装了但 `--line` 装不到、界面上也不知怎么用 |
+| 分类表覆盖全部 122 份 | 有孤儿 = 装了但 `--line` 装不到、界面上也不知怎么用 |
 | 每份都显式声明 `kind` | 缺省会走正则启发式猜，猜错就是方法档进了风格槽 |
 | `applies_to` 都是已知 purpose | 写错一个字母 = 永远不注入，且运行时不报错 |
 
 这些走的是**退出码**，不是只看输出：以前这个脚本从不让 `process.exit` 非零，
 所以「打印了 `!!` 但 exit 0」等于没检查。现在任一不通过就 `exit 1`。
 
-当前结果：**118 个全部可安装、可绑定，最大 52.3KB；账本与磁盘一致，11 条产品线；
-71 产品线内 + 7 父本 + 40 散件 = 118，没有孤儿。**
+当前结果：**122 个全部可安装、可绑定，最大 52.3KB；账本与磁盘一致，11 条产品线，另有 4 份自写风格档；
+71 产品线内 + 7 父本 + 44 散件 = 122，没有孤儿。**
 
 ### 3. 装了不污染项目
 
@@ -490,8 +492,8 @@ planning Skill 必须写 `applies_to` 把自己从这两步里排除。
 | 装盘（13 例） | `install-prompt-skills.test.ts`：receipt 权威 / 多目录报错 / `--all` 跳父本 / `--line` 默认不装父本 / `--verify` 改一份与删一份都失败 |
 | check 失败路径（6 例） | `check-prompt-skills-exit.test.ts`：删 `kind` / 改错 `applies_to` / 删文件 都 exit 1 并点名 |
 | 生成幂等 | 重跑 build，id 集合与内容不变（`generatedAt` 会变，其余不动） |
-| 可安装性 | `check-prompt-skills.mts` 118/118 通过，退出码 0（任一项不通过就 exit 1） |
-| 账本一致性 | 118 个 Skill 与磁盘逐一对应，11 条产品线无失效指针；文件的 `stage/kind/applies_to` 与 `index.json` 逐份对齐 |
-| 分类覆盖 | 71 产品线内 + 7 父本 + 40 散件 = 118，没有孤儿 |
-| 体积 | 118 个文件共 1.2MB，最大 52.3KB，无一个超 64KiB |
+| 可安装性 | `check-prompt-skills.mts` 122/122 通过，退出码 0（任一项不通过就 exit 1） |
+| 账本一致性 | 122 个 Skill 与磁盘逐一对应，11 条产品线无失效指针；文件的 `stage/kind/applies_to` 与 `index.json` 逐份对齐 |
+| 分类覆盖 | 71 产品线内 + 7 父本 + 44 散件 = 122，没有孤儿 |
+| 体积 | 122 个文件共 1.2MB，最大 52.3KB，无一个超 64KiB |
 | 32 KiB 上限 | `prompt-skill-real-file-budget.test.ts`：12 份超大 planning Skill 现在都靠 `applies_to` 挡住 manifest，剩余 30 份未声明的都小于余量 |

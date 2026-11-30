@@ -33,6 +33,9 @@ for (const rel of files) {
     kind: inspection.metadata.kind,
     appliesTo: inspection.metadata.appliesTo,
     supersededBy: inspection.metadata.supersededBy,
+    format: inspection.metadata.format,
+    domain: inspection.metadata.domain,
+    styles: inspection.metadata.styles,
     compatible: inspection.compatible,
     reasons: inspection.reasons,
     // 注册中心的白名单：不匹配就 return null，界面里看不到，也不报错。
@@ -85,10 +88,13 @@ for (const [slot, count] of Object.entries(bySlot).sort((a, b) => b[1] - a[1])) 
 // 装整条线就会漏装或多装，所以这里逐项核对。
 const index = JSON.parse(readFileSync(path.join(ROOT, 'index.json'), 'utf8'))
 const onDisk = new Set(rows.map(r => r.rel.replace(/^individual\//, '').replace(/\/SKILL.md$/, '')))
-const ledger = new Set([
+// 自写风格档也生成 SKILL.md 并装进应用，所以账本必须把它们算进来。
+const ledgerIds = [
   ...index.assets.map(a => a.skillId),
   ...index.variants.map(v => v.id),
-].filter(Boolean))
+  ...(index.styleSkills ?? []).map(s => s.skillId),
+].filter(Boolean)
+const ledger = new Set(ledgerIds)
 
 const ledgerOnly = [...ledger].filter(id => !onDisk.has(id))
 const diskOnly = [...onDisk].filter(id => !ledger.has(id))
@@ -208,14 +214,15 @@ if (linesWithSteps.length) {
   const ledgerOf = (id) => {
     const asset = index.assets.find(a => a.skillId === id)
     const variant = index.variants.find(v => v.id === id)
-    return { asset, variant }
+    const styleSkill = (index.styleSkills ?? []).find(s => s.skillId === id)
+    return { asset, variant, styleSkill }
   }
   const drifted = []
   for (const row of rows) {
     if (!row.rel.startsWith('individual/')) continue
     const id = row.rel.replace(/^individual\//, '').replace(/\/SKILL\.md$/, '')
-    const { asset, variant } = ledgerOf(id)
-    const entry = asset ?? variant
+    const { asset, variant, styleSkill } = ledgerOf(id)
+    const entry = asset ?? variant ?? styleSkill
     if (!entry) continue // 孤儿由上面的分类检查负责
 
     if (row.stage !== entry.stage) drifted.push(`${id}：文件 stage=${row.stage}，账本=${entry.stage}`)
@@ -235,6 +242,32 @@ if (linesWithSteps.length) {
     failures.push(`有 ${drifted.length} 处文件与账本不一致`)
   } else {
     console.log(`\n账本对齐：${rows.length} 份文件的 stage/kind/applies_to 与 index.json 一致`)
+  }
+}
+
+// ── 四轴标签：写了就要能解析回来 ──
+// 标签只用来展示，但写错（例如 `format: Long`、`styles: tomato` 没加方括号）
+// 会静默变成「没有标签」，设置页就什么都不显示。这里逐份核对「文件中写了 / 解析出来了」。
+{
+  const drifted = []
+  for (const row of rows) {
+    if (!row.rel.startsWith('individual/')) continue
+    const id = row.rel.replace(/^individual\//, '').replace(/\/SKILL\.md$/, '')
+    const raw = readFileSync(path.join(ROOT, row.rel), 'utf8')
+    const head = raw.split('\n---')[0]
+    const declared = (key) => new RegExp(`^${key}:`, 'm').test(head)
+
+    if (declared('format') && !row.format) drifted.push(`${id}：写了 format 但解析不出来`)
+    if (declared('domain') && !row.domain) drifted.push(`${id}：写了 domain 但解析不出来`)
+    if (declared('styles') && !row.styles?.length) drifted.push(`${id}：写了 styles 但解析不出来`)
+  }
+  if (drifted.length) {
+    console.log(`\n!! 有 ${drifted.length} 处四轴标签写了但解析不出来（设置页不会显示）：`)
+    drifted.forEach(item => console.log(`   ${item}`))
+    failures.push(`有 ${drifted.length} 处四轴标签无法解析`)
+  } else {
+    const tagged = rows.filter(r => r.format || r.domain || r.styles?.length).length
+    console.log(`\n四轴标签：${tagged} 份带标签，全部可解析`)
   }
 }
 

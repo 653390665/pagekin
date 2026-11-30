@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30T15:12:50.925Z",
+  "generatedAt": "2026-11-30T15:45:09.863Z",
   "source": "data/prompt-assets",
   "assets": [
     {
@@ -71,7 +71,7 @@
       "skillId": "asset-fh-prose-prose-a90a9b",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 2890,
+      "skillBytes": 2919,
       "line": "fh-short-paid"
     },
     {
@@ -139,7 +139,7 @@
       "skillId": "asset-fh-outline-vol",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 2637,
+      "skillBytes": 2723,
       "line": "fh-volume"
     },
     {
@@ -303,7 +303,7 @@
       "skillId": "asset-fh-outline-vol-2207e1",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 2490,
+      "skillBytes": 2569,
       "line": "fh-volume"
     },
     {
@@ -760,7 +760,7 @@
       "skillId": "asset-fh-prose-prose-386344",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 6887,
+      "skillBytes": 6970,
       "line": "fh-short-paid"
     },
     {
@@ -1943,6 +1943,40 @@
     }
   },
   "castMapping": "> **这份档案怎么进 Pagekin**\n> Pagekin 的角色记录只有 7 个长文本字段：外貌、性格、背景、能力、动机、弧光、备注，\n> 生成时每个字段的合同约 120 字。11 栏里剩下的「他人评价 / 关系细节 / 三层目标」放不进这些字段。\n> **不要挤。** 把完整 11 栏档案写进「设定 → 主角」（字段 `protagonistProfile`）——那是自由文本，\n> 无长度上限，规划和写稿时都会作为作者事实注入；角色记录里只放压缩后的 7 个字段。\n> 「粘贴 / 导入角色卡」那条路径会把每字段截到 120 字，所以长档案走「主角」，不要走粘贴导入。\n",
+  "styleSkills": [
+    {
+      "skillId": "style-deslop-restrained",
+      "name": "去AI味·克制",
+      "source": "data/style-skills/deslop-restrained",
+      "stage": "drafting",
+      "kind": "style",
+      "skillBytes": 2831
+    },
+    {
+      "skillId": "style-plain-colloquial",
+      "name": "平实口语",
+      "source": "data/style-skills/plain-colloquial",
+      "stage": "drafting",
+      "kind": "style",
+      "skillBytes": 2556
+    },
+    {
+      "skillId": "style-tomato-serial",
+      "name": "番茄连载",
+      "source": "data/style-skills/tomato-serial",
+      "stage": "drafting",
+      "kind": "style",
+      "skillBytes": 2739
+    },
+    {
+      "skillId": "style-zhihu-paid-short",
+      "name": "知乎付费短篇",
+      "source": "data/style-skills/zhihu-paid-short",
+      "stage": "drafting",
+      "kind": "style",
+      "skillBytes": 2576
+    }
+  ],
   "totals": {
     "assets": 114,
     "entries": 114,
@@ -1956,9 +1990,10 @@
     },
     "skills": 98,
     "variants": 20,
-    "files": 118,
+    "styleSkills": 4,
+    "files": 122,
     "sourceBytes": 924648,
-    "skillBytes": 1266902,
+    "skillBytes": 1267179,
     "strippedProtocolBytes": 7213,
     "strippedRefusalBytes": 1686,
     "refusalSentences": 31,
@@ -3610,13 +3645,41 @@
       "author": "lwl",
       "stage": "refinement",
       "kind": "guidance"
+    },
+    {
+      "skillId": "style-deslop-restrained",
+      "name": "去AI味·克制",
+      "author": "自写",
+      "stage": "drafting",
+      "kind": "style"
+    },
+    {
+      "skillId": "style-plain-colloquial",
+      "name": "平实口语",
+      "author": "自写",
+      "stage": "drafting",
+      "kind": "style"
+    },
+    {
+      "skillId": "style-tomato-serial",
+      "name": "番茄连载",
+      "author": "自写",
+      "stage": "drafting",
+      "kind": "style"
+    },
+    {
+      "skillId": "style-zhihu-paid-short",
+      "name": "知乎付费短篇",
+      "author": "自写",
+      "stage": "drafting",
+      "kind": "style"
     }
   ],
   "classification": {
     "inLines": 71,
     "parents": 7,
-    "loose": 40,
-    "files": 118
+    "loose": 44,
+    "files": 122
   },
   "appliesTo": {
     "【小飞鸡】五个长篇脑洞任你挑~开书没灵感？用我！": {

@@ -228,6 +228,8 @@ export default function SkillSettings() {
   const [candidate, setCandidate] = useState<SkillCandidate | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  /** 绑定下拉的筛选词。122 个 option 光靠滚动找不动。 */
+  const [skillQuery, setSkillQuery] = useState('')
   useUnsavedSettings(sourceUrl.trim() !== '' || candidate !== null)
 
   const reload = async (session: ProjectSessionContext | null = projectSession) => {
@@ -379,6 +381,45 @@ export default function SkillSettings() {
 
   const compatibleSkills = skills.filter(skill => skill.writingSkill.compatible && languageFits(skill))
 
+  /**
+   * 绑定下拉里要显示的候选。
+   *
+   * planning/guidance 一格装全后有 122 个 option，没有搜索就没法选。这里按
+   * 名字 + 四轴标签过滤；已绑定的那条永远保留，否则下拉看起来像「不启用」。
+   */
+  const visibleForSlot = (stage: WritingSkillStage, kind: WritingSkillKind) => {
+    const bound = bindings[stage]?.[kind]
+    return compatibleSkills
+      .filter(skill => (skill.writingSkill.metadata.kind ?? 'guidance') === kind)
+      .filter(skill => !skill.writingSkill.metadata.supersededBy || bound === skill.skillId)
+      .filter(skill => {
+        const query = skillQuery.trim().toLowerCase()
+        if (!query) return true
+        if (bound === skill.skillId) return true
+        const meta = skill.writingSkill.metadata
+        const haystack = [
+          skillLabel(skill),
+          skill.metadata.description,
+          meta.domain,
+          meta.format,
+          ...(meta.styles ?? []),
+        ].filter(Boolean).join(' ').toLowerCase()
+        // 中文标签也进搜索：`克苏鲁` 能命中 domain=cthulhu。
+        const chinese = [
+          meta.domain ? DOMAIN_COPY[meta.domain]?.[0] : null,
+          meta.format ? FORMAT_COPY[meta.format]?.[0] : null,
+          ...(meta.styles ?? []).map(style => STYLE_COPY[style]?.[0]),
+        ].filter(Boolean).join(' ')
+        return haystack.includes(query) || chinese.includes(skillQuery.trim())
+      })
+  }
+
+  // 筛选生效时给一个总数，不然作者不知道筛掉了多少。
+  const matchedCount = skillQuery.trim()
+    ? new Set(WRITING_SKILL_STAGES.flatMap(stage =>
+      (['guidance', 'style'] as const).flatMap(kind => visibleForSlot(stage, kind).map(skill => skill.skillId)))).size
+    : compatibleSkills.length
+
   return (
     <div className="space-y-5">
       <section className="space-y-3" aria-labelledby="writing-skill-source-title">
@@ -456,6 +497,29 @@ export default function SkillSettings() {
               : text('请先打开项目再绑定 Skill。', 'Open a project to bind skills.')}
           </p>
         </div>
+        {projectSession && (
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="min-w-0 flex-1 basis-56">
+              <Input
+                value={skillQuery}
+                onChange={event => setSkillQuery(event.target.value)}
+                placeholder={text('按名字或标签筛选（题材、长篇/短篇、语体）', 'Filter by name or tag (genre, length, voice)')}
+                aria-label={text('筛选 Skill', 'Filter skills')}
+                className="w-full"
+              />
+            </div>
+            {skillQuery.trim() && (
+              <span className="text-xs text-[var(--color-text-muted)]">
+                {text(`${matchedCount} 份匹配`, `${matchedCount} matching`)}
+              </span>
+            )}
+            {skillQuery && (
+              <Button variant="ghost" size="sm" onClick={() => setSkillQuery('')}>
+                {text('清除', 'Clear')}
+              </Button>
+            )}
+          </div>
+        )}
         <div className="space-y-3">
           {WRITING_SKILL_STAGES.map(stage => (
             <div key={stage} className="grid grid-cols-2 gap-3">
@@ -477,14 +541,8 @@ export default function SkillSettings() {
                     )}
                   >
                     <option value="">{text('不启用', 'Disabled')}</option>
-                    {compatibleSkills
-                      .filter(skill => (skill.writingSkill.metadata.kind ?? 'guidance') === kind)
-                      // 拆分过的父本默认不出现在下拉里：它正文是两条分支拼起来的原文，
-                      // 绑它等于退回拆分前。已绑父本的项目例外——见下面的「当前绑的是拆分前版本」。
-                      .filter(skill => !skill.writingSkill.metadata.supersededBy
-                        || bindings[stage]?.[kind] === skill.skillId)
-                      .map(skill => (
-                        <option key={skill.skillId} value={skill.skillId}>
+                    {visibleForSlot(stage, kind).map(skill => (
+                      <option key={skill.skillId} value={skill.skillId}>
                           {localizedSkillLabel(skill, text)}
                           {skill.writingSkill.metadata.supersededBy ? text('（已拆分）', ' (pre-split)') : ''}
                           {skill.writingSkill.metadata.appliesTo ? text('（仅指定步骤）', ' (specific steps only)') : ''}
@@ -564,6 +622,14 @@ export default function SkillSettings() {
                     )}
                   </p>
                 )}
+                {skill.writingSkill.metadata.slotMutex?.length ? (
+                  <p className="mt-1 break-words text-xs leading-5 text-[var(--color-text-muted)]">
+                    {text(
+                      `同一格互斥：与「${skill.writingSkill.metadata.slotMutex.join('」「')}」要求相反，一格只能绑一个。`,
+                      `Same slot, opposite requirements: cannot be used together with “${skill.writingSkill.metadata.slotMutex.join('”, “')}”.`,
+                    )}
+                  </p>
+                ) : null}
                 {skill.writingSkill.compatible && !fitsLanguage && (
                   <p className="mt-1 break-words text-xs leading-5 text-[var(--color-warning-text)]">
                     {text(

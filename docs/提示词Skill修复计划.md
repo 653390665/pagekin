@@ -2,6 +2,9 @@
 
 > 基线：`e53bfda`（前段判据对齐）。本计划只列**那次之后仍未修**的问题。
 > 评分用 ICE（Impact × Confidence × Ease，各自 1–10），分高先做。
+>
+> **后续轮次又清掉了 C3（`slotMutex`）、自写风格档进产物、`--search` 扩到四轴标签、
+> 设置页按标签筛选、以及全部硬编码份数。数字已从 118 变为 122（+4 份自写风格档）。**
 
 ---
 
@@ -23,7 +26,7 @@
 | C2 | check 加孤儿 / `kind` / 父本分支断言，并**真的设置退出码** | ✅ | `check-prompt-skills.mts` |
 | C4 | 文档数字改为指向 `index.json` / 命令输出 | ✅ | `docs/提示词Skill库.md`、`docs/写作Skill链路诊断.md` |
 | C5 | 全链路用例改断规则、补 `chapter-draft` 三个后缀 | ✅ | `prompt-skills-full-chain.test.ts` |
-| C3 | `slotMutex` 进设置页 | ⏸ 已知不做 | 需要运行时读 `data/prompt-skills/index.json`，代价大于收益 |
+| C3 | `slotMutex` 进设置页 | ✅ | 改为写进 frontmatter 的 `slot_mutex`，不依赖 `index.json`（它不随应用打包） |
 
 **两个决策已按推荐执行**：`fire-en` 标 `en-US`；`--all` 默认不装父本。
 

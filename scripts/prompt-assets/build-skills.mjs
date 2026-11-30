@@ -28,7 +28,7 @@
  *    `validateCharacterDetail` 只在 version 1（粘贴/导入角色卡）校验 120 字；
  *    真正无上限的是 `protagonistProfile`。11 栏详细档案放那里，角色记录只放压缩后的 7 字段。
  */
-import { readFileSync, readdirSync, writeFileSync, mkdirSync, rmSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync, rmSync, statSync } from 'node:fs'
 import path from 'node:path'
 
 const SRC = 'data/prompt-assets'
@@ -780,6 +780,24 @@ function tagLines(info) {
   ]
 }
 
+/**
+ * 互斥提示（写进 frontmatter）。
+ *
+ * 同一格里两条 Skill 要求相反时（例如「短篇专用正文 1000–1200 字/章」与
+ * 「短篇直出一万字以上」），结构上一格只能绑一个，所以**不会同时生效**；
+ * 但作者看不到「绑了这条，那条就跑不出效果」。
+ *
+ * 以前这份表只在装盘脚本的 stdout 里打印一次，之后就没了。现在挂到涉及的两条
+ * Skill 上，设置页就能就地提示。
+ */
+function mutexRivals(name) {
+  for (const entry of SLOT_MUTEX) {
+    if (!entry.options.includes(name)) continue
+    return entry.options.filter(option => option !== name)
+  }
+  return []
+}
+
 function front({ name, displayName, description, stage, kind, language = 'zh-CN', extra = [] }) {
   return [
     '---',
@@ -919,6 +937,9 @@ for (const [name, info] of orderedAssets) {
       ...(appliesTo ? [`applies_to: [${appliesTo.join(', ')}]`] : []),
       ...(advisory ? ['bind_recommendation: advisory'] : []),
       ...(MODE_SPLITS[name] ? [`superseded_by: [${id}-mode-main, ${id}-mode-minor]`] : []),
+      ...(mutexRivals(name).length
+        ? [`slot_mutex: [${mutexRivals(name).map(rival => `"${rival}"`).join(', ')}]`]
+        : []),
       ...(stripped ? [`stripped_protocol_bytes: ${stripped.bytes}`] : []),
       ...(cut ? [`cut_output_tail_bytes: ${cut.bytes}`] : []),
     ],
@@ -1057,6 +1078,78 @@ for (const [name, info] of orderedAssets) {
   if (rec) rec.variants = variantIds
 }
 
+// ── 自写风格档：data/style-skills → individual ──────────────────────────────
+//
+// 这 4 份是手写的语体档（不看原始提示词包的原文，只借它的工程模式），
+// 存在 `data/style-skills/` 里，以前不进 index.json，装盘脚本也看不到：
+// 只能手动拷进应用数据根。现在把它们并进同一套产物与账本。
+//
+// 它们不是「从某条资产拆出来」的，所以没有 source_asset 之外的来源信息；
+// 保留原样内容，只在 frontmatter 末尾补四轴标签。
+{
+  const STYLE_SKILLS = 'data/style-skills'
+  if (existsSync(STYLE_SKILLS)) {
+    for (const entry of readdirSync(STYLE_SKILLS, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue
+      const source = path.join(STYLE_SKILLS, entry.name, 'SKILL.md')
+      if (!existsSync(source)) continue
+      const raw = readFileSync(source, 'utf8')
+      const head = (raw.match(/^---\n([\s\S]*?)\n---/) ?? [])[1] ?? ''
+      const pick = key => {
+        const m = head.match(new RegExp(`^${key}:\\s*(.*)$`, 'm'))
+        return m ? m[1].trim().replace(/^"|"$/g, '') : ''
+      }
+      const name = pick('name')
+      if (!name) {
+        problems.push(`${entry.name}：data/style-skills 里的 SKILL.md 没有 name`)
+        continue
+      }
+      if (usedIds.has(name)) {
+        problems.push(`${entry.name}：id「${name}」与已有 Skill 撞名`)
+        continue
+      }
+      usedIds.add(name)
+      // 标签表：语体档本身就是一个「风格」，所以 styles 直接取它对应的档位。
+      const STYLE_TAGS = {
+        'style-tomato-serial': ['tomato'],
+        'style-zhihu-paid-short': ['zhihu'],
+        'style-plain-colloquial': ['colloquial'],
+        'style-deslop-restrained': ['deslop'],
+      }
+      const body = raw.split(/^---\n[\s\S]*?\n---\n?/)[1] ?? ''
+      const text = front({
+        name,
+        displayName: pick('display_name') || name,
+        description: pick('description') || `Writing style: ${name}`,
+        stage: pick('stage') || 'drafting',
+        kind: 'style',
+        language: pick('language') || 'zh-CN',
+        extra: [
+          'source_asset: "（自写风格档）"',
+          'format: universal',
+          'domain: 通用',
+          ...(STYLE_TAGS[name] ? [`styles: [${STYLE_TAGS[name].join(', ')}]`] : []),
+        ],
+      }) + HEADER + '\n' + body.trim() + '\n'
+      const dir = path.join(OUT, 'individual', name)
+      mkdirSync(dir, { recursive: true })
+      writeFileSync(path.join(dir, 'SKILL.md'), text, 'utf8')
+      const bytes = Buffer.byteLength(text)
+
+      manifest.styleSkills ??= []
+      manifest.styleSkills.push({
+        skillId: name,
+        name: pick('display_name') || name,
+        source: `data/style-skills/${entry.name}`,
+        stage: pick('stage') || 'drafting',
+        kind: 'style',
+        skillBytes: bytes,
+      })
+      if (bytes > MAX_BYTES) problems.push(`${name} ${(bytes / 1024).toFixed(1)}KB 超过 64KiB`)
+    }
+  }
+}
+
 // ── 记账 ────────────────────────────────────────────────────────────────────
 
 const byDisposition = manifest.assets.reduce((acc, a) => {
@@ -1070,7 +1163,11 @@ manifest.totals = {
   byDisposition,
   skills: manifest.assets.filter(a => a.skillId).length,
   variants: manifest.variants.length,
-  files: manifest.assets.filter(a => a.skillId).length + manifest.variants.length,
+  // 自写风格档不是「从资产装配出来的」，但也是要装进应用的 SKILL.md，
+  // 所以文件总数必须把它算进去，否则分类表与磁盘对不上。
+  styleSkills: manifest.styleSkills?.length ?? 0,
+  files: manifest.assets.filter(a => a.skillId).length + manifest.variants.length
+    + (manifest.styleSkills?.length ?? 0),
   sourceBytes: manifest.assets.reduce((s, a) => s + (a.sourceBytes ?? 0), 0),
   skillBytes: manifest.assets.reduce((s, a) => s + (a.skillBytes ?? 0), 0)
     + manifest.variants.reduce((s, v) => s + v.bytes, 0),
@@ -1181,6 +1278,17 @@ manifest.loose = manifest.assets
     stage: asset.stage,
     kind: asset.kind,
   }))
+// 自写风格档单列：它们既不属于产品线，也不是从资产装配来的，
+// 但散件的定义是「只能 --all / --search / --id 装」——这 4 份也是。
+for (const styleSkill of manifest.styleSkills ?? []) {
+  manifest.loose.push({
+    skillId: styleSkill.skillId,
+    name: styleSkill.name,
+    author: '自写',
+    stage: styleSkill.stage,
+    kind: styleSkill.kind,
+  })
+}
 manifest.classification = {
   inLines: lineSkillIds.size,
   parents: manifest.parents.length,

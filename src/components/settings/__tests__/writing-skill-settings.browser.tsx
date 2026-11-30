@@ -367,6 +367,94 @@ describe('writing skill settings', () => {
     expect(library.element().textContent ?? '').not.toContain('undefined')
   })
 
+  it('filters the binding selects by tag, and labels the select when a hidden skill is bound', async () => {
+    // planning/guidance 装全后有 122 个 option。没有搜索就只能滚。
+    // 已绑的那条被筛掉时，它的 option 会保留（否则 select 显示成「不启用」，而绑定还在）。
+    invoke.mockImplementation(async (channel: string) => {
+      if (channel === 'skills:list-user') return [
+        {
+          name: 'cthulhu-beats',
+          baseDir: 'managed://skills/cthulhu-beats',
+          filePath: 'managed://skills/cthulhu-beats/SKILL.md',
+          content: [
+            '---', 'name: cthulhu-beats', 'description: Cthulhu beats', 'language: bilingual',
+            'stage: planning', 'kind: guidance', 'format: long', 'domain: cthulhu', '---', 'Beats.',
+          ].join('\n'),
+          bundle: { status: 'none' },
+        },
+        {
+          name: 'pokemon-beats',
+          baseDir: 'managed://skills/pokemon-beats',
+          filePath: 'managed://skills/pokemon-beats/SKILL.md',
+          content: [
+            '---', 'name: pokemon-beats', 'description: Pokémon beats', 'language: bilingual',
+            'stage: planning', 'kind: guidance', 'format: short', 'domain: pokemon', '---', 'Beats.',
+          ].join('\n'),
+          bundle: { status: 'none' },
+        },
+        {
+          name: 'pokemon-world',
+          baseDir: 'managed://skills/pokemon-world',
+          filePath: 'managed://skills/pokemon-world/SKILL.md',
+          content: [
+            '---', 'name: pokemon-world', 'description: Pokémon world', 'language: bilingual',
+            'stage: planning', 'kind: guidance', 'format: short', 'domain: pokemon', '---', 'World.',
+          ].join('\n'),
+          bundle: { status: 'none' },
+        },
+      ]
+      if (channel === 'fs:check-exists') return true
+      if (channel === 'fs:read-file') {
+        return { success: true, content: JSON.stringify({ version: 2, bindings: { planning: { guidance: 'user:pokemon-beats' } } }) }
+      }
+      return ipcResult(channel)
+    })
+    await act(async () => root?.unmount())
+    root = createRoot(container!)
+    await act(async () => root?.render(<SkillSettings />))
+
+    await vi.waitFor(() => expect(container?.querySelector('option[value="user:cthulhu-beats"]')).not.toBeNull())
+
+    await act(async () => {
+      await page.getByLabelText('Filter skills').fill('克苏鲁')
+    })
+    // 只留下克苏鲁那条；未绑的 pokemon 那条被筛掉。
+    await vi.waitFor(() => {
+      expect(container?.querySelector('option[value="user:cthulhu-beats"]')).not.toBeNull()
+      expect(container?.querySelector('option[value="user:pokemon-world"]')).toBeNull()
+    })
+    // 已绑的 pokemon-beats 仍在下拉里，select 的 value 才指得到实体。
+    expect(container?.querySelector('option[value="user:pokemon-beats"]')).not.toBeNull()
+    const boundSelect = container?.querySelector<HTMLSelectElement>('select[aria-label="Planning guidance skill"]')
+    expect(boundSelect?.value).toBe('user:pokemon-beats')
+
+    await act(async () => page.getByLabelText('Filter skills').fill(''))
+    await vi.waitFor(() => expect(container?.querySelector('option[value="user:pokemon-beats"]')).not.toBeNull())
+  })
+
+  it('shows the mutex note when two skills in one slot require opposite things', async () => {
+    invoke.mockImplementation(async (channel: string) => channel === 'skills:list-user'
+      ? [{
+          name: 'short-direct',
+          baseDir: 'managed://skills/short-direct',
+          filePath: 'managed://skills/short-direct/SKILL.md',
+          content: [
+            '---', 'name: short-direct', 'description: One-shot short', 'language: bilingual',
+            'stage: drafting', 'kind: guidance',
+            'slot_mutex: ["【风华出品】短篇专用，一键生成正文（第三步）"]', '---', 'Write it in one pass.',
+          ].join('\n'),
+          bundle: { status: 'none' },
+        }]
+      : ipcResult(channel))
+    await act(async () => root?.unmount())
+    root = createRoot(container!)
+    await act(async () => root?.render(<SkillSettings />))
+
+    const library = page.getByRole('region', { name: 'Skill library' })
+    await expect.element(library.getByText(/Same slot, opposite requirements/u)).toBeVisible()
+    await expect.element(library.getByText(/短篇专用，一键生成正文/u)).toBeVisible()
+  })
+
   it('inspects a GitHub candidate before offering installation', async () => {
     await act(async () => {
       await page.getByLabelText('GitHub skill URL').fill('https://github.com/acme/scene-craft')
