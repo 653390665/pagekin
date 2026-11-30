@@ -8,6 +8,9 @@ stage: drafting
 kind: guidance
 source_asset: "lwl-爆款短篇仿写与黄金开篇"
 source_bytes: 2092
+format: short
+domain: 通用
+styles: [colloquial]
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

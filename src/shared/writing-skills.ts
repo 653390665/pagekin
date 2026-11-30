@@ -62,6 +62,18 @@ export interface WritingSkillMetadata {
    * 建议「临时绑 → 跑一次 → 解绑」，报告粘进知识库。缺省 = 正常方法档。
    */
   bindRecommendation?: 'advisory'
+  /**
+   * 四轴里能给人看的那三个（OpenFic 分类）。
+   *
+   * 它们**不参与任何运行时判断**——不决定注入点、不决定槽位、不过滤。
+   * 唯一用途是让设置页显示「长篇 · 克苏鲁 · 番茄爽文」，并让作者在名字之外
+   * 多一个辨认依据。缺省表示原始资产没标。
+   *
+   * 为什么不收 `mechanism`：它由正文正则标注，实测误标明显，展示会误导。
+   */
+  format?: 'long' | 'short' | 'universal'
+  domain?: string
+  styles?: readonly string[]
 }
 
 export interface WritingSkillInspection {
@@ -330,6 +342,16 @@ function normalizedAppliesTo(value: string | undefined): readonly string[] | und
 /** `superseded_by: [a, b]` 与 `applies_to` 同一种列表写法。 */
 const normalizedSupersededBy = normalizedAppliesTo
 
+/** `format` 只认三个互斥取值；写错当没写（不做正文猜测）。 */
+function normalizedFormat(value: string | undefined): 'long' | 'short' | 'universal' | undefined {
+  const normalized = value?.trim().toLowerCase()
+  // 原始资产里也有写 `通用` 的，两种写法都认。
+  if (normalized === 'long') return 'long'
+  if (normalized === 'short') return 'short'
+  if (normalized === 'universal' || normalized === '通用') return 'universal'
+  return undefined
+}
+
 /**
  * kind 的解析：显式声明优先；没有声明时按内容推断。
  *
@@ -429,6 +451,10 @@ function inspectSkill(raw: string, parsed: {
       ...(normalizedAppliesTo(fields.applies_to) ? { appliesTo: normalizedAppliesTo(fields.applies_to)! } : {}),
       ...(normalizedSupersededBy(fields.superseded_by) ? { supersededBy: normalizedSupersededBy(fields.superseded_by)! } : {}),
       ...(fields.bind_recommendation?.trim().toLowerCase() === 'advisory' ? { bindRecommendation: 'advisory' as const } : {}),
+      // 四轴标签：只展示，不参与判断。
+      ...(normalizedFormat(fields.format) ? { format: normalizedFormat(fields.format)! } : {}),
+      ...(fields.domain?.trim() ? { domain: fields.domain.trim() } : {}),
+      ...(normalizedAppliesTo(fields.styles) ? { styles: normalizedAppliesTo(fields.styles)! } : {}),
     },
     content,
     compatible: reasons.size === 0,

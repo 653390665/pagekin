@@ -8,6 +8,9 @@ stage: drafting
 kind: guidance
 source_asset: "沐殇定制正文提示词"
 source_bytes: 15477
+format: long
+domain: pokemon
+styles: [tomato, colloquial, deslop]
 line: "xfj-pkm"
 ---
 > **来源与优先级**

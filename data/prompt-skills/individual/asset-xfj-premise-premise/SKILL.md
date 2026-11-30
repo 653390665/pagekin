@@ -8,6 +8,8 @@ stage: planning
 kind: guidance
 source_asset: "【小飞鸡】爆款短篇第一步，词条+详细脑洞生成"
 source_bytes: 4861
+format: short
+domain: 通用
 line: "xfj-short"
 ---
 > **来源与优先级**

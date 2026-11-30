@@ -8,6 +8,9 @@ stage: planning
 kind: guidance
 source_asset: "沐殇定制大纲"
 source_bytes: 31044
+format: long
+domain: pokemon
+styles: [tomato]
 line: "xfj-pkm"
 applies_to: [generate-plot-architecture]
 stripped_protocol_bytes: 803

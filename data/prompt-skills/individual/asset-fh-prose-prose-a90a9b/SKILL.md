@@ -8,6 +8,8 @@ stage: drafting
 kind: guidance
 source_asset: "【风华出品】短篇专用，一键生成正文（第三步）"
 source_bytes: 2043
+format: short
+domain: 通用
 line: "fh-short-paid"
 ---
 > **来源与优先级**

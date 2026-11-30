@@ -8,6 +8,9 @@ stage: planning
 kind: guidance
 source_asset: "猫头鹰—短篇拆书"
 source_bytes: 2913
+format: short
+domain: 通用
+styles: [zhihu]
 applies_to: [planning-material-character-extraction]
 bind_recommendation: advisory
 ---

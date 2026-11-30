@@ -8,6 +8,8 @@ stage: planning
 kind: guidance
 source_asset: "【小飞鸡】长篇细纲_一次十章可循环，双模式使用_"
 source_bytes: 29457
+format: long
+domain: 通用
 line: "xfj-long"
 applies_to: [chapter-blueprint-directory]
 superseded_by: [asset-xfj-beats-beats-b72693-mode-main, asset-xfj-beats-beats-b72693-mode-minor]

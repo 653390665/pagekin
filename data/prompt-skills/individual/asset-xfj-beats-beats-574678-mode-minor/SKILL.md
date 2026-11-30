@@ -9,6 +9,8 @@ kind: guidance
 source_asset: "沐殇定制细纲"
 variant_of: "asset-xfj-beats-beats-574678"
 mode: minor
+format: universal
+domain: pokemon
 applies_to: [chapter-blueprint-directory]
 removed_other_mode_lines: 11
 dropped_sections: ["第X章：【章节名】"]

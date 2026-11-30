@@ -8,6 +8,9 @@ stage: refinement
 kind: guidance
 source_asset: "【风华出品】私有化流程5"
 source_bytes: 2449
+format: short
+domain: 通用
+styles: [colloquial]
 line: "fh-private"
 ---
 > **来源与优先级**

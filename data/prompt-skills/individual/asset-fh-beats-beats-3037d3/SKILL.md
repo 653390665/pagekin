@@ -8,6 +8,9 @@ stage: planning
 kind: guidance
 source_asset: "【风华出品】短篇专用大纲生成（第二步）"
 source_bytes: 9296
+format: short
+domain: 通用
+styles: [zhihu]
 line: "fh-short-paid"
 ---
 > **来源与优先级**

@@ -8,6 +8,9 @@ stage: refinement
 kind: guidance
 source_asset: "锅盖润色扩写，去AI味《灵光版》"
 source_bytes: 1792
+format: long
+domain: 通用
+styles: [deslop, literary]
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

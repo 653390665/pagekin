@@ -8,6 +8,9 @@ stage: planning
 kind: guidance
 source_asset: "猫头鹰-短篇故事脑洞生成（需人机互动,小白勿用）"
 source_bytes: 8013
+format: short
+domain: 通用
+styles: [literary]
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

@@ -8,6 +8,8 @@ stage: drafting
 kind: guidance
 source_asset: "一次一章-【续写】"
 source_bytes: 4185
+format: universal
+domain: 通用
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

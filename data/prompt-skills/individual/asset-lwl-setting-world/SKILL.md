@@ -8,6 +8,8 @@ stage: planning
 kind: guidance
 source_asset: "lwl-世界观生成"
 source_bytes: 5701
+format: universal
+domain: anime
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

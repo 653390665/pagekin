@@ -8,6 +8,8 @@ stage: planning
 kind: guidance
 source_asset: "沐殇专用宝可梦细纲"
 source_bytes: 34750
+format: universal
+domain: pokemon
 line: "ms-pokemon"
 applies_to: [chapter-blueprint-directory]
 superseded_by: [asset-ms-beats-beats-mode-main, asset-ms-beats-beats-mode-minor]

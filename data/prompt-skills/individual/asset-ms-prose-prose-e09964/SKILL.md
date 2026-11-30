@@ -8,6 +8,9 @@ stage: drafting
 kind: guidance
 source_asset: "沐殇专用克苏鲁正文"
 source_bytes: 26205
+format: universal
+domain: cthulhu
+styles: [tomato, colloquial, deslop]
 line: "ms-cthulhu"
 ---
 > **来源与优先级**

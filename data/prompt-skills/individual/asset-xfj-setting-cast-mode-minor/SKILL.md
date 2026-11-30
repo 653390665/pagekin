@@ -9,6 +9,9 @@ kind: guidance
 source_asset: "【小飞鸡】长篇角色卡生成（支持主角配角双模式）"
 variant_of: "asset-xfj-setting-cast"
 mode: minor
+format: long
+domain: 通用
+styles: [deslop]
 applies_to: [character-architecture-details]
 removed_other_mode_lines: 0
 dropped_sections: []

@@ -8,6 +8,8 @@ stage: planning
 kind: guidance
 source_asset: "【风华出品】短篇拆文仿写"
 source_bytes: 5536
+format: short
+domain: 通用
 line: "fh-private"
 ---
 > **来源与优先级**

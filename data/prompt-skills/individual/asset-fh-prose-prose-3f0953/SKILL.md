@@ -8,6 +8,8 @@ stage: drafting
 kind: guidance
 source_asset: "【风华出品】老福特通用正文（第三步）"
 source_bytes: 971
+format: universal
+domain: otome
 line: "fh-lof"
 ---
 > **来源与优先级**

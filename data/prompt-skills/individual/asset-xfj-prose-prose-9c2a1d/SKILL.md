@@ -8,6 +8,9 @@ stage: drafting
 kind: guidance
 source_asset: "【小飞鸡】长篇正文_配套使用_"
 source_bytes: 15621
+format: long
+domain: 通用
+styles: [tomato, colloquial, deslop]
 line: "xfj-long"
 stripped_protocol_bytes: 816
 ---

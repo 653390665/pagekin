@@ -8,6 +8,9 @@ stage: drafting
 kind: guidance
 source_asset: "【小飞鸡】番茄长篇正文通用"
 source_bytes: 3720
+format: long
+domain: 通用
+styles: [tomato, colloquial, deslop]
 line: "xfj-long"
 ---
 > **来源与优先级**

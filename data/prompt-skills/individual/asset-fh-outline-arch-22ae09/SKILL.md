@@ -8,6 +8,9 @@ stage: planning
 kind: guidance
 source_asset: "风华长篇大纲测试"
 source_bytes: 11566
+format: long
+domain: 通用
+styles: [tomato]
 line: "fh-volume"
 ---
 > **来源与优先级**

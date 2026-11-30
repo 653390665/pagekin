@@ -8,6 +8,8 @@ stage: planning
 kind: guidance
 source_asset: "沐殇专用宝可梦信息卡"
 source_bytes: 4119
+format: universal
+domain: pokemon
 line: "ms-pokemon"
 applies_to: [character-architecture-details]
 ---

@@ -8,6 +8,9 @@ stage: planning
 kind: guidance
 source_asset: "fire定制大纲"
 source_bytes: 4176
+format: long
+domain: 通用
+styles: [deslop]
 line: "fire-en"
 applies_to: [generate-plot-architecture]
 ---

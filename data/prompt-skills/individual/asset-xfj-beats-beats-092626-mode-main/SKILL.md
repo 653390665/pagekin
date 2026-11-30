@@ -9,6 +9,8 @@ kind: guidance
 source_asset: "fire定制细纲"
 variant_of: "asset-xfj-beats-beats-092626"
 mode: main
+format: long
+domain: 通用
 applies_to: [chapter-blueprint-directory]
 removed_other_mode_lines: 18
 dropped_sections: ["示例一：模式一使用","示例二：模式二使用"]

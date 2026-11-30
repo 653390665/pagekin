@@ -8,6 +8,8 @@ stage: planning
 kind: guidance
 source_asset: "【小飞鸡】长篇超宏大世界观"
 source_bytes: 43656
+format: long
+domain: 通用
 line: "xfj-long"
 applies_to: [generate-world-building]
 stripped_protocol_bytes: 816

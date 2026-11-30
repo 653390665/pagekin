@@ -8,6 +8,9 @@ stage: planning
 kind: guidance
 source_asset: "【小飞鸡】爆款短篇第二步，生成短篇小说大纲"
 source_bytes: 6911
+format: short
+domain: 通用
+styles: [zhihu]
 line: "xfj-short"
 ---
 > **来源与优先级**

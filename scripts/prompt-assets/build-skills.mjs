@@ -47,6 +47,13 @@ for (const dir of readdirSync(SRC).filter(n => statSync(path.join(SRC, n)).isDir
       const m = head.match(new RegExp(`^${key}:\\s*(.*)$`, 'm'))
       return m ? m[1].trim().replace(/^"|"$/g, '') : ''
     }
+    /** `[a, b]` 形式的列表字段。空数组与缺省都返回 []。 */
+    const pickList = key => {
+      const raw = pick(key)
+      if (!raw || raw === '[]') return []
+      return raw.replace(/^\[|\]$/g, '').split(',')
+        .map(entry => entry.trim().replace(/^"|"$/g, '')).filter(Boolean)
+    }
     const name = pick('name') || file.replace(/\.md$/, '')
     if (name === 'inventory' || name === 'LANDING') continue
     assetIndex.set(name, {
@@ -54,6 +61,12 @@ for (const dir of readdirSync(SRC).filter(n => statSync(path.join(SRC, n)).isDir
       file,
       author: pick('author'),
       output: pick('output_artifact'),
+      // 四轴里能让人一眼认出来的三个（另两个已在 stage / applies_to 里落地）。
+      // mechanism 也留着，但它靠正文正则标注，误标多，界面上只作弱提示。
+      format: pick('format'),
+      domain: pick('domain'),
+      styles: pickList('styles'),
+      mechanism: pickList('mechanism'),
       body: raw.split('---').slice(2).join('---').replace(/\r\n/g, '\n').trim(),
     })
   }
@@ -749,6 +762,24 @@ const HEADER = [
   '',
 ].join('\n')
 
+/**
+ * 四轴的标签行（写进 frontmatter）。
+ *
+ * 只写「人看得出来、且判得准」的三个：
+ *   format   通用 / 长篇 / 短篇       —— 输入来源可靠（原始资产显式声明）
+ *   domain   通用 / cthulhu / ...     —— 同一份清单，按题材分
+ *   styles   番茄爽文 / 知乎 / 去AI味 —— 语体标记
+ * mechanism 不写：它由正文正则标注，实测误标明显（27 条被判成「系统流」，含书名简介类），
+ * 写进 Skill 只会让作者在选的时候被误导。它仍留在 inventory.json 里供排查。
+ */
+function tagLines(info) {
+  return [
+    ...(info.format ? [`format: ${info.format}`] : []),
+    ...(info.domain ? [`domain: ${info.domain}`] : []),
+    ...(info.styles?.length ? [`styles: [${info.styles.join(', ')}]`] : []),
+  ]
+}
+
 function front({ name, displayName, description, stage, kind, language = 'zh-CN', extra = [] }) {
   return [
     '---',
@@ -883,6 +914,7 @@ for (const [name, info] of orderedAssets) {
     extra: [
       `source_asset: ${JSON.stringify(name)}`,
       `source_bytes: ${record.sourceBytes}`,
+      ...tagLines(info),
       ...(lineId ? [`line: ${JSON.stringify(lineId)}`] : []),
       ...(appliesTo ? [`applies_to: [${appliesTo.join(', ')}]`] : []),
       ...(advisory ? ['bind_recommendation: advisory'] : []),
@@ -931,6 +963,7 @@ for (const [name, info] of orderedAssets) {
           `source_asset: ${JSON.stringify(name)}`,
           `variant_of: ${JSON.stringify(id)}`,
           `mode: ${mode === 1 ? 'main' : 'minor'}`,
+          ...tagLines(info),
           ...(appliesTo ? [`applies_to: [${appliesTo.join(', ')}]`] : []),
           `removed_other_mode_lines: ${removed}`,
           `dropped_sections: ${JSON.stringify([...droppedByVariant])}`,
@@ -1000,6 +1033,7 @@ for (const [name, info] of orderedAssets) {
       kind: 'style',
       extra: [
         `source_asset: ${JSON.stringify(STYLE_MENU_ASSET)}`,
+        ...tagLines(assetIndex.get(STYLE_MENU_ASSET) ?? {}),
         // 指向「源资产名」，不是 `base`：乐乐乐与另一条资产撞了同一个 slug，
         // `base` 那个 id 属于别人（小红书爆款短篇第三步），指过去就是跨资产错链。
         `variant_of: ${JSON.stringify(STYLE_MENU_ASSET)}`,

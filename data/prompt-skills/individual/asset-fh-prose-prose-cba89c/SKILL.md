@@ -8,6 +8,9 @@ stage: drafting
 kind: guidance
 source_asset: "番茄正文过保底"
 source_bytes: 3107
+format: universal
+domain: 通用
+styles: [tomato, colloquial, deslop]
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

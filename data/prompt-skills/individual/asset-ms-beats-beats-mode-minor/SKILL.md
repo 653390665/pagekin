@@ -9,6 +9,8 @@ kind: guidance
 source_asset: "沐殇专用宝可梦细纲"
 variant_of: "asset-ms-beats-beats"
 mode: minor
+format: universal
+domain: pokemon
 applies_to: [chapter-blueprint-directory]
 removed_other_mode_lines: 11
 dropped_sections: ["第X章：【章节名】"]

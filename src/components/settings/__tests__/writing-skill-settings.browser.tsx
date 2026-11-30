@@ -325,6 +325,48 @@ describe('writing skill settings', () => {
     expect(invoke).not.toHaveBeenCalledWith('fs:write-file', expect.anything(), expect.anything(), expect.anything())
   })
 
+  it('shows the four-axis tags so a skill is recognisable without reading its name', async () => {
+    // 原始资产声明了 format / domain / styles，但以前装配时丢掉了，
+    // 装到应用里只剩名字。现在它们写进 SKILL.md 并在库里显示。
+    invoke.mockImplementation(async (channel: string) => channel === 'skills:list-user'
+      ? [{
+          name: 'cthulhu-beats',
+          baseDir: 'managed://skills/cthulhu-beats',
+          filePath: 'managed://skills/cthulhu-beats/SKILL.md',
+          content: [
+            '---',
+            'name: cthulhu-beats',
+            'description: Cthulhu chapter beats',
+            'language: bilingual',
+            'stage: planning',
+            'kind: guidance',
+            'format: long',
+            'domain: cthulhu',
+            'styles: [tomato, colloquial]',
+            '---',
+            'Beats.',
+          ].join('\n'),
+          bundle: { status: 'none' },
+        }]
+      : ipcResult(channel))
+    await act(async () => root?.unmount())
+    root = createRoot(container!)
+    await act(async () => root?.render(<SkillSettings />))
+
+    const library = page.getByRole('region', { name: 'Skill library' })
+    // 「长篇 · 克苏鲁」一行，外加以 chips 显示的语体。
+    await expect.element(library.getByText('Long · Cthulhu')).toBeVisible()
+    await expect.element(library.getByText('Tomato', { exact: true })).toBeVisible()
+    await expect.element(library.getByText('Colloquial', { exact: true })).toBeVisible()
+  })
+
+  it('omits the tag line when a skill has neither format nor domain', async () => {
+    // 内置 Skill 没有这些字段；不能显示成空字符串或“undefined · undefined”。
+    const library = page.getByRole('region', { name: 'Skill library' })
+    await expect.element(library.getByText('Long-form Continuity and Scene Progression')).toBeVisible()
+    expect(library.element().textContent ?? '').not.toContain('undefined')
+  })
+
   it('inspects a GitHub candidate before offering installation', async () => {
     await act(async () => {
       await page.getByLabelText('GitHub skill URL').fill('https://github.com/acme/scene-craft')

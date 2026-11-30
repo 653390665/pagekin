@@ -8,6 +8,9 @@ stage: drafting
 kind: guidance
 source_asset: "fire定制正文"
 source_bytes: 8112
+format: long
+domain: 通用
+styles: [colloquial, deslop]
 line: "fire-en"
 ---
 > **来源与优先级**

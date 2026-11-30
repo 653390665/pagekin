@@ -8,6 +8,8 @@ stage: planning
 kind: guidance
 source_asset: "fire定制章纲"
 source_bytes: 6542
+format: long
+domain: 通用
 line: "fire-en"
 applies_to: [chapter-blueprint-directory]
 ---

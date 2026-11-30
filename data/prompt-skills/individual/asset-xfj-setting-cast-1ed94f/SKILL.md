@@ -8,6 +8,9 @@ stage: planning
 kind: guidance
 source_asset: "fire角色定制"
 source_bytes: 12280
+format: long
+domain: 通用
+styles: [deslop]
 line: "fire-en"
 applies_to: [character-architecture-details]
 superseded_by: [asset-xfj-setting-cast-1ed94f-mode-main, asset-xfj-setting-cast-1ed94f-mode-minor]

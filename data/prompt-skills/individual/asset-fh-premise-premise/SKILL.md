@@ -8,6 +8,8 @@ stage: planning
 kind: guidance
 source_asset: "【风华出品】老福特脑洞生成器(第一步）"
 source_bytes: 662
+format: universal
+domain: otome
 line: "fh-lof"
 ---
 > **来源与优先级**

@@ -9,6 +9,9 @@ kind: guidance
 source_asset: "fire角色定制"
 variant_of: "asset-xfj-setting-cast-1ed94f"
 mode: main
+format: long
+domain: 通用
+styles: [deslop]
 applies_to: [character-architecture-details]
 removed_other_mode_lines: 0
 dropped_sections: []

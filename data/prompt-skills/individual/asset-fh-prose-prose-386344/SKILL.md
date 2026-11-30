@@ -8,6 +8,9 @@ stage: drafting
 kind: guidance
 source_asset: "短篇直出"
 source_bytes: 5769
+format: short
+domain: 通用
+styles: [colloquial, deslop]
 line: "fh-short-paid"
 ---
 > **来源与优先级**

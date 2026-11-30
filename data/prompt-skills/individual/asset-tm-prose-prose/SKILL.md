@@ -8,6 +8,9 @@ stage: drafting
 kind: guidance
 source_asset: "天马-番茄短篇-清澈版"
 source_bytes: 892
+format: short
+domain: 通用
+styles: [tomato, deslop]
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

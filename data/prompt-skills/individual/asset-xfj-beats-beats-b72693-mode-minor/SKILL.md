@@ -9,6 +9,8 @@ kind: guidance
 source_asset: "【小飞鸡】长篇细纲_一次十章可循环，双模式使用_"
 variant_of: "asset-xfj-beats-beats-b72693"
 mode: minor
+format: long
+domain: 通用
 applies_to: [chapter-blueprint-directory]
 removed_other_mode_lines: 44
 dropped_sections: ["第X章：【章节名】","示例一：模式一使用","示例二：模式二使用"]

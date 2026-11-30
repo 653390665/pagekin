@@ -316,6 +316,48 @@ node scripts/prompt-assets/install-prompt-skills.mjs --verify                   
 `--verify` 的默认范围是 `installed.json` 记录的「上次装了什么」，不是「现在磁盘上有什么」：
 有人删掉一份，后者会让它从期望集合里消失，`--verify` 反而报「缺失 0」，把删除本身也藏起来。
 
+### 四轴标签：写进 SKILL.md，界面上看得见
+
+原始资产按 OpenFic 四轴分了类，但装配成 SKILL.md 时只保留了 `stage`。作者装到应用里
+之后，除了名字没有别的辨认依据。现在把**判得准的三个**写进 frontmatter：
+
+```yaml
+format: long          # long / short / universal
+domain: cthulhu       # 通用 / cthulhu / pokemon / otome / anime
+styles: [literary]    # tomato / zhihu / qimao / colloquial / deslop / literary
+```
+
+设置页的库里显示成一行标签 + 语体 chips：
+
+```
+沐殇专用克苏鲁章纲
+长篇 · 克苏鲁   [番茄爽文] [口语化]
+版本 1.0.0 | 语言 zh-CN | 大小 52.3KB | 生效步骤 chapter-blueprint-directory | 启用阶段 未启用
+```
+
+覆盖率（按 **SKILL.md 份数**统计，拆分过的父本与分支各算一份）：`format` 118/118、`domain` 118/118、`styles` 60/118（原文没标的就不写）。
+
+| format | 份数 | | domain | 份数 | | styles | 份数 |
+|---|---|---|---|---|---|---|---|
+| 通用 | 57 | | 通用 | 85 | | 去AI味 | 33 |
+| 长篇 | 41 | | 宝可梦 | 15 | | 番茄爽文 | 29 |
+| 短篇 | 20 | | 克苏鲁 | 10 | | 口语化 | 25 |
+| | | | 老福特乙女 | 7 | | 知乎短篇 | 6 |
+| | | | 二次元 | 1 | | 克制文学 | 5 |
+| | | | | | | 七猫保底 | 1 |
+
+> 一份文件可以带多个语体，所以 `styles` 各档之和（99）大于带该字段的文件数（60）。这个数按文件算，不按原始资产算（资产 54 条 → 文件 60 份，因为拆分与语体档会各出一份）。
+
+**`mechanism` 有意不写。** 它由正文正则标注，实测误标明显——27 条被判成「系统流」，
+其中包含《fire定制书名+简介》这类根本没有系统设定的提示词。把它展示给作者，
+是在用错误信息帮忙做选择。它仍留在 `inventory.json` 里供排查。
+
+**这四轴不参与任何运行时判断**：不决定注入点、不决定槽位、不过滤项目。
+判断仍然只靠 `stage` / `kind` / `language` / `applies_to` / `superseded_by` /
+`bind_recommendation` 这六个。标签只解决「认不出来」。`stage` 已经把 `lifecycle_primary`
+的 9 个值压成了 4 个，`lifecycle_secondary` 与 `input_artifact` 全程没有消费者，
+所以它们也没有写进 SKILL.md。
+
 我这台机器现在的形状是个实例：`%APPDATA%\ai-novel-writer-data` 下有 `generations/`、
 `.migration/`、`backup-*`，但**根目录没有 `skills/`**；12 份 `xfj-long` 在
 `generations/69e5697a-…/skills/` 里，正是 `VELA_HOME` 指向的那一层。

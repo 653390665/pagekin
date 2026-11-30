@@ -8,6 +8,9 @@ stage: planning
 kind: guidance
 source_asset: "lwl-章节列表生成"
 source_bytes: 1252
+format: long
+domain: 通用
+styles: [tomato]
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

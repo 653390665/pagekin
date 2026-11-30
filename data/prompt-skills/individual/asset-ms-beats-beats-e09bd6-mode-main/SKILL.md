@@ -9,6 +9,9 @@ kind: guidance
 source_asset: "沐殇专用克苏鲁细纲"
 variant_of: "asset-ms-beats-beats-e09bd6"
 mode: main
+format: long
+domain: cthulhu
+styles: [literary]
 applies_to: [chapter-blueprint-directory]
 removed_other_mode_lines: 3
 dropped_sections: ["第X章：【章节名】"]

@@ -8,6 +8,9 @@ stage: planning
 kind: guidance
 source_asset: "沐殇专用宝可梦章纲"
 source_bytes: 20573
+format: universal
+domain: pokemon
+styles: [tomato]
 line: "ms-pokemon"
 applies_to: [chapter-blueprint-directory]
 ---

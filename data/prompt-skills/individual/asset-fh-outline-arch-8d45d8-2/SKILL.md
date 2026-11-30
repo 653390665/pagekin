@@ -8,6 +8,8 @@ stage: planning
 kind: guidance
 source_asset: "【风华出品】私有化流程2"
 source_bytes: 2296
+format: short
+domain: 通用
 line: "fh-private"
 ---
 > **来源与优先级**

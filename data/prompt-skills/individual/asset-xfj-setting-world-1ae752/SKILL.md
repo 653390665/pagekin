@@ -8,6 +8,8 @@ stage: planning
 kind: guidance
 source_asset: "fire定制世界观"
 source_bytes: 9541
+format: long
+domain: 通用
 line: "fire-en"
 applies_to: [generate-world-building]
 ---

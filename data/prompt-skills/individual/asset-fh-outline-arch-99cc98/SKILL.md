@@ -8,6 +8,8 @@ stage: planning
 kind: guidance
 source_asset: "【风华出品】老福特观影大纲(第二步）③"
 source_bytes: 3394
+format: universal
+domain: otome
 line: "fh-lof"
 ---
 > **来源与优先级**

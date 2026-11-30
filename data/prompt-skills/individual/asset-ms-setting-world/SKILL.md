@@ -8,6 +8,8 @@ stage: planning
 kind: guidance
 source_asset: "沐殇专用克苏鲁世界观"
 source_bytes: 27831
+format: long
+domain: cthulhu
 line: "ms-cthulhu"
 applies_to: [generate-world-building]
 ---

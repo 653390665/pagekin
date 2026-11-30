@@ -45,6 +45,33 @@ const LOCAL_SOURCE_COPY: Record<LocalWritingSkillSourceKind, readonly [string, s
   file: ['本机文件', 'Local file'],
 }
 
+/**
+ * 四轴标签的显示文案（OpenFic 分类，只用来认，不参与判断）。
+ * 值与 `data/prompt-assets` 的 inventory 保持一致；未知值原样显示。
+ */
+const FORMAT_COPY: Record<string, readonly [string, string]> = {
+  long: ['长篇', 'Long'],
+  short: ['短篇', 'Short'],
+  universal: ['通用', 'Universal'],
+}
+
+const DOMAIN_COPY: Record<string, readonly [string, string]> = {
+  通用: ['通用', 'General'],
+  cthulhu: ['克苏鲁', 'Cthulhu'],
+  pokemon: ['宝可梦', 'Pokémon'],
+  otome: ['老福特乙女', 'Otome'],
+  anime: ['二次元', 'Anime'],
+}
+
+const STYLE_COPY: Record<string, readonly [string, string]> = {
+  tomato: ['番茄爽文', 'Tomato'],
+  zhihu: ['知乎短篇', 'Zhihu'],
+  qimao: ['七猫保底', 'Qimao'],
+  colloquial: ['口语化', 'Colloquial'],
+  deslop: ['去AI味', 'De-slop'],
+  literary: ['克制文学', 'Literary'],
+}
+
 const REASON_COPY: Record<string, readonly [string, string]> = {
   'relative-reference': ['引用了未随 Skill 提供的文件', 'References files that are not included with the skill'],
   'script-dependency': ['依赖脚本', 'Requires scripts'],
@@ -554,11 +581,42 @@ export default function SkillSettings() {
                   <span>{text('版本', 'Version')}: {skill.metadata.version ?? '—'}</span>
                   <span>{text('语言', 'Language')}: {skill.writingSkill.metadata.language}</span>
                   <span>{text('大小', 'Size')}: {formatBytes(skill.writingSkill.utf8Bytes)}</span>
+                  {(skill.writingSkill.metadata.format || skill.writingSkill.metadata.domain) && (
+                    <span style={{ color: 'var(--color-text)' }}>
+                      {[
+                        skill.writingSkill.metadata.format
+                          ? text(
+                            FORMAT_COPY[skill.writingSkill.metadata.format]?.[0] ?? skill.writingSkill.metadata.format,
+                            FORMAT_COPY[skill.writingSkill.metadata.format]?.[1] ?? skill.writingSkill.metadata.format,
+                          )
+                          : null,
+                        skill.writingSkill.metadata.domain
+                          ? text(
+                            DOMAIN_COPY[skill.writingSkill.metadata.domain]?.[0] ?? skill.writingSkill.metadata.domain,
+                            DOMAIN_COPY[skill.writingSkill.metadata.domain]?.[1] ?? skill.writingSkill.metadata.domain,
+                          )
+                          : null,
+                      ].filter(Boolean).join(' · ')}
+                    </span>
+                  )}
                   {skill.writingSkill.metadata.appliesTo && (
                     <span>{text('生效步骤', 'Active steps')}: {skill.writingSkill.metadata.appliesTo.join(text('、', ', '))}</span>
                   )}
                   <span>{text('启用阶段', 'Enabled stage')}: {activeStages.length ? activeStages.map(stage => stageCopy(text, stage)).join(text('、', ', ')) : text('未启用', 'None')}</span>
                 </div>
+                {skill.writingSkill.metadata.styles?.length ? (
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {skill.writingSkill.metadata.styles.map(style => (
+                      <span
+                        key={style}
+                        className="rounded-full px-2 py-0.5 text-[0.65rem] text-[var(--color-text-secondary)]"
+                        style={{ background: 'var(--color-hover)' }}
+                      >
+                        {text(STYLE_COPY[style]?.[0] ?? style, STYLE_COPY[style]?.[1] ?? style)}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
               </div>
               {skill.source === 'user' && (
                 <Button variant="ghost" size="icon" onClick={() => uninstall(skill)} disabled={busy} aria-label={text(`卸载 ${skillLabel(skill)}`, `Uninstall ${skillLabel(skill)}`)}>

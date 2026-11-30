@@ -8,6 +8,8 @@ stage: planning
 kind: guidance
 source_asset: "锅盖拆书《灵光版》"
 source_bytes: 1131
+format: universal
+domain: 通用
 applies_to: [planning-material-character-extraction]
 bind_recommendation: advisory
 ---

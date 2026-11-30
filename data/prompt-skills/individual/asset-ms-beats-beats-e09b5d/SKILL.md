@@ -8,6 +8,9 @@ stage: planning
 kind: guidance
 source_asset: "沐殇专用克苏鲁章纲"
 source_bytes: 67899
+format: long
+domain: cthulhu
+styles: [tomato, colloquial]
 line: "ms-cthulhu"
 applies_to: [chapter-blueprint-directory]
 cut_output_tail_bytes: 15365

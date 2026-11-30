@@ -8,6 +8,8 @@ stage: planning
 kind: guidance
 source_asset: "沐殇定制细纲"
 source_bytes: 13215
+format: universal
+domain: pokemon
 line: "xfj-pkm"
 applies_to: [chapter-blueprint-directory]
 superseded_by: [asset-xfj-beats-beats-574678-mode-main, asset-xfj-beats-beats-574678-mode-minor]

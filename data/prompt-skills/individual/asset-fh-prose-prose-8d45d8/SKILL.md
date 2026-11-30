@@ -8,6 +8,9 @@ stage: drafting
 kind: guidance
 source_asset: "【风华出品】私有化流程4"
 source_bytes: 13346
+format: short
+domain: 通用
+styles: [zhihu, colloquial, deslop]
 line: "fh-private"
 ---
 > **来源与优先级**

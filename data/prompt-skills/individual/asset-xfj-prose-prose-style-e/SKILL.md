@@ -7,6 +7,9 @@ language: zh-CN
 stage: drafting
 kind: style
 source_asset: "乐乐乐专用正文提示词"
+format: universal
+domain: 通用
+styles: [tomato, colloquial, deslop]
 variant_of: "乐乐乐专用正文提示词"
 style: E
 ---

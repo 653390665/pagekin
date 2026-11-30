@@ -8,6 +8,9 @@ stage: drafting
 kind: guidance
 source_asset: "【小飞鸡】长篇正文~超强口语化推进剧情"
 source_bytes: 5699
+format: long
+domain: 通用
+styles: [tomato, colloquial]
 line: "xfj-long"
 ---
 > **来源与优先级**

@@ -8,6 +8,9 @@ stage: planning
 kind: guidance
 source_asset: "沐殇定制章纲"
 source_bytes: 8586
+format: universal
+domain: pokemon
+styles: [tomato]
 line: "xfj-pkm"
 applies_to: [chapter-blueprint-directory]
 ---

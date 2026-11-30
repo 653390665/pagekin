@@ -8,6 +8,9 @@ stage: planning
 kind: guidance
 source_asset: "沐殇专用克苏鲁配角信息卡"
 source_bytes: 15254
+format: universal
+domain: cthulhu
+styles: [deslop]
 line: "ms-cthulhu"
 applies_to: [character-architecture-details]
 ---

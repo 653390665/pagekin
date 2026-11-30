@@ -8,6 +8,8 @@ stage: planning
 kind: guidance
 source_asset: "【风华出品】生成卷纲，并确定总章节数（第三步）"
 source_bytes: 1595
+format: long
+domain: 通用
 line: "fh-volume"
 ---
 > **来源与优先级**

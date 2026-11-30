@@ -8,6 +8,9 @@ stage: refinement
 kind: guidance
 source_asset: "【风华出品】一键润色降ai 1.0版本"
 source_bytes: 3380
+format: universal
+domain: 通用
+styles: [deslop]
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

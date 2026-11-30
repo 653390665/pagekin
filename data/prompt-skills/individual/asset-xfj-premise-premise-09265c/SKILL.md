@@ -8,6 +8,8 @@ stage: planning
 kind: guidance
 source_asset: "fire定制脑洞"
 source_bytes: 5967
+format: long
+domain: 通用
 line: "fire-en"
 applies_to: [generate-core-seed]
 ---

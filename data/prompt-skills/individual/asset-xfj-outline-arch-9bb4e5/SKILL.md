@@ -8,6 +8,9 @@ stage: planning
 kind: guidance
 source_asset: "【小飞鸡】长篇通用大纲-万字版"
 source_bytes: 29988
+format: long
+domain: 通用
+styles: [tomato]
 line: "xfj-long"
 applies_to: [generate-plot-architecture]
 stripped_protocol_bytes: 816

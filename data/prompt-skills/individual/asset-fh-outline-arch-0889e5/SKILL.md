@@ -8,6 +8,8 @@ stage: planning
 kind: guidance
 source_asset: "【风华出品】老福特乙女大纲(第二步）④"
 source_bytes: 4713
+format: short
+domain: otome
 line: "fh-lof"
 ---
 > **来源与优先级**

@@ -8,6 +8,8 @@ stage: drafting
 kind: guidance
 source_asset: "【风华出品】超强文风自适应续写"
 source_bytes: 1913
+format: universal
+domain: 通用
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

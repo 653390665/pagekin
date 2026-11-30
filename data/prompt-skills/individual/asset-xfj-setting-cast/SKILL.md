@@ -8,6 +8,9 @@ stage: planning
 kind: guidance
 source_asset: "【小飞鸡】长篇角色卡生成（支持主角配角双模式）"
 source_bytes: 19783
+format: long
+domain: 通用
+styles: [deslop]
 line: "xfj-long"
 applies_to: [character-architecture-details]
 superseded_by: [asset-xfj-setting-cast-mode-main, asset-xfj-setting-cast-mode-minor]
