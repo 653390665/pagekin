@@ -1,7 +1,7 @@
 ---
 name: asset-xfj-beats-beats-092626
 display_name: fire定制细纲
-description: 小飞鸡 · micro／outline
+description: 小飞鸡 · micro／outline（只在指定注入点生效）
 version: 1.0.0
 language: zh-CN
 stage: planning
@@ -9,12 +9,17 @@ kind: guidance
 source_asset: "fire定制细纲"
 source_bytes: 22831
 line: "fire-en"
+applies_to: [chapter-blueprint-directory]
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。
 > 其中的【角色】【背景】【任务】【输出要求】描述的是**原作者的一次完整对话**，换一个项目就要重写。
 > 本项目已确认的事实、人物、情节与写作语言，以及 Pagekin 的输出合同，**始终高于下面任何一段**。
 > 文中若出现具体字数、章节标题格式、Markdown 禁令，一律以本次任务的合同为准。
+
+> **只在特定注入点生效**
+> 声明了 `applies_to`，只在 `chapter-blueprint-directory`（章节蓝图目录（含 :compact-single: 后缀）） 注入。
+> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 本提示词提供两种工作模式，请在开始前明确选择：
 

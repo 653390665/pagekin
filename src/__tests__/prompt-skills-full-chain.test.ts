@@ -134,23 +134,25 @@ describe('全链路：118 份 SKILL.md 从磁盘到提示词', () => {
     expect(unreachable, '这些 Skill 绑上也注不进去，等于白装').toEqual([])
   })
 
-  it('⑤ 声明了 applies_to 的 15 条资产（拆成 19 份 Skill）：只在自己那几个注入点注入，其余跳过并给原因', () => {
+  it('⑤ 声明了 applies_to 的资产：只在自己那几个注入点注入，其余跳过并给原因', () => {
     const all = [...index.assets.map((a: { skillId?: string }) => a.skillId),
       ...index.variants.map((v: { id: string }) => v.id)].filter(Boolean) as string[]
     const registered = registerAll(all)
     const declared = [...registered.entries()]
       .filter(([, skill]) => skill!.writingSkill.metadata.appliesTo?.length)
 
-    // 15 条资产声明了 applies_to；角色卡那条拆成两份分支，两份都带，所以是 19 份 Skill。
-    expect(Object.keys(index.appliesTo)).toHaveLength(15)
-    expect(declared).toHaveLength(19)
+    // 份数不写死：改一条线的注入点就会变。断言的是「账本与文件一一对上」，
+    // 这比记住一个数字更能挡住「改了脚本忘了重建」。
+    const declaredIds = new Set(declared.map(([id]) => id))
+    const ledgerIds = new Set(Object.values(index.appliesTo as Record<string, { skillIds: string[] }>)
+      .flatMap(value => value.skillIds))
+    expect(declaredIds).toEqual(ledgerIds)
 
     // 每一份声明了 applies_to 的 Skill，都要能在自己声明的那几个点上注入。
-    const assigned = new Set(declared.map(([id]) => id))
     for (const [asset, value] of Object.entries(index.appliesTo as Record<string, { skillIds: string[] }>)) {
       expect(value.skillIds.length, `${asset} 应该至少对应一份 Skill`).toBeGreaterThan(0)
       for (const skillId of value.skillIds) {
-        expect(assigned.has(skillId), `${skillId} 没读到 applies_to`).toBe(true)
+        expect(declaredIds.has(skillId), `${skillId} 没读到 applies_to`).toBe(true)
       }
     }
 
@@ -203,6 +205,9 @@ describe('全链路：118 份 SKILL.md 从磁盘到提示词', () => {
       writingLanguage: 'zh-CN', uiLocale: 'zh-CN', interfaceLocale: 'zh-CN',
     } as unknown as WorkflowContext
     // 真实链路里 stage 由调用点决定，purpose 也在那一刻确定；所以每个 purpose 只查它自己那个阶段。
+    // 这张表只列**真的会作为 task.purpose 出现**的值：批量起草走的是 chapter-draft，
+    // 编辑器内联改写那条链路根本不注入写作 Skill（editor-inline-generation.ts 里没有 injection 调用），
+    // 所以它们不该算注入点。
     const stageOf: Record<string, string> = {
       'generate-core-seed': 'planning', 'generate-world-building': 'planning',
       'character-architecture-manifest': 'planning', 'character-architecture-details': 'planning',
@@ -210,7 +215,7 @@ describe('全链路：118 份 SKILL.md 从磁盘到提示词', () => {
       'generate-global-config': 'planning', 'generate-global-config-replacement': 'planning',
       'generate-global-guidance-replacement': 'planning', 'import-inference': 'planning',
       'import-chapter-blueprints': 'planning', 'planning-material-character-extraction': 'planning',
-      'chapter-draft': 'drafting', 'batch-chapters': 'drafting', 'editor-inline': 'drafting',
+      'chapter-draft': 'drafting',
       'review-chapter': 'review',
       'refine-draft': 'refinement', 'refine-from-review': 'refinement',
     }
@@ -224,9 +229,14 @@ describe('全链路：118 份 SKILL.md 从磁盘到提示词', () => {
     // planning 只有一条命中了它声明的那个注入点；drafting 与 refinement 没有 applies_to，全阶段注入。
     const planningHit = hit.filter(purpose => stageOf[purpose] === 'planning')
     expect(planningHit).toHaveLength(1)
-    expect(hit.filter(purpose => stageOf[purpose] === 'drafting')).toHaveLength(3)
+    expect(hit.filter(purpose => stageOf[purpose] === 'drafting')).toHaveLength(1)
     expect(hit.filter(purpose => stageOf[purpose] === 'refinement')).toHaveLength(2)
     expect(hit.filter(purpose => stageOf[purpose] === 'review')).toHaveLength(0)
+
+    // chapter-draft 的前缀也要覆盖续写/压缩/短纲三种 purpose，否则「全阶段注入」只对第一轮成立。
+    for (const suffix of ['chapter-draft-continuation', 'chapter-draft-condense', 'chapter-draft-short-outline']) {
+      expect(injectWritingSkillIntoTask(task(suffix), context, 'drafting').skillName, suffix).toBeTruthy()
+    }
 
     console.log(`  xfj-long 绑 ${Object.keys(bindings).length} 格 → ${hit.length}/${INJECTION_POINTS.length} 个注入点有内容`)
     console.log(`    planning 只命中 ${planningHit[0]}（声明式收窄生效）`)

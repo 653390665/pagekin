@@ -200,9 +200,34 @@ Pagekin 的 planning 只有一个注入格**，而它背后有 9 个不同的注
 角色架构、情节大纲、蓝图目录…）共用同一份 Skill。绑「万字大纲」会让「核心创意」那一刻
 也被要求写万字大纲。
 
-所以 `--steps` 里也标了每一格「几步挤在一起」。要真正逐步使用，需要把 planning 拆成多个格
-（`writing-skills.ts` 的 `WRITING_SKILL_STAGES` 4 → 8，含绑定文件 v2→v3 迁移），
-目前没做。
+### 解法：`applies_to`（不改阶段枚举、不动绑定文件）
+
+不把 `WRITING_SKILL_STAGES` 从 4 拆成 8（那要改绑定文件版本、改 9 处调用点），
+而是让**每条 Skill 自己声明它该出现在哪几个注入点**：
+
+```yaml
+applies_to: [generate-plot-architecture]
+```
+
+注入函数 `base-command.ts:appliesToPurpose` 按 `task.purpose` 过滤：不在列就不拼进去，
+并在运行日志里写明「已跳过写作 Skill：X（声明的适用操作不含 Y）」。
+
+- 缺省（没写 `applies_to`）= 该阶段所有注入点都注入，旧 Skill 行为不变。
+- 匹配按前缀：`generate-plot-architecture` 也命中 `…-batch` / `…-resume`；
+  `chapter-blueprint-directory` 也命中 `…:compact-single:…`。
+- 不允许反向（声明比实际更长）：写细了不会意外命中别的操作。
+
+**为什么这条不能省**：`character-architecture-manifest` 那一步自带 32 KiB 硬上限，
+没有 Skill 时这条请求已经占 12.1KB，只剩约 20.2KB。ms-* 与 fire 那批 planning Skill
+动辄 20–52KB，绑上就 `PromptBudgetExhaustedError`——不是降级，是直接失败。
+
+当前 **30 条资产（44 份 Skill）** 声明了 `applies_to`；没声明的 30 份 planning Skill
+全部小于 20.2KB，全注入也装得下。这两条都有测试锁住：
+`src/services/workflows/commands/__tests__/prompt-skill-real-file-budget.test.ts`。
+
+`--steps` 里仍标着每一格「几步挤在一起」——那是**原作者教程里的顺序**，
+同一格里的多条仍然只能绑一条；`applies_to` 解决的是另一件事：
+绑一条之后，它不会在你没打算用它的那几步里也说话。
 
 ---
 
@@ -254,6 +279,18 @@ node scripts/prompt-assets/install-prompt-skills.mjs --line fh-short-paid --dry 
 
 装完在「设定 → 写作 Skills → 本机 Skill」点刷新。
 
+**装盘脚本写的是最新 generation。** `VELA_HOME` 被固定成
+`<应用数据根>/generations/<admitted generation>`，`skills:list-user` 只读那一层。
+所以：
+
+- 应用每次重建 generation（迁移/恢复）后，旧目录里的 Skill 不会被新进程看到，要重装一次。
+- 反过来，装盘脚本按 `generations/` 里最新的目录写；如果最后一次迁移产出了新的空 generation，
+  就会写进一个应用根本不会读的位置——`--dry` 只打印路径，能提前看出来。
+
+我这台机器现在的形状是个实例：`%APPDATA%\ai-novel-writer-data` 下有 `generations/`、
+`.migration/`、`backup-*`，但**根目录没有 `skills/`**；12 份 `xfj-long` 在
+`generations/69e5697a-…/skills/` 里，正是 `VELA_HOME` 指向的那一层。
+
 ---
 
 ## 六、怎么生效
@@ -262,14 +299,18 @@ node scripts/prompt-assets/install-prompt-skills.mjs --line fh-short-paid --dry 
 安装 → 刷新 → 按阶段绑定（一格一个） → 工作流启动冻结快照 → 注入 user message 前部
 ```
 
-4 个阶段共 **14 处注入点**：
+4 个阶段共 **16 处注入点**（`index.json` 的 `injectionPoints`，也就是 `applies_to` 的合法取值表）：
 
 | 阶段 | 落点 |
 |---|---|
-| planning | 架构生成、核心创意、角色架构、世界观、情节大纲、蓝图目录、字段生成、导入反推、资料角色提取 |
-| drafting | `generate-draft` 三处 |
-| review | 审稿命令 |
-| refinement | 修稿命令 |
+| planning | 全局配置推断 / 配置整段替换 / 写作要求重写 / 核心创意 / 角色清单 / 角色详情 / 世界观 / 情节大纲 / 蓝图目录 / 导入反推设定 / 导入反推蓝图 / 资料角色提取 |
+| drafting | `chapter-draft`（含 `-continuation` / `-condense` / `-short-outline` 后缀） |
+| review | `review-chapter` |
+| refinement | `refine-draft`、`refine-from-review` |
+
+两处曾误列进注入点、实际不会触发写作 Skill 的：`batch-chapters`（批量起草走的就是 `chapter-draft`，
+它是 generation 层的 *operation*，不是 task purpose）与 `editor-inline`（编辑器内联改写那条链路
+`editor-inline-generation.ts` 里没有任何注入调用）。把它们留在表里会让 `applies_to` 有永远匹配不上的取值。
 
 `guidance` 与 `style` 的降级话术已经在 `base-command.ts` 里：
 
@@ -342,6 +383,10 @@ Pagekin 的角色记录只有 7 个长文本字段，且**校验路径分两种*
 
 一格一个，一套体系通常占 2–4 格，其余留空。塞满 8 格等于每章多付无关的上下文费用。
 
+尤其要注意带硬上限的那两步：`character-architecture-manifest` / `-details` 是 32 KiB。
+无 Skill 时 manifest 请求已占 12.1KB，只剩约 20.2KB 给 Skill——所以 20KB 以上的
+planning Skill 必须写 `applies_to` 把自己从这两步里排除。
+
 ---
 
 ## 七、已知取舍
@@ -362,9 +407,10 @@ Pagekin 的角色记录只有 7 个长文本字段，且**校验路径分两种*
 | 项 | 结果 |
 |---|---|
 | `tsc --noEmit` | 0 error |
-| shared + services 测试 | 331 passed；知识库新增「粘贴文本」两个用例 |
-| shared + agent 测试 | 1240 passed（含 6 个 hook 路径测试） |
-| 生成幂等 | 重跑 build，id 集合与内容不变 |
+| `src/__tests__` + `src/shared` + `src/services/workflows` + `src/services/agent` | 144 个文件、2800 passed / 1 skipped |
+| 浏览器（Chromium via 本机 Chrome） | 写作 Skill 设置 14 例、知识库 62 例全过 |
+| 生成幂等 | 重跑 build，id 集合与内容不变（`generatedAt` 会变，其余不动） |
 | 可安装性 | `check-prompt-skills.mts` 118/118 通过，退出码 0 |
 | 账本一致性 | 118 个 Skill 与磁盘逐一对应，11 条产品线无失效指针 |
 | 体积 | 118 个文件共 1.2MB，最大 52.3KB，无一个超 64KiB |
+| 32 KiB 上限 | `prompt-skill-real-file-budget.test.ts`：12 份超大 planning Skill 现在都靠 `applies_to` 挡住 manifest，剩余 30 份未声明的都小于余量 |

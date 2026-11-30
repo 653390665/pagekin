@@ -842,7 +842,8 @@ describe('知识库', () => {
     await act(async () => dialog().querySelector<HTMLButtonElement>('button[form="kb-paste-form"]')!.click())
     await vi.waitFor(() => expect(invoke.mock.calls.map(([channel]) => channel)).toContain('kb:import-planning-text'))
     const call = invoke.mock.calls.find(([channel]) => channel === 'kb:import-planning-text')!
-    expect(call[3]).toBe('粘贴的文本')
+    // 通道参数顺序是 [text, fileName, expectedProjectPath]，所以默认名在 call[2]，不是 call[3]。
+    expect(call[2]).toBe('粘贴的文本')
   })
 
   it.each([

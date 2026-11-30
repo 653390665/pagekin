@@ -1,7 +1,7 @@
 ---
 name: asset-xfj-beats-beats-574678-mode-minor
 display_name: 沐殇定制细纲 · 大纲驱动（第 11 章起）
-description: 小飞鸡 · 只含「大纲驱动（第 11 章起）」这一条分支，与另一条互斥
+description: 小飞鸡 · 只含「大纲驱动（第 11 章起）」这一条分支，与另一条互斥（只在指定注入点生效）
 version: 1.0.0
 language: zh-CN
 stage: planning
@@ -9,6 +9,7 @@ kind: guidance
 source_asset: "沐殇定制细纲"
 variant_of: "asset-xfj-beats-beats-574678"
 mode: minor
+applies_to: [chapter-blueprint-directory]
 removed_other_mode_lines: 11
 dropped_sections: ["第X章：【章节名】"]
 ---
@@ -21,6 +22,10 @@ dropped_sections: ["第X章：【章节名】"]
 > **本份只执行一条分支**
 > 只含「大纲驱动（第 11 章起）」。另一条分支是同一作者写给自己切换用的，已移出；需要时改绑另一份。
 > 原作者写给别的产品的输出模板与示例也已移出（见 frontmatter 的 dropped_sections），格式以 Pagekin 本次任务的合同为准。
+
+> **只在特定注入点生效**
+> 声明了 `applies_to`，只在 `chapter-blueprint-directory`（章节蓝图目录（含 :compact-single: 后缀）） 注入。
+> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 ---
 

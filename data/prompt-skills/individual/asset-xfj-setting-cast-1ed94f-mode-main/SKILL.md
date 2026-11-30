@@ -1,7 +1,7 @@
 ---
 name: asset-xfj-setting-cast-1ed94f-mode-main
 display_name: fire角色定制 · 主角 / 重要配角详档
-description: 小飞鸡 · 只含「主角 / 重要配角详档」这一条分支，与另一条互斥
+description: 小飞鸡 · 只含「主角 / 重要配角详档」这一条分支，与另一条互斥（只在指定注入点生效）
 version: 1.0.0
 language: zh-CN
 stage: planning
@@ -9,6 +9,7 @@ kind: guidance
 source_asset: "fire角色定制"
 variant_of: "asset-xfj-setting-cast-1ed94f"
 mode: main
+applies_to: [character-architecture-details]
 removed_other_mode_lines: 0
 dropped_sections: []
 ---
@@ -21,6 +22,10 @@ dropped_sections: []
 > **本份只执行一条分支**
 > 只含「主角 / 重要配角详档」。另一条分支是同一作者写给自己切换用的，已移出；需要时改绑另一份。
 > 这一份的输出模板就是交付物，已完整保留；写进哪里见下面那段说明。
+
+> **只在特定注入点生效**
+> 声明了 `applies_to`，只在 `character-architecture-details`（角色架构：角色详情（自带 32 KiB 上限）） 注入。
+> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 > **这份档案怎么进 Pagekin**
 > Pagekin 的角色记录只有 7 个长文本字段：外貌、性格、背景、能力、动机、弧光、备注，

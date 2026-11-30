@@ -571,9 +571,7 @@ const INJECTION_POINTS = {
   'generate-world-building': '世界观',
   'generate-plot-architecture': '情节大纲（含 -batch / -resume 后缀）',
   'chapter-blueprint-directory': '章节蓝图目录（含 :compact-single: 后缀）',
-  'chapter-draft': '起草正文',
-  'batch-chapters': '批量起草',
-  'editor-inline': '编辑器内联改写',
+  'chapter-draft': '起草正文（含 -continuation / -condense / -short-outline 后缀）',
   'review-chapter': '审稿',
   'refine-draft': '修稿',
   'refine-from-review': '按审稿意见修稿',
@@ -599,8 +597,29 @@ const APPLIES_TO = {
   '【小飞鸡】长篇通用大纲-万字版': ['generate-plot-architecture'],
   '【小飞鸡】长篇细纲_一次十章可循环，双模式使用_': ['chapter-blueprint-directory'],
   '【小飞鸡】长篇通用章纲_剧情点管够_': ['chapter-blueprint-directory'],
+  // ms-* 自有线与 fire 英文线同样是「一步一份」，但早期没写：这些 Skill 动辄 20–52KB，
+  // 绑到 planning 后会被整段拼进每一步 planning 请求，包括角色架构那两步（硬上限 32 KiB）。
+  // 实测：无 Skill 时 character-architecture-manifest 已占 12.1KB，只剩约 20.2KB 给 Skill；
+  // 沐殇专用克苏鲁章纲 52KB 一绑上就 PromptBudgetExhaustedError，不是降级。
+  // 所以每条线按自己的步骤表收窄：世界观 → 世界观那一步，大纲 → 大纲那一步，
+  // 细纲/章纲 → 章纲目录那一步，角色卡 → 角色详情那一步。
+  // 分支（mode-main / mode-minor）与父本写同一组，build 会把 applies_to 复制到每一份变体。
+  沐殇专用克苏鲁世界观: ['generate-world-building'],
+  沐殇专用克苏鲁大纲: ['generate-plot-architecture'],
+  沐殇专用克苏鲁细纲: ['chapter-blueprint-directory'],
+  沐殇专用克苏鲁章纲: ['chapter-blueprint-directory'],
+  沐殇专用宝可梦细纲: ['chapter-blueprint-directory'],
+  沐殇专用宝可梦章纲: ['chapter-blueprint-directory'],
+  沐殇定制大纲: ['generate-plot-architecture'],
+  沐殇定制细纲: ['chapter-blueprint-directory'],
+  沐殇定制章纲: ['chapter-blueprint-directory'],
+  fire定制脑洞: ['generate-core-seed'],
+  fire定制世界观: ['generate-world-building'],
+  fire角色定制: ['character-architecture-details'],
+  fire定制大纲: ['generate-plot-architecture'],
+  fire定制细纲: ['chapter-blueprint-directory'],
+  fire定制章纲: ['chapter-blueprint-directory'],
   // 正文/润色本来就各占一格，不需要收窄；写在这里只是把「不设 applies_to」的理由记下来。
-  // fire 英文线与 ms-* 自有线同理未列，保持缺省。
   // 信息卡：只在角色详情那一步用（定稿后的状态更新走另一条链路，不读写作 Skill）
   沐殇专用克苏鲁主角及主角团核心成员信息卡: ['character-architecture-details'],
   沐殇专用克苏鲁配角信息卡: ['character-architecture-details'],
@@ -1068,10 +1087,15 @@ manifest.slotMutex = SLOT_MUTEX
 manifest.advisory = Object.keys(ADVISORY)
 manifest.injectionPoints = INJECTION_POINTS
 // 带 applies_to 的 Skill：只在列出的注入点注入。这份表决定「6 步挤一格」到底挤不挤。
+// 拆分过的资产父本自己也是一份可安装的 SKILL.md（内容是两个分支拼起来那一份的原件），
+// 所以父本和每个分支都要列进来，否则账本会漏掉「装了父本」这种真实情况。
 manifest.appliesTo = Object.fromEntries(
   Object.entries(APPLIES_TO).map(([asset, points]) => {
     const entry = manifest.assets.find(a => a.name === asset)
-    return [asset, { points, skillIds: entry?.skillId ? [entry.skillId] : (entry?.variants ?? []) }]
+    return [asset, {
+      points,
+      skillIds: [...(entry?.skillId ? [entry.skillId] : []), ...(entry?.variants ?? [])],
+    }]
   }),
 )
 

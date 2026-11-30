@@ -1,7 +1,7 @@
 ---
 name: asset-ms-beats-beats-e09b5d
 display_name: 沐殇专用克苏鲁章纲
-description: a2637896321 · micro／outline（含两套口径，见开头）
+description: a2637896321 · micro／outline（含两套口径，见开头）（只在指定注入点生效）
 version: 1.0.0
 language: zh-CN
 stage: planning
@@ -9,6 +9,7 @@ kind: guidance
 source_asset: "沐殇专用克苏鲁章纲"
 source_bytes: 67899
 line: "ms-cthulhu"
+applies_to: [chapter-blueprint-directory]
 cut_output_tail_bytes: 15365
 ---
 > **来源与优先级**
@@ -20,6 +21,10 @@ cut_output_tail_bytes: 15365
 > **这份文件里有两套口径**
 > 模式 A 翻转递进 / 模式 B 情绪推进 / 模式 C 绝望碾压。
 > 这三个「应用模式」是**单章内部的爽点写法**，任选其一融入同一章，不是任务开关。
+
+> **只在特定注入点生效**
+> 声明了 `applies_to`，只在 `chapter-blueprint-directory`（章节蓝图目录（含 :compact-single: 后缀）） 注入。
+> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 # 全民克苏鲁求生题材网文章纲创作指南（系统流·暗黑末世·群像特化版）
 

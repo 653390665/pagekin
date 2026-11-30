@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-27T22:14:21.655Z",
+  "generatedAt": "2026-11-30T11:22:27.058Z",
   "source": "data/prompt-assets",
   "assets": [
     {
@@ -924,7 +924,10 @@
       "skillId": "asset-xfj-outline-arch-5741ea",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 31035,
+      "appliesTo": [
+        "generate-plot-architecture"
+      ],
+      "skillBytes": 31394,
       "line": "xfj-pkm"
     },
     {
@@ -941,11 +944,14 @@
       "skillId": "asset-xfj-beats-beats-574678",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 13421,
+      "appliesTo": [
+        "chapter-blueprint-directory"
+      ],
+      "skillBytes": 13788,
       "line": "xfj-pkm",
       "splitBytes": {
-        "main": 12158,
-        "minor": 9204
+        "main": 12525,
+        "minor": 9571
       },
       "variants": [
         "asset-xfj-beats-beats-574678-mode-main",
@@ -962,7 +968,10 @@
       "skillId": "asset-xfj-beats-beats-574600",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 9342,
+      "appliesTo": [
+        "chapter-blueprint-directory"
+      ],
+      "skillBytes": 9709,
       "line": "xfj-pkm"
     },
     {
@@ -1038,11 +1047,14 @@
       "skillId": "asset-ms-beats-beats",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 35522,
+      "appliesTo": [
+        "chapter-blueprint-directory"
+      ],
+      "skillBytes": 35889,
       "line": "ms-pokemon",
       "splitBytes": {
-        "main": 34312,
-        "minor": 31202
+        "main": 34679,
+        "minor": 31569
       },
       "variants": [
         "asset-ms-beats-beats-mode-main",
@@ -1075,7 +1087,10 @@
       "skillId": "asset-ms-beats-beats-5bf860",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 21352,
+      "appliesTo": [
+        "chapter-blueprint-directory"
+      ],
+      "skillBytes": 21719,
       "line": "ms-pokemon"
     },
     {
@@ -1126,7 +1141,10 @@
       "skillId": "asset-ms-outline-arch",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 32893,
+      "appliesTo": [
+        "generate-plot-architecture"
+      ],
+      "skillBytes": 33252,
       "line": "ms-cthulhu"
     },
     {
@@ -1164,7 +1182,10 @@
       "skillId": "asset-ms-setting-world",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 28617,
+      "appliesTo": [
+        "generate-world-building"
+      ],
+      "skillBytes": 28934,
       "line": "ms-cthulhu"
     },
     {
@@ -1177,11 +1198,14 @@
       "skillId": "asset-ms-beats-beats-e09bd6",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 51102,
+      "appliesTo": [
+        "chapter-blueprint-directory"
+      ],
+      "skillBytes": 51469,
       "line": "ms-cthulhu",
       "splitBytes": {
-        "main": 44868,
-        "minor": 43543
+        "main": 45235,
+        "minor": 43910
       },
       "variants": [
         "asset-ms-beats-beats-e09bd6-mode-main",
@@ -1202,7 +1226,10 @@
       "skillId": "asset-ms-beats-beats-e09b5d",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 53604,
+      "appliesTo": [
+        "chapter-blueprint-directory"
+      ],
+      "skillBytes": 53971,
       "line": "ms-cthulhu"
     },
     {
@@ -1349,7 +1376,10 @@
       "skillId": "asset-xfj-outline-arch-092198",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 4937,
+      "appliesTo": [
+        "generate-plot-architecture"
+      ],
+      "skillBytes": 5296,
       "line": "fire-en"
     },
     {
@@ -1362,7 +1392,10 @@
       "skillId": "asset-xfj-premise-premise-09265c",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 6725,
+      "appliesTo": [
+        "generate-core-seed"
+      ],
+      "skillBytes": 7062,
       "line": "fire-en"
     },
     {
@@ -1375,7 +1408,10 @@
       "skillId": "asset-xfj-setting-world-1ae752",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 10307,
+      "appliesTo": [
+        "generate-world-building"
+      ],
+      "skillBytes": 10624,
       "line": "fire-en"
     },
     {
@@ -1397,11 +1433,14 @@
       "skillId": "asset-xfj-beats-beats-092626",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 23584,
+      "appliesTo": [
+        "chapter-blueprint-directory"
+      ],
+      "skillBytes": 23951,
       "line": "fire-en",
       "splitBytes": {
-        "main": 16814,
-        "minor": 19134
+        "main": 17181,
+        "minor": 19501
       },
       "variants": [
         "asset-xfj-beats-beats-092626-mode-main",
@@ -1418,7 +1457,10 @@
       "skillId": "asset-xfj-beats-beats-0925ad",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 7294,
+      "appliesTo": [
+        "chapter-blueprint-directory"
+      ],
+      "skillBytes": 7661,
       "line": "fire-en"
     },
     {
@@ -1444,11 +1486,14 @@
       "skillId": "asset-xfj-setting-cast-1ed94f",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 13715,
+      "appliesTo": [
+        "character-architecture-details"
+      ],
+      "skillBytes": 14090,
       "line": "fire-en",
       "splitBytes": {
-        "main": 13852,
-        "minor": 12692
+        "main": 14227,
+        "minor": 13067
       },
       "variants": [
         "asset-xfj-setting-cast-1ed94f-mode-main",
@@ -1662,7 +1707,10 @@
       "label": "开书（第 1–10 章）",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 12158
+      "bytes": 12525,
+      "appliesTo": [
+        "chapter-blueprint-directory"
+      ]
     },
     {
       "id": "asset-xfj-beats-beats-574678-mode-minor",
@@ -1671,7 +1719,10 @@
       "label": "大纲驱动（第 11 章起）",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 9204
+      "bytes": 9571,
+      "appliesTo": [
+        "chapter-blueprint-directory"
+      ]
     },
     {
       "id": "asset-ms-beats-beats-mode-main",
@@ -1680,7 +1731,10 @@
       "label": "开书（第 1–10 章）",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 34312
+      "bytes": 34679,
+      "appliesTo": [
+        "chapter-blueprint-directory"
+      ]
     },
     {
       "id": "asset-ms-beats-beats-mode-minor",
@@ -1689,7 +1743,10 @@
       "label": "大纲驱动（第 11 章起）",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 31202
+      "bytes": 31569,
+      "appliesTo": [
+        "chapter-blueprint-directory"
+      ]
     },
     {
       "id": "asset-ms-beats-beats-e09bd6-mode-main",
@@ -1698,7 +1755,10 @@
       "label": "开书（第 1–10 章）",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 44868
+      "bytes": 45235,
+      "appliesTo": [
+        "chapter-blueprint-directory"
+      ]
     },
     {
       "id": "asset-ms-beats-beats-e09bd6-mode-minor",
@@ -1707,7 +1767,10 @@
       "label": "大纲驱动（第 11 章起）",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 43543
+      "bytes": 43910,
+      "appliesTo": [
+        "chapter-blueprint-directory"
+      ]
     },
     {
       "id": "asset-xfj-beats-beats-092626-mode-main",
@@ -1716,7 +1779,10 @@
       "label": "开书（第 1–10 章）",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 16814
+      "bytes": 17181,
+      "appliesTo": [
+        "chapter-blueprint-directory"
+      ]
     },
     {
       "id": "asset-xfj-beats-beats-092626-mode-minor",
@@ -1725,7 +1791,10 @@
       "label": "循环（第 11 章起）",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 19134
+      "bytes": 19501,
+      "appliesTo": [
+        "chapter-blueprint-directory"
+      ]
     },
     {
       "id": "asset-xfj-setting-cast-1ed94f-mode-main",
@@ -1734,7 +1803,10 @@
       "label": "主角 / 重要配角详档",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 13852
+      "bytes": 14227,
+      "appliesTo": [
+        "character-architecture-details"
+      ]
     },
     {
       "id": "asset-xfj-setting-cast-1ed94f-mode-minor",
@@ -1743,7 +1815,10 @@
       "label": "次要配角批量",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 12692
+      "bytes": 13067,
+      "appliesTo": [
+        "character-architecture-details"
+      ]
     },
     {
       "id": "asset-xfj-prose-prose-style-a",
@@ -1883,7 +1958,7 @@
     "variants": 20,
     "files": 118,
     "sourceBytes": 924648,
-    "skillBytes": 1249857,
+    "skillBytes": 1258902,
     "strippedProtocolBytes": 7213,
     "strippedRefusalBytes": 1686,
     "refusalSentences": 31,
@@ -3182,9 +3257,7 @@
     "generate-world-building": "世界观",
     "generate-plot-architecture": "情节大纲（含 -batch / -resume 后缀）",
     "chapter-blueprint-directory": "章节蓝图目录（含 :compact-single: 后缀）",
-    "chapter-draft": "起草正文",
-    "batch-chapters": "批量起草",
-    "editor-inline": "编辑器内联改写",
+    "chapter-draft": "起草正文（含 -continuation / -condense / -short-outline 后缀）",
     "review-chapter": "审稿",
     "refine-draft": "修稿",
     "refine-from-review": "按审稿意见修稿",
@@ -3214,7 +3287,9 @@
         "character-architecture-details"
       ],
       "skillIds": [
-        "asset-xfj-setting-cast"
+        "asset-xfj-setting-cast",
+        "asset-xfj-setting-cast-mode-main",
+        "asset-xfj-setting-cast-mode-minor"
       ]
     },
     "【小飞鸡】长篇通用大纲-万字版": {
@@ -3230,7 +3305,9 @@
         "chapter-blueprint-directory"
       ],
       "skillIds": [
-        "asset-xfj-beats-beats-b72693"
+        "asset-xfj-beats-beats-b72693",
+        "asset-xfj-beats-beats-b72693-mode-main",
+        "asset-xfj-beats-beats-b72693-mode-minor"
       ]
     },
     "【小飞鸡】长篇通用章纲_剧情点管够_": {
@@ -3239,6 +3316,136 @@
       ],
       "skillIds": [
         "asset-xfj-beats-beats"
+      ]
+    },
+    "沐殇专用克苏鲁世界观": {
+      "points": [
+        "generate-world-building"
+      ],
+      "skillIds": [
+        "asset-ms-setting-world"
+      ]
+    },
+    "沐殇专用克苏鲁大纲": {
+      "points": [
+        "generate-plot-architecture"
+      ],
+      "skillIds": [
+        "asset-ms-outline-arch"
+      ]
+    },
+    "沐殇专用克苏鲁细纲": {
+      "points": [
+        "chapter-blueprint-directory"
+      ],
+      "skillIds": [
+        "asset-ms-beats-beats-e09bd6",
+        "asset-ms-beats-beats-e09bd6-mode-main",
+        "asset-ms-beats-beats-e09bd6-mode-minor"
+      ]
+    },
+    "沐殇专用克苏鲁章纲": {
+      "points": [
+        "chapter-blueprint-directory"
+      ],
+      "skillIds": [
+        "asset-ms-beats-beats-e09b5d"
+      ]
+    },
+    "沐殇专用宝可梦细纲": {
+      "points": [
+        "chapter-blueprint-directory"
+      ],
+      "skillIds": [
+        "asset-ms-beats-beats",
+        "asset-ms-beats-beats-mode-main",
+        "asset-ms-beats-beats-mode-minor"
+      ]
+    },
+    "沐殇专用宝可梦章纲": {
+      "points": [
+        "chapter-blueprint-directory"
+      ],
+      "skillIds": [
+        "asset-ms-beats-beats-5bf860"
+      ]
+    },
+    "沐殇定制大纲": {
+      "points": [
+        "generate-plot-architecture"
+      ],
+      "skillIds": [
+        "asset-xfj-outline-arch-5741ea"
+      ]
+    },
+    "沐殇定制细纲": {
+      "points": [
+        "chapter-blueprint-directory"
+      ],
+      "skillIds": [
+        "asset-xfj-beats-beats-574678",
+        "asset-xfj-beats-beats-574678-mode-main",
+        "asset-xfj-beats-beats-574678-mode-minor"
+      ]
+    },
+    "沐殇定制章纲": {
+      "points": [
+        "chapter-blueprint-directory"
+      ],
+      "skillIds": [
+        "asset-xfj-beats-beats-574600"
+      ]
+    },
+    "fire定制脑洞": {
+      "points": [
+        "generate-core-seed"
+      ],
+      "skillIds": [
+        "asset-xfj-premise-premise-09265c"
+      ]
+    },
+    "fire定制世界观": {
+      "points": [
+        "generate-world-building"
+      ],
+      "skillIds": [
+        "asset-xfj-setting-world-1ae752"
+      ]
+    },
+    "fire角色定制": {
+      "points": [
+        "character-architecture-details"
+      ],
+      "skillIds": [
+        "asset-xfj-setting-cast-1ed94f",
+        "asset-xfj-setting-cast-1ed94f-mode-main",
+        "asset-xfj-setting-cast-1ed94f-mode-minor"
+      ]
+    },
+    "fire定制大纲": {
+      "points": [
+        "generate-plot-architecture"
+      ],
+      "skillIds": [
+        "asset-xfj-outline-arch-092198"
+      ]
+    },
+    "fire定制细纲": {
+      "points": [
+        "chapter-blueprint-directory"
+      ],
+      "skillIds": [
+        "asset-xfj-beats-beats-092626",
+        "asset-xfj-beats-beats-092626-mode-main",
+        "asset-xfj-beats-beats-092626-mode-minor"
+      ]
+    },
+    "fire定制章纲": {
+      "points": [
+        "chapter-blueprint-directory"
+      ],
+      "skillIds": [
+        "asset-xfj-beats-beats-0925ad"
       ]
     },
     "沐殇专用克苏鲁主角及主角团核心成员信息卡": {

@@ -13,6 +13,7 @@ import {
 } from '../../shared/writing-skills'
 import { currentInterfaceLocale, useLocaleStore } from '../../stores/locale-store'
 import { useProjectStore } from '../../stores/project-store'
+import { resolveWritingLanguage } from '../../shared/writing-language'
 import { ipc } from '../../services/ipc-client'
 import { skillRegistry, type LoadedSkill } from '../../services/agent/skill-registry'
 import {
@@ -187,6 +188,13 @@ export default function SkillSettings() {
   const text = useLocaleStore(state => state.text)
   const project = useProjectStore(state => state.currentProject)
   const projectSession = useMemo(() => projectSessionContextFromProject(project), [project])
+  // 主进程在来源快照阶段会拒掉语言与本书不一致的 Skill（GENERATION_SKILL_INCOMPATIBLE），
+  // 界面必须在同一判据下先把它排除，否则作者绑得上、生成时才失败，报错点离「绑定」很远。
+  const writingLanguage = resolveWritingLanguage(project?.novelConfig?.writingLanguage)
+  const languageFits = (skill: LoadedSkill) => {
+    const language = skill.writingSkill.metadata.language
+    return language === 'bilingual' || language === writingLanguage
+  }
   const [skills, setSkills] = useState<LoadedSkill[]>([])
   const [bindings, setBindings] = useState<Partial<Record<WritingSkillStage, Partial<Record<WritingSkillKind, string>>>>>({})
   const [sourceUrl, setSourceUrl] = useState('')
@@ -331,7 +339,7 @@ export default function SkillSettings() {
     }
   }
 
-  const compatibleSkills = skills.filter(skill => skill.writingSkill.compatible)
+  const compatibleSkills = skills.filter(skill => skill.writingSkill.compatible && languageFits(skill))
 
   return (
     <div className="space-y-5">
@@ -404,8 +412,8 @@ export default function SkillSettings() {
           <p className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">
             {projectSession
               ? text(
-                '每个阶段可以各绑定一个方法档（怎么组织、守住哪些事实）和一个风格档（只改语体）。工作流启动时会冻结当次内容。',
-                'Each stage can hold one method skill (how to organise, which facts to keep) and one style skill (prose only). Content is frozen when the workflow starts.',
+                '每个阶段可以各绑定一个方法档（怎么组织、守住哪些事实）和一个风格档（只改语体）。工作流启动时会冻结当次内容。带「只在特定注入点生效」的 Skill 只在该阶段的那几步生效，其余步骤会跳过它并在日志里说明。',
+                'Each stage can hold one method skill (how to organise, which facts to keep) and one style skill (prose only). Content is frozen when the workflow starts. A skill marked “only at specific injection points” applies only to those steps; the rest skip it and say so in the log.',
               )
               : text('请先打开项目再绑定 Skill。', 'Open a project to bind skills.')}
           </p>
@@ -434,7 +442,10 @@ export default function SkillSettings() {
                     {compatibleSkills
                       .filter(skill => (skill.writingSkill.metadata.kind ?? 'guidance') === kind)
                       .map(skill => (
-                        <option key={skill.skillId} value={skill.skillId}>{localizedSkillLabel(skill, text)}</option>
+                        <option key={skill.skillId} value={skill.skillId}>
+                          {localizedSkillLabel(skill, text)}
+                          {skill.writingSkill.metadata.appliesTo ? text('（仅指定步骤）', ' (specific steps only)') : ''}
+                        </option>
                       ))}
                   </NativeSelect>
                 </label>
@@ -456,8 +467,10 @@ export default function SkillSettings() {
           const activeStages = WRITING_SKILL_STAGES.filter(stage =>
             bindings[stage]?.guidance === skill.skillId || bindings[stage]?.style === skill.skillId)
           const damaged = skill.writingSkill.reasons.includes('bundle-damaged')
+          const fitsLanguage = languageFits(skill)
           let statusLabel = text('不兼容', 'Incompatible')
-          if (skill.writingSkill.compatible) statusLabel = text('兼容', 'Compatible')
+          if (skill.writingSkill.compatible && fitsLanguage) statusLabel = text('兼容', 'Compatible')
+          else if (skill.writingSkill.compatible) statusLabel = text('语言不匹配', 'Language mismatch')
           else if (damaged) statusLabel = text('已损坏', 'Damaged')
           return (
             <div key={skill.skillId} className="flex items-start gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-panel)] px-4 py-3">
@@ -467,11 +480,19 @@ export default function SkillSettings() {
                   <span className="rounded-full bg-[var(--color-hover)] px-2 py-0.5 text-[0.68rem] text-[var(--color-text-muted)]">
                     {text(SOURCE_COPY[skill.source][0], SOURCE_COPY[skill.source][1])}
                   </span>
-                  <span className={`text-[0.68rem] ${skill.writingSkill.compatible ? 'text-[var(--color-success-text)]' : 'text-[var(--color-warning-text)]'}`}>
+                  <span className={`text-[0.68rem] ${skill.writingSkill.compatible && fitsLanguage ? 'text-[var(--color-success-text)]' : 'text-[var(--color-warning-text)]'}`}>
                     {statusLabel}
                   </span>
                 </div>
                 <p className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">{localizedSkillDescription(skill, text)}</p>
+                {skill.writingSkill.compatible && !fitsLanguage && (
+                  <p className="mt-1 break-words text-xs leading-5 text-[var(--color-warning-text)]">
+                    {text(
+                      `这份 Skill 写作语言是 ${skill.writingSkill.metadata.language}，本书是 ${writingLanguage}。绑上会在生成时被拒，所以选择框里不列它。`,
+                      `This skill writes in ${skill.writingSkill.metadata.language} but the book is ${writingLanguage}. Binding it would be rejected at generation time, so it is not offered.`,
+                    )}
+                  </p>
+                )}
                 {damaged && (
                   <p className="mt-1 text-xs leading-5 text-[var(--color-warning-text)]">
                     {text(REASON_COPY['bundle-damaged'][0], REASON_COPY['bundle-damaged'][1])}
@@ -481,6 +502,9 @@ export default function SkillSettings() {
                   <span>{text('版本', 'Version')}: {skill.metadata.version ?? '—'}</span>
                   <span>{text('语言', 'Language')}: {skill.writingSkill.metadata.language}</span>
                   <span>{text('大小', 'Size')}: {formatBytes(skill.writingSkill.utf8Bytes)}</span>
+                  {skill.writingSkill.metadata.appliesTo && (
+                    <span>{text('生效步骤', 'Active steps')}: {skill.writingSkill.metadata.appliesTo.join(text('、', ', '))}</span>
+                  )}
                   <span>{text('启用阶段', 'Enabled stage')}: {activeStages.length ? activeStages.map(stage => stageCopy(text, stage)).join(text('、', ', ')) : text('未启用', 'None')}</span>
                 </div>
               </div>

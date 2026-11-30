@@ -185,6 +185,67 @@ describe('writing skill settings', () => {
     expect(container?.querySelector('option[value="user:scene-voice"]')).toBeNull()
   })
 
+  it('keeps a skill whose writing language differs from the book out of the binding selects', async () => {
+    // 主进程在来源快照阶段会拒掉语言不匹配的 Skill（GENERATION_SKILL_INCOMPATIBLE）。
+    // 界面若仍把它列进下拉，作者绑得上、生成时才失败，而且报错点离「绑定」很远。
+    invoke.mockImplementation(async (channel: string) => channel === 'skills:list-user'
+      ? [{
+          name: 'english-voice',
+          baseDir: 'managed://skills/english-voice',
+          filePath: 'managed://skills/english-voice/SKILL.md',
+          content: '---\nname: english-voice\ndescription: English prose rhythm\nlanguage: en-US\nstage: drafting\n---\nKeep sentences short.',
+          bundle: { status: 'none' },
+        }]
+      : ipcResult(channel))
+    await act(async () => root?.unmount())
+    root = createRoot(container!)
+    await act(async () => root?.render(<SkillSettings />))
+
+    const library = page.getByRole('region', { name: 'Skill library' })
+    // beforeEach 里这个项目没有写 writingLanguage，于是按 zh-CN 计。
+    await expect.element(library.getByText('Language mismatch', { exact: true })).toBeVisible()
+    await expect.element(library.getByText(/writes in en-US but the book is zh-CN/u)).toBeVisible()
+    expect(container?.querySelector('option[value="user:english-voice"]')).toBeNull()
+  })
+
+  it('offers a bilingual skill to either language', async () => {
+    invoke.mockImplementation(async (channel: string) => channel === 'skills:list-user'
+      ? [{
+          name: 'scene-voice',
+          baseDir: 'managed://skills/scene-voice',
+          filePath: 'managed://skills/scene-voice/SKILL.md',
+          content: '---\nname: scene-voice\ndescription: Steady narrative voice\nlanguage: bilingual\nstage: drafting\n---\nStay close to the scene.',
+          bundle: { status: 'none' },
+        }]
+      : ipcResult(channel))
+    await act(async () => root?.unmount())
+    root = createRoot(container!)
+    await act(async () => root?.render(<SkillSettings />))
+
+    await vi.waitFor(() => expect(container?.querySelector('option[value="user:scene-voice"]')).not.toBeNull())
+  })
+
+  it('marks a skill limited to specific injection points in the binding selects', async () => {
+    invoke.mockImplementation(async (channel: string) => channel === 'skills:list-user'
+      ? [{
+          name: 'plot-outline',
+          baseDir: 'managed://skills/plot-outline',
+          filePath: 'managed://skills/plot-outline/SKILL.md',
+          content: '---\nname: plot-outline\ndescription: Long plot outline\nlanguage: bilingual\nstage: planning\nkind: guidance\napplies_to: [generate-plot-architecture]\n---\nOutline only.',
+          bundle: { status: 'none' },
+        }]
+      : ipcResult(channel))
+    await act(async () => root?.unmount())
+    root = createRoot(container!)
+    await act(async () => root?.render(<SkillSettings />))
+
+    // applies_to 只在日志与 frontmatter 里看得到时，作者会以为「绑了没生效」。
+    await vi.waitFor(() => {
+      const option = container?.querySelector('option[value="user:plot-outline"]')
+      expect(option?.textContent).toContain('(specific steps only)')
+    })
+  })
+
   it('inspects a GitHub candidate before offering installation', async () => {
     await act(async () => {
       await page.getByLabelText('GitHub skill URL').fill('https://github.com/acme/scene-craft')
@@ -208,13 +269,15 @@ describe('writing skill settings', () => {
   })
 
   it('shows four project stages and persists one selected skill id', async () => {
-    await expect.element(page.getByLabelText('Planning skill')).toBeVisible()
-    await expect.element(page.getByLabelText('Chapter drafting skill')).toBeVisible()
-    await expect.element(page.getByLabelText('AI review skill')).toBeVisible()
-    await expect.element(page.getByLabelText('Revision and pre-final polish skill')).toBeVisible()
+    await expect.element(page.getByLabelText('Planning guidance skill')).toBeVisible()
+    await expect.element(page.getByLabelText('Chapter drafting guidance skill')).toBeVisible()
+    await expect.element(page.getByLabelText('AI review guidance skill')).toBeVisible()
+    await expect.element(page.getByLabelText('Revision and pre-final polish guidance skill')).toBeVisible()
+    // 同一阶段现在有方法档和风格档两格；风格档只收 kind=style 的 Skill。
+    await expect.element(page.getByLabelText('Chapter drafting style skill')).toBeVisible()
 
     await act(async () => {
-      await page.getByLabelText('Revision and pre-final polish skill')
+      await page.getByLabelText('Revision and pre-final polish guidance skill')
         .selectOptions('builtin:natural-prose-refinement')
     })
     await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith(
@@ -228,11 +291,11 @@ describe('writing skill settings', () => {
 
   it('uses an English separator when one skill is enabled for multiple stages', async () => {
     await act(async () => {
-      await page.getByLabelText('Planning skill').selectOptions('builtin:long-form-continuity')
+      await page.getByLabelText('Planning guidance skill').selectOptions('builtin:long-form-continuity')
     })
-    await expect.element(page.getByLabelText('Chapter drafting skill')).toBeEnabled()
+    await expect.element(page.getByLabelText('Chapter drafting guidance skill')).toBeEnabled()
     await act(async () => {
-      await page.getByLabelText('Chapter drafting skill').selectOptions('builtin:long-form-continuity')
+      await page.getByLabelText('Chapter drafting guidance skill').selectOptions('builtin:long-form-continuity')
     })
 
     const library = container?.querySelector('section[aria-labelledby="writing-skill-library-title"]')

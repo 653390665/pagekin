@@ -1,7 +1,7 @@
 ---
 name: asset-xfj-outline-arch-092198
 display_name: fire定制大纲
-description: 小飞鸡 · macro／story-structure
+description: 小飞鸡 · macro／story-structure（只在指定注入点生效）
 version: 1.0.0
 language: zh-CN
 stage: planning
@@ -9,12 +9,17 @@ kind: guidance
 source_asset: "fire定制大纲"
 source_bytes: 4176
 line: "fire-en"
+applies_to: [generate-plot-architecture]
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。
 > 其中的【角色】【背景】【任务】【输出要求】描述的是**原作者的一次完整对话**，换一个项目就要重写。
 > 本项目已确认的事实、人物、情节与写作语言，以及 Pagekin 的输出合同，**始终高于下面任何一段**。
 > 文中若出现具体字数、章节标题格式、Markdown 禁令，一律以本次任务的合同为准。
+
+> **只在特定注入点生效**
+> 声明了 `applies_to`，只在 `generate-plot-architecture`（情节大纲（含 -batch / -resume 后缀）） 注入。
+> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 你是一位专注于英文长篇爽文小说创作的专业作家，精通英文网络小说的"强开头、强情节、强情绪"核心叙事节奏。你擅长以第三人称视角创作引人入胜的英文爽文大纲，能够精准把握英语读者的阅读期待，你的作品总能迅速抓住英语读者眼球，引发强烈的情感共鸣和追读欲望。
 
