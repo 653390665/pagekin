@@ -31,6 +31,8 @@ for (const rel of files) {
     name: inspection.metadata.name,
     stage: inspection.metadata.stage,
     kind: inspection.metadata.kind,
+    appliesTo: inspection.metadata.appliesTo,
+    supersededBy: inspection.metadata.supersededBy,
     compatible: inspection.compatible,
     reasons: inspection.reasons,
     // 注册中心的白名单：不匹配就 return null，界面里看不到，也不报错。
@@ -196,6 +198,43 @@ if (linesWithSteps.length) {
   }
   if (!failures.length) {
     console.log('  三者恰好覆盖全部文件，没有孤儿')
+  }
+}
+
+// ── 文件里的 frontmatter 必须与 index.json 一致 ──
+// 上面那些检查读的是 index.json；手改一份 SKILL.md、或 build 之后又改过文件，
+// 账本仍然「通过」而文件已经不对了。这里逐份比对，抓的是「账本与文件脱节」。
+{
+  const ledgerOf = (id) => {
+    const asset = index.assets.find(a => a.skillId === id)
+    const variant = index.variants.find(v => v.id === id)
+    return { asset, variant }
+  }
+  const drifted = []
+  for (const row of rows) {
+    if (!row.rel.startsWith('individual/')) continue
+    const id = row.rel.replace(/^individual\//, '').replace(/\/SKILL\.md$/, '')
+    const { asset, variant } = ledgerOf(id)
+    const entry = asset ?? variant
+    if (!entry) continue // 孤儿由上面的分类检查负责
+
+    if (row.stage !== entry.stage) drifted.push(`${id}：文件 stage=${row.stage}，账本=${entry.stage}`)
+    if (row.kind !== entry.kind) drifted.push(`${id}：文件 kind=${row.kind}，账本=${entry.kind}`)
+
+    const ledgerAppliesTo = entry.appliesTo
+    const fileAppliesTo = row.appliesTo
+    if (JSON.stringify(ledgerAppliesTo ?? null) !== JSON.stringify(fileAppliesTo ?? null)) {
+      drifted.push(`${id}：文件 applies_to=${JSON.stringify(fileAppliesTo ?? null)}，账本=${JSON.stringify(ledgerAppliesTo ?? null)}`)
+    }
+
+    if (asset?.variants?.length && !row.supersededBy) drifted.push(`${id}：父本没写 superseded_by`)
+  }
+  if (drifted.length) {
+    console.log(`\n!! 有 ${drifted.length} 处文件与 index.json 不一致（改过文件但没重新 build？）：`)
+    drifted.forEach(item => console.log(`   ${item}`))
+    failures.push(`有 ${drifted.length} 处文件与账本不一致`)
+  } else {
+    console.log(`\n账本对齐：${rows.length} 份文件的 stage/kind/applies_to 与 index.json 一致`)
   }
 }
 

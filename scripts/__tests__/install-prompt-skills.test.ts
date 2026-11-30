@@ -1,0 +1,192 @@
+import { spawnSync } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { afterEach, describe, expect, it } from 'vitest'
+
+/**
+ * 装盘脚本：挑 generation、跳过父本、核对装盘内容。
+ *
+ * 这一组锁的是「装错了但不报错」那一类，验证方式是真跑脚本（子进程），
+ * 不是模拟参数。三个入口都在这里：
+ *   - 目标 generation：receipt 权威，多目录不猜
+ *   - --all / --line：父本默认不装
+ *   - --verify：装盘与构建产物逐字节对得上
+ */
+const SCRIPT = path.resolve('scripts/prompt-assets/install-prompt-skills.mjs')
+// 脚本的 `SKILLS` 是相对 cwd 的 `data/prompt-skills`；测试改 cwd 到沙箱，
+// 否则它会把 `installed.json` 写进仓库、覆盖作者真实的装盘记录。
+const SOURCE_DATA = path.resolve('data/prompt-skills')
+const INDEX = JSON.parse(fs.readFileSync(path.join(SOURCE_DATA, 'index.json'), 'utf8'))
+const GEN = '22222222-2222-2222-2222-222222222222'
+const OLD = '11111111-1111-1111-1111-111111111111'
+const sandboxes: string[] = []
+
+afterEach(() => {
+  for (const dir of sandboxes.splice(0)) fs.rmSync(dir, { recursive: true, force: true })
+})
+
+function copyTree(from: string, to: string): void {
+  fs.mkdirSync(to, { recursive: true })
+  for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
+    const source = path.join(from, entry.name)
+    const target = path.join(to, entry.name)
+    if (entry.isDirectory()) copyTree(source, target)
+    else if (entry.isFile()) fs.copyFileSync(source, target)
+  }
+}
+
+/**
+ * 一个隔离的「数据根 + 构建产物」沙箱。
+ *
+ * 不用 `fs.cpSync`：本机 node v22.22.2 从 G: 往 C: 递归复制会直接崩溃（0xC0000409）。
+ */
+function fixture({ generations = [GEN], receipt }: { generations?: string[]; receipt?: { generation: string; completed?: boolean } | null } = {}) {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'install-target-'))
+  sandboxes.push(base)
+  copyTree(SOURCE_DATA, path.join(base, 'data', 'prompt-skills'))
+
+  const app = path.join(base, 'app-data')
+  for (const generation of generations) fs.mkdirSync(path.join(app, 'generations', generation), { recursive: true })
+  if (receipt !== null) {
+    const value = receipt ?? { generation: GEN }
+    fs.mkdirSync(path.join(app, '.migration'), { recursive: true })
+    fs.writeFileSync(path.join(app, '.migration', 'receipt.json'), JSON.stringify({
+      version: 1,
+      generation: value.generation,
+      completed: value.completed ?? true,
+      preservedUnknownCount: 0,
+      requiredObjects: [],
+    }), 'utf8')
+  }
+
+  const active = receipt === null ? generations[0]! : (receipt?.generation ?? generations[0]!)
+  return { cwd: base, app, skills: path.join(app, 'generations', active, 'skills') }
+}
+
+function install(fixtureDir: { cwd: string; app: string }, args: string[]) {
+  const result = spawnSync(process.execPath, [SCRIPT, ...args], {
+    encoding: 'utf8',
+    cwd: fixtureDir.cwd,
+    env: { ...process.env, AI_NOVEL_APP_DATA_HOME: fixtureDir.app },
+  })
+  return { code: result.status, out: `${result.stdout ?? ''}${result.stderr ?? ''}` }
+}
+
+const parents = INDEX.parents as { skillId: string; line: string | null }[]
+
+describe('装盘：目标 generation 由 receipt 决定', () => {
+  it('receipt 指向的不是字典序最大的那个也照样用', () => {
+    // GEN (2…) < OLD (1…) 在字典序上其实更大；换个方向：指向 OLD。
+    const fix = fixture({ generations: [GEN, OLD], receipt: { generation: OLD } })
+    const { code, out } = install(fix, ['--all', '--dry'])
+    expect(code).toBe(0)
+    expect(out).toContain(path.join('generations', OLD, 'skills'))
+    expect(out).not.toContain(path.join('generations', GEN, 'skills'))
+    expect(out).toContain('receipt')
+  })
+
+  it('没有 receipt 且有两个目录 → 退出码 1，不写任何文件', () => {
+    const fix = fixture({ generations: [GEN, OLD], receipt: null })
+    const { code, out } = install(fix, ['--all'])
+    expect(code).toBe(1)
+    expect(out).toContain('无法确定应用正在读哪一个')
+    expect(fs.existsSync(path.join(fix.app, 'generations', GEN, 'skills'))).toBe(false)
+    expect(fs.existsSync(path.join(fix.app, 'generations', OLD, 'skills'))).toBe(false)
+  })
+
+  it('receipt 未完成 → 退出码 1', () => {
+    const fix = fixture({ receipt: { generation: GEN, completed: false } })
+    expect(install(fix, ['--all', '--dry']).code).toBe(1)
+  })
+
+  it('receipt 指向不存在的目录 → 退出码 1，不自己新建', () => {
+    const fix = fixture({ generations: [OLD], receipt: { generation: GEN } })
+    const { code, out } = install(fix, ['--all', '--dry'])
+    expect(code).toBe(1)
+    expect(out).toContain('receipt 指向的 generation 不存在')
+    expect(fs.existsSync(path.join(fix.app, 'generations', GEN))).toBe(false)
+  })
+})
+
+describe('装盘：父本默认不装', () => {
+  it('--all 装 111 份并说明跳过 7 份父本', () => {
+    const fix = fixture()
+    const { code, out } = install(fix, ['--all', '--dry'])
+    expect(code).toBe(0)
+    expect(out).toContain('选中 111')
+    expect(out).toContain(`跳过 ${parents.length} 份拆分前父本`)
+  })
+
+  it('--all --with-parents 装 118 份', () => {
+    const fix = fixture()
+    expect(install(fix, ['--all', '--with-parents', '--dry']).out).toContain('选中 118')
+  })
+
+  it('--line 默认不装该线的父本，并提示怎么装', () => {
+    const fix = fixture()
+    const { out } = install(fix, ['--line', 'xfj-long', '--dry'])
+    expect(out).toContain('没装（要装加 --with-parents）')
+    for (const parent of parents.filter(p => p.line === 'xfj-long')) {
+      expect(out).not.toContain(`${parent.skillId}/SKILL.md`)
+    }
+  })
+
+  it('--line --with-parents 连父本一起装', () => {
+    const fix = fixture()
+    const { code, out } = install(fix, ['--line', 'xfj-long', '--with-parents'])
+    expect(code).toBe(0)
+    for (const parent of parents.filter(p => p.line === 'xfj-long')) {
+      expect(out).toContain(`${parent.skillId}/SKILL.md`)
+    }
+  })
+
+  it('--id 明确点名父本时不拦', () => {
+    const fix = fixture()
+    const parent = parents[0]!.skillId
+    const { code, out } = install(fix, ['--id', parent, '--dry'])
+    expect(code).toBe(0)
+    expect(out).toContain(`${parent}/SKILL.md`)
+  })
+})
+
+describe('装盘：--verify 逐字节核对', () => {
+  it('装完立即核对 → 一致、退出码 0', () => {
+    const fix = fixture()
+    expect(install(fix, ['--line', 'xfj-long']).code).toBe(0)
+    const { code, out } = install(fix, ['--verify'])
+    expect(code).toBe(0)
+    expect(out).toMatch(/一致 12/)
+    expect(fs.readdirSync(fix.skills)).toHaveLength(12)
+  })
+
+  it('改一份装盘文件 → 报不同、退出码 1', () => {
+    const fix = fixture()
+    expect(install(fix, ['--line', 'xfj-long']).code).toBe(0)
+    const victim = path.join(fix.skills, 'asset-xfj-polish-revise', 'SKILL.md')
+    fs.writeFileSync(victim, `${fs.readFileSync(victim, 'utf8')}篡改\n`, 'utf8')
+    const { code, out } = install(fix, ['--verify'])
+    expect(code).toBe(1)
+    expect(out).toMatch(/不同 1/)
+  })
+
+  it('删一份装盘文件 → 报缺失、退出码 1（删掉的不能从「已装」里消失）', () => {
+    const fix = fixture()
+    expect(install(fix, ['--line', 'xfj-long']).code).toBe(0)
+    fs.rmSync(path.join(fix.skills, 'asset-xfj-setting-world'), { recursive: true, force: true })
+    const { code, out } = install(fix, ['--verify'])
+    expect(code).toBe(1)
+    expect(out).toMatch(/缺失 1/)
+  })
+
+  it('装盘目录里有构建产物之外的份 → 列出来但不判失败', () => {
+    const fix = fixture()
+    expect(install(fix, ['--line', 'xfj-long']).code).toBe(0)
+    fs.mkdirSync(path.join(fix.skills, 'stale-skill'), { recursive: true })
+    fs.writeFileSync(path.join(fix.skills, 'stale-skill', 'SKILL.md'), '---\nname: stale-skill\n---\nold', 'utf8')
+    const { code, out } = install(fix, ['--verify'])
+    expect(out).toContain('stale-skill')
+    // 范围外的是信息，不是失败：它可能是用户自己放的，也可能只是没重装。
+    expect(code).toBe(0)
+  })
+})

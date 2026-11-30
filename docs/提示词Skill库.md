@@ -306,12 +306,15 @@ node scripts/prompt-assets/install-prompt-skills.mjs --verify                   
 
 | 分类 | 份数 | 怎么装 |
 |---|---|---|
-| 产品线内 | 71 | `--line <id>` 一次装齐 |
-| 拆分前父本 | 7 | `--all` **默认跳过**；`--with-parents` 或 `--id` 才装 |
+| 产品线内 | 71 | `--line <id>` 一次装齐（明确要父本就加 `--with-parents`） |
+| 拆分前父本 | 7 | `--all` / `--line` **默认跳过**；`--with-parents` 或 `--id` 才装 |
 | 散件 | 40 | 不属于任何产品线，只能 `--all` / `--search` / `--id` |
 
 父本正文是「两条分支拼在一起」的原件。装它、绑它等于退回拆分前，而它在设置页的名字
 和两条分支几乎一样——所以默认不装、界面上也不给选（已绑的项目例外，会提示改绑哪两份）。
+
+`--verify` 的默认范围是 `installed.json` 记录的「上次装了什么」，不是「现在磁盘上有什么」：
+有人删掉一份，后者会让它从期望集合里消失，`--verify` 反而报「缺失 0」，把删除本身也藏起来。
 
 我这台机器现在的形状是个实例：`%APPDATA%\ai-novel-writer-data` 下有 `generations/`、
 `.migration/`、`backup-*`，但**根目录没有 `skills/`**；12 份 `xfj-long` 在
@@ -440,12 +443,13 @@ planning Skill 必须写 `applies_to` 把自己从这两步里排除。
 | 项 | 结果 |
 |---|---|
 | `tsc --noEmit` | 0 error |
-| `src/__tests__` + `src/shared` + `src/services/workflows` + `src/services/agent` | 144 个文件、2806 passed / 1 skipped |
+| `src/__tests__` + `src/shared` + `src/services/workflows` + `src/services/agent` + 相关套件 | 149 个文件、2840 passed / 1 skipped |
 | 浏览器（Chromium via 本机 Chrome） | 写作 Skill 设置 17 例、知识库 62 例全过 |
-| 装盘与 generation | `install-prompt-skills-target.test.ts` 8 例：按 receipt 写、多目录报错、`--all` 跳父本、`--id` 不拦 |
+| 装盘（13 例） | `install-prompt-skills.test.ts`：receipt 权威 / 多目录报错 / `--all` 跳父本 / `--line` 默认不装父本 / `--verify` 改一份与删一份都失败 |
+| check 失败路径（6 例） | `check-prompt-skills-exit.test.ts`：删 `kind` / 改错 `applies_to` / 删文件 都 exit 1 并点名 |
 | 生成幂等 | 重跑 build，id 集合与内容不变（`generatedAt` 会变，其余不动） |
 | 可安装性 | `check-prompt-skills.mts` 118/118 通过，退出码 0（任一项不通过就 exit 1） |
-| 账本一致性 | 118 个 Skill 与磁盘逐一对应，11 条产品线无失效指针 |
+| 账本一致性 | 118 个 Skill 与磁盘逐一对应，11 条产品线无失效指针；文件的 `stage/kind/applies_to` 与 `index.json` 逐份对齐 |
 | 分类覆盖 | 71 产品线内 + 7 父本 + 40 散件 = 118，没有孤儿 |
 | 体积 | 118 个文件共 1.2MB，最大 52.3KB，无一个超 64KiB |
 | 32 KiB 上限 | `prompt-skill-real-file-budget.test.ts`：12 份超大 planning Skill 现在都靠 `applies_to` 挡住 manifest，剩余 30 份未声明的都小于余量 |

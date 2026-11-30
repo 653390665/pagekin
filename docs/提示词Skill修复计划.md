@@ -42,15 +42,36 @@ N1 值得单独说：它意味着**过去所有「check exit 0」都不构成证
 
 ---
 
-## 0.2 本轮验证
+## 0.2 本轮验证（第三轮：测试验证）
 
 | 项 | 结果 |
 |---|---|
 | `tsc --noEmit` | 0 error |
-| `src/__tests__` + `src/shared` + `src/services/workflows` + `src/services/agent` | 144 文件 / 2806 passed / 1 skipped |
-| 提示词链路专项（全链路 + applies_to + 真实文件预算 + 绑定版本 + 装盘目标） | 全部通过 |
+| `src/__tests__` + `src/shared` + `src/services/workflows` + `src/services/agent` + 相关套件 | **149 文件 / 2840 passed / 1 skipped** |
+| 提示词链路专项 | 全链路 8 例、applies_to 端到端 3 例、真实文件预算 7 例、绑定版本 10 例、已装运行时 2 例，全过 |
 | 浏览器（本机 Chrome） | 写作 Skill 设置 17 例 + 知识库 62 例 |
-| `check-prompt-skills.mts` | exit 0；删一份 `kind:` → exit 1 |
+| 装盘（新） | `install-prompt-skills.test.ts` 13 例：receipt 权威 / 多目录报错 / `--all` 跳 7 父本 / `--line` 默认不装父本 / `--verify` 改一份与删一份都 exit 1 / 范围外多出的份不判失败 |
+| check 失败路径（新） | `check-prompt-skills-exit.test.ts` 6 例：删 `kind` / 改错 `applies_to` / 删文件 / 删分支声明 都 exit 1 并点名；跑完仓库产物仍一致 |
+| 负向手工验证 | `C:\Users\1\AppData\Local\Temp\negative-tests.mjs` 共 24 项断言（check 4 组 + 装盘 5 组 + 多 generation 1 组），24/24 通过 |
+| `scripts/__tests__` 全量 | 29 failed / 702 passed —— **全部** 是 release/CI/打包夹具类（要 `pwsh`、要同上签名或云端夹具），`git stash` 掉本轮改动后同样失败，与本轮无关 |
+
+### 0.2.1 这轮发现的两个新问题（都已修）
+
+| # | 问题 | 证据 | 处理 |
+|---|---|---|---|
+| N4 | `--verify` 的默认范围是「现在磁盘上有什么」 | 删掉一份后它从期望集合里消失，`--verify` 报「缺失 0」——把删除本身也藏起来了 | 改成读 `installed.json` 记录的「上次装了什么」；没有记录时才退回磁盘现况 |
+| N5 | `--line` 不接受 `--with-parents` | `--line xfj-long --with-parents` 仍只装 12 份，且没有任何提示 | `--line` 也认这个开关；默认打印「这条线的 N 份父本没装」 |
+| N6 | check 读的是 `index.json` 的 `appliesTo`，不读文件里的 `applies_to` | 手改一份 SKILL.md 的 `applies_to` 后 check 仍 exit 0 | 新增「文件与账本逐份对齐」检查（`stage` / `kind` / `applies_to` / 父本必须有 `superseded_by`） |
+| N7 | 装盘测试会把 `installed.json` 写进仓库 | 测试不带 `--dry` 的 `--line` 会跑到真实 `data/prompt-skills` | 测试改 cwd 到沙箱副本；`installed.json` 也加进 `.gitignore` |
+
+### 0.2.2 一个与本仓库无关的环境问题
+
+本机 node v22.22.2 **从 `G:` 往 `C:` 做 `fs.cpSync(…, { recursive: true })` 会让进程直接崩掉**
+（退出码 `-1073740791` / `0xC0000409`），同盘 `C: → C:` 正常。崩在子进程里时 vitest 只报
+「Worker exited unexpectedly」，看不出原因。
+
+`install-prompt-skills.mjs` 早就在注释里记过「Windows 上 cpSync 往 APPDATA 写会 ESRCH」，
+所以它本来就是读+写；这轮两个新测试也改用自己写的递归复制。**别在这台机器上用跨盘 `cpSync`。**
 
 ---
 

@@ -229,20 +229,38 @@ if (args.includes('--verify')) {
   const stageArg = flag('--stage')
   const idArg = flag('--id')
 
-  // 期望集合：显式给了选择器就按选择器算，否则按「已装」算（不报缺失）。
+  // 期望集合：显式给了选择器就按选择器算；否则按 `installed.json` 记录的「上次装了什么」算。
+  // 用记录而不是「现在磁盘上有什么」——否则有人删掉一份，它就不在「已装」里，
+  // `--verify` 反而报「缺 0」，把删掉这件事自己也藏起来了。
   let expected
+  let scopeNote = ''
   if (args.includes('--all')) expected = units
   else if (lineArg) {
     const line = index.lines.find(l => l.id === lineArg)
     if (!line) { console.error(`没有这条产品线：${lineArg}`); process.exit(1) }
-    expected = line.skillIds.map(skillId => byId.get(skillId)).filter(Boolean)
+    // 装了父本才算期望 —— 与安装时同一条规则，否则 --verify 会永远报「缺失 N 份父本」。
+    const lineParents = (index.parents ?? []).filter(p => p.line === lineArg).map(p => p.skillId)
+    const ids = requested ? [...line.skillIds, ...lineParents] : line.skillIds
+    expected = ids.map(skillId => byId.get(skillId)).filter(Boolean)
   } else if (stageArg) expected = units.filter(u => u.meta.stage === stageArg)
   else if (idArg) expected = units.filter(u => u.id === idArg)
-  else expected = null
+  else {
+    const installedPath = path.join(SKILLS, 'installed.json')
+    const recorded = existsSync(installedPath)
+      ? (JSON.parse(readFileSync(installedPath, 'utf8'))?.units ?? []).map((unit) => unit.id)
+      : []
+    if (recorded.length) {
+      expected = recorded.map(id => byId.get(id)).filter(Boolean)
+      scopeNote = `按 installed.json 记录的 ${recorded.length} 份`
+    } else {
+      expected = null
+      scopeNote = '已装的全部（没有 installed.json，按磁盘现况）'
+    }
+  }
 
   console.log(`核对：${target.skills}`)
   console.log(`generation：${target.generation}（来源：${target.source}）`)
-  console.log(`范围：${expected ? `${expected.length} 份（按参数）` : '已装的全部'}${requested ? '，含拆分前父本' : ''}\n`)
+  console.log(`范围：${expected ? `${expected.length} 份（${scopeNote || '按参数'}）` : scopeNote}${requested ? '，含拆分前父本' : ''}\n`)
 
   const installedNames = existsSync(target.skills)
     ? readdirSync(target.skills, { withFileTypes: true })
@@ -303,6 +321,13 @@ if (lineId) {
     process.exit(1)
   }
   picks.push(...line.skillIds.map(skillId => byId.get(skillId)).filter(Boolean))
+  // 一条线默认只装分支（skillIds 里本来就不含父本）。要连父本一起装，和 --all 用同一个开关。
+  const lineParents = (index.parents ?? []).filter(p => p.line === lineId).map(p => p.skillId)
+  if (lineParents.length && args.includes('--with-parents')) {
+    picks.push(...lineParents.map(skillId => byId.get(skillId)).filter(Boolean))
+  } else if (lineParents.length) {
+    console.log(`这条线的 ${lineParents.length} 份拆分前父本没装（要装加 --with-parents）`)
+  }
 }
 if (stage) picks.push(...units.filter(u => u.meta.stage === stage))
 if (id) {

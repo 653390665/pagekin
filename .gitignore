@@ -69,3 +69,6 @@ tailwind.config.js.bak
 
 # 浏览器测试失败时生成的截图，不入库
 __screenshots__/
+
+# 装盘产物：记录这次装到哪个 generation（含本机路径与 UUID），不入库
+data/prompt-skills/installed.json
