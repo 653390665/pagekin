@@ -5,15 +5,56 @@
 
 ---
 
-## 0. 一句话结论
+## 0. 状态（已实施）
 
-`e53bfda` 修的是「**绑得上但生成时失败**」这一类。剩下的问题集中在另一类：
-**「装错了但不报错」** —— 装盘写进应用不读的目录、`--all` 装上早该淘汰的父本、
-40 份散件作者不知道只能怎么装。这类比报错更难查，所以排最前。
+批次 A / B / C 已落地，提交见 `git log --oneline -- docs/提示词Skill修复计划.md`。
+
+| # | 项 | 状态 | 落点 |
+|---|---|---|---|
+| A0 | `index.json` 增 `parents[]` / `loose[]` / `classification` | ✅ | `build-skills.mjs`、`check-prompt-skills.mts` |
+| A1 | 装盘按 `.migration/receipt.json` 选 generation | ✅ | `install-prompt-skills.mjs` |
+| A2 | fire 英文线标 `en-US`（脑洞保持 `zh-CN`） | ✅ | `build-skills.mjs` 的 `TARGET_LANGUAGE` |
+| A3 | `--all` 默认跳过 7 份父本，`--with-parents` 才装 | ✅ | `install-prompt-skills.mjs` |
+| B1 | 父本不进出下拉，已绑的例外并提示改绑 | ✅ | `SkillSettings.tsx` + `superseded_by` |
+| B2 | `advisory` 进 runtime，绑定前确认 | ✅ | `writing-skills.ts`、`SkillSettings.tsx` |
+| B3 | `--list` 分三块；`--lines` 提示散件 | ✅ | `install-prompt-skills.mjs` |
+| B4 | `--verify` 逐字节核对 | ✅ | `install-prompt-skills.mjs` |
+| C1 | 语言门补括号 + 锁住「内置不豁免语言」 | ✅ | `generation-source-binding.ts` |
+| C2 | check 加孤儿 / `kind` / 父本分支断言，并**真的设置退出码** | ✅ | `check-prompt-skills.mts` |
+| C4 | 文档数字改为指向 `index.json` / 命令输出 | ✅ | `docs/提示词Skill库.md`、`docs/写作Skill链路诊断.md` |
+| C5 | 全链路用例改断规则、补 `chapter-draft` 三个后缀 | ✅ | `prompt-skills-full-chain.test.ts` |
+| C3 | `slotMutex` 进设置页 | ⏸ 已知不做 | 需要运行时读 `data/prompt-skills/index.json`，代价大于收益 |
+
+**两个决策已按推荐执行**：`fire-en` 标 `en-US`；`--all` 默认不装父本。
 
 ---
 
-## 1. 问题清单
+## 0.1 实施时新发现的问题（不在原计划里）
+
+| # | 问题 | 证据 | 处理 |
+|---|---|---|---|
+| N1 | `check-prompt-skills.mts` **从不设置退出码** | 全文件没有 `process.exit`；打印 `!!` 也 exit 0 | 已修：统一收进 `failures[]`，末尾 `process.exitCode` |
+| N2 | 乐乐乐 6 份 style 的 `variant_of` 指向**另一条资产**的 id | 两个资产撞了同一个 slug，`base` 归了「小红书爆款短篇第三步」 | 已修：改指 `source_asset`（源资产名） |
+| N3 | `.gitignore` 的 `__screenshots__/` 规则在 `fd7364b` 里丢了 | 三行注释被并进各自的 pattern | 已在上一提交修；本轮跑浏览器测试确认不再产生截图目录 |
+
+N1 值得单独说：它意味着**过去所有「check exit 0」都不构成证据**。上面表格里那些断言
+以前只打印、不失败。现在任一项不通过就 `exit 1`，并且有一条用例（删一份 `kind:`）验证过这条路径。
+
+---
+
+## 0.2 本轮验证
+
+| 项 | 结果 |
+|---|---|
+| `tsc --noEmit` | 0 error |
+| `src/__tests__` + `src/shared` + `src/services/workflows` + `src/services/agent` | 144 文件 / 2806 passed / 1 skipped |
+| 提示词链路专项（全链路 + applies_to + 真实文件预算 + 绑定版本 + 装盘目标） | 全部通过 |
+| 浏览器（本机 Chrome） | 写作 Skill 设置 17 例 + 知识库 62 例 |
+| `check-prompt-skills.mts` | exit 0；删一份 `kind:` → exit 1 |
+
+---
+
+## 1. 原问题清单（保留作为背景）
 
 ### 1.1 已修（`e53bfda`，不再列条目）
 

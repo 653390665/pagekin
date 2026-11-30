@@ -10,6 +10,7 @@ source_asset: "沐殇专用克苏鲁细纲"
 source_bytes: 50323
 line: "ms-cthulhu"
 applies_to: [chapter-blueprint-directory]
+superseded_by: [asset-ms-beats-beats-e09bd6-mode-main, asset-ms-beats-beats-e09bd6-mode-minor]
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

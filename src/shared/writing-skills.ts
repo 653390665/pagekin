@@ -49,6 +49,19 @@ export interface WritingSkillMetadata {
    * `generate-core-seed`。写错不会静默失效：注入时会打出「跳过」及其原因。
    */
   appliesTo?: readonly string[]
+  /**
+   * 这条 Skill 已被拆成多份更具体的分支（`mode-main` / `mode-minor` / 语体档）。
+   *
+   * 父本自己也是一份可安装文件，正文是**两条分支拼在一起的原文**；绑它等于退回拆分前。
+   * 设置页据此把父本标成「已拆分」并默认不让选，避免在名字几乎相同的选项里选错。
+   * 值是可绑定的分支 skillId。
+   */
+  supersededBy?: readonly string[]
+  /**
+   * `advisory` = 产出的是分析报告（拆书类），绑死在写作阶段会与 JSON 合同抢话。
+   * 建议「临时绑 → 跑一次 → 解绑」，报告粘进知识库。缺省 = 正常方法档。
+   */
+  bindRecommendation?: 'advisory'
 }
 
 export interface WritingSkillInspection {
@@ -314,6 +327,9 @@ function normalizedAppliesTo(value: string | undefined): readonly string[] | und
   return entries.length ? Object.freeze([...new Set(entries)]) : undefined
 }
 
+/** `superseded_by: [a, b]` 与 `applies_to` 同一种列表写法。 */
+const normalizedSupersededBy = normalizedAppliesTo
+
 /**
  * kind 的解析：显式声明优先；没有声明时按内容推断。
  *
@@ -411,6 +427,8 @@ function inspectSkill(raw: string, parsed: {
       stage: normalizedStage(fields.stage),
       kind: normalizedKind(fields.kind, content),
       ...(normalizedAppliesTo(fields.applies_to) ? { appliesTo: normalizedAppliesTo(fields.applies_to)! } : {}),
+      ...(normalizedSupersededBy(fields.superseded_by) ? { supersededBy: normalizedSupersededBy(fields.superseded_by)! } : {}),
+      ...(fields.bind_recommendation?.trim().toLowerCase() === 'advisory' ? { bindRecommendation: 'advisory' as const } : {}),
     },
     content,
     compatible: reasons.size === 0,

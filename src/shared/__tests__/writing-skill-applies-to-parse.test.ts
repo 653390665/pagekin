@@ -46,3 +46,27 @@ describe('applies_to 的解析', () => {
     expect(Object.isFrozen(appliesTo)).toBe(true)
   })
 })
+
+describe('superseded_by / bind_recommendation 的解析', () => {
+  it('缺省时不带这两个字段（旧 Skill 行为完全不变）', () => {
+    const metadata = skill('').metadata
+    expect(metadata.supersededBy).toBeUndefined()
+    expect(metadata.bindRecommendation).toBeUndefined()
+  })
+
+  it('superseded_by 与 applies_to 同一种列表写法', () => {
+    const metadata = skill('superseded_by: [a-mode-main, a-mode-minor]\n').metadata
+    expect(metadata.supersededBy).toEqual(['a-mode-main', 'a-mode-minor'])
+    expect(Object.isFrozen(metadata.supersededBy)).toBe(true)
+  })
+
+  it('superseded_by 空数组按未声明处理', () => {
+    expect(skill('superseded_by: []\n').metadata.supersededBy).toBeUndefined()
+  })
+
+  it('bind_recommendation: advisory 才被认，其它值忽略', () => {
+    expect(skill('bind_recommendation: advisory\n').metadata.bindRecommendation).toBe('advisory')
+    expect(skill('bind_recommendation: ADVISORY\n').metadata.bindRecommendation).toBe('advisory')
+    expect(skill('bind_recommendation: optional\n').metadata.bindRecommendation).toBeUndefined()
+  })
+})

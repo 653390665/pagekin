@@ -10,6 +10,7 @@ source_asset: "【小飞鸡】长篇细纲_一次十章可循环，双模式使�
 source_bytes: 29457
 line: "xfj-long"
 applies_to: [chapter-blueprint-directory]
+superseded_by: [asset-xfj-beats-beats-b72693-mode-main, asset-xfj-beats-beats-b72693-mode-minor]
 stripped_protocol_bytes: 816
 ---
 > **来源与优先级**

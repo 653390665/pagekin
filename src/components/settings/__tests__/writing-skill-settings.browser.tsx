@@ -246,6 +246,85 @@ describe('writing skill settings', () => {
     })
   })
 
+  it('keeps a pre-split parent out of the selects and says how to rebind', async () => {
+    // 父本正文是两条分支拼起来的原文。它能装、能绑，但绑它等于退回拆分前，
+    // 而且名字和两条分支几乎一样——所以默认不给选。
+    invoke.mockImplementation(async (channel: string) => channel === 'skills:list-user'
+      ? [{
+          name: 'cast-parent',
+          baseDir: 'managed://skills/cast-parent',
+          filePath: 'managed://skills/cast-parent/SKILL.md',
+          content: '---\nname: cast-parent\ndescription: Cast cards\nlanguage: bilingual\nstage: planning\nkind: guidance\nsuperseded_by: [user:cast-main, user:cast-minor]\n---\nBoth branches.',
+          bundle: { status: 'none' },
+        }]
+      : ipcResult(channel))
+    await act(async () => root?.unmount())
+    root = createRoot(container!)
+    await act(async () => root?.render(<SkillSettings />))
+
+    const library = page.getByRole('region', { name: 'Skill library' })
+    await expect.element(library.getByText(/pre-split parent/u)).toBeVisible()
+    await expect.element(library.getByText(/user:cast-main, user:cast-minor/u)).toBeVisible()
+    // 下拉里不出现——否则作者在三个几乎同名的选项里选，选错就退回拆分前。
+    expect(container?.querySelector('option[value="user:cast-parent"]')).toBeNull()
+  })
+
+  it('still shows a pre-split parent that is already bound, and tells the author what to rebind', async () => {
+    // 已经绑了父本的项目不能把选项藏掉：那会让 select 的 value 指向不存在的 option，
+    // 界面显示成「不启用」，而实际绑定还在，工作流起不来时作者完全看不懂。
+    invoke.mockImplementation(async (channel: string) => {
+      if (channel === 'skills:list-user') return [{
+        name: 'cast-parent',
+        baseDir: 'managed://skills/cast-parent',
+        filePath: 'managed://skills/cast-parent/SKILL.md',
+        content: '---\nname: cast-parent\ndescription: Cast cards\nlanguage: bilingual\nstage: planning\nkind: guidance\nsuperseded_by: [user:cast-main, user:cast-minor]\n---\nBoth branches.',
+        bundle: { status: 'none' },
+      }]
+      if (channel === 'fs:check-exists') return true
+      if (channel === 'fs:read-file') {
+        return { success: true, content: JSON.stringify({ version: 2, bindings: { planning: { guidance: 'user:cast-parent' } } }) }
+      }
+      return ipcResult(channel)
+    })
+    await act(async () => root?.unmount())
+    root = createRoot(container!)
+    await act(async () => root?.render(<SkillSettings />))
+
+    await vi.waitFor(() => expect(container?.querySelector('option[value="user:cast-parent"]')).not.toBeNull())
+    const select = container?.querySelector<HTMLSelectElement>('select[aria-label="Planning guidance skill"]')
+    await vi.waitFor(() => expect(select?.value).toBe('user:cast-parent'))
+    // 两处提示：绑定控件旁（可执行）与库里（解释这是什么）。
+    const bindings = container?.querySelector('section[aria-labelledby="writing-skill-bindings-title"]')
+    expect(bindings?.textContent).toContain('contains both branches')
+    expect(bindings?.textContent).toContain('user:cast-main, user:cast-minor')
+  })
+
+  it('asks before binding a report-type skill', async () => {
+    // 拆书类产出的是 4000 字报告，绑死会与 JSON 合同抢话。装盘时打印过一次，之后就没有提示了。
+    invoke.mockImplementation(async (channel: string) => channel === 'skills:list-user'
+      ? [{
+          name: 'book-breakdown',
+          baseDir: 'managed://skills/book-breakdown',
+          filePath: 'managed://skills/book-breakdown/SKILL.md',
+          content: '---\nname: book-breakdown\ndescription: Breakdown report\nlanguage: bilingual\nstage: planning\nkind: guidance\nbind_recommendation: advisory\n---\nWrite a long report.',
+          bundle: { status: 'none' },
+        }]
+      : ipcResult(channel))
+    await act(async () => root?.unmount())
+    root = createRoot(container!)
+    await act(async () => root?.render(<SkillSettings />))
+
+    await vi.waitFor(() => expect(container?.querySelector('option[value="user:book-breakdown"]')).not.toBeNull())
+    await act(async () => {
+      await page.getByLabelText('Planning guidance skill').selectOptions('user:book-breakdown')
+    })
+    // 取消：不写绑定文件。
+    await expect.element(page.getByRole('dialog')).toBeVisible()
+    await act(async () => page.getByRole('button', { name: 'Cancel' }).click())
+    await vi.waitFor(() => expect(page.getByRole('dialog').query()).toBeNull())
+    expect(invoke).not.toHaveBeenCalledWith('fs:write-file', expect.anything(), expect.anything(), expect.anything())
+  })
+
   it('inspects a GitHub candidate before offering installation', async () => {
     await act(async () => {
       await page.getByLabelText('GitHub skill URL').fill('https://github.com/acme/scene-craft')

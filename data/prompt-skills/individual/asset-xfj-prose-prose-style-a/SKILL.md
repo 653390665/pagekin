@@ -7,7 +7,7 @@ language: zh-CN
 stage: drafting
 kind: style
 source_asset: "乐乐乐专用正文提示词"
-variant_of: "asset-xfj-prose-prose"
+variant_of: "乐乐乐专用正文提示词"
 style: A
 ---
 > **来源与优先级**

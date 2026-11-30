@@ -587,7 +587,13 @@ export function buildGenerationSourceBinding(deps: GenerationSourceBindingDepend
         const bundled = bundle.status === 'intact' ? bundle.files.flatMap(file => [file.path, file.content]) : [];
         // Bundled skills are an existing product capability, selected through
         // the trusted pure getter. External imports retain their stricter gate.
-        if (scope !== 'builtin' && !inspected.compatible || !['bilingual', facts.language].includes(inspected.metadata.language))
+        //
+        // 括号是必要的：`&&` 优先于 `||`，不写括号时语义是
+        // `(内置 && 不兼容) || 语言不符`，即内置 Skill 完全跳过兼容性检查。
+        // 目前内置全都兼容、且都是 bilingual，所以这条一直没被发现；加一份中文内置 Skill
+        // 就会漏过语言门，加一份不兼容的内置 Skill 就会漏过兼容门。
+        const compatible = scope === 'builtin' || inspected.compatible;
+        if (!compatible || !['bilingual', facts.language].includes(inspected.metadata.language))
             fail('GENERATION_SKILL_INCOMPATIBLE');
         skills.push({ stage, identity: id, hash: hash(bundled.length ? JSON.stringify([text, ...bundled]) : text) });
       }

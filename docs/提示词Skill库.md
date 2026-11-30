@@ -261,31 +261,57 @@ applies_to: [generate-plot-architecture]
 ```powershell
 node scripts/prompt-assets/install-prompt-skills.mjs --lines                     # 看有哪些产品线
 node scripts/prompt-assets/install-prompt-skills.mjs --line xfj-long             # 装一整条线
-node scripts/prompt-assets/install-prompt-skills.mjs --list                      # 按阶段列全部
+node scripts/prompt-assets/install-prompt-skills.mjs --list                      # 分三类列出全部 118 份
 node scripts/prompt-assets/install-prompt-skills.mjs --stage planning            # 装一个阶段的
 node scripts/prompt-assets/install-prompt-skills.mjs --search 克苏鲁             # 按名字搜
 node scripts/prompt-assets/install-prompt-skills.mjs --id asset-ms-beats-beats-e09bd6-mode-main
-node scripts/prompt-assets/install-prompt-skills.mjs --all                       # 全装（118 条）
+node scripts/prompt-assets/install-prompt-skills.mjs --all                       # 全装（111 条，跳过拆分前父本）
+node scripts/prompt-assets/install-prompt-skills.mjs --all --with-parents        # 连 7 份父本一起装（118 条）
 node scripts/prompt-assets/install-prompt-skills.mjs --line fh-short-paid --dry   # 只看路径
+node scripts/prompt-assets/install-prompt-skills.mjs --verify                    # 核对已装的与构建产物逐字节一致
 ```
 
 落点：
 
 ```
-<应用数据根>/generations/<最新 generation>/skills/<skill-id>/SKILL.md
+<应用数据根>/generations/<receipt 里的 generation>/skills/<skill-id>/SKILL.md
 ```
 
 应用数据根按 Pagekin 自己的规则解析：`AI_NOVEL_APP_DATA_HOME` → 否则 `%APPDATA%\ai-novel-writer-data`。
 
 装完在「设定 → 写作 Skills → 本机 Skill」点刷新。
 
-**装盘脚本写的是最新 generation。** `VELA_HOME` 被固定成
-`<应用数据根>/generations/<admitted generation>`，`skills:list-user` 只读那一层。
-所以：
+### 装到哪个 generation：按 receipt，不按目录名
 
-- 应用每次重建 generation（迁移/恢复）后，旧目录里的 Skill 不会被新进程看到，要重装一次。
-- 反过来，装盘脚本按 `generations/` 里最新的目录写；如果最后一次迁移产出了新的空 generation，
-  就会写进一个应用根本不会读的位置——`--dry` 只打印路径，能提前看出来。
+`VELA_HOME` 被固定成 `<应用数据根>/generations/<receipt.generation>`
+（`global-data-migration.ts` 的 `ready()`），`skills:list-user` 只读那一层。
+脚本现在读同一个 `.migration/receipt.json`，输出里会写「来源：`.migration/receipt.json`」。
+
+以前它按目录名字典序取最大。迁移产生第二个 generation 后，两者可能不是同一个——
+脚本会写进应用永远不读的位置，**而且不报错**。现在的行为：
+
+| 情况 | 行为 |
+|---|---|
+| 有 receipt，指向的目录存在 | 按 receipt 写，打印 `来源：.migration/receipt.json` |
+| 有 receipt，但目录不存在 | 报错退出，不自己新建 |
+| receipt 未完成（`completed: false`） | 报错退出 |
+| 没有 receipt，只有一个目录 | 退回这个目录，打印 `来源：目录里唯一的一个` |
+| 没有 receipt，有多个目录 | **报错退出**，列出现有目录 |
+
+`--verify` 用同一条规则，所以它也能抓出「上次装到了应用不读的 generation」。
+
+### 三份分类：产品线内 / 拆分前父本 / 散件
+
+`index.json` 把 118 份分成三类，`--list` 也按这三块列：
+
+| 分类 | 份数 | 怎么装 |
+|---|---|---|
+| 产品线内 | 71 | `--line <id>` 一次装齐 |
+| 拆分前父本 | 7 | `--all` **默认跳过**；`--with-parents` 或 `--id` 才装 |
+| 散件 | 40 | 不属于任何产品线，只能 `--all` / `--search` / `--id` |
+
+父本正文是「两条分支拼在一起」的原件。装它、绑它等于退回拆分前，而它在设置页的名字
+和两条分支几乎一样——所以默认不装、界面上也不给选（已绑的项目例外，会提示改绑哪两份）。
 
 我这台机器现在的形状是个实例：`%APPDATA%\ai-novel-writer-data` 下有 `generations/`、
 `.migration/`、`backup-*`，但**根目录没有 `skills/`**；12 份 `xfj-long` 在
@@ -365,8 +391,15 @@ Pagekin 的角色记录只有 7 个长文本字段，且**校验路径分两种*
 | 不超 64 KiB | 装不进去 |
 | `compatible` | 依赖脚本/hook/子代理/工具，或带防转载尾巴 |
 | `index.json` 与磁盘一致 | `--line` 会漏装或多装 |
+| 分类表覆盖全部 118 份 | 有孤儿 = 装了但 `--line` 装不到、界面上也不知怎么用 |
+| 每份都显式声明 `kind` | 缺省会走正则启发式猜，猜错就是方法档进了风格槽 |
+| `applies_to` 都是已知 purpose | 写错一个字母 = 永远不注入，且运行时不报错 |
 
-当前结果：**118 个全部可安装、可绑定，最大 52.3KB；账本与磁盘一致，11 条产品线。**
+这些走的是**退出码**，不是只看输出：以前这个脚本从不让 `process.exit` 非零，
+所以「打印了 `!!` 但 exit 0」等于没检查。现在任一不通过就 `exit 1`。
+
+当前结果：**118 个全部可安装、可绑定，最大 52.3KB；账本与磁盘一致，11 条产品线；
+71 产品线内 + 7 父本 + 40 散件 = 118，没有孤儿。**
 
 ### 3. 装了不污染项目
 
@@ -407,10 +440,12 @@ planning Skill 必须写 `applies_to` 把自己从这两步里排除。
 | 项 | 结果 |
 |---|---|
 | `tsc --noEmit` | 0 error |
-| `src/__tests__` + `src/shared` + `src/services/workflows` + `src/services/agent` | 144 个文件、2800 passed / 1 skipped |
-| 浏览器（Chromium via 本机 Chrome） | 写作 Skill 设置 14 例、知识库 62 例全过 |
+| `src/__tests__` + `src/shared` + `src/services/workflows` + `src/services/agent` | 144 个文件、2806 passed / 1 skipped |
+| 浏览器（Chromium via 本机 Chrome） | 写作 Skill 设置 17 例、知识库 62 例全过 |
+| 装盘与 generation | `install-prompt-skills-target.test.ts` 8 例：按 receipt 写、多目录报错、`--all` 跳父本、`--id` 不拦 |
 | 生成幂等 | 重跑 build，id 集合与内容不变（`generatedAt` 会变，其余不动） |
-| 可安装性 | `check-prompt-skills.mts` 118/118 通过，退出码 0 |
+| 可安装性 | `check-prompt-skills.mts` 118/118 通过，退出码 0（任一项不通过就 exit 1） |
 | 账本一致性 | 118 个 Skill 与磁盘逐一对应，11 条产品线无失效指针 |
+| 分类覆盖 | 71 产品线内 + 7 父本 + 40 散件 = 118，没有孤儿 |
 | 体积 | 118 个文件共 1.2MB，最大 52.3KB，无一个超 64KiB |
 | 32 KiB 上限 | `prompt-skill-real-file-budget.test.ts`：12 份超大 planning Skill 现在都靠 `applies_to` 挡住 manifest，剩余 30 份未声明的都小于余量 |

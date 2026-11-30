@@ -107,6 +107,37 @@ describe('全链路：118 份 SKILL.md 从磁盘到提示词', () => {
     expect(mismatched).toEqual([])
   })
 
+  it('④ 分类表（产品线内 / 父本 / 散件）恰好覆盖 118 份，且父本都标了 superseded_by', () => {
+    const inLines = new Set(index.lines.flatMap((line: { skillIds: string[] }) => line.skillIds))
+    const parents = index.parents as { skillId: string; variants: string[] }[]
+    const loose = index.loose as { skillId: string }[]
+    const all = [...index.assets.map((a: { skillId?: string }) => a.skillId),
+      ...index.variants.map((v: { id: string }) => v.id)].filter(Boolean) as string[]
+
+    // 71 + 7 + 40 = 118。任何一个不进这三类，就是「装了但 --line 装不到、界面上也不知该怎么用」。
+    expect(new Set([...inLines, ...parents.map(p => p.skillId), ...loose.map(l => l.skillId)]).size).toBe(all.length)
+    expect(inLines.size + parents.length + loose.length).toBe(all.length)
+
+    // 父本必须能注册到、并且 frontmatter 指向它自己的分支。
+    const registered = registerAll(parents.map(p => p.skillId))
+    for (const parent of parents) {
+      const skill = registered.get(parent.skillId)
+      expect(skill, `${parent.skillId} 注册不上`).toBeTruthy()
+      expect(skill!.writingSkill.metadata.supersededBy, `${parent.skillId} 没标 superseded_by`).toEqual(parent.variants)
+      // 分支必须真的存在，否则「已拆分」是假的。
+      for (const variant of parent.variants) {
+        expect(readdirSyncSafe(), `${variant} 不在磁盘上`).toContain(variant)
+      }
+    }
+  })
+
+  it('④b 拆分父本已从产品线里移出（--line 装的是分支，不是父本）', () => {
+    const inLines = new Set(index.lines.flatMap((line: { skillIds: string[] }) => line.skillIds))
+    for (const parent of index.parents as { skillId: string }[]) {
+      expect(inLines.has(parent.skillId), `${parent.skillId} 还在产品线里，--line 会把父本也装上`).toBe(false)
+    }
+  })
+
   it('⑤ 每个注入点都够得着：把一格里所有候选逐个绑上，每个都能被注入', () => {
     // 对每格里的每一份候选单独绑一次，确认它至少能在本阶段的一个注入点上注入。
     // 若某份声明了 applies_to 却写了个不存在的 purpose，它就会一次都注不进去——这里能抓到。

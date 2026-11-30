@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30T11:22:27.058Z",
+  "generatedAt": "2026-11-30T13:17:13.888Z",
   "source": "data/prompt-assets",
   "assets": [
     {
@@ -612,7 +612,7 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 21693,
+      "skillBytes": 21778,
       "line": "xfj-long",
       "splitBytes": {
         "main": 17379,
@@ -680,7 +680,7 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 29894,
+      "skillBytes": 29991,
       "line": "xfj-long",
       "splitBytes": {
         "main": 23048,
@@ -947,7 +947,7 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 13788,
+      "skillBytes": 13885,
       "line": "xfj-pkm",
       "splitBytes": {
         "main": 12525,
@@ -1050,7 +1050,7 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 35889,
+      "skillBytes": 35970,
       "line": "ms-pokemon",
       "splitBytes": {
         "main": 34679,
@@ -1201,7 +1201,7 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 51469,
+      "skillBytes": 51564,
       "line": "ms-cthulhu",
       "splitBytes": {
         "main": 45235,
@@ -1379,7 +1379,7 @@
       "appliesTo": [
         "generate-plot-architecture"
       ],
-      "skillBytes": 5296,
+      "skillBytes": 5519,
       "line": "fire-en"
     },
     {
@@ -1411,7 +1411,7 @@
       "appliesTo": [
         "generate-world-building"
       ],
-      "skillBytes": 10624,
+      "skillBytes": 10847,
       "line": "fire-en"
     },
     {
@@ -1436,11 +1436,11 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 23951,
+      "skillBytes": 24271,
       "line": "fire-en",
       "splitBytes": {
-        "main": 17181,
-        "minor": 19501
+        "main": 17405,
+        "minor": 19725
       },
       "variants": [
         "asset-xfj-beats-beats-092626-mode-main",
@@ -1460,7 +1460,7 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 7661,
+      "skillBytes": 7884,
       "line": "fire-en"
     },
     {
@@ -1473,7 +1473,7 @@
       "skillId": "asset-xfj-prose-prose-0923b4",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 8867,
+      "skillBytes": 9090,
       "line": "fire-en"
     },
     {
@@ -1489,11 +1489,11 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 14090,
+      "skillBytes": 14412,
       "line": "fire-en",
       "splitBytes": {
-        "main": 14227,
-        "minor": 13067
+        "main": 14451,
+        "minor": 13291
       },
       "variants": [
         "asset-xfj-setting-cast-1ed94f-mode-main",
@@ -1779,7 +1779,7 @@
       "label": "开书（第 1–10 章）",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 17181,
+      "bytes": 17405,
       "appliesTo": [
         "chapter-blueprint-directory"
       ]
@@ -1791,7 +1791,7 @@
       "label": "循环（第 11 章起）",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 19501,
+      "bytes": 19725,
       "appliesTo": [
         "chapter-blueprint-directory"
       ]
@@ -1803,7 +1803,7 @@
       "label": "主角 / 重要配角详档",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 14227,
+      "bytes": 14451,
       "appliesTo": [
         "character-architecture-details"
       ]
@@ -1815,7 +1815,7 @@
       "label": "次要配角批量",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 13067,
+      "bytes": 13291,
       "appliesTo": [
         "character-architecture-details"
       ]
@@ -1827,7 +1827,7 @@
       "label": "A 极速爽文",
       "stage": "drafting",
       "kind": "style",
-      "bytes": 2722
+      "bytes": 2731
     },
     {
       "id": "asset-xfj-prose-prose-style-b",
@@ -1836,7 +1836,7 @@
       "label": "B 悬疑推理",
       "stage": "drafting",
       "kind": "style",
-      "bytes": 2447
+      "bytes": 2456
     },
     {
       "id": "asset-xfj-prose-prose-style-c",
@@ -1845,7 +1845,7 @@
       "label": "C 情感虐恋",
       "stage": "drafting",
       "kind": "style",
-      "bytes": 2486
+      "bytes": 2495
     },
     {
       "id": "asset-xfj-prose-prose-style-d",
@@ -1854,7 +1854,7 @@
       "label": "D 热血玄幻",
       "stage": "drafting",
       "kind": "style",
-      "bytes": 2443
+      "bytes": 2452
     },
     {
       "id": "asset-xfj-prose-prose-style-e",
@@ -1863,7 +1863,7 @@
       "label": "E 搞笑沙雕",
       "stage": "drafting",
       "kind": "style",
-      "bytes": 2458
+      "bytes": 2467
     },
     {
       "id": "asset-xfj-prose-prose-style-f",
@@ -1872,7 +1872,7 @@
       "label": "F 权谋宫斗",
       "stage": "drafting",
       "kind": "style",
-      "bytes": 2483
+      "bytes": 2492
     }
   ],
   "release": [
@@ -1958,7 +1958,7 @@
     "variants": 20,
     "files": 118,
     "sourceBytes": 924648,
-    "skillBytes": 1258902,
+    "skillBytes": 1261841,
     "strippedProtocolBytes": 7213,
     "strippedRefusalBytes": 1686,
     "refusalSentences": 31,
@@ -3264,6 +3264,359 @@
     "import-inference": "导入反推全局设定",
     "import-chapter-blueprints": "导入反推蓝图",
     "planning-material-character-extraction": "从创作资料提取角色卡"
+  },
+  "parents": [
+    {
+      "asset": "【小飞鸡】长篇角色卡生成（支持主角配角双模式）",
+      "skillId": "asset-xfj-setting-cast",
+      "variants": [
+        "asset-xfj-setting-cast-mode-main",
+        "asset-xfj-setting-cast-mode-minor"
+      ],
+      "line": "xfj-long"
+    },
+    {
+      "asset": "【小飞鸡】长篇细纲_一次十章可循环，双模式使用_",
+      "skillId": "asset-xfj-beats-beats-b72693",
+      "variants": [
+        "asset-xfj-beats-beats-b72693-mode-main",
+        "asset-xfj-beats-beats-b72693-mode-minor"
+      ],
+      "line": "xfj-long"
+    },
+    {
+      "asset": "沐殇定制细纲",
+      "skillId": "asset-xfj-beats-beats-574678",
+      "variants": [
+        "asset-xfj-beats-beats-574678-mode-main",
+        "asset-xfj-beats-beats-574678-mode-minor"
+      ],
+      "line": "xfj-pkm"
+    },
+    {
+      "asset": "沐殇专用宝可梦细纲",
+      "skillId": "asset-ms-beats-beats",
+      "variants": [
+        "asset-ms-beats-beats-mode-main",
+        "asset-ms-beats-beats-mode-minor"
+      ],
+      "line": "ms-pokemon"
+    },
+    {
+      "asset": "沐殇专用克苏鲁细纲",
+      "skillId": "asset-ms-beats-beats-e09bd6",
+      "variants": [
+        "asset-ms-beats-beats-e09bd6-mode-main",
+        "asset-ms-beats-beats-e09bd6-mode-minor"
+      ],
+      "line": "ms-cthulhu"
+    },
+    {
+      "asset": "fire定制细纲",
+      "skillId": "asset-xfj-beats-beats-092626",
+      "variants": [
+        "asset-xfj-beats-beats-092626-mode-main",
+        "asset-xfj-beats-beats-092626-mode-minor"
+      ],
+      "line": "fire-en"
+    },
+    {
+      "asset": "fire角色定制",
+      "skillId": "asset-xfj-setting-cast-1ed94f",
+      "variants": [
+        "asset-xfj-setting-cast-1ed94f-mode-main",
+        "asset-xfj-setting-cast-1ed94f-mode-minor"
+      ],
+      "line": "fire-en"
+    }
+  ],
+  "loose": [
+    {
+      "skillId": "asset-fh-prose-prose",
+      "name": "【风华出品】超强文风自适应续写",
+      "author": "y397888972",
+      "stage": "drafting",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-fh-polish-revise",
+      "name": "【风华出品】对话情绪拉扯增幅器",
+      "author": "y397888972",
+      "stage": "refinement",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-fh-polish-revise-dfb8bd",
+      "name": "【风华出品】黄金手术刀",
+      "author": "y397888972",
+      "stage": "refinement",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-fh-polish-review",
+      "name": "【风华出品】金牌主编审稿（第一步）",
+      "author": "y397888972",
+      "stage": "review",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-fh-prose-prose-046d85",
+      "name": "【风华出品】女频过七猫保底",
+      "author": "y397888972",
+      "stage": "drafting",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-fh-setting-world",
+      "name": "【风华出品】世界观生成器（第二步）",
+      "author": "y397888972",
+      "stage": "planning",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-fh-premise-premise-8593ea",
+      "name": "【风华出品】一键融梗换心",
+      "author": "y397888972",
+      "stage": "planning",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-fh-polish-revise-af5ab7",
+      "name": "【风华出品】一键润色降ai 1.0版本",
+      "author": "y397888972",
+      "stage": "refinement",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-fh-polish-revise-af68cf",
+      "name": "【风华出品】一键润色降ai 2.0版本",
+      "author": "y397888972",
+      "stage": "refinement",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-fh-prose-prose-84094f",
+      "name": "【风华出品】长短篇通用正文（最后一步）",
+      "author": "y397888972",
+      "stage": "drafting",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-fh-prose-prose-5f64c5",
+      "name": "【风华出品】自用长篇正文",
+      "author": "y397888972",
+      "stage": "drafting",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-xfj-analysis-analysis",
+      "name": "【小飞鸡】长篇拆书器_十章版_",
+      "author": "小飞鸡",
+      "stage": "planning",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-ok-premise-hook",
+      "name": "爆款-番茄风【金手指】",
+      "author": "ok0430",
+      "stage": "planning",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-fh-prose-prose-cba89c",
+      "name": "番茄正文过保底",
+      "author": "y397888972",
+      "stage": "drafting",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-fh-prose-prose-a96afb",
+      "name": "番茄正文过保底2",
+      "author": "y397888972",
+      "stage": "drafting",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-gg-analysis-analysis",
+      "name": "锅盖拆书《灵光版》",
+      "author": "行走的锅盖",
+      "stage": "planning",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-gg-prose-prose",
+      "name": "锅盖第一人称短片写作（3500字内）《灵光版》",
+      "author": "行走的锅盖",
+      "stage": "drafting",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-gg-prose-prose-8e329f",
+      "name": "锅盖男频正文直出《灵光版》",
+      "author": "行走的锅盖",
+      "stage": "drafting",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-gg-polish-revise",
+      "name": "锅盖润色扩写，去AI味《灵光版》",
+      "author": "行走的锅盖",
+      "stage": "refinement",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-mty-premise-premise",
+      "name": "猫头鹰-短篇故事脑洞生成（需人机互动,小白勿用）",
+      "author": "猫头鹰",
+      "stage": "planning",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-mty-analysis-analysis",
+      "name": "猫头鹰—短篇拆书",
+      "author": "猫头鹰",
+      "stage": "planning",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-tm-outline-arch",
+      "name": "天马-大纲生成-基础版",
+      "author": "Tenma",
+      "stage": "planning",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-tm-outline-arch-20091a",
+      "name": "天马-大纲生成-三幕式",
+      "author": "Tenma",
+      "stage": "planning",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-tm-outline-arch-2b0dec",
+      "name": "天马-大纲生成-设定强化+节奏",
+      "author": "Tenma",
+      "stage": "planning",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-tm-prose-prose",
+      "name": "天马-番茄短篇-清澈版",
+      "author": "Tenma",
+      "stage": "drafting",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-tm-premise-premise",
+      "name": "天马-脑洞生成-番茄爆款",
+      "author": "Tenma",
+      "stage": "planning",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-tm-outline-plan",
+      "name": "天马-通用章节大纲",
+      "author": "Tenma",
+      "stage": "planning",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-ok-prose-prose",
+      "name": "一次一章-【续写】",
+      "author": "ok0430",
+      "stage": "drafting",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-fh-prose-prose-9db042",
+      "name": "章纲自适应续写",
+      "author": "y397888972",
+      "stage": "drafting",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-lwl-prose-prose",
+      "name": "lwl-爆款短篇仿写与黄金开篇",
+      "author": "lwl",
+      "stage": "drafting",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-lwl-prose-prose-5a414a",
+      "name": "lwl-爆款续写",
+      "author": "lwl",
+      "stage": "drafting",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-lwl-prose-prose-fb2723",
+      "name": "lwl-顶级提示0.01",
+      "author": "lwl",
+      "stage": "drafting",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-lwl-setting-cast",
+      "name": "lwl-生成角色",
+      "author": "lwl",
+      "stage": "planning",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-lwl-setting-cast-150b21",
+      "name": "lwl-生成新角色",
+      "author": "lwl",
+      "stage": "planning",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-lwl-setting-world",
+      "name": "lwl-世界观生成",
+      "author": "lwl",
+      "stage": "planning",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-lwl-outline-arch",
+      "name": "lwl-事件生成",
+      "author": "lwl",
+      "stage": "planning",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-lwl-polish-revise",
+      "name": "lwl-网络流行语和热门梗润色",
+      "author": "lwl",
+      "stage": "refinement",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-lwl-beats-plan",
+      "name": "lwl-章节列表生成",
+      "author": "lwl",
+      "stage": "planning",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-lwl-prose-prose-5c7f1e",
+      "name": "lwl-知乎短文",
+      "author": "lwl",
+      "stage": "drafting",
+      "kind": "guidance"
+    },
+    {
+      "skillId": "asset-lwl-polish-revise-c10042",
+      "name": "lwl-AI润色指令",
+      "author": "lwl",
+      "stage": "refinement",
+      "kind": "guidance"
+    }
+  ],
+  "classification": {
+    "inLines": 71,
+    "parents": 7,
+    "loose": 40,
+    "files": 118
   },
   "appliesTo": {
     "【小飞鸡】五个长篇脑洞任你挑~开书没灵感？用我！": {

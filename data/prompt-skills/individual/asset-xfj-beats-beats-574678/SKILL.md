@@ -10,6 +10,7 @@ source_asset: "沐殇定制细纲"
 source_bytes: 13215
 line: "xfj-pkm"
 applies_to: [chapter-blueprint-directory]
+superseded_by: [asset-xfj-beats-beats-574678-mode-main, asset-xfj-beats-beats-574678-mode-minor]
 stripped_protocol_bytes: 579
 ---
 > **来源与优先级**

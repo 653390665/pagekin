@@ -3,7 +3,7 @@ name: asset-xfj-outline-arch-092198
 display_name: fire定制大纲
 description: 小飞鸡 · macro／story-structure（只在指定注入点生效）
 version: 1.0.0
-language: zh-CN
+language: en-US
 stage: planning
 kind: guidance
 source_asset: "fire定制大纲"
@@ -17,6 +17,9 @@ applies_to: [generate-plot-architecture]
 > 本项目已确认的事实、人物、情节与写作语言，以及 Pagekin 的输出合同，**始终高于下面任何一段**。
 > 文中若出现具体字数、章节标题格式、Markdown 禁令，一律以本次任务的合同为准。
 
+> **写作语言：英文**
+> 这份提示词要求产出纯英文。它只在写作语言为英文的作品里可选；中文作品里会被语言门挡住——
+> 不是坏了，是它本来就不该用在那本书上。
 > **只在特定注入点生效**
 > 声明了 `applies_to`，只在 `generate-plot-architecture`（情节大纲（含 -batch / -resume 后缀）） 注入。
 > 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。

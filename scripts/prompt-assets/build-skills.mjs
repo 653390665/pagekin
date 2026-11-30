@@ -581,6 +581,36 @@ const INJECTION_POINTS = {
 }
 
 /**
+ * 写作语言（frontmatter 的 `language`，主进程来源快照阶段按它判兼容）。
+ *
+ * 只有 fire 英文线要求「输出必须为纯英文」——它服务英文作品。标记不对的两个方向都错：
+ *   - 标 zh-CN：英文项目里被 `GENERATION_SKILL_INCOMPATIBLE` 挡住，这条线等于废的；
+ *   - 标 bilingual：中文书里能绑上，但会产出英文正文。
+ * 所以按它**实际服务的作品语言**标 `en-US`。
+ *
+ * `fire定制脑洞` 不在表里：它只要求「英文标题」，正文是中文写给作者看的创意方案，
+ * 绑在中文书的「核心创意」那一步是对的，保持缺省 zh-CN。
+ *
+ * 缺省仍是 zh-CN（其余 110 份都是中文创作方法）。
+ */
+const TARGET_LANGUAGE = {
+  'fire定制世界观': 'en-US',
+  'fire角色定制': 'en-US',
+  'fire定制大纲': 'en-US',
+  'fire定制细纲': 'en-US',
+  'fire定制章纲': 'en-US',
+  'fire定制正文': 'en-US',
+}
+
+/** 只服务英文作品的 Skill，开头补一句，免得作者以为是标错了。 */
+const ENGLISH_TARGET_NOTE = [
+  '> **写作语言：英文**',
+  '> 这份提示词要求产出纯英文。它只在写作语言为英文的作品里可选；中文作品里会被语言门挡住——',
+  '> 不是坏了，是它本来就不该用在那本书上。',
+  '',
+].join('\n')
+
+/**
  * 哪些资产该只在某几个注入点生效。
  *
  * 依据是这批提示词自己的语义：一条「万字大纲」提示词被塞进「核心创意」那一步，
@@ -829,6 +859,7 @@ for (const [name, info] of orderedAssets) {
     ].join('\n') + '\n'
     : ''
   const notes = [
+    TARGET_LANGUAGE[name] === 'en-US' ? ENGLISH_TARGET_NOTE : '',
     guard
       ? ['> **这份文件里有两套口径**', `> ${guard.modes}。`, `> ${guard.note}`, ''].join('\n') + '\n'
       : '',
@@ -848,12 +879,14 @@ for (const [name, info] of orderedAssets) {
     description: `${info.author} · ${info.dir}／${info.output || '—'}${guard ? '（含两套口径，见开头）' : ''}${advisory ? '（分析报告，建议临时绑）' : ''}${appliesTo ? '（只在指定注入点生效）' : ''}`,
     stage,
     kind,
+    language: TARGET_LANGUAGE[name] ?? 'zh-CN',
     extra: [
       `source_asset: ${JSON.stringify(name)}`,
       `source_bytes: ${record.sourceBytes}`,
       ...(lineId ? [`line: ${JSON.stringify(lineId)}`] : []),
       ...(appliesTo ? [`applies_to: [${appliesTo.join(', ')}]`] : []),
       ...(advisory ? ['bind_recommendation: advisory'] : []),
+      ...(MODE_SPLITS[name] ? [`superseded_by: [${id}-mode-main, ${id}-mode-minor]`] : []),
       ...(stripped ? [`stripped_protocol_bytes: ${stripped.bytes}`] : []),
       ...(cut ? [`cut_output_tail_bytes: ${cut.bytes}`] : []),
     ],
@@ -893,6 +926,7 @@ for (const [name, info] of orderedAssets) {
         description: `${info.author} · 只含「${label}」这一条分支，与另一条互斥${appliesTo ? '（只在指定注入点生效）' : ''}`,
         stage,
         kind,
+        language: TARGET_LANGUAGE[name] ?? 'zh-CN',
         extra: [
           `source_asset: ${JSON.stringify(name)}`,
           `variant_of: ${JSON.stringify(id)}`,
@@ -902,6 +936,7 @@ for (const [name, info] of orderedAssets) {
           `dropped_sections: ${JSON.stringify([...droppedByVariant])}`,
         ],
       }), [
+        ...(TARGET_LANGUAGE[name] === 'en-US' ? [ENGLISH_TARGET_NOTE] : []),
         '> **本份只执行一条分支**',
         `> 只含「${label}」。另一条分支是同一作者写给自己切换用的，已移出；需要时改绑另一份。`,
         dropTemplates
@@ -965,7 +1000,9 @@ for (const [name, info] of orderedAssets) {
       kind: 'style',
       extra: [
         `source_asset: ${JSON.stringify(STYLE_MENU_ASSET)}`,
-        `variant_of: ${JSON.stringify(base)}`,
+        // 指向「源资产名」，不是 `base`：乐乐乐与另一条资产撞了同一个 slug，
+        // `base` 那个 id 属于别人（小红书爆款短篇第三步），指过去就是跨资产错链。
+        `variant_of: ${JSON.stringify(STYLE_MENU_ASSET)}`,
         `style: ${code}`,
       ],
     }), [
@@ -1086,6 +1123,36 @@ manifest.lines = [...LINES_BY_ID.values()].map(line => {
 manifest.slotMutex = SLOT_MUTEX
 manifest.advisory = Object.keys(ADVISORY)
 manifest.injectionPoints = INJECTION_POINTS
+
+// 三张分类表：装盘、界面、校验都要知道「这一份是什么」。
+//   lineSkillIds  产品线里能 `--line` 一次装齐的
+//   parents       被拆过、父本自己也是一份可安装文件（正文是两套口径拼起来的原件）
+//   loose         不属于任何产品线、也不是父本的散件（只能 --all / --search / --id 装）
+// 三者必须恰好覆盖磁盘上的全部 118 份；check-prompt-skills 会断言这一点。
+const lineSkillIds = new Set(manifest.lines.flatMap(line => line.skillIds))
+manifest.parents = manifest.assets
+  .filter(asset => asset.skillId && asset.variants?.length)
+  .map(asset => ({
+    asset: asset.name,
+    skillId: asset.skillId,
+    variants: [...asset.variants],
+    line: asset.line ?? null,
+  }))
+manifest.loose = manifest.assets
+  .filter(asset => asset.skillId && !asset.variants?.length && !lineSkillIds.has(asset.skillId))
+  .map(asset => ({
+    skillId: asset.skillId,
+    name: asset.name,
+    author: asset.author,
+    stage: asset.stage,
+    kind: asset.kind,
+  }))
+manifest.classification = {
+  inLines: lineSkillIds.size,
+  parents: manifest.parents.length,
+  loose: manifest.loose.length,
+  files: manifest.totals.files,
+}
 // 带 applies_to 的 Skill：只在列出的注入点注入。这份表决定「6 步挤一格」到底挤不挤。
 // 拆分过的资产父本自己也是一份可安装的 SKILL.md（内容是两个分支拼起来那一份的原件），
 // 所以父本和每个分支都要列进来，否则账本会漏掉「装了父本」这种真实情况。

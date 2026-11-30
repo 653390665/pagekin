@@ -33,16 +33,54 @@ function appDataRoot() {
   return path.join(appData, 'ai-novel-writer-data')
 }
 
+/**
+ * 应用当前在读哪个 generation。
+ *
+ * **权威是 `.migration/receipt.json`，不是目录名。** 主进程把它写进
+ * `VELA_HOME = <数据根>/generations/<receipt.generation>`（见 global-data-migration.ts
+ * 的 ready()），`skills:list-user` 只读那一层。以前这里按目录名字典序取最大——
+ * 迁移产生新 generation 后，若新 UUID 排序更小，脚本就会写进应用永远不读的目录，
+ * 而且不报错。作者只看到「装了但设置页里没有」。
+ *
+ * 没有 receipt（首次启动前、脚本测试）时才退回「唯一目录」，多个目录直接报错而不是猜。
+ */
 function generationsRoot() {
-  const root = path.join(appDataRoot(), 'generations')
+  const base = appDataRoot()
+  const root = path.join(base, 'generations')
   if (!existsSync(root)) throw new Error(`找不到 generations 目录：${root}\n先启动一次 Pagekin，它会创建全局数据根。`)
   const dirs = readdirSync(root, { withFileTypes: true })
     .filter(entry => entry.isDirectory() && !entry.name.endsWith('.staging'))
     .map(entry => entry.name)
-    .sort()
-  const latest = dirs.at(-1)
-  if (!latest) throw new Error(`generations 目录为空：${root}`)
-  return { generation: latest, skills: path.join(root, latest, 'skills') }
+
+  const receiptPath = path.join(base, '.migration', 'receipt.json')
+  if (existsSync(receiptPath)) {
+    let receipt
+    try {
+      receipt = JSON.parse(readFileSync(receiptPath, 'utf8'))
+    } catch {
+      throw new Error(`.migration/receipt.json 读不出来（${receiptPath}）。先启动一次 Pagekin 让它完成迁移。`)
+    }
+    const generation = receipt?.generation
+    if (receipt?.completed === true && typeof generation === 'string' && /^[a-f0-9-]{36}$/.test(generation)) {
+      if (!dirs.includes(generation)) {
+        throw new Error(
+          `receipt 指向的 generation 不存在：${generation}\n` +
+          `generations/ 里实际有：${dirs.join(', ') || '(空)'}\n` +
+          '这不是可以猜的情况——先启动一次 Pagekin，让它把迁移跑完。',
+        )
+      }
+      return { generation, skills: path.join(root, generation, 'skills'), source: 'receipt' }
+    }
+    throw new Error(`.migration/receipt.json 内容不完整（completed=${receipt?.completed}，generation=${generation}）`)
+  }
+
+  if (dirs.length !== 1) {
+    throw new Error(
+      `没有 .migration/receipt.json，且 generations/ 里有 ${dirs.length} 个目录：${dirs.join(', ')}\n` +
+      '无法确定应用正在读哪一个。先启动一次 Pagekin（会写 receipt），或用 AI_NOVEL_APP_DATA_HOME 指向隔离的测试目录。',
+    )
+  }
+  return { generation: dirs[0], skills: path.join(root, dirs[0], 'skills'), source: 'single-directory' }
 }
 
 function readFront(file) {
@@ -144,17 +182,26 @@ if (flag('--line') && args.includes('--steps')) {
 }
 
 if (args.includes('--list') || args.length === 0 || (args.length === 1 && dry)) {
-  const byStage = {}
-  for (const u of units) (byStage[u.meta.stage] ??= []).push(u)
-  for (const stage of ['planning', 'drafting', 'refinement', 'review']) {
-    const list = byStage[stage] ?? []
-    console.log(`\n${stage}（${STAGE_LABEL[stage]}）  ${list.length} 条`)
-    for (const u of list) {
-      const mark = u.meta.advisory ? ' ⚠临时绑' : ''
-      console.log(`  ${String((u.meta.bytes / 1024).toFixed(0)).padStart(3)}KB ${u.meta.kind.padEnd(8)} ${u.id.padEnd(42)} ${u.meta.displayName}${mark}`)
+  const inLine = new Set(index.lines.flatMap(line => line.skillIds))
+  const parentIds = new Set((index.parents ?? []).map(p => p.skillId))
+  const grouped = {
+    '产品线内（--line 可一次装齐）': units.filter(u => inLine.has(u.id)),
+    '拆分前父本（已拆成两条分支，一般不要绑）': units.filter(u => !inLine.has(u.id) && parentIds.has(u.id)),
+    '散件（不属于任何产品线，只能 --all / --search / --id）': units.filter(u => !inLine.has(u.id) && !parentIds.has(u.id)),
+  }
+  for (const [title, list] of Object.entries(grouped)) {
+    console.log(`\n${title}  ${list.length} 条`)
+    const byStage = {}
+    for (const u of list) (byStage[u.meta.stage] ??= []).push(u)
+    for (const stage of ['planning', 'drafting', 'refinement', 'review']) {
+      for (const u of byStage[stage] ?? []) {
+        const mark = u.meta.advisory ? ' ⚠临时绑' : ''
+        console.log(`  ${String((u.meta.bytes / 1024).toFixed(0)).padStart(3)}KB ${stage.padEnd(10)} ${u.meta.kind.padEnd(8)} ${u.id.padEnd(42)} ${u.meta.displayName}${mark}`)
+      }
     }
   }
   console.log(`\n共 ${units.length} 条。用 --lines / --line / --stage / --search / --id / --all 选择。`)
+  console.log(`  --all 默认跳过 ${parentIds.size} 份拆分前父本；要装它们加 --with-parents。`)
   console.log('示例：node scripts/prompt-assets/install-prompt-skills.mjs --line xfj-long --dry')
   process.exit(0)
 }
@@ -165,7 +212,90 @@ const stage = flag('--stage')
 const search = flag('--search')
 const id = flag('--id')
 
-if (args.includes('--all')) picks.push(...units)
+/**
+ * `--verify`：装进去的和构建产物是否逐字节一致。
+ *
+ * 没有这个命令时，改完 build 重装后只能靠猜「装对没有」——这次是靠手工算 SHA256
+ * 才发现两边一致。装盘根由 generationsRoot() 决定，和安装时是同一条规则，
+ * 所以它也能抓出「上次写进了应用不读的 generation」。
+ *
+ * 范围：默认只核对**已装的**（不同 / 多余），不因为「你只装了一条线」就报缺失。
+ * 想看完整覆盖就加 `--all`（要求 118 份全在），或配合 `--line` / `--stage` 限定范围。
+ */
+if (args.includes('--verify')) {
+  const target = generationsRoot()
+  const requested = args.includes('--with-parents')
+  const lineArg = flag('--line')
+  const stageArg = flag('--stage')
+  const idArg = flag('--id')
+
+  // 期望集合：显式给了选择器就按选择器算，否则按「已装」算（不报缺失）。
+  let expected
+  if (args.includes('--all')) expected = units
+  else if (lineArg) {
+    const line = index.lines.find(l => l.id === lineArg)
+    if (!line) { console.error(`没有这条产品线：${lineArg}`); process.exit(1) }
+    expected = line.skillIds.map(skillId => byId.get(skillId)).filter(Boolean)
+  } else if (stageArg) expected = units.filter(u => u.meta.stage === stageArg)
+  else if (idArg) expected = units.filter(u => u.id === idArg)
+  else expected = null
+
+  console.log(`核对：${target.skills}`)
+  console.log(`generation：${target.generation}（来源：${target.source}）`)
+  console.log(`范围：${expected ? `${expected.length} 份（按参数）` : '已装的全部'}${requested ? '，含拆分前父本' : ''}\n`)
+
+  const installedNames = existsSync(target.skills)
+    ? readdirSync(target.skills, { withFileTypes: true })
+      .filter(entry => entry.isDirectory() && existsSync(path.join(target.skills, entry.name, 'SKILL.md')))
+      .map(entry => entry.name)
+    : []
+
+  const candidates = expected ?? units.filter(u => installedNames.includes(u.meta.name || u.id))
+  const same = [], different = [], missing = []
+  for (const unit of candidates) {
+    const dirName = unit.meta.name || unit.id
+    const installed = path.join(target.skills, dirName, 'SKILL.md')
+    if (!existsSync(installed)) { missing.push(unit.id); continue }
+    if (readFileSync(installed).equals(readFileSync(unit.file))) same.push(unit.id)
+    else different.push(unit.id)
+  }
+
+  // 装盘里多出来的：不是这次构建产出的，或者 id 改过名。
+  const known = new Set(candidates.map(u => u.meta.name || u.id))
+  const extra = installedNames.filter(name => !known.has(name))
+  const notInstalled = units.length - installedNames.length
+
+  if (different.length) {
+    console.log(`内容不同 ${different.length} 份（装的是旧版本，重装即可）：`)
+    different.forEach(id => console.log(`   ${id}`))
+  }
+  if (missing.length) {
+    console.log(`缺失 ${missing.length} 份：`)
+    missing.forEach(id => console.log(`   ${id}`))
+  }
+  if (extra.length) {
+    console.log(`范围外 ${extra.length} 份（装盘里有、不在这次核对范围）：`)
+    extra.slice(0, 20).forEach(name => console.log(`   ${name}`))
+    if (extra.length > 20) console.log(`   ……还有 ${extra.length - 20} 份`)
+  }
+
+  console.log(`\n一致 ${same.length} ／ 不同 ${different.length} ／ 缺失 ${missing.length}`)
+  if (!expected) console.log(`构建产物另有 ${notInstalled} 份没装（加 --all 可要求全装齐）`)
+
+  // 只看这次范围内的问题决定退出码；范围外的是信息，不是失败。
+  process.exit(different.length || missing.length ? 1 : 0)
+}
+
+// --all 跳过拆分前父本：它们的正文是「两套口径拼在一起」的原件，
+// 装进去绑上就等于撤销拆分。明确点名（--id）或加 --with-parents 才装。
+const parentIds = new Set((index.parents ?? []).map(p => p.skillId))
+if (args.includes('--all')) {
+  const all = units.filter(u => args.includes('--with-parents') || !parentIds.has(u.id))
+  picks.push(...all)
+  if (parentIds.size && !args.includes('--with-parents')) {
+    console.log(`--all 跳过 ${parentIds.size} 份拆分前父本（已拆成两条分支；要装它们加 --with-parents）`)
+  }
+}
 if (lineId) {
   const line = index.lines.find(l => l.id === lineId)
   if (!line) {
@@ -200,7 +330,7 @@ for (const unit of unique) (slotCount[`${unit.meta.stage}/${unit.meta.kind}`] ??
 
 const target = generationsRoot()
 console.log(`目标：${target.skills}`)
-console.log(`generation：${target.generation}`)
+console.log(`generation：${target.generation}（来源：${target.source === 'receipt' ? '.migration/receipt.json（应用正在读的那个）' : '目录里唯一的一个'}）`)
 console.log(`选中 ${unique.length} 条`)
 
 if (!dry) mkdirSync(target.skills, { recursive: true })
@@ -247,9 +377,11 @@ if (!dry) {
   writeFileSync(path.join(SKILLS, 'installed.json'), JSON.stringify({
     installedAt: new Date().toISOString(),
     generation: target.generation,
+    generationSource: target.source,
     line: lineId ?? null,
     units: unique.map(u => ({ id: u.id, name: u.meta.name, stage: u.meta.stage, kind: u.meta.kind, line: u.meta.line })),
   }, null, 2), 'utf8')
   console.log('\n装好了。在 Pagekin「设定 → 写作 Skills → 本机 Skill」点刷新。')
   console.log('然后按阶段绑定：每格一个，共 4 阶段 × 2 类型 = 8 格。')
+  console.log('确认装进去的和构建产物一致：--verify')
 }

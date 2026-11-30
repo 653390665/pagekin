@@ -291,6 +291,17 @@ export default function SkillSettings() {
 
   const updateBinding = async (stage: WritingSkillStage, kind: WritingSkillKind, skillId: string) => {
     if (!projectSession) return
+    // 报告型（拆书）绑死会与结构化输出抢话：绑之前说清楚，作者可以取消。
+    if (skillId) {
+      const skill = skills.find(entry => entry.skillId === skillId)
+      if (skill?.writingSkill.metadata.bindRecommendation === 'advisory') {
+        const proceed = await confirmAction(text(
+          `“${skillLabel(skill)}”产出的是分析报告，不是写作方法。绑死会让模型同时收到「输出报告」和「输出合同」两套要求。\n\n继续绑吗？建议用法：临时绑 → 跑一次 → 解绑，报告粘进知识库。`,
+          `“${skillLabel(skill)}” produces an analysis report, not writing guidance. Binding it permanently makes the model receive both "write a report" and the output contract.\n\nContinue? Recommended: bind temporarily, run once, unbind, and paste the report into the knowledge base.`,
+        ), { title: text('绑定报告型 Skill', 'Bind a report skill') })
+        if (!proceed) return
+      }
+    }
     setBusy(true)
     setError(null)
     try {
@@ -441,13 +452,36 @@ export default function SkillSettings() {
                     <option value="">{text('不启用', 'Disabled')}</option>
                     {compatibleSkills
                       .filter(skill => (skill.writingSkill.metadata.kind ?? 'guidance') === kind)
+                      // 拆分过的父本默认不出现在下拉里：它正文是两条分支拼起来的原文，
+                      // 绑它等于退回拆分前。已绑父本的项目例外——见下面的「当前绑的是拆分前版本」。
+                      .filter(skill => !skill.writingSkill.metadata.supersededBy
+                        || bindings[stage]?.[kind] === skill.skillId)
                       .map(skill => (
                         <option key={skill.skillId} value={skill.skillId}>
                           {localizedSkillLabel(skill, text)}
+                          {skill.writingSkill.metadata.supersededBy ? text('（已拆分）', ' (pre-split)') : ''}
                           {skill.writingSkill.metadata.appliesTo ? text('（仅指定步骤）', ' (specific steps only)') : ''}
+                          {skill.writingSkill.metadata.bindRecommendation === 'advisory' ? text('（报告型）', ' (report)') : ''}
                         </option>
                       ))}
                   </NativeSelect>
+                  {(() => {
+                    // 已绑的正好是拆分前父本：不能静默把它藏掉（那会让工作流起不来），
+                    // 但要明确告诉作者该改绑哪两份。
+                    const bound = bindings[stage]?.[kind]
+                    if (!bound) return null
+                    const skill = skills.find(entry => entry.skillId === bound)
+                    const supersededBy = skill?.writingSkill.metadata.supersededBy
+                    if (!supersededBy?.length) return null
+                    return (
+                      <p className="mt-1 break-words text-xs leading-5 text-[var(--color-warning-text)]">
+                        {text(
+                          `当前绑的是拆分前版本，内容含两条分支。建议改绑其中一份：${supersededBy.join('、')}`,
+                          `The bound skill is the pre-split version and contains both branches. Rebind one of: ${supersededBy.join(', ')}`,
+                        )}
+                      </p>
+                    )
+                  })()}
                 </label>
               ))}
             </div>
@@ -468,6 +502,8 @@ export default function SkillSettings() {
             bindings[stage]?.guidance === skill.skillId || bindings[stage]?.style === skill.skillId)
           const damaged = skill.writingSkill.reasons.includes('bundle-damaged')
           const fitsLanguage = languageFits(skill)
+          const supersededBy = skill.writingSkill.metadata.supersededBy
+          const advisory = skill.writingSkill.metadata.bindRecommendation === 'advisory'
           let statusLabel = text('不兼容', 'Incompatible')
           if (skill.writingSkill.compatible && fitsLanguage) statusLabel = text('兼容', 'Compatible')
           else if (skill.writingSkill.compatible) statusLabel = text('语言不匹配', 'Language mismatch')
@@ -485,6 +521,22 @@ export default function SkillSettings() {
                   </span>
                 </div>
                 <p className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">{localizedSkillDescription(skill, text)}</p>
+                {supersededBy?.length ? (
+                  <p className="mt-1 break-words text-xs leading-5 text-[var(--color-warning-text)]">
+                    {text(
+                      `这是拆分前的父本，正文含两条分支并在一起。请改绑具体分支：${supersededBy.join('、')}`,
+                      `This is the pre-split parent; its body still contains both branches. Bind one of: ${supersededBy.join(', ')}`,
+                    )}
+                  </p>
+                ) : null}
+                {advisory && (
+                  <p className="mt-1 break-words text-xs leading-5 text-[var(--color-warning-text)]">
+                    {text(
+                      '产出的是分析报告，不是写作方法。用法：临时绑 → 跑一次 → 解绑，报告粘进知识库（正文页「粘贴文本」）。',
+                      'Produces an analysis report, not writing guidance. Bind temporarily, run once, unbind, and paste the report into the knowledge base.',
+                    )}
+                  </p>
+                )}
                 {skill.writingSkill.compatible && !fitsLanguage && (
                   <p className="mt-1 break-words text-xs leading-5 text-[var(--color-warning-text)]">
                     {text(

@@ -216,25 +216,43 @@ chapter-blueprint-directory       ← chapter-blueprint-directory:compact-single
 
 **没有 `applies_to` 的旧 Skill 行为完全不变**——这是这套改动最重要的约束，有专门测试锁住。
 
-### 实际绑定的 15 条
+### 实际绑定的 30 条（44 份 Skill）
 
 ```
 xfj-long（小飞鸡通用长篇）
   脑洞        → generate-core-seed
   世界观      → generate-world-building
-  角色卡      → character-architecture-details
+  角色卡      → character-architecture-details（2 份分支）
   万字大纲    → generate-plot-architecture
-  细纲        → chapter-blueprint-directory
+  细纲        → chapter-blueprint-directory（2 份分支）
   章纲        → chapter-blueprint-directory
 
-ms-cthulhu / ms-pokemon（信息卡）
-  6 张信息卡  → character-architecture-details
+ms-cthulhu（克苏鲁）
+  世界观 / 大纲 / 章纲 / 细纲（2 份分支）→ 各自那一步
+  2 张信息卡  → character-architecture-details
+
+ms-pokemon（宝可梦）
+  细纲（2 份分支）/ 章纲 → chapter-blueprint-directory
+  4 张信息卡  → character-architecture-details
+
+xfj-pkm（沐殇定制）
+  大纲 → generate-plot-architecture
+  细纲（2 份分支）/ 章纲 → chapter-blueprint-directory
+
+fire-en（英文长篇）
+  脑洞 → generate-core-seed
+  世界观 → generate-world-building
+  角色卡（2 份分支）→ character-architecture-details
+  大纲 → generate-plot-architecture
+  细纲（2 份分支）/ 章纲 → chapter-blueprint-directory
 
 拆书 3 条
   → planning-material-character-extraction
 ```
 
-其余 99 条 Skill 保持缺省（该阶段全注入）。
+父本与分支写同一组（build 会把 `applies_to` 复制到每一份变体），所以 30 条资产对应 44 份文件。
+其余 88 份保持缺省（该阶段全注入）——其中没有规划阶段的份**全部小于 20.2KB**，
+全注入不会被角色架构那两步的 32 KiB 上限顶爆（`prompt-skill-real-file-budget.test.ts` 断言）。
 
 ### 效果与一处仍存在的重叠
 
