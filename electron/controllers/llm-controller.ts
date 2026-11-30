@@ -141,6 +141,13 @@ function providerConnectionFailure(response: Extract<LLMResponse, { success: fal
       ? `${advice}${localize(failureLocale(), `服务返回：${body.trim()}`, ` The service returned: ${body.trim()}`)}`
       : advice
   }
+  if (response.error === 'LLM_REASONING_EXHAUSTED') {
+    return localize(
+      failureLocale(),
+      '模型把这次允许输出的额度全用在思考上，没有写出任何内容。请把这个模型的「最大输出 Tokens」调大，或关掉思考后再测试连接。',
+      'The model spent its entire output allowance on reasoning and produced no text. Raise Max output tokens for this model, or turn reasoning off, then test the connection again.',
+    )
+  }
   if (response.error === 'LLM_RESPONSE_INCOMPLETE') {
     return localize(
       failureLocale(),

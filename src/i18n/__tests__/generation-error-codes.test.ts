@@ -757,11 +757,14 @@ const UNREGISTERED: Record<string, readonly string[]> = {
     'MODEL_EXECUTION_LEASE_EXPIRED',
     'MODEL_EXECUTION_LEASE_INVALID',
     // 模型供应商的请求与响应流失败（#474 B6）：流式失败只进调用记录，主进程生成按码分成网络失败、
-    // 上下文超长（GENERATION_CONTEXT_LENGTH_EXCEEDED）或 GENERATION_PROVIDER_FAILED，渲染端生成运行时统一成租约请求失败；
+    // 上下文超长（GENERATION_CONTEXT_LENGTH_EXCEEDED）、推理耗尽（GENERATION_REASONING_EXHAUSTED）
+    // 或 GENERATION_PROVIDER_FAILED，渲染端生成运行时统一成租约请求失败；
     // 非流式失败只有连接测试显示，由 llm-controller 带上 HTTP 状态与供应商返回按界面语言写成说明。
+    // LLM_REASONING_EXHAUSTED 也在那里：连接测试按它给「调大输出额度或关思考」的说明，不进失败面板。
     'LLM_CANCELLED',
     'LLM_CONTEXT_LENGTH_EXCEEDED',
     'LLM_REQUEST_FAILED',
+    'LLM_REASONING_EXHAUSTED',
     'LLM_RESPONSE_INCOMPLETE',
     'LLM_STREAM_FAILED',
     'LLM_STREAM_INCOMPLETE',

@@ -9,7 +9,7 @@ import { generationOutputContract, tightenMaterialBudget, type GenerationAuthorI
 import type { MainGenerationExecuteReceipt, MainGenerationRunHandle, MainGenerationRunSummary, MainGenerationRunView, MainGenerationSnapshot } from '../../src/services/generation/generation-runtime'
 import type { ModelProfile, ModelExecutionLeaseReceipt, LLMFinishReason } from '../../src/shared/ipc-channels'
 import type { CreativeStrategy } from '../../src/shared/reasoning-types'
-import { TERMINAL_PROVIDER_FAILURE_CODES, rootBudgetExhausted, tokenLiability } from '../../src/shared/generation-contract'
+import { TERMINAL_PROVIDER_FAILURE_CODES, reasoningExhaustedWithoutVisibleText, rootBudgetExhausted, tokenLiability } from '../../src/shared/generation-contract'
 import { DRAFT_RECONCILE_PURPOSE, stripDraftReconciliationBlock, withoutDraftReconciliationArtifacts } from '../../src/shared/draft-reconciliation'
 import { DRAFT_SHORT_OUTLINE_PURPOSE, draftShortOutlineBlock, stripDraftShortOutlineBlock } from '../../src/shared/draft-short-outline'
 import { GenerationRunRepository, textHash, type DurableGenerationRun, type RunBinding, type GenerationExecutionReceipt } from '../repositories/generation-run-repository'
@@ -125,19 +125,28 @@ async function dispatchProvider(value: unknown, options: Parameters<GenerationRu
   let finishReason: LLMFinishReason | null = null
   let failureCode: string | null = null
   let windowTokens: number | null = null
+  let visibleText = ''
   await LLMFactory.getProvider(model).generateStream(model, task.messages.map(message => ({ ...message })), {
     ...plan.options, conversationId, signal: options.signal, visibleOnly: true,
-    onChunk: text => options.onVisible({ kind: 'delta', text }),
+    onChunk: text => { visibleText += text; options.onVisible({ kind: 'delta', text }) },
     onReasoning: options.onReasoning,
     onDiagnostics: options.onDiagnostics,
     onUsageEvidence: value => { evidence = value },
     onContextWindow: tokens => { windowTokens = tokens },
-    onDone: (text, _usage, reason) => { options.onVisible({ kind: 'cumulative', text }); finishReason = reason },
+    onDone: (text, _usage, reason) => { visibleText = text; options.onVisible({ kind: 'cumulative', text }); finishReason = reason },
     onError: error => { failureCode = providerStreamFailureCode(error) },
   })
   if (failureCode === 'GENERATION_CONTEXT_LENGTH_EXCEEDED' && windowTokens !== null) throw new ProviderContextLengthError(windowTokens)
   if (failureCode || finishReason === null) throw new Error(failureCode ?? 'GENERATION_PROVIDER_FAILED')
+  // 推理模型把本次输出额度全用在思考上、可见正文为空：重发结果一样，按终止失败处理。
+  // 否则自动续写会一轮轮「还没开始写就到了长度上限」，白烧请求次数与截止时间。
   const usageEvidence = evidence as ProviderUsageEvidence | null
+  if (usageEvidence && reasoningExhaustedWithoutVisibleText({
+    finishReason,
+    visibleText,
+    completionTokens: usageEvidence.usage.completionTokens,
+    reasoningTokens: usageEvidence.reasoningTokens,
+  })) throw new Error('GENERATION_REASONING_EXHAUSTED')
   return { finishReason, usage: usageEvidence ? { ...usageEvidence.usage, reasoningTokens: usageEvidence.reasoningTokens,
     accounting: usageEvidence.accounting, totalIncludesReasoning: usageEvidence.totalIncludesReasoning,
     trusted: plan.trustedUsage && usageEvidence.protocol === model.protocol } : null }

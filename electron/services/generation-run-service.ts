@@ -286,7 +286,10 @@ export function createGenerationRunService(deps: GenerationRunServiceDependencie
                         const network = Boolean(networkCode && /^(UND_ERR_|ECONN|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|ERR_STREAM_PREMATURE_CLOSE)/.test(networkCode))
                             || error instanceof Error && /^(NETWORK_ERROR|ECONNRESET|ETIMEDOUT|FETCH_FAILED)$/.test(error.message);
                         let known = 'GENERATION_PROVIDER_FAILED';
-                        if (error instanceof Error && isTerminalProviderFailure(error.message)) known = 'GENERATION_CONTEXT_LENGTH_EXCEEDED';
+                        // 终止类失败按它自己的码记账；以前只有上下文超长一种，写死成了那个码。
+                        // 现在还有推理耗尽，继续写死会把「思考吃光额度」误标成「输入太长」，
+                        // 作者照着提示去换长上下文模型也修不好。
+                        if (error instanceof Error && isTerminalProviderFailure(error.message)) known = error.message;
                         else if (network) known = 'NETWORK_ERROR';
                         const failureCode = storageFailed ? 'GENERATION_STORAGE_FAILED' : timedOut ? 'ROOT_BUDGET_EXHAUSTED'
                             : streamFailed ? 'GENERATION_STREAM_INVALID' : controller.signal.aborted ? 'GENERATION_CANCELLED' : known;

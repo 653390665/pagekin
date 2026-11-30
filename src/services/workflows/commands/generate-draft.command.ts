@@ -1692,9 +1692,12 @@ ${visibleDraft}`,
     if (lastFinishReason !== 'stop') {
       const error = createBoundedCompletionError(lastFinishReason, params.context.uiLocale, lastReceipt, params.context.interfaceLocale)
       const lastFailureCode = lastReceipt?.failureCode
-      if (lastFailureCode === 'GENERATION_PROVIDER_FAILED' || lastFailureCode === 'NETWORK_ERROR')
+      // 终止类失败（上下文超长、推理耗尽）也要把码带出来，否则界面只能显示「达到长度限制」，
+      // 而真正的原因与修法完全不同。
+      if (lastFailureCode === 'GENERATION_PROVIDER_FAILED' || lastFailureCode === 'NETWORK_ERROR'
+        || lastFailureCode === 'GENERATION_REASONING_EXHAUSTED' || lastFailureCode === 'GENERATION_CONTEXT_LENGTH_EXCEEDED')
         Object.assign(error, { code: lastFailureCode })
-      if (lastFinishReason === 'length') error.message = uiText(error.message,
+      if (lastFinishReason === 'length' && lastFailureCode !== 'GENERATION_REASONING_EXHAUSTED') error.message = uiText(error.message,
         'AI output reached the model maximum length and is incomplete. Increase the maximum output tokens or shorten the task, then try again.')
       throw error
     }

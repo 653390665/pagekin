@@ -63,6 +63,7 @@ export type GenerationFailureCategory =
   | 'budget-exhausted'
   | 'provider-length'
   | 'provider-context'
+  | 'provider-reasoning'
   | 'network'
   | 'storage'
   | 'cancelled'
@@ -116,6 +117,9 @@ export function classifyGenerationFailure(
     || code.includes('TASK_BUDGET_SCOPE_SPLIT_REQUIRED')
   ) return 'capacity-preflight'
   if (code.includes('GENERATION_CONTEXT_LENGTH_EXCEEDED')) return 'provider-context'
+  // 推理耗尽：不是「输入太长」，也不是「可续写的截断」。单独一类，
+  // 否则界面会把作者引向「换长上下文模型」这条修不好的路。
+  if (code.includes('GENERATION_REASONING_EXHAUSTED')) return 'provider-reasoning'
   if (CAPACITY_FAILURES.has(code)) return 'capacity-preflight'
   if (BUDGET_FAILURES.has(code)) return 'budget-exhausted'
   if (NETWORK_FAILURES.has(code)) return 'network'
@@ -176,6 +180,7 @@ function failureCategoryLabel(category: GenerationFailureCategory, locale: Local
     'budget-exhausted': ['父任务预算', 'Parent task budget'],
     'provider-length': ['服务商长度终止', 'Provider length stop'],
     'provider-context': ['服务商上下文超长', 'Provider context limit'],
+    'provider-reasoning': ['推理耗尽输出额度', 'Reasoning used the output budget'],
     network: ['网络', 'Network'],
     storage: ['保存', 'Storage'],
     cancelled: ['已取消', 'Cancelled'],

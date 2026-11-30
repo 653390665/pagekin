@@ -6,6 +6,7 @@ import { resolveModelProfileReasoningMapping } from '../../src/shared/provider-p
 import { version as appVersion } from '../../package.json'
 import { StreamTransportDiagnostics } from './transport-diagnostics'
 import { providerFailureCode } from './provider-context-length'
+import { reasoningExhaustedWithoutVisibleText } from '../../src/shared/generation-contract'
 
 const OPENCODE_GO_USER_AGENT = `ai-novel-writer/${appVersion}`
 
@@ -176,7 +177,12 @@ export class OpenAIProvider implements ILLMProvider {
         message: { content: string; reasoning_content?: string }
         finish_reason?: string | null
       }>
-      usage?: { prompt_tokens: number; completion_tokens: number; total_tokens: number }
+      usage?: {
+        prompt_tokens: number
+        completion_tokens: number
+        total_tokens: number
+        completion_tokens_details?: { reasoning_tokens?: number }
+      }
     }
 
     const finalContent = this.stripThinking(data.choices?.[0]?.message?.content ?? '')
@@ -192,6 +198,30 @@ export class OpenAIProvider implements ILLMProvider {
         success: true,
         content: finalContent,
         finishReason,
+        usage,
+      }
+    }
+
+    // 推理模型把额度全花在思考上、正文为空：这不是「输入太长」也不是「可续写的截断」，
+    // 报一个能区分出来的码，界面上才给得出「调大输出额度或关思考」这种能照做的建议。
+    //
+    // 两种响应形状都要认：
+    //   1. finish_reason=length + 空正文（常见）
+    //   2. choices: []（端点连 message 都不给，但 usage 显示思考占满额度）——实测就是这个形态
+    const noChoiceReasoningExhausted = data.choices.length === 0
+      && (data.usage?.completion_tokens ?? 0) > 0
+      && (data.usage?.completion_tokens_details?.reasoning_tokens ?? 0) >= (data.usage?.completion_tokens ?? 0)
+    if (noChoiceReasoningExhausted || reasoningExhaustedWithoutVisibleText({
+      finishReason,
+      visibleText: finalContent,
+      completionTokens: data.usage?.completion_tokens,
+      reasoningTokens: data.usage?.completion_tokens_details?.reasoning_tokens,
+    })) {
+      return {
+        success: false,
+        content: finalContent,
+        finishReason: noChoiceReasoningExhausted ? 'length' : finishReason,
+        error: 'LLM_REASONING_EXHAUSTED',
         usage,
       }
     }

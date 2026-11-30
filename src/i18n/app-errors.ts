@@ -186,6 +186,9 @@ const ERROR_KEYS = {
   GENERATION_STREAM_INVALID: 'error.generationProviderFailed',
   NETWORK_ERROR: 'error.generationNetworkFailed',
   GENERATION_CONTEXT_LENGTH_EXCEEDED: 'error.generationContextLengthExceeded',
+  // 推理模型把本次输出额度全用在思考上、可见正文为空。换长上下文模型没用，
+  // 要调高「最大输出 Tokens」或关掉该步的思考。
+  GENERATION_REASONING_EXHAUSTED: 'error.generationReasoningExhausted',
   GENERATION_FAILED: 'error.generationRequestFailed',
   GENERATION_AGENT_ACTION_LIMIT: 'error.generationRequestFailed',
   GENERATION_REVIEW_REPLACEMENT_LIMIT: 'error.generationRequestFailed',

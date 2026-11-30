@@ -141,6 +141,7 @@ export const jaJP = {
   'error.generationUnreachable': 'モデルサービスに接続できませんでした。ネットワークまたは「Network proxy」の設定を確認してから、もう一度お試しください。',
   'error.generationConnectionInterrupted': 'モデルサービスとの接続が途中で切れました。ネットワークまたは「Network proxy」の設定を確認してから、もう一度お試しください。',
   'error.generationContextLengthExceeded': '作品は変更されていません。プロンプトがモデルの受け付ける長さを超えているため、何も生成されませんでした。設定で、コンテキストの長いモデルに切り替えるか、「Max output tokens」を下げてから、もう一度生成してください。',
+  'error.generationReasoningExhausted': '作品の内容は変わっていません。モデルが今回の出力枠をすべて考えることに使い、本文を一字も書きませんでした。設定でこのモデルの「Max output tokens」を大きくするか、この段階の思考をオフにしてから、もう一度お試しください。',
   'error.generationStorageFailed': '生成されたテキストをローカルストレージに書き込めませんでした。ディスクの空き容量と、作品フォルダーへの書き込み権限を確認してから、もう一度お試しください。',
   'error.generationLedgerUnreadable': '本文は影響を受けていません。この AI 生成記録は破損していたため無効にしました。',
   'error.generationModelMissing': 'この生成に使うモデルが見つかりません。設定でモデルを選択するか追加してから、もう一度お試しください。',

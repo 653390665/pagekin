@@ -105,9 +105,44 @@ export async function assertVisibleSnapshot(previous: VisibleArtifact, next: Vis
     || JSON.stringify(previous.fingerprint) !== JSON.stringify(next.fingerprint)) throw new Error('ARTIFACT_SNAPSHOT_CONFLICT')
 }
 
-/** Provider failures that resending the same request cannot fix: the run ends with the code. */
-export const TERMINAL_PROVIDER_FAILURE_CODES = ['GENERATION_CONTEXT_LENGTH_EXCEEDED'] as const
+/**
+ * Provider failures that resending the same request cannot fix: the run ends with the code.
+ *
+ * - `GENERATION_CONTEXT_LENGTH_EXCEEDED`：输入超出模型上下文。
+ * - `GENERATION_REASONING_EXHAUSTED`：推理模型把本次输出额度全用在思考上，
+ *   可见正文一个字都没产出（`finish_reason: length` + 空正文 + reasoning_tokens > 0）。
+ *   重发同一个请求会得到同样的结果，所以要终止而不是让自动续写白烧次数与时间。
+ */
+export const TERMINAL_PROVIDER_FAILURE_CODES = [
+  'GENERATION_CONTEXT_LENGTH_EXCEEDED',
+  'GENERATION_REASONING_EXHAUSTED',
+] as const
 
 export function isTerminalProviderFailure(code: unknown): code is typeof TERMINAL_PROVIDER_FAILURE_CODES[number] {
   return (TERMINAL_PROVIDER_FAILURE_CODES as readonly unknown[]).includes(code)
+}
+
+/**
+ * 推理模型的一种失败形态：本次输出额度全部花在思考上，可见正文一个字都没有。
+ *
+ * 端点返回的是 `finish_reason: 'length'`（额度用完），但 `completion_tokens` 与
+ * `reasoning_tokens` 相等、`content` 为空。对自动续写来说这是「还没开始写就结束了」，
+ * 再续一次仍然会先把额度用在思考上，所以按终止失败处理，不要白烧请求次数与时长。
+ *
+ * 必须是「空正文 + 思考占满」两个条件同时成立；仅 length 加空正文也可能是
+ * 提示词要求先输出标题等正常情形，不能一律判死。
+ */
+export function reasoningExhaustedWithoutVisibleText(input: {
+  finishReason: string | null | undefined
+  visibleText: string
+  completionTokens: number | null | undefined
+  reasoningTokens: number | null | undefined
+}): boolean {
+  if (input.finishReason !== 'length') return false
+  if (input.visibleText.trim().length > 0) return false
+  const reasoning = input.reasoningTokens ?? 0
+  if (reasoning <= 0) return false
+  // 没有 completion 数字时只凭 reasoning > 0 也算：能报出 reasoning 就说明额度用在了思考上。
+  const completion = input.completionTokens
+  return completion === null || completion === undefined || completion === 0 || reasoning >= completion
 }

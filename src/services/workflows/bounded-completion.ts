@@ -116,6 +116,16 @@ function incompleteCompletionError(
     ? 'unknown'
     : finishReason
 
+  // 推理模型把输出额度全花在思考上、正文零字：说「达到长度限制」会把人引向「缩短任务」，
+  // 实际要调大输出额度或关思考。收据上带着这个码时优先用它。
+  if (receipt?.failureCode === 'GENERATION_REASONING_EXHAUSTED') {
+    return new BoundedCompletionFailure(failureCode, localize(
+      uiLocale,
+      '模型把这次允许输出的额度全用在思考上，正文没有写出来。到「设置」把这个模型的「最大输出 Tokens」调大，或在该阶段关掉思考后再试。',
+      'The model spent this attempt’s output allowance on reasoning and wrote no prose. Raise Max output tokens for this model, or turn reasoning off for this stage, then try again.',
+    ))
+  }
+
   switch (finishReason) {
     case 'length':
       return new BoundedCompletionFailure(

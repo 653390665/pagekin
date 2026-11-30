@@ -184,7 +184,7 @@ export interface GenerationAttemptReceipt {
   }
   finishReason: LLMFinishReason
   /** Main-normalized failure category; never provider response text. */
-  failureCode?: 'GENERATION_PROVIDER_FAILED' | 'NETWORK_ERROR' | 'ROOT_BUDGET_EXHAUSTED' | 'GENERATION_STORAGE_FAILED' | 'GENERATION_CONTEXT_LENGTH_EXCEEDED'
+  failureCode?: 'GENERATION_PROVIDER_FAILED' | 'NETWORK_ERROR' | 'ROOT_BUDGET_EXHAUSTED' | 'GENERATION_STORAGE_FAILED' | TerminalProviderFailureCode
   retryWithLearnedWindow?: true
   usage?: TokenUsage
   promptBudget?: PromptBudgetReport
@@ -192,9 +192,12 @@ export interface GenerationAttemptReceipt {
 
 export { isTerminalProviderFailure }
 
+/** 终止类供应商失败的码：重发同一个请求结果一样，所以要直接结束这一轮。 */
+export type TerminalProviderFailureCode = typeof import('../../shared/generation-contract').TERMINAL_PROVIDER_FAILURE_CODES[number]
+
 /** Its message is the registered code, so every failure view can explain it; the receipt keeps the dispatched call on record. */
 export class TerminalProviderFailureError extends Error {
-  constructor(readonly code: 'GENERATION_CONTEXT_LENGTH_EXCEEDED', readonly receipt: GenerationAttemptReceipt) {
+  constructor(readonly code: TerminalProviderFailureCode, readonly receipt: GenerationAttemptReceipt) {
     super(code)
     this.name = 'TerminalProviderFailureError'
   }

@@ -140,6 +140,7 @@ export const zhCN = {
   'error.generationUnreachable': '没连上模型服务。请检查网络或「网络代理」设置后重试。',
   'error.generationConnectionInterrupted': '与模型服务的连接中途断了。请检查网络或「网络代理」设置后重试。',
   'error.generationContextLengthExceeded': '作品内容没有变动。提示词超出了模型能接受的长度，没有生成。到「设置」换用上下文更长的模型或调低最大输出 Tokens，再重新生成。',
+  'error.generationReasoningExhausted': '作品内容没有变动。模型把这次允许输出的额度全用在思考上，正文一个字都没写出来，没有生成。到「设置」把这个模型的「最大输出 Tokens」调大，或在该阶段关掉思考再试。',
   'error.generationStorageFailed': '生成内容写入本地存储失败。请检查磁盘空间和作品文件夹的写入权限后重试。',
   'error.generationLedgerUnreadable': '正文没有受影响。这条 AI 生成记录已损坏，已停用。',
   'error.generationModelMissing': '找不到这次要用的模型。请在设置里选择或添加模型后重试。',
