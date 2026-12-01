@@ -128,4 +128,35 @@ describe('check-prompt-skills 的退出码', () => {
   it('仓库里的产物没有被这些用例改动', () => {
     expect(runCheck(path.resolve('.')).code).toBe(0)
   })
+
+  it('注入点只在 index.json 出现、运行时清单没有 → exit 1', () => {
+    // 这一条挡的是「改了一半」：构建脚本加了新注入点，但 src/shared 的
+    // WRITING_SKILL_PURPOSES 没加。后果是注入函数认得它、绑定却永远写不进去。
+    // `plot-outline:chapter` 就白改过一轮，界面显示已绑、生成时静默跳过。
+    const cwd = sandbox()
+    const file = path.join(cwd, 'data', 'prompt-skills', 'index.json')
+    const index = JSON.parse(fs.readFileSync(file, 'utf8'))
+    index.injectionPoints['sneaky-new-point'] = '只在账本里存在'
+    index.injectionPointStages['sneaky-new-point'] = 'planning'
+    fs.writeFileSync(file, JSON.stringify(index, null, 2), 'utf8')
+
+    const { code, out } = runCheck(cwd)
+    expect(code).toBe(1)
+    expect(out).toContain('注入点清单不一致')
+    expect(out).toContain('sneaky-new-point')
+  })
+
+  it('注入点缺阶段映射 → exit 1', () => {
+    // 缺阶段会让设置页按阶段分组时落进「未分组」，安装脚本的统计也会退化成粗估。
+    const cwd = sandbox()
+    const file = path.join(cwd, 'data', 'prompt-skills', 'index.json')
+    const index = JSON.parse(fs.readFileSync(file, 'utf8'))
+    delete index.injectionPointStages['chapter-draft']
+    fs.writeFileSync(file, JSON.stringify(index, null, 2), 'utf8')
+
+    const { code, out } = runCheck(cwd)
+    expect(code).toBe(1)
+    expect(out).toContain('注入点没有阶段映射')
+    expect(out).toContain('chapter-draft')
+  })
 })
