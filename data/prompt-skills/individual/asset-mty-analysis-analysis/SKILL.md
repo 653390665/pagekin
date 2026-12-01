@@ -11,6 +11,9 @@ source_bytes: 2913
 format: short
 domain: 通用
 styles: [zhihu]
+author: "猫头鹰"
+line: "(散件)"
+line_label: "散件（不属于任何产品线）"
 applies_to: [planning-material-character-extraction]
 bind_recommendation: advisory
 ---

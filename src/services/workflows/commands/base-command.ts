@@ -21,8 +21,8 @@ import {
 import { workflowUiText, workflowWritingLanguage } from '../workflow-project-session'
 import { localize } from '../../../i18n/core'
 import type { Locale } from '../../../i18n/types'
-import type { WritingSkillStage } from '../../../shared/writing-skills'
 import type { FrozenWritingSkill } from '../../agent/writing-skill-bindings'
+import { writingSkillPurposeMatches } from '../../../shared/writing-skills'
 import { ipc } from '../../ipc-client'
 import { displayedErrorMessage } from '../../../i18n/app-errors'
 import type { VisibleCompositionReceipt } from '../../../shared/generation-owner-contract'
@@ -48,14 +48,22 @@ type WorkflowLLMOptions = {
   purpose?: string
   reasoningStage?: GenerationReasoningStage
   promptBudget?: PromptBudgetPolicy
-  /** Explicit workflow-writing stage. Reasoning strategy never selects a writing skill. */
-  writingSkillStage?: WritingSkillStage
+  /**
+   * 这次调用注入写作 Skill。
+   *
+   * 绑定本身按 `task.purpose` 查表（一注入点一格），所以这里只是一个开关：
+   * 不声明 = 不注入（agent / 编辑器内联 / 图谱这些调用本来就不该带 Skill）。
+   * 以前这里要写具体阶段，现在阶段已经从 purpose 推得出来，再写一遍只会多一个可能写错的地方。
+   */
+  writingSkill?: true
+  /** 审稿不报 10% / 90% 的通用进度：它自己按批报进度，两套一起跳会看着很乱。 */
+  quietProgress?: true
 }
 
 /**
  * 这条 Skill 是否应当注入到当前这次请求（`task.purpose`）。
  *
- * `applies_to` 缺省 = 该阶段所有注入点都注入（旧 Skill 全部这样，行为不变）。
+ * `applies_to` 缺省 = 该注入点所有操作都注入（旧 Skill 全部这样，行为不变）。
  * 声明了但本条不在列 → 不注入，并让调用方拿到原因，好在日志里说清楚。
  *
  * 匹配规则（purpose 常带后缀，必须按前缀认）：
@@ -64,20 +72,46 @@ type WorkflowLLMOptions = {
  *   purpose 以 `entry:` 开头                       chapter-blueprint-directory → …:compact-single:…
  * 不允许反向（entry 比 purpose 更长）：写得太细的声明不会意外命中别的操作。
  */
+function matchesInjectionPoint(entry: string, purpose: string): boolean {
+  return writingSkillPurposeMatches(entry, purpose)
+}
+
 function appliesToPurpose(skill: FrozenWritingSkill | undefined, purpose: string): boolean {
   if (!skill?.appliesTo) return true
-  return skill.appliesTo.some(entry =>
-    purpose === entry || purpose.startsWith(`${entry}-`) || purpose.startsWith(`${entry}:`))
+  return skill.appliesTo.some(entry => matchesInjectionPoint(entry, purpose))
+}
+
+/**
+ * 按 `task.purpose` 找它该用的绑定格。
+ *
+ * 绑定的键是注入点（`WRITING_SKILL_PURPOSES`，当前 18 个），而真实 purpose 常常带后缀
+ * （`chapter-draft-continuation`、`plot-outline:chapter:3:normal`、
+ * `chapter-blueprint-directory:compact-single:chapter-2`、`generate-field:world-setting`）。
+ * 所以先精确命中，再按前缀回退，且取**最长**匹配：`chapter-draft-continuation` 要落到
+ * `chapter-draft` 上，而不是被更短的键抢走。
+ */
+export function resolveWritingSkillSlot(
+  writingSkills: WorkflowContext['writingSkills'],
+  purpose: string,
+): { purpose: string; slot: Readonly<Partial<Record<'guidance' | 'style', FrozenWritingSkill>>> } | undefined {
+  if (!writingSkills) return undefined
+  const exact = writingSkills[purpose]
+  if (exact) return { purpose, slot: exact }
+  let best: { purpose: string; slot: Readonly<Partial<Record<'guidance' | 'style', FrozenWritingSkill>>> } | undefined
+  for (const [key, slot] of Object.entries(writingSkills)) {
+    if (!slot || !matchesInjectionPoint(key, purpose)) continue
+    if (!best || key.length > best.purpose.length) best = { purpose: key, slot }
+  }
+  return best
 }
 
 export function injectWritingSkillIntoTask(
   task: GenerationTask,
   context: WorkflowContext,
-  stage: WritingSkillStage,
 ): { task: GenerationTask; skillName?: string; styleName?: string; skipped?: { name: string; purpose: string }[] } {
-  const bound = context.writingSkills?.[stage]
-  if (!bound?.guidance && !bound?.style) return { task }
   const purpose = task.purpose
+  const bound = resolveWritingSkillSlot(context.writingSkills, purpose)?.slot
+  if (!bound?.guidance && !bound?.style) return { task }
   const skipped = [bound.guidance, bound.style]
     .filter((skill): skill is FrozenWritingSkill => Boolean(skill) && !appliesToPurpose(skill, purpose))
     .map(skill => ({ name: skill.name, purpose }))
@@ -160,19 +194,19 @@ export function keepReceiptFailuresOnCancel(session: GenerationSession, context:
  * （角色架构那两步固定 32 KiB）直接抛 PromptBudgetExhaustedError。
  * 不打这两个数，作者只能看到「生成了几次之后突然失败」，无从判断是不是 Skill 太大。
  *
- * 传入 task 时带上「本请求 / 上限」；只有 session 级注入、手上没有具体 task 时，
- * 只报 Skill 本身的体积。
+ * `purpose` 就是这次请求的 `task.purpose`。传不出具体 task 时（session 级日志）
+ * 也至少要给 purpose，否则算出来的体积和真正注入的不是同一份。
  */
 export function writingSkillSizeNote(
   context: WorkflowContext,
-  stage: WritingSkillStage,
+  requestPurpose: string,
   task?: GenerationTask,
 ): string {
-  const slot = context.writingSkills?.[stage]
+  const purpose = task?.purpose ?? requestPurpose
+  const slot = resolveWritingSkillSlot(context.writingSkills, purpose)?.slot
   // 只算真的会注入的那部分：带 applies_to 的 Skill 在别的注入点按声明跳过，
   // 把它算进体积会让人以为「这次带了 29KB」而实际一分没带。
-  const purpose = task?.purpose
-  const counted = [slot?.guidance, slot?.style].filter(skill => skill && (!purpose || appliesToPurpose(skill, purpose)))
+  const counted = [slot?.guidance, slot?.style].filter(skill => skill && appliesToPurpose(skill, purpose))
   const skillBytes = new TextEncoder().encode(
     counted.map(skill => skill!.content).join(''),
   ).byteLength
@@ -191,15 +225,22 @@ export function writingSkillSizeNote(
     )
 }
 
+/**
+ * session 级注入：给这个 session 里**每个 task 各按自己的 purpose 注入**。
+ *
+ * 以前要外部传一个 stage，因为绑定是按 stage 存的。现在绑定按 purpose 存，
+ * 而 `generate-draft` 一个 session 里就有 5 个 purpose（短细纲 / 正文 / 续写 / 压缩 /
+ * 无进展重试）——外面根本没法用一个 stage 表达清楚。既然 `complete(task)` 手上
+ * 一定有 task，就在这一层按 task.purpose 查表。
+ */
 export function injectWritingSkillIntoSession(
   session: GenerationSession,
   context: WorkflowContext,
-  stage: WritingSkillStage,
 ): GenerationSession {
   return {
     budget: session.budget,
     complete: (task, options) => session.complete(
-      injectWritingSkillIntoTask(task, context, stage).task,
+      injectWritingSkillIntoTask(task, context).task,
       options,
     ),
   }
@@ -254,7 +295,7 @@ interface ActiveGenerationExecution {
    * 按「阶段 + 操作」而不是只按阶段记：带 applies_to 的 Skill 可能只在某一处注入，
    * 只按阶段记会让「这一步按声明跳过了」完全看不见。
    */
-  loggedWritingSkillStages: Set<string>
+  loggedWritingSkillSteps: Set<string>
   runtime: GenerationRuntime
   mainOwned: boolean
 }
@@ -322,7 +363,7 @@ export abstract class BaseWorkflowCommand<TResult = string> {
           context: params.context,
           session: keepReceiptFailuresOnCancel(session, params.context),
           signal: cancellation.signal,
-          loggedWritingSkillStages: new Set(),
+          loggedWritingSkillSteps: new Set(),
           runtime,
           mainOwned: (runtime as Partial<WorkflowMainGenerationRuntime>).mainOwned === true,
         }
@@ -568,9 +609,9 @@ export abstract class BaseWorkflowCommand<TResult = string> {
         'The generation call context does not match the current command execution.',
       ))
     }
-    if (options?.writingSkillStage !== 'review') callbacks.setProgress(10)
+    if (!options?.quietProgress) callbacks.setProgress(10)
     try {
-      const writingSkillStage = options?.writingSkillStage
+      const wantsSkill = options?.writingSkill === true
       const baseTask: GenerationTask = {
         purpose: options?.purpose ?? 'workflow',
         reasoningStage: options?.reasoningStage,
@@ -581,21 +622,21 @@ export abstract class BaseWorkflowCommand<TResult = string> {
         ],
         ...(options?.promptBudget ? { promptBudget: options.promptBudget } : {}),
       }
-      const injection = writingSkillStage && context
-        ? injectWritingSkillIntoTask(baseTask, context, writingSkillStage)
+      const injection = wantsSkill && context
+        ? injectWritingSkillIntoTask(baseTask, context)
         : { task: baseTask }
-      // 日志按「阶段 + 具体操作」记一次：带 applies_to 的 Skill 可能只在某一处注入，
-      // 只按阶段记会让「这一步跳过了」完全看不见。
-      const logKey = `${writingSkillStage}:${baseTask.purpose}`
-      if (writingSkillStage && !execution.loggedWritingSkillStages.has(logKey)) {
-        execution.loggedWritingSkillStages.add(logKey)
+      // 日志按具体操作记一次：同一个注入点的续写 / 重试 / 压缩都是不同的 purpose，
+      // 只记注入点会让「这一步跳过了」和「这一步注入了」混成一条。
+      const logKey = baseTask.purpose
+      if (wantsSkill && !execution.loggedWritingSkillSteps.has(logKey)) {
+        execution.loggedWritingSkillSteps.add(logKey)
         if (injection.skillName || injection.styleName) {
           const parts = [injection.skillName, injection.styleName].filter(Boolean).join(' + ')
-          const sizeNote = writingSkillSizeNote(context!, writingSkillStage, injection.task)
+          const sizeNote = writingSkillSizeNote(context!, baseTask.purpose, injection.task)
           callbacks.log(workflowUiText(
             execution.context,
-            `本次 ${writingSkillStage} 阶段使用已冻结写作 Skill：${parts} ${sizeNote}`,
-            `Using the workflow-start-frozen writing skill for ${writingSkillStage}: ${parts} ${sizeNote}`,
+            `本步使用已冻结写作 Skill：${parts} ${sizeNote}`,
+            `Using the workflow-start-frozen writing skill: ${parts} ${sizeNote}`,
           ))
         } else if (injection.skipped?.length) {
           // 声明了 applies_to 但当前操作不在列：说清楚是「按声明跳过」，不是没绑。
@@ -612,7 +653,7 @@ export abstract class BaseWorkflowCommand<TResult = string> {
       this.assertNotCancelled(context)
       const content = this.stripThinkingTags(outcome.content)
       if (!execution.mainOwned) callbacks.appendText(content)
-      if (options?.writingSkillStage !== 'review') callbacks.setProgress(90)
+      if (!options?.quietProgress) callbacks.setProgress(90)
       return {
         content,
         finishReason: outcome.finishReason,

@@ -11,6 +11,11 @@ variant_of: "asset-xfj-beats-beats-b72693"
 mode: main
 format: long
 domain: 通用
+author: "小飞鸡"
+line: "xfj-long"
+line_label: "小飞鸡 · 中文长篇通用"
+usage: "每 10 章一次｜开书（第 1–10 章）"
+usage_note: "开书（第 1–10 章）：第 1–10 章用开书分支，第 11 章起永久换循环分支。"
 applies_to: [chapter-blueprint-directory]
 removed_other_mode_lines: 20
 dropped_sections: ["第X章：【章节名】","示例一：模式一使用","示例二：模式二使用"]

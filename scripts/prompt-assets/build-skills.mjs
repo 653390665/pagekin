@@ -287,6 +287,18 @@ const STAGE_KIND_BY_OUTPUT = {
   method: ['planning', 'guidance'],
 }
 
+/**
+ * 阶段 / 类型的人工覆盖。
+ *
+ * 缺省按 `output` 推断（细纲→planning、正文→drafting…）。但输出类型偶尔标错，
+ * 典型是「短篇拆文仿写」：inventory 把它归成 micro/outline（细纲），正文也确实
+ * 先要求拆解，可最后交付的是「一章一章仿写完整的 10 章正文」。
+ * 按细纲推进规划阶段，模型会把它当成"写一份纲"，实际要的是成品。
+ */
+const STAGE_OVERRIDE = {
+  '【风华出品】短篇拆文仿写': ['drafting', 'guidance'],
+}
+
 /** 书名/简介/导语/章题：已由 generate-field:* 和蓝图 title 承担，装 Skill 是重复。 */
 const RELEASE_ASSETS = new Set([
   '【风华出品】小说起名器（短篇为主）', '【风华出品】短篇专用导语仿写', '【风华出品】短篇专用导语生成（第四步）',
@@ -583,8 +595,15 @@ const INJECTION_POINTS = {
   'character-architecture-details': '角色架构：角色详情（自带 32 KiB 上限）',
   'generate-world-building': '世界观',
   'generate-plot-architecture': '情节大纲（含 -batch / -resume 后缀）',
+  // 续写路径用的是 `plot-outline:chapter:<n>:normal|compact`，不以 generate- 开头。
+  // 没有这一条，声明了 generate-plot-architecture 的 18 份大纲
+  // 在「续写第 N 章」那条路径上会静默跳过（前缀规则认不出它）。
+  'plot-outline:chapter': '情节大纲续写（plot-outline:chapter:<n>:normal|compact）',
   'chapter-blueprint-directory': '章节蓝图目录（含 :compact-single: 后缀）',
   'chapter-draft': '起草正文（含 -continuation / -condense / -short-outline 后缀）',
+  // 编辑页「重算单个字段」：purpose 是 `generate-field:<field>`，8 个字段合成一格。
+  // 缺省不绑，想用才显式绑——这些字段各有字数上限，塞大提示词装不下。
+  'generate-field': '重算单个字段（generate-field:<field>，含 -replacement 后缀）',
   'review-chapter': '审稿',
   'refine-draft': '修稿',
   'refine-from-review': '按审稿意见修稿',
@@ -637,7 +656,7 @@ const APPLIES_TO = {
   // 角色卡只在「详情」那一步：清单那步只产 slotId/name/role/relations，不需要 11 栏模板；
   // 而且两步都自带 32 KiB 上限，16.6KB 的详档塞进清单那步会逼近上限。
   '【小飞鸡】长篇角色卡生成（支持主角配角双模式）': ['character-architecture-details'],
-  '【小飞鸡】长篇通用大纲-万字版': ['generate-plot-architecture'],
+  '【小飞鸡】长篇通用大纲-万字版': ['generate-plot-architecture', 'plot-outline:chapter'],
   '【小飞鸡】长篇细纲_一次十章可循环，双模式使用_': ['chapter-blueprint-directory'],
   '【小飞鸡】长篇通用章纲_剧情点管够_': ['chapter-blueprint-directory'],
   // ms-* 自有线与 fire 英文线同样是「一步一份」，但早期没写：这些 Skill 动辄 20–52KB，
@@ -648,18 +667,18 @@ const APPLIES_TO = {
   // 细纲/章纲 → 章纲目录那一步，角色卡 → 角色详情那一步。
   // 分支（mode-main / mode-minor）与父本写同一组，build 会把 applies_to 复制到每一份变体。
   沐殇专用克苏鲁世界观: ['generate-world-building'],
-  沐殇专用克苏鲁大纲: ['generate-plot-architecture'],
+  沐殇专用克苏鲁大纲: ['generate-plot-architecture', 'plot-outline:chapter'],
   沐殇专用克苏鲁细纲: ['chapter-blueprint-directory'],
   沐殇专用克苏鲁章纲: ['chapter-blueprint-directory'],
   沐殇专用宝可梦细纲: ['chapter-blueprint-directory'],
   沐殇专用宝可梦章纲: ['chapter-blueprint-directory'],
-  沐殇定制大纲: ['generate-plot-architecture'],
+  沐殇定制大纲: ['generate-plot-architecture', 'plot-outline:chapter'],
   沐殇定制细纲: ['chapter-blueprint-directory'],
   沐殇定制章纲: ['chapter-blueprint-directory'],
   fire定制脑洞: ['generate-core-seed'],
   fire定制世界观: ['generate-world-building'],
   fire角色定制: ['character-architecture-details'],
-  fire定制大纲: ['generate-plot-architecture'],
+  fire定制大纲: ['generate-plot-architecture', 'plot-outline:chapter'],
   fire定制细纲: ['chapter-blueprint-directory'],
   fire定制章纲: ['chapter-blueprint-directory'],
   // 正文/润色本来就各占一格，不需要收窄；写在这里只是把「不设 applies_to」的理由记下来。
@@ -675,6 +694,89 @@ const APPLIES_TO = {
   '【小飞鸡】长篇拆书器_十章版_': ['planning-material-character-extraction'],
   '猫头鹰—短篇拆书': ['planning-material-character-extraction'],
   '锅盖拆书《灵光版》': ['planning-material-character-extraction'],
+
+  // ── 散件补声明（30 份原本「全注入」，会让绑一个 Skill 污染整个 planning）──
+  // 判断依据是每份正文的「任务」段要求产出什么。逐条理由见
+  // docs/提示词Skill库.md 的「散件归属」一节。
+  '【风华出品】短篇专属一键破解爆款小说并生成脑洞(第一步）': ['generate-core-seed'],
+  '【风华出品】老福特脑洞生成器(第一步）': ['generate-core-seed'],
+  '【风华出品】一键融梗换心': ['generate-core-seed'],
+  '【小飞鸡】爆款短篇第一步，词条+详细脑洞生成': ['generate-core-seed'],
+  '爆款-番茄风【金手指】': ['generate-core-seed'],
+  '猫头鹰-短篇故事脑洞生成（需人机互动,小白勿用）': ['generate-core-seed'],
+  '天马-脑洞生成-番茄爆款': ['generate-core-seed'],
+  '【风华出品】私有化流程2': ['generate-core-seed'],
+
+  '【风华出品】世界观生成器（第二步）': ['generate-world-building'],
+  'lwl-世界观生成': ['generate-world-building'],
+
+  'lwl-生成角色': ['character-architecture-details'],
+  'lwl-生成新角色': ['character-architecture-details'],
+
+  '【风华出品】短篇专用大纲生成（第二步）': ['generate-plot-architecture', 'plot-outline:chapter'],
+  '【风华出品】根据卷纲生成15章大纲（第四步）': ['generate-plot-architecture', 'plot-outline:chapter'],
+  '【风华出品】生成卷纲，并确定总章节数（第三步）': ['generate-plot-architecture', 'plot-outline:chapter'],
+  '【风华出品】老福特耽美大纲(第二步）②': ['generate-plot-architecture', 'plot-outline:chapter'],
+  '【风华出品】老福特观影大纲(第二步）③': ['generate-plot-architecture', 'plot-outline:chapter'],
+  '【风华出品】老福特爽文大纲(第二步）①': ['generate-plot-architecture', 'plot-outline:chapter'],
+  '【风华出品】老福特乙女大纲(第二步）④': ['generate-plot-architecture', 'plot-outline:chapter'],
+  '风华长篇大纲测试': ['generate-plot-architecture', 'plot-outline:chapter'],
+  '【小飞鸡】爆款短篇第二步，生成短篇小说大纲': ['generate-plot-architecture', 'plot-outline:chapter'],
+  '天马-大纲生成-基础版': ['generate-plot-architecture', 'plot-outline:chapter'],
+  '天马-大纲生成-三幕式': ['generate-plot-architecture', 'plot-outline:chapter'],
+  '天马-大纲生成-设定强化+节奏': ['generate-plot-architecture', 'plot-outline:chapter'],
+  'lwl-事件生成': ['generate-plot-architecture', 'plot-outline:chapter'],
+  '【风华出品】私有化流程3': ['generate-plot-architecture', 'plot-outline:chapter'],
+
+  '天马-通用章节大纲': ['chapter-blueprint-directory'],
+  'lwl-章节列表生成': ['chapter-blueprint-directory'],
+
+  // 私有化流程1 产出的是「拆书技法分析」，不是角色卡；唯一勉强对口的是拆书那一组。
+  '【风华出品】私有化流程1': ['planning-material-character-extraction'],
+
+  // 「短篇拆文仿写」：正文任务写在前两步之后说「第三步：正文四段结构」，
+  // 实际交付是**仿写的整篇短篇小说**（末段「全文拆解仿写，必须 10 章，一章一章来」）。
+  // 它在 inventory 里被归成 micro/outline（细纲），但输出是正文。
+  // 绑在 chapter-draft 才对：出的是可直接用的正文，不是给别人看的纲。
+  '【风华出品】短篇拆文仿写': ['chapter-draft'],
+}
+
+/**
+ * 产出形态与应用合同冲突的 Skill。
+ *
+ * `chapter-blueprint-directory` 这一步要求 JSON（`parseTextBlueprintsStrict` 会解析
+ * `{blueprints:[{chapterNumber,title,role,purpose,keyEvents,characters,relationships,suspenseHook}]}`），
+ * 而这些 Skill 的「输出要求」写的是 Markdown 模板（`### 一、任务确认`）或另一种 JSON 形状
+ * （`[{title, outline}]`）。
+ *
+ * 绑上去不是效果打折，是**解析失败**——这一步会直接抛错。
+ *
+ * 处理方式和拆书类一样：临时绑 → 跑一次 → 读结果 → 解绑。
+ * 名单依据：`appliesTo` 声明了 `chapter-blueprint-directory`，且正文的输出要求与
+ * `BLUEPRINT_SEMANTIC_CONTRACT_MANIFEST.requiredFields` 对不上。
+ */
+const OUTPUT_SHAPE_CONFLICT = [
+  '【小飞鸡】长篇细纲_一次十章可循环，双模式使用_',
+  '【小飞鸡】长篇通用章纲_剧情点管够_',
+  '沐殇专用克苏鲁细纲',
+  '沐殇专用克苏鲁章纲',
+  '沐殇专用宝可梦细纲',
+  '沐殇专用宝可梦章纲',
+  '沐殇定制细纲',
+  '沐殇定制章纲',
+  'fire定制细纲',
+  'fire定制章纲',
+  '天马-通用章节大纲',
+  'lwl-章节列表生成',
+]
+
+// 冲突名单并进 ADVISORY：build 时统一写 bind_recommendation: advisory，
+// 设置页绑定前会弹确认，装盘脚本也会单独列出。
+for (const asset of OUTPUT_SHAPE_CONFLICT) {
+  ADVISORY[asset] = '「蓝图目录」那一步要求固定 JSON（chapterNumber / title / role / purpose / keyEvents /' +
+    ' characters / relationships / suspenseHook），而这份提示词的输出要求是另一套格式' +
+    '（Markdown 模板或 {title, outline} 数组），绑上会让解析失败。' +
+    '用法：临时绑 → 跑一次 → 把结果存成知识库文本 → 解绑。';
 }
 
 // applies_to 写错一个字母，Skill 就永远匹配不上，静默失效——比报错更难查。
@@ -724,6 +826,24 @@ const AUTHOR_CODE = {
   行走的锅盖: 'gg',
   猫头鹰: 'mty',
   ok0430: 'ok',
+}
+
+/**
+ * 作者代号 → 界面上显示的名字。
+ *
+ * 原始 frontmatter 里作者是一串 id（`y397888972`、`a2637896321`），
+ * 装进应用后直接显示等于没显示。这里映射成人能认的名字。
+ */
+const AUTHOR_LABEL = {
+  小飞鸡: '小飞鸡',
+  y397888972: '风华',
+  a2637896321: '沐殇',
+  lwl: 'lwl',
+  Tenma: '天马',
+  行走的锅盖: '锅盖',
+  猫头鹰: '猫头鹰',
+  ok0430: 'ok',
+  自写: '自写风格档',
 }
 const STAGE_CODE = {
   concept: 'premise', analysis: 'analysis', setting: 'setting', macro: 'outline',
@@ -777,6 +897,27 @@ function tagLines(info) {
     ...(info.format ? [`format: ${info.format}`] : []),
     ...(info.domain ? [`domain: ${info.domain}`] : []),
     ...(info.styles?.length ? [`styles: [${info.styles.join(', ')}]`] : []),
+  ]
+}
+
+/**
+ * 来源标签（写进 frontmatter）。
+ *
+ * 118 份装进应用后全是「用户 Skill」，界面上除了名字没有别的来源线索：
+ * 作者是谁、属于哪条产品线、是不是散件，都看不出来。这三个字段把它们带上。
+ *
+ * 注意 `line` 只写产品线 id（`ms-cthulhu`），不写中文名——中文名在
+ * `index.json` 的 `lines[].label` 里，而那个文件不随应用打包。
+ */
+function sourceLines(info, lineId) {
+  const author = info.author ? (AUTHOR_LABEL[info.author] ?? info.author) : ''
+  // 产品线的中文名写进 frontmatter：index.json 不随应用打包，界面上没法回查。
+  const lineLabel = lineId ? (LINES_BY_ID.get(lineId)?.label ?? lineId) : ''
+  return [
+    ...(author ? [`author: ${JSON.stringify(author)}`] : []),
+    ...(lineId
+      ? [`line: ${JSON.stringify(lineId)}`, `line_label: ${JSON.stringify(lineLabel)}`]
+      : ['line: "(散件)"', 'line_label: "散件（不属于任何产品线）"']),
   ]
 }
 
@@ -838,6 +979,12 @@ const manifest = {
   castMapping: CAST_MAPPING,
 }
 const problems = []
+
+/** 资产名 → 产品线步骤表里的 use/note。写进 SKILL.md，作为「什么时候用」的提示。 */
+const STEP_BY_ASSET = new Map()
+for (const line of LINES_BY_ID.values()) {
+  for (const step of line.steps ?? []) STEP_BY_ASSET.set(step.asset, step)
+}
 let styleMenuParentId = ''
 let styleMenuBody = ''
 
@@ -869,7 +1016,7 @@ for (const [name, info] of orderedAssets) {
     continue
   }
 
-  const [stage, kind] = STAGE_KIND_BY_OUTPUT[info.output] ?? ['planning', 'guidance']
+  const [stage, kind] = STAGE_OVERRIDE[name] ?? STAGE_KIND_BY_OUTPUT[info.output] ?? ['planning', 'guidance']
   const base = slug(`asset-${AUTHOR_CODE[info.author] ?? info.author}-${STAGE_CODE[info.dir] ?? 'asset'}-${OUTPUT_CODE[info.output] ?? 'text'}`)
   const id = stableId(base, name)
 
@@ -933,7 +1080,11 @@ for (const [name, info] of orderedAssets) {
       `source_asset: ${JSON.stringify(name)}`,
       `source_bytes: ${record.sourceBytes}`,
       ...tagLines(info),
-      ...(lineId ? [`line: ${JSON.stringify(lineId)}`] : []),
+      ...sourceLines(info, lineId),
+      // 作者自己的步骤说明（`每章一次` / `开书前一次`）比「micro／outline」有用得多：
+      // 前者回答「什么时候用」，后者是内部代号。装进应用后这是唯一的用法提示。
+      ...(STEP_BY_ASSET.get(name)?.use ? [`usage: ${JSON.stringify(STEP_BY_ASSET.get(name).use)}`] : []),
+      ...(STEP_BY_ASSET.get(name)?.note ? [`usage_note: ${JSON.stringify(STEP_BY_ASSET.get(name).note)}`] : []),
       ...(appliesTo ? [`applies_to: [${appliesTo.join(', ')}]`] : []),
       ...(advisory ? ['bind_recommendation: advisory'] : []),
       ...(MODE_SPLITS[name] ? [`superseded_by: [${id}-mode-main, ${id}-mode-minor]`] : []),
@@ -985,6 +1136,15 @@ for (const [name, info] of orderedAssets) {
           `variant_of: ${JSON.stringify(id)}`,
           `mode: ${mode === 1 ? 'main' : 'minor'}`,
           ...tagLines(info),
+          ...sourceLines(info, lineId),
+          // 分支的用法：同一步的两条分支二选一，所以「什么时候用」继承父本的步骤，
+          // 但要说清是这一条分支。
+          ...(STEP_BY_ASSET.get(name)?.use
+            ? [`usage: ${JSON.stringify(`${STEP_BY_ASSET.get(name).use}｜${label}`)}`]
+            : []),
+          ...(STEP_BY_ASSET.get(name)?.note
+            ? [`usage_note: ${JSON.stringify(`${label}：${STEP_BY_ASSET.get(name).note}`)}`]
+            : []),
           ...(appliesTo ? [`applies_to: [${appliesTo.join(', ')}]`] : []),
           `removed_other_mode_lines: ${removed}`,
           `dropped_sections: ${JSON.stringify([...droppedByVariant])}`,
@@ -1055,10 +1215,13 @@ for (const [name, info] of orderedAssets) {
       extra: [
         `source_asset: ${JSON.stringify(STYLE_MENU_ASSET)}`,
         ...tagLines(assetIndex.get(STYLE_MENU_ASSET) ?? {}),
+        ...sourceLines(assetIndex.get(STYLE_MENU_ASSET) ?? {}, LINE_OF.get(STYLE_MENU_ASSET)),
         // 指向「源资产名」，不是 `base`：乐乐乐与另一条资产撞了同一个 slug，
         // `base` 那个 id 属于别人（小红书爆款短篇第三步），指过去就是跨资产错链。
         `variant_of: ${JSON.stringify(STYLE_MENU_ASSET)}`,
         `style: ${code}`,
+        `usage: "起草阶段语体档：与其余 5 档二选一"`,
+        `usage_note: ${JSON.stringify(`${code} ${label}`)}`,
       ],
     }), [
       `> **语体档 ${code}：${label}**`,
@@ -1126,9 +1289,17 @@ for (const [name, info] of orderedAssets) {
         language: pick('language') || 'zh-CN',
         extra: [
           'source_asset: "（自写风格档）"',
+          'author: "自写风格档"',
+          'line: "(散件)"',
+          'line_label: "散件（不属于任何产品线）"',
           'format: universal',
           'domain: 通用',
           ...(STYLE_TAGS[name] ? [`styles: [${STYLE_TAGS[name].join(', ')}]`] : []),
+          'usage: "起草阶段语体档：与其他风格档二选一"',
+          `usage_note: ${JSON.stringify(name === 'style-tomato-serial' ? '番茄/飞卢连载语体'
+            : name === 'style-zhihu-paid-short' ? '知乎盐选付费短篇语体'
+              : name === 'style-plain-colloquial' ? '平实口语：日常与过渡章'
+                : '去 AI 味·克制：抑制模型腔与陈词')}`,
         ],
       }) + HEADER + '\n' + body.trim() + '\n'
       const dir = path.join(OUT, 'individual', name)
@@ -1205,6 +1376,23 @@ manifest.lines = [...LINES_BY_ID.values()].map(line => {
     .filter(([, names]) => names.length > 1)
     .map(([slot]) => slot)
 
+  /**
+   * 按**注入点**（`task.purpose`）聚合，而不是按阶段。
+   *
+   * 绑定文件 v3 是「一注入点一格」。只给 stage 视图会误导：一条线的五个规划步骤
+   * 都写在 `planning/guidance` 里，看着「只能绑一条」，实际按注入点绑是五格。
+   * 没声明 `applies_to` 的（该阶段全注入）记为 `${stage}/*`。
+   */
+  const injectionPoints = {}
+  for (const entry of entries) {
+    const ids = entry.variants?.length
+      ? entry.variants.map(vid => manifest.variants.find(v => v.id === vid)?.label ?? vid)
+      : entry.skillId ? [entry.name] : []
+    if (!ids.length) continue
+    const points = APPLIES_TO[entry.name] ?? [`${entry.stage}/*`]
+    for (const point of points) (injectionPoints[point] ??= []).push(...ids)
+  }
+
   // 步骤：原作者教程里的顺序，附带这一步落在哪一格、能不能真绑上。
   const steps = (line.steps ?? []).map(step => {
     const entry = manifest.assets.find(a => a.name === step.asset)
@@ -1239,6 +1427,17 @@ manifest.lines = [...LINES_BY_ID.values()].map(line => {
     slots: slotCount,
     /** 同一条线里有不止一条落在同一格：装得下，但绑的时候只能选一条。 */
     slotsWithSeveral,
+    /**
+     * 按注入点聚合：`{ purpose: [名字…] }`。绑定的真实粒度是这一层。
+     *
+     * 只留 `slots`（按阶段）会误导：一条线五个规划步骤都写在 `planning/guidance` 里，
+     * 看着「只能绑一条」，实际按注入点绑是五格。没声明 `applies_to` 的记为 `${stage}/*`。
+     */
+    injectionPoints,
+    /** 按注入点看哪几处有两条以上要挑；空数组 = 这条线每一步都能各绑各的。 */
+    injectionPointsWithSeveral: Object.entries(injectionPoints)
+      .filter(([, names]) => names.length > 1)
+      .map(([point]) => point),
     /** 其中真正互斥（同一件事的两种相反做法）的格，见 SLOT_MUTEX。 */
     mutexSlots: SLOT_MUTEX.filter(m => m.line === line.id).map(m => m.slot),
     steps: steps.length ? steps : undefined,
@@ -1254,6 +1453,39 @@ manifest.lines = [...LINES_BY_ID.values()].map(line => {
 manifest.slotMutex = SLOT_MUTEX
 manifest.advisory = Object.keys(ADVISORY)
 manifest.injectionPoints = INJECTION_POINTS
+
+/**
+ * 注入点 → 阶段。界面上要按阶段分组显示，安装脚本要按阶段统计兜底，
+ * 而 `injectionPoints` 本身只有说明文字。
+ *
+ * 权威定义在 `src/shared/writing-skills.ts` 的 `PURPOSE_STAGE`，但那份不随应用打包，
+ * 构建期也读不到（它在 src/ 下，脚本只读 data/）。所以在这里维护一份，并用
+ * `check-prompt-skills` 校验「每个注入点都有阶段、每个阶段都至少有一个注入点」，
+ * 防止两边悄悄漂移。
+ */
+const INJECTION_POINT_STAGES = {
+  'generate-global-config': 'planning',
+  'generate-global-config-replacement': 'planning',
+  'generate-global-guidance-replacement': 'planning',
+  'generate-core-seed': 'planning',
+  'character-architecture-manifest': 'planning',
+  'character-architecture-details': 'planning',
+  'generate-world-building': 'planning',
+  'generate-plot-architecture': 'planning',
+  'plot-outline:chapter': 'planning',
+  'chapter-blueprint-directory': 'planning',
+  'chapter-draft': 'drafting',
+  'generate-field': 'planning',
+  'review-chapter': 'review',
+  'refine-draft': 'refinement',
+  'refine-from-review': 'refinement',
+  'import-inference': 'planning',
+  'import-chapter-blueprints': 'planning',
+  'planning-material-character-extraction': 'planning',
+}
+const missingStages = Object.keys(INJECTION_POINTS).filter(point => !(point in INJECTION_POINT_STAGES))
+if (missingStages.length) problems.push(`注入点没有阶段映射：${missingStages.join(', ')}`)
+manifest.injectionPointStages = INJECTION_POINT_STAGES
 
 // 三张分类表：装盘、界面、校验都要知道「这一份是什么」。
 //   lineSkillIds  产品线里能 `--line` 一次装齐的

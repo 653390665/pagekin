@@ -111,7 +111,7 @@ export abstract class ReviewRevisionCommand extends BaseWorkflowCommand<string> 
 
   private promptWithSkill(params: CommandExecuteParams, prompt: string): string {
     return injectWritingSkillIntoTask({ purpose: this.operation, output: 'visible-text',
-      messages: [{ role: 'user', content: prompt }] }, params.context, this.operation === 'review-chapter' ? 'review' : 'refinement').task.messages[0]!.content
+      messages: [{ role: 'user', content: prompt }] }, params.context).task.messages[0]!.content
   }
 
   protected async bindMaterialDecision(params: CommandExecuteParams, decision: MaterialDecisionDraft, prompt: string): Promise<void> {
@@ -172,7 +172,15 @@ export abstract class ReviewRevisionCommand extends BaseWorkflowCommand<string> 
       await this.callLLMWithAppendContinuation({
         taskPrompt, systemPrompt, callbacks: params.callbacks, context: params.context,
         sourceText: frozen.source.content,
-        llmOptions: { purpose: this.operation, reasoningStage: 'review', writingSkillStage: 'refinement' },
+        llmOptions: {
+          purpose: this.operation,
+          reasoningStage: 'review',
+          writingSkill: true,
+          // 审稿自己按批报进度，不再叠通用 10% / 90%；这里 `this.operation` 只可能是
+          // refine-draft / refine-from-review（审稿重写了 generateAndCommit、不走这条路径），
+          // 仍按 operation 判断，免得以后审稿复用这条路径时两套进度一起跳。
+          ...(this.operation === 'review-chapter' ? {} : { quietProgress: true as const }),
+        },
         seedText: composition?.text,
         maxContinuations: composition?.text ? remainingRequests : remainingRequests - 1,
       })

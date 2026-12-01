@@ -1,7 +1,7 @@
 ---
 name: asset-lwl-beats-plan
 display_name: lwl-章节列表生成
-description: lwl · micro／plan
+description: lwl · micro／plan（分析报告，建议临时绑）（只在指定注入点生效）
 version: 1.0.0
 language: zh-CN
 stage: planning
@@ -11,12 +11,24 @@ source_bytes: 1252
 format: long
 domain: 通用
 styles: [tomato]
+author: "lwl"
+line: "(散件)"
+line_label: "散件（不属于任何产品线）"
+applies_to: [chapter-blueprint-directory]
+bind_recommendation: advisory
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。
 > 其中的【角色】【背景】【任务】【输出要求】描述的是**原作者的一次完整对话**，换一个项目就要重写。
 > 本项目已确认的事实、人物、情节与写作语言，以及 Pagekin 的输出合同，**始终高于下面任何一段**。
 > 文中若出现具体字数、章节标题格式、Markdown 禁令，一律以本次任务的合同为准。
+
+> **只在特定注入点生效**
+> 声明了 `applies_to`，只在 `chapter-blueprint-directory`（章节蓝图目录（含 :compact-single: 后缀）） 注入。
+> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
+
+> **这一条产出的是分析报告，不是可以直接绑死的写作方法**
+> 「蓝图目录」那一步要求固定 JSON（chapterNumber / title / role / purpose / keyEvents / characters / relationships / suspenseHook），而这份提示词的输出要求是另一套格式（Markdown 模板或 {title, outline} 数组），绑上会让解析失败。用法：临时绑 → 跑一次 → 把结果存成知识库文本 → 解绑。
 
 角色设定：你是一名经验丰富的资深网文小说作家，熟悉起点中文网和番茄小说网的风格与读者喜好。
 要求：

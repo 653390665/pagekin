@@ -11,7 +11,11 @@ source_bytes: 13346
 format: short
 domain: 通用
 styles: [zhihu, colloquial, deslop]
+author: "风华"
 line: "fh-private"
+line_label: "风华 · 私有化流程"
+usage: "每章一次"
+usage_note: "9000–13000 字，第一人称。"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

@@ -4,6 +4,7 @@ import type { MainGenerationRunHandle } from '../../generation/generation-runtim
 import {
   BaseWorkflowCommand,
   injectWritingSkillIntoSession,
+  resolveWritingSkillSlot,
   writingSkillSizeNote,
   type CommandExecuteParams,
   type WorkflowGenerationRuntimeDependencies,
@@ -398,14 +399,14 @@ export class GenerateDirectoryCommand extends BaseWorkflowCommand<ChapterBluepri
     try {
       const batchResult = await (async () => {
         const session = this.requireGenerationExecution().session
-        const planningSession = injectWritingSkillIntoSession(session, context, 'planning')
-        const planningSlot = context.writingSkills?.planning
+        const planningSession = injectWritingSkillIntoSession(session, context)
+        const planningSlot = resolveWritingSkillSlot(context.writingSkills, 'chapter-blueprint-directory')?.slot
         const planningLabel = [planningSlot?.guidance?.name, planningSlot?.style?.name].filter(Boolean).join(' + ')
         if (planningLabel) {
           callbacks.log(workflowUiText(
             context,
-            `本次 planning 阶段使用已冻结写作 Skill：${planningLabel} ${writingSkillSizeNote(context, 'planning')}`,
-            `Using the workflow-start-frozen writing skill for planning: ${planningLabel} ${writingSkillSizeNote(context, 'planning')}`,
+            `本次 planning 阶段使用已冻结写作 Skill：${planningLabel} ${writingSkillSizeNote(context, 'chapter-blueprint-directory')}`,
+            `Using the workflow-start-frozen writing skill for planning: ${planningLabel} ${writingSkillSizeNote(context, 'chapter-blueprint-directory')}`,
           ))
         }
         const executor = createStructuredBatchExecutor({

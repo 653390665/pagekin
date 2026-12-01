@@ -221,17 +221,58 @@ applies_to: [generate-plot-architecture]
 没有 Skill 时这条请求已经占 12.1KB，只剩约 20.2KB。ms-* 与 fire 那批 planning Skill
 动辄 20–52KB，绑上就 `PromptBudgetExhaustedError`——不是降级，是直接失败。
 
-当前 **30 条资产（44 份 Skill）** 声明了 `applies_to`；没声明的 30 份 planning Skill
-全部小于 20.2KB，全注入也装得下。这两条都有测试锁住：
-`src/services/workflows/commands/__tests__/prompt-skill-real-file-budget.test.ts`。
+当前 **131 条资产（122 份 Skill 全部声明）** 都有 `applies_to`——planning 阶段
+**已经不存在「全注入」的 Skill**。
 
-`--steps` 里仍标着每一格「几步挤在一起」——那是**原作者教程里的顺序**，
-同一格里的多条仍然只能绑一条；`applies_to` 解决的是另一件事：
-绑一条之后，它不会在你没打算用它的那几步里也说话。
+## 四、散件归属：30 份「全注入」补上了声明
+
+装 115 份后，planning 一格有 30 份没写 `applies_to` 的散件，意味着**绑任何一份，
+它都会出现在全部 12 个规划注入点上**。补完之后每份各归其位：
+
+| 归到 | 份数 | 例子 |
+|---|---|---|
+| `generate-core-seed`（脑洞/创意） | 8 | 老福特脑洞生成器、天马-脑洞生成、番茄风金手指 |
+| `generate-world-building`（世界观） | 2 | 风华世界观生成器、lwl-世界观生成 |
+| `character-architecture-details`（角色） | 2 | lwl-生成角色、lwl-生成新角色 |
+| `generate-plot-architecture`（大纲） | 14 | 天马三个大纲版本、风华四个老福特大纲、卷纲/15章纲 |
+| `chapter-blueprint-directory`（章纲） | 2 | 天马-通用章节大纲、lwl-章节列表生成 |
+| `planning-material-character-extraction`（拆书） | 1 | 私有化流程1 |
+
+判断依据是每份正文「任务」段要求产出什么，不是靠文件名猜。
+详细逐条理由见 `docs/提示词Skill修复计划.md`。
+
+### 最后一份「短篇拆文仿写」是分类错，不是漏标
+
+30 份里剩它一个时我以为是漏了，读了正文才发现：inventory 把它归在 `micro/outline`
+（细纲），但末段写的是「全文拆解仿写，必须 10 章，一章一章来」——**交付的是正文**。
+
+把它标进 planning 任何一个注入点都不对：它是给 reader 读的成品，不是给下一步用的纲。
+所以装配时改判 `stage: drafting`、`applies_to: ['chapter-draft']`（见 `STAGE_OVERRIDE`）。
+
+这是唯一一处「改了分类」而不是「补了声明」的资产，因为它本来就归错了。
+
+## 五、12 份「章纲」类是新标的冲突：绑上会解析失败
+
+这一条是上一轮漏掉的，比「效果不好」更严重：
+
+```
+蓝图那一步要求：{"blueprints":[{chapterNumber,title,role,purpose,keyEvents,
+                            characters,relationships,suspenseHook}]}
+章纲 Skill 要求：### 一、任务确认 / 场景清单 / 剧情点…（Markdown）
+                   或 [{title, outline}]（另一种 JSON）
+```
+
+`parseTextBlueprintsStrict` 解析不了 → **这一步直接抛错**。
+
+涉及 12 份（10 个产品线的细纲/章纲 + 天马通用章节大纲 + lwl章节列表生成），
+现在全部标了 `bind_recommendation: advisory`：绑之前弹确认，说明「只能临时用」。
+
+**为什么不在装配时改它们的输出格式**：那是把授权提示词改写成另一个东西，
+不再是原作者写的那份。宁可标成「只手动用」，也不静默改内容。
 
 ---
 
-## 四、拆书类：能装，但别绑死
+## 六、拆书类：能装，但别绑死
 
 3 条拆书（小飞鸡长篇拆书器 / 猫头鹰短篇拆书 / 锅盖拆书）产出的是**分析报告**：
 
@@ -247,6 +288,10 @@ applies_to: [generate-plot-architecture]
 所以这 3 条在 `index.json` 里标成 `bindRecommendation: 'advisory'`，
 装的时候会单独列出来并提示：**临时绑 → 跑一次 → 解绑**。
 
+现在 `advisory` 一共 **15 条**：3 条拆书 + 12 条「输出格式与蓝图 JSON 合同冲突」的章纲类
+（见上一节）。两者的共同点都是「产出不是这一步合同要的形状」，区别只是前者是报告、
+后者是另一种结构化格式。
+
 跑出来的报告有地方放：知识库页新增了「**粘贴文本**」，把报告粘进去就成了可检索、可编辑的资料。
 （走的是和「导入创作资料」同一个通道 `kb:import-planning-text`，所以写作时 `kb:search-writing-context` 能查到。）
 
@@ -256,7 +301,7 @@ applies_to: [generate-plot-architecture]
 
 ---
 
-## 五、怎么装
+## 七、怎么装
 
 ```powershell
 node scripts/prompt-assets/install-prompt-skills.mjs --lines                     # 看有哪些产品线
@@ -366,20 +411,24 @@ styles: [literary]    # tomato / zhihu / qimao / colloquial / deslop / literary
 
 ---
 
-## 六、怎么生效
+## 八、怎么生效
 
 ```
-安装 → 刷新 → 按阶段绑定（一格一个） → 工作流启动冻结快照 → 注入 user message 前部
+安装 → 刷新 → 按注入点绑定（一格一个） → 工作流启动冻结快照 → 注入 user message 前部
 ```
 
-4 个阶段共 **16 处注入点**（`index.json` 的 `injectionPoints`，也就是 `applies_to` 的合法取值表）：
+4 个阶段共 **17 个注入点**（`index.json` 的 `injectionPoints`，也就是 `applies_to` 的合法取值表）：
 
 | 阶段 | 落点 |
 |---|---|
-| planning | 全局配置推断 / 配置整段替换 / 写作要求重写 / 核心创意 / 角色清单 / 角色详情 / 世界观 / 情节大纲 / 蓝图目录 / 导入反推设定 / 导入反推蓝图 / 资料角色提取 |
+| planning | 全局配置推断 / 配置整段替换 / 写作要求重写 / 核心创意 / 角色清单 / 角色详情 / 世界观 / 情节大纲 / **情节大纲续写** / 蓝图目录 / 导入反推设定 / 导入反推蓝图 / 资料角色提取 |
 | drafting | `chapter-draft`（含 `-continuation` / `-condense` / `-short-outline` 后缀） |
 | review | `review-chapter` |
 | refinement | `refine-draft`、`refine-from-review` |
+
+`plot-outline:chapter` 是第 17 个，也是唯一**不以 `generate-` 开头**的注入点：续写第 N 章
+时 purpose 是 `plot-outline:chapter:3:normal`，与「情节大纲」是同一件事的不同入口。
+没有这一条，18 份大纲 Skill 在续写路径上永远不会注入（R1）。
 
 两处曾误列进注入点、实际不会触发写作 Skill 的：`batch-chapters`（批量起草走的就是 `chapter-draft`，
 它是 generation 层的 *operation*，不是 task purpose）与 `editor-inline`（编辑器内联改写那条链路
@@ -394,7 +443,7 @@ styles: [literary]    # tomato / zhihu / qimao / colloquial / deslop / literary
 
 ---
 
-## 五、角色卡撞 120 字上限：用现有字段绕过，不改代码
+## 九、角色卡撞 120 字上限：用现有字段绕过，不改代码
 
 `长篇角色卡生成` 的模式一要求 11 栏详细档案（含他人评价、三层目标、关系细节）。
 Pagekin 的角色记录只有 7 个长文本字段，且**校验路径分两种**：
@@ -410,7 +459,7 @@ Pagekin 的角色记录只有 7 个长文本字段，且**校验路径分两种*
 
 ---
 
-## 六、为什么不浪费
+## 十、为什么不浪费
 
 ### 1. 一条都没丢
 
@@ -469,7 +518,7 @@ planning Skill 必须写 `applies_to` 把自己从这两步里排除。
 
 ---
 
-## 七、已知取舍
+## 十一、已知取舍
 
 | 项 | 情况 |
 |---|---|
@@ -479,16 +528,66 @@ planning Skill 必须写 `applies_to` 把自己从这两步里排除。
 | 拆出的分支 | 去掉了原作者的输出模板与示例，`frontmatter.dropped_sections` 记了删了哪些 |
 | 风华卷纲 | 只有方法能装。卷纲本身落不了库（`blueprints.chapter_number` 是扁平主键）；要落库可把卷序编码进 `title` 前缀 |
 | 拆书类（小飞鸡、猫头鹰、锅盖） | 标成 `advisory`：装得进去，但别绑死 planning（会与 JSON 合同抢话）。跑出来的报告用知识库「粘贴文本」存 |
+| 12 份章纲/细纲 | 同样标 `advisory`：输出是 Markdown 或另一种 JSON，与蓝图那一步的 JSON 合同冲突，绑上会**解析失败** |
+| 「短篇拆文仿写」 | inventory 把它归在 micro/outline（细纲），但实际交付是仿写的**整篇正文**。装配时 stage 改判为 drafting、`applies_to` 限定 `chapter-draft` |
+| 续写路径 `plot-outline:chapter:*` | 不以 `generate-` 开头，原本匹配不上任何注入点；已作为第 17 个注入点收进名单，18 份大纲 Skill 一并声明 |
 
 ---
 
-## 八、验证
+## 十二、绑定粒度：16 个注入点，不是 4 个阶段
+
+绑定文件 **v3** 改成「一注入点一格」：
+
+```json
+{
+  "version": 3,
+  "bindings": {
+    "generate-core-seed": { "guidance": "user:asset-xfj-premise-premise" },
+    "generate-world-building": { "guidance": "user:asset-xfj-setting-world" },
+    "chapter-blueprint-directory": { "guidance": "user:asset-xfj-beats-beats" },
+    "chapter-draft": { "guidance": "user:asset-xfj-prose-prose", "style": "user:style-tomato-serial" }
+  }
+}
+```
+
+**为什么改**：v2 只有 `planning / drafting / review / refinement` 四格。一条产品线的五个
+规划步骤（脑洞 → 世界观 → 角色 → 大纲 → 章纲）全挤在 `planning` 里，**同时只能用一条**。
+`applies_to` 只解决「绑了这条就只在那一步生效」，解决不了「五步各用各的」。
+
+v1（`bindings[stage] = id`）和 v2（`bindings[stage][kind] = id`）**仍然可读**：读出来按
+`writingSkillPurposesOfStage` 展开到该阶段全部注入点，语义与原行为一致。所以已有项目
+不需要手工迁移——第一次在设置页改任何一格时，文件就被写回 v3。
+
+**注入怎么取**：`base-command.ts` 的 `resolveWritingSkillSlot` 先精确命中
+`task.purpose`，再按最长前缀回退：
+
+```
+chapter-draft-continuation           → chapter-draft
+plot-outline:chapter:3:normal        → plot-outline:chapter
+chapter-blueprint-directory:compact-single:chapter-2 → chapter-blueprint-directory
+```
+
+取最长匹配是必须的：`chapter-draft-short-outline` 该落到 `chapter-draft` 上，
+不能被更短的键抢走。前缀规则与 `applies_to` 共用 `writingSkillPurposeMatches`，
+界面（能不能绑）和注入（要不要拼）用同一套判断。
+
+### 设置页怎么摆
+
+32 个下拉（16 注入点 × 方法/风格）平铺是没法用的。默认只显示**声明了 `applies_to` 且
+覆盖当前注入点**的候选，「其他」折叠起来点开才看。已绑定的那份即使不适用也始终可见，
+否则解不了绑。
+
+一个注入点如果一份适用候选都没有，直接显示「没有适用的 Skill」并禁用，而不是给两个空下拉。
+
+---
+
+## 十三、验证
 
 | 项 | 结果 |
 |---|---|
 | `tsc --noEmit` | 0 error |
 | `src/__tests__` + `src/shared` + `src/services/workflows` + `src/services/agent` + 相关套件 | 149 个文件、2840 passed / 1 skipped |
-| 浏览器（Chromium via 本机 Chrome） | 写作 Skill 设置 17 例、知识库 62 例全过 |
+| 浏览器（Chromium via 本机 Chrome） | 写作 Skill 设置全过、知识库 62 例全过 |
 | 装盘（13 例） | `install-prompt-skills.test.ts`：receipt 权威 / 多目录报错 / `--all` 跳父本 / `--line` 默认不装父本 / `--verify` 改一份与删一份都失败 |
 | check 失败路径（6 例） | `check-prompt-skills-exit.test.ts`：删 `kind` / 改错 `applies_to` / 删文件 都 exit 1 并点名 |
 | 生成幂等 | 重跑 build，id 集合与内容不变（`generatedAt` 会变，其余不动） |
@@ -496,4 +595,6 @@ planning Skill 必须写 `applies_to` 把自己从这两步里排除。
 | 账本一致性 | 122 个 Skill 与磁盘逐一对应，11 条产品线无失效指针；文件的 `stage/kind/applies_to` 与 `index.json` 逐份对齐 |
 | 分类覆盖 | 71 产品线内 + 7 父本 + 44 散件 = 122，没有孤儿 |
 | 体积 | 122 个文件共 1.2MB，最大 52.3KB，无一个超 64KiB |
-| 32 KiB 上限 | `prompt-skill-real-file-budget.test.ts`：12 份超大 planning Skill 现在都靠 `applies_to` 挡住 manifest，剩余 30 份未声明的都小于余量 |
+| 32 KiB 上限 | `prompt-skill-real-file-budget.test.ts`：12 份超大 planning Skill 都靠 `applies_to` 挡住 manifest；**planning 阶段已不存在未声明 `applies_to` 的 Skill** |
+| 绑定版本兼容 | v1 / v2 文件读取后展开为 v3，`skillSnapshotHash` 与改动前逐字节一致（在跑的续跑任务不会被判来源变更） |
+| 续写注入 | `plot-outline:chapter:<n>:normal|compact` 命中大纲 Skill；`prompt-skills-applies-to-end-to-end.test.ts` 有回归用例 |

@@ -1,16 +1,16 @@
 资产 114 条 → 条目 114 条
   一条一份 Skill          98
   拆出的互斥分支 / 语体   20
-  分析报告型（临时绑）    3
-  含两套口径（见开头）    4
+  分析报告型（临时绑）    15
+  含两套口径（见开头）    3
   由字段生成承担          10
   明确排除                5
-SKILL.md 共 122 个，1237KB
+SKILL.md 共 122 个，1270KB
 原文 903KB；切掉安全协议块 7.0KB、拒绝回答句 31 句/1.6KB，切掉超限文件的输出模板 15.0KB
 
 按阶段（一格一个，共 8 格）：
-  planning    guidance  60  style  0  互斥分支 14
-  drafting    guidance  27  style  7  互斥分支  0
+  planning    guidance  59  style  0  互斥分支 14
+  drafting    guidance  28  style  7  互斥分支  0
   refinement  guidance   9  style  0  互斥分支  0
   review      guidance   2  style  0  互斥分支  0
 
@@ -32,7 +32,7 @@ SKILL.md 共 122 个，1237KB
   fh-short-paid     7 条  风华 · 短篇付费  互斥：drafting
                    4 步 → 2 格（0 格只有一条、绑上即用；2 格有多条、要挑）
   fh-private        6 条  风华 · 私有化流程
-                   6 步 → 3 格（2 格只有一条、绑上即用；1 格有多条、要挑）
+                   6 步 → 3 格（1 格只有一条、绑上即用；2 格有多条、要挑）
   fh-lof            7 条  风华 · 老福特同人
                    7 步 → 3 格（2 格只有一条、绑上即用；1 格有多条、要挑）
   fh-volume         3 条  风华 · 卷纲长篇  互斥：planning

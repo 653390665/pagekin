@@ -11,7 +11,10 @@ source_bytes: 9334
 format: universal
 domain: pokemon
 styles: [deslop]
+author: "沐殇"
 line: "ms-pokemon"
+line_label: "沐殇 · 宝可梦（自有）"
+usage: "角色变化时"
 applies_to: [character-architecture-details]
 ---
 > **来源与优先级**

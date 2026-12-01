@@ -12,6 +12,11 @@ mode: main
 format: long
 domain: 通用
 styles: [deslop]
+author: "小飞鸡"
+line: "fire-en"
+line_label: "小飞鸡 · fire 英文长篇"
+usage: "开书前一次｜主角 / 重要配角详档"
+usage_note: "主角 / 重要配角详档：两条分支：主配详档、次配批量。"
 applies_to: [character-architecture-details]
 removed_other_mode_lines: 0
 dropped_sections: []

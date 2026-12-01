@@ -1,7 +1,7 @@
 ---
 name: asset-tm-outline-arch-20091a
 display_name: 天马-大纲生成-三幕式
-description: Tenma · macro／story-structure
+description: Tenma · macro／story-structure（只在指定注入点生效）
 version: 1.0.0
 language: zh-CN
 stage: planning
@@ -10,12 +10,20 @@ source_asset: "天马-大纲生成-三幕式"
 source_bytes: 3165
 format: universal
 domain: 通用
+author: "天马"
+line: "(散件)"
+line_label: "散件（不属于任何产品线）"
+applies_to: [generate-plot-architecture, plot-outline:chapter]
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。
 > 其中的【角色】【背景】【任务】【输出要求】描述的是**原作者的一次完整对话**，换一个项目就要重写。
 > 本项目已确认的事实、人物、情节与写作语言，以及 Pagekin 的输出合同，**始终高于下面任何一段**。
 > 文中若出现具体字数、章节标题格式、Markdown 禁令，一律以本次任务的合同为准。
+
+> **只在特定注入点生效**
+> 声明了 `applies_to`，只在 `generate-plot-architecture`（情节大纲（含 -batch / -resume 后缀））、`plot-outline:chapter`（情节大纲续写（plot-outline:chapter:<n>:normal|compact）） 注入。
+> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 # Role & Goal  
 你是一位深谙戏剧理论和网文创作节奏的王牌编辑。你的任务是运用“三幕式结构”理论，帮我构建一个结构严谨、节奏分明、高潮迭起的小说大纲。  

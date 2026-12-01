@@ -1,7 +1,7 @@
 ---
 name: asset-xfj-outline-arch
 display_name: 【小飞鸡】爆款短篇第二步，生成短篇小说大纲
-description: 小飞鸡 · macro／story-structure
+description: 小飞鸡 · macro／story-structure（只在指定注入点生效）
 version: 1.0.0
 language: zh-CN
 stage: planning
@@ -11,13 +11,22 @@ source_bytes: 6911
 format: short
 domain: 通用
 styles: [zhihu]
+author: "小飞鸡"
 line: "xfj-short"
+line_label: "小飞鸡 · 爆款短篇（知乎盐选）"
+usage: "一次"
+usage_note: "含付费点位置。"
+applies_to: [generate-plot-architecture, plot-outline:chapter]
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。
 > 其中的【角色】【背景】【任务】【输出要求】描述的是**原作者的一次完整对话**，换一个项目就要重写。
 > 本项目已确认的事实、人物、情节与写作语言，以及 Pagekin 的输出合同，**始终高于下面任何一段**。
 > 文中若出现具体字数、章节标题格式、Markdown 禁令，一律以本次任务的合同为准。
+
+> **只在特定注入点生效**
+> 声明了 `applies_to`，只在 `generate-plot-architecture`（情节大纲（含 -batch / -resume 后缀））、`plot-outline:chapter`（情节大纲续写（plot-outline:chapter:<n>:normal|compact）） 注入。
+> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 [角色]：知乎盐选短篇小说资深编辑，擅长从读者心理和市场反馈出发，创作引人入胜、高付费转化率的短篇小说大纲。
 

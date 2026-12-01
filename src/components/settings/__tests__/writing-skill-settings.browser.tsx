@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { page } from 'vitest/browser'
 import { useLocaleStore } from '../../../stores/locale-store'
 import { useProjectStore } from '../../../stores/project-store'
+import { WRITING_SKILL_PURPOSES } from '../../../shared/writing-skills'
+import { parseSkillMd, skillRegistry } from '../../../services/agent/skill-registry'
 import SkillSettings from '../SkillSettings'
 import { leaveSettings } from '../unsaved-settings'
 
@@ -54,6 +56,31 @@ function ipcResult(channel: string) {
   throw new Error(`Unexpected IPC channel ${channel}`)
 }
 
+/** 声明只覆盖「情节大纲」的 Skill。测试「默认只显示适用这一步」的两条分支都靠它。 */
+function plotOutlineSkill() {
+  return {
+    name: 'plot-outline',
+    baseDir: 'managed://skills/plot-outline',
+    filePath: 'managed://skills/plot-outline/SKILL.md',
+    content: [
+      '---', 'name: plot-outline', 'description: Long plot outline', 'language: bilingual',
+      'stage: planning', 'kind: guidance', 'applies_to: [generate-plot-architecture]', '---', 'Outline only.',
+    ].join('\n'),
+    bundle: { status: 'none' },
+  }
+}
+
+/** 没写 applies_to 的 Skill：按旧语义在每个注入点都注入。 */
+function universalSkill(name: string) {
+  return {
+    name,
+    baseDir: `managed://skills/${name}`,
+    filePath: `managed://skills/${name}/SKILL.md`,
+    content: `---\nname: ${name}\ndescription: ${name}\nlanguage: bilingual\nstage: drafting\nkind: guidance\n---\nGuide.`,
+    bundle: { status: 'none' },
+  }
+}
+
 beforeEach(async () => {
   invoke.mockImplementation(async (channel: string) => ipcResult(channel))
   Object.defineProperty(window, 'aiNovelAPI', {
@@ -77,6 +104,11 @@ beforeEach(async () => {
   await act(async () => {
     await vi.waitFor(() => expect(container?.querySelector('option[value^="builtin:"]')).not.toBeNull())
   })
+  // 库里按产品线分组，散件组默认收起。测试用的 Skill 都没有 line_label，
+  // 会落进散件组，所以展开一次再断言。
+  const expandAll = [...(container?.querySelectorAll('button') ?? [])]
+    .find(button => button.textContent === 'Expand all')
+  if (expandAll) await act(async () => expandAll.click())
 })
 
 afterEach(async () => {
@@ -282,7 +314,7 @@ describe('writing skill settings', () => {
       }]
       if (channel === 'fs:check-exists') return true
       if (channel === 'fs:read-file') {
-        return { success: true, content: JSON.stringify({ version: 2, bindings: { planning: { guidance: 'user:cast-parent' } } }) }
+        return { success: true, content: JSON.stringify({ version: 3, bindings: { 'generate-plot-architecture': { guidance: 'user:cast-parent' } } }) }
       }
       return ipcResult(channel)
     })
@@ -291,7 +323,7 @@ describe('writing skill settings', () => {
     await act(async () => root?.render(<SkillSettings />))
 
     await vi.waitFor(() => expect(container?.querySelector('option[value="user:cast-parent"]')).not.toBeNull())
-    const select = container?.querySelector<HTMLSelectElement>('select[aria-label="Planning guidance skill"]')
+    const select = container?.querySelector<HTMLSelectElement>('select[aria-label="Plot outline guidance skill"]')
     await vi.waitFor(() => expect(select?.value).toBe('user:cast-parent'))
     // 两处提示：绑定控件旁（可执行）与库里（解释这是什么）。
     const bindings = container?.querySelector('section[aria-labelledby="writing-skill-bindings-title"]')
@@ -316,7 +348,7 @@ describe('writing skill settings', () => {
 
     await vi.waitFor(() => expect(container?.querySelector('option[value="user:book-breakdown"]')).not.toBeNull())
     await act(async () => {
-      await page.getByLabelText('Planning guidance skill').selectOptions('user:book-breakdown')
+      await page.getByLabelText('Chapter blueprints guidance skill').selectOptions('user:book-breakdown')
     })
     // 取消：不写绑定文件。
     await expect.element(page.getByRole('dialog')).toBeVisible()
@@ -405,7 +437,7 @@ describe('writing skill settings', () => {
       ]
       if (channel === 'fs:check-exists') return true
       if (channel === 'fs:read-file') {
-        return { success: true, content: JSON.stringify({ version: 2, bindings: { planning: { guidance: 'user:pokemon-beats' } } }) }
+        return { success: true, content: JSON.stringify({ version: 3, bindings: { 'generate-plot-architecture': { guidance: 'user:pokemon-beats' } } }) }
       }
       return ipcResult(channel)
     })
@@ -425,7 +457,7 @@ describe('writing skill settings', () => {
     })
     // 已绑的 pokemon-beats 仍在下拉里，select 的 value 才指得到实体。
     expect(container?.querySelector('option[value="user:pokemon-beats"]')).not.toBeNull()
-    const boundSelect = container?.querySelector<HTMLSelectElement>('select[aria-label="Planning guidance skill"]')
+    const boundSelect = container?.querySelector<HTMLSelectElement>('select[aria-label="Plot outline guidance skill"]')
     expect(boundSelect?.value).toBe('user:pokemon-beats')
 
     await act(async () => page.getByLabelText('Filter skills').fill(''))
@@ -455,6 +487,78 @@ describe('writing skill settings', () => {
     await expect.element(library.getByText(/短篇专用，一键生成正文/u)).toBeVisible()
   })
 
+  it('groups the binding options by product line and leaves loose skills in their own group', async () => {
+    // 装全之后一格仍有几十条，平铺成一个下拉没法选。按产品线分组（optgroup），
+    // 散件单独一组排最后，并标出作者。四个 Skill 都声明覆盖「情节大纲」，
+    // 否则它们会被收进「其他（不会在这一步生效）」——那正是默认该折叠的地方。
+    const make = (name: string, extra: string) => ({
+      name,
+      baseDir: `managed://skills/${name}`,
+      filePath: `managed://skills/${name}/SKILL.md`,
+      content: [
+        '---', `name: ${name}`, `description: ${name}`, 'language: bilingual',
+        'stage: planning', 'kind: guidance', 'applies_to: [generate-plot-architecture]', extra, '---', 'Body.',
+      ].join('\n'),
+      bundle: { status: 'none' },
+    })
+    invoke.mockImplementation(async (channel: string) => channel === 'skills:list-user'
+      ? [
+        make('ms-world', 'author: "沐殇"\nline: "ms-cthulhu"\nline_label: "沐殇 · 克苏鲁求生"'),
+        make('ms-beats', 'author: "沐殇"\nline: "ms-cthulhu"\nline_label: "沐殇 · 克苏鲁求生"'),
+        make('xfj-world', 'author: "小飞鸡"\nline: "xfj-long"\nline_label: "小飞鸡 · 中文长篇通用"'),
+        make('lwl-outline', 'author: "lwl"\nline: "(散件)"\nline_label: "散件（不属于任何产品线）"'),
+      ]
+      : ipcResult(channel))
+    await act(async () => root?.unmount())
+    root = createRoot(container!)
+    await act(async () => root?.render(<SkillSettings />))
+
+    await vi.waitFor(() => expect(container?.querySelector('option[value="user:lwl-outline"]')).not.toBeNull())
+    const groups = [...(container?.querySelectorAll('select[aria-label="Plot outline guidance skill"] optgroup') ?? [])]
+      .map(group => group.getAttribute('label') ?? '')
+    expect(groups).toContain('沐殇 · 克苏鲁求生（2）')
+    expect(groups).toContain('小飞鸡 · 中文长篇通用（1）')
+    // 散件固定最后。内置 Skill 没有 line_label 也没有 applies_to，会归到「全注入」组，
+    // 那一组排在所有具名产品线之后——它的名字以 Other 开头。
+    expect(groups.at(-1)?.startsWith('Other')).toBe(true)
+  })
+
+  it('shows how many of the binding slots are bound and can unbind them all', async () => {
+    // 122 份装进应用后「绑了什么」比「有哪些」更难看清，所以给一个总览 + 一键清空。
+    invoke.mockImplementation(async (channel: string) => {
+      if (channel === 'skills:list-user') return []
+      if (channel === 'fs:check-exists') return true
+      if (channel === 'fs:read-file') {
+        return {
+          success: true,
+          content: JSON.stringify({
+            version: 3,
+            bindings: {
+              'generate-core-seed': { guidance: 'builtin:long-form-continuity' },
+              'chapter-draft': { guidance: 'builtin:long-form-continuity', style: 'builtin:natural-prose-refinement' },
+            },
+          }),
+        }
+      }
+      return ipcResult(channel)
+    })
+    await act(async () => root?.unmount())
+    root = createRoot(container!)
+    await act(async () => root?.render(<SkillSettings />))
+
+    // 总数写成 2 × purpose 数：加注入点时这条断言跟着数据走，不会变成一个没人核对的旧数字。
+    const slots = WRITING_SKILL_PURPOSES.length * 2
+    await expect.element(page.getByText(`3 of ${slots} slots bound`)).toBeVisible()
+    await act(async () => page.getByRole('button', { name: 'Unbind all' }).click())
+    await act(async () => page.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click())
+    // 三格各写一次 null。
+    await vi.waitFor(() => {
+      const writes = invoke.mock.calls.filter(([channel]) => channel === 'fs:write-file')
+      expect(writes).toHaveLength(3)
+    })
+    await vi.waitFor(() => expect(page.getByText(`3 of ${slots} slots bound`).query()).toBeNull())
+  })
+
   it('inspects a GitHub candidate before offering installation', async () => {
     await act(async () => {
       await page.getByLabelText('GitHub skill URL').fill('https://github.com/acme/scene-craft')
@@ -477,16 +581,20 @@ describe('writing skill settings', () => {
     await vi.waitFor(() => expect(page.getByRole('dialog').query()).toBeNull())
   })
 
-  it('shows four project stages and persists one selected skill id', async () => {
-    await expect.element(page.getByLabelText('Planning guidance skill')).toBeVisible()
+  it('shows one select per injection point and persists one selected skill id', async () => {
+    // 一注入点一格：标签是步骤名，不是阶段名。每个阶段下面挂它自己的 purpose。
+    await expect.element(page.getByLabelText('Core premise guidance skill')).toBeVisible()
     await expect.element(page.getByLabelText('Chapter drafting guidance skill')).toBeVisible()
     await expect.element(page.getByLabelText('AI review guidance skill')).toBeVisible()
-    await expect.element(page.getByLabelText('Revision and pre-final polish guidance skill')).toBeVisible()
-    // 同一阶段现在有方法档和风格档两格；风格档只收 kind=style 的 Skill。
+    await expect.element(page.getByLabelText('Revision guidance skill')).toBeVisible()
+    // 每格有方法档和风格档两个下拉；风格档只收 kind=style 的 Skill。
     await expect.element(page.getByLabelText('Chapter drafting style skill')).toBeVisible()
+    // 每个注入点 × 2 个槽位，全部渲染出来（内置 Skill 没有 applies_to，所以没有空状态）。
+    expect(container?.querySelectorAll('section[aria-labelledby="writing-skill-bindings-title"] select'))
+      .toHaveLength(WRITING_SKILL_PURPOSES.length * 2)
 
     await act(async () => {
-      await page.getByLabelText('Revision and pre-final polish guidance skill')
+      await page.getByLabelText('Revision guidance skill')
         .selectOptions('builtin:natural-prose-refinement')
     })
     await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith(
@@ -498,9 +606,9 @@ describe('writing skill settings', () => {
     ))
   })
 
-  it('uses an English separator when one skill is enabled for multiple stages', async () => {
+  it('uses an English separator when one skill is bound at multiple injection points', async () => {
     await act(async () => {
-      await page.getByLabelText('Planning guidance skill').selectOptions('builtin:long-form-continuity')
+      await page.getByLabelText('Core premise guidance skill').selectOptions('builtin:long-form-continuity')
     })
     await expect.element(page.getByLabelText('Chapter drafting guidance skill')).toBeEnabled()
     await act(async () => {
@@ -508,8 +616,117 @@ describe('writing skill settings', () => {
     })
 
     const library = container?.querySelector('section[aria-labelledby="writing-skill-library-title"]')
-    await vi.waitFor(() => expect(library?.textContent).toContain('Planning, Chapter drafting'))
-    expect(library?.textContent).not.toContain('Planning、Chapter drafting')
+    await vi.waitFor(() => expect(library?.textContent).toContain('Core premise, Chapter drafting'))
+    expect(library?.textContent).not.toContain('Core premise、Chapter drafting')
+  })
+
+  it('lists only skills that declare this step by default', async () => {
+    // 默认摊开所有下拉还不够糟：每个下拉里再塞一百多份别的步骤的 Skill，
+    // 等于把「这一步该选什么」重新变成搜索题。所以只列声明覆盖这一步的。
+    invoke.mockImplementation(async (channel: string) => {
+      if (channel === 'skills:list-user') return [plotOutlineSkill(), universalSkill('plain-guide')]
+      return ipcResult(channel)
+    })
+    await act(async () => root?.unmount())
+    root = createRoot(container!)
+    await act(async () => root?.render(<SkillSettings />))
+
+    await vi.waitFor(() => expect(container?.querySelector('option[value="user:plot-outline"]')).not.toBeNull())
+    const optionIn = (purpose: string) => container?.querySelector(`select[aria-label="${purpose} guidance skill"] option[value="user:plot-outline"]`)
+    // 声明了 generate-plot-architecture：只在这一格出现。
+    expect(optionIn('Plot outline')).not.toBeNull()
+    expect(optionIn('Core premise')).toBeNull()
+    // 没声明 applies_to = 全注入：每一格都能选。
+    expect(container?.querySelector('select[aria-label="Core premise guidance skill"] option[value="user:plain-guide"]')).not.toBeNull()
+    expect(container?.querySelector('select[aria-label="Plot outline guidance skill"] option[value="user:plain-guide"]')).not.toBeNull()
+  })
+
+  it('reveals skills that do not apply to this step only after the author asks', async () => {
+    invoke.mockImplementation(async (channel: string) => {
+      if (channel === 'skills:list-user') return [plotOutlineSkill(), universalSkill('plain-guide')]
+      return ipcResult(channel)
+    })
+    await act(async () => root?.unmount())
+    root = createRoot(container!)
+    await act(async () => root?.render(<SkillSettings />))
+
+    const row = (purpose: string) => container?.querySelector(`div[data-purpose="${purpose}"]`)
+    await vi.waitFor(() => expect(row('generate-core-seed')?.textContent).toContain('Show 1 inactive'))
+    expect(row('generate-core-seed')?.querySelector('option[value="user:plot-outline"]')).toBeNull()
+
+    const reveal = [...(row('generate-core-seed')?.querySelectorAll('button') ?? [])]
+      .find(button => button.textContent?.startsWith('Show 1 inactive'))
+    await act(async () => reveal?.click())
+
+    await vi.waitFor(() => {
+      const inactive = row('generate-core-seed')?.querySelector('option[value="user:plot-outline"]')
+      expect(inactive).not.toBeNull()
+      // 组标题必须说清「绑了也不会生效」，否则作者会以为是普通的可选清单。
+      expect(inactive?.closest('optgroup')?.getAttribute('label')).toContain('Others (inactive at this step)')
+    })
+    // 展开的只是这一格，别的格子不受影响。
+    expect(row('generate-plot-architecture')?.textContent).not.toContain('Show')
+  })
+
+  it('still shows a skill bound here even when it does not apply, so it can be unbound', async () => {
+    // 已绑但声明不含这一步：藏掉会让 select 的 value 指向不存在的 option，
+    // 界面显示成「不启用」而绑定还在，作者根本没法解绑。
+    invoke.mockImplementation(async (channel: string) => {
+      if (channel === 'skills:list-user') return [plotOutlineSkill(), universalSkill('plain-guide')]
+      if (channel === 'fs:check-exists') return true
+      if (channel === 'fs:read-file') {
+        return {
+          success: true,
+          content: JSON.stringify({ version: 3, bindings: { 'generate-core-seed': { guidance: 'user:plot-outline' } } }),
+        }
+      }
+      return ipcResult(channel)
+    })
+    await act(async () => root?.unmount())
+    root = createRoot(container!)
+    await act(async () => root?.render(<SkillSettings />))
+
+    await vi.waitFor(() => {
+      const select = container?.querySelector<HTMLSelectElement>('select[aria-label="Core premise guidance skill"]')
+      expect(select?.value).toBe('user:plot-outline')
+    })
+    const option = container?.querySelector('option[value="user:plot-outline"]')
+    // 单独一组的标签说清「绑了也不生效」，比在 option 文本里加后缀更难漏看。
+    expect(option?.closest('optgroup')?.getAttribute('label')).toContain('Currently bound (inactive at this step)')
+    // 已绑的那份默认就在这一格，不必先点「显示 N 份不适用的」；
+    // 而同一格里另一份真正不适用的（这里没有）才需要点开。
+    const row = container?.querySelector('div[data-purpose="generate-core-seed"]')
+    expect(row?.textContent).not.toContain('Show')
+  })
+
+  it('explains a step with no applicable skill instead of showing two empty selects', async () => {
+    // 库里只剩一份只声明「情节大纲」的 Skill：其余 17 个注入点一个候选都没有。
+    // 那时摆两个只能选「不启用」的下拉会让人以为「还没装够」；说清为什么没有更有用。
+    // 用桩替换注册中心，是因为内置 Skill 都没写 applies_to、会在每一格兜底，
+    // 真实库里碰不到这个分支——但它仍然是「作者只装了自己那份」时的真实形状。
+    const parsed = parseSkillMd(
+      '---\nname: plot-outline\ndescription: Long plot outline\nlanguage: bilingual\nstage: planning\nkind: guidance\napplies_to: [generate-plot-architecture]\n---\nOutline only.',
+      'plot-outline',
+      'user',
+      'managed://skills/plot-outline',
+      'managed://skills/plot-outline/SKILL.md',
+    )!
+    vi.spyOn(skillRegistry, 'listAll').mockReturnValue([parsed])
+    await act(async () => root?.unmount())
+    root = createRoot(container!)
+    await act(async () => root?.render(<SkillSettings />))
+
+    const row = () => container?.querySelector('div[data-purpose="generate-global-config"]')
+    await vi.waitFor(() => expect(row()?.textContent).toContain('No applicable skill'))
+    expect(row()?.textContent).toContain('binding one is skipped')
+    // 一行说明 + 一个 disabled 的下拉，不是并排两个空框。
+    const selects = [...(row()?.querySelectorAll('select') ?? [])]
+    expect(selects).toHaveLength(1)
+    expect((selects[0] as HTMLSelectElement).disabled).toBe(true)
+    // 有适用候选的那一格不受影响。
+    const plotOutlineRow = container?.querySelector('div[data-purpose="generate-plot-architecture"]')
+    expect(plotOutlineRow?.textContent).not.toContain('No applicable skill')
+    expect(plotOutlineRow?.querySelector('option[value="user:plot-outline"]')).not.toBeNull()
   })
 
   it('localizes bundled skill metadata while preserving its Chinese copy', async () => {

@@ -213,7 +213,13 @@ describe('GenerateFieldCommand project identity', () => {
     })
 
     const [prompt, systemPrompt] = callLlm.mock.calls[0]!
-    expect(callLlm.mock.calls[0]?.[3]).toMatchObject({ writingSkillStage: 'planning' })
+    // 注入现在由 purpose 查表：字段生成用的是 `generate-field-<字段>` 这个 purpose，
+    // 开关从 writingSkillStage 变成 writingSkill。
+    expect(callLlm.mock.calls[0]?.[3]).toMatchObject({
+      purpose: 'generate-field-writing-style',
+      reasoningStage: 'planning',
+      writingSkill: true,
+    })
     expect(`${systemPrompt}\n${prompt}`).not.toMatch(/[\u3400-\u9fff]/u)
     expect(prompt).toContain(longOutline)
     expect(String(prompt)).toContain(longOutline.slice(500))

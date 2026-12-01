@@ -12,6 +12,11 @@ mode: minor
 format: long
 domain: 通用
 styles: [deslop]
+author: "小飞鸡"
+line: "xfj-long"
+line_label: "小飞鸡 · 中文长篇通用"
+usage: "开书前一次｜次要配角批量"
+usage_note: "次要配角批量：两条分支：主角/重要配角详档、次要配角批量。"
 applies_to: [character-architecture-details]
 removed_other_mode_lines: 0
 dropped_sections: []

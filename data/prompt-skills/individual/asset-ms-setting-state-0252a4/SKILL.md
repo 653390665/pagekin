@@ -11,7 +11,10 @@ source_bytes: 15254
 format: universal
 domain: cthulhu
 styles: [deslop]
+author: "沐殇"
 line: "ms-cthulhu"
+line_label: "沐殇 · 克苏鲁求生"
+usage: "角色变化时"
 applies_to: [character-architecture-details]
 ---
 > **来源与优先级**

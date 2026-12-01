@@ -7,7 +7,7 @@
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
-import { inspectWritingSkillMarkdown } from '../../src/shared/writing-skills.ts'
+import { inspectWritingSkillMarkdown, WRITING_SKILL_PURPOSES } from '../../src/shared/writing-skills.ts'
 
 const ROOT = 'data/prompt-skills'
 const NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/
@@ -291,6 +291,32 @@ if (linesWithSteps.length) {
 const appliesToEntries = Object.entries(index.appliesTo ?? {})
 if (appliesToEntries.length) {
   const knownPoints = new Set(Object.keys(index.injectionPoints ?? {}))
+  // 两份清单必须一模一样：`index.json` 决定「构建时哪些声明算合法」，
+  // `WRITING_SKILL_PURPOSES` 决定「运行时哪些键能写进绑定文件、设置页显示哪几格」。
+  // 只改一边的后果是静默的：注入函数认得新键、但没有任何合法路径能绑上它
+  // （`plot-outline:chapter` 就是这样白改了一轮）。
+  const ledgerOnly = [...knownPoints].filter(point => !(WRITING_SKILL_PURPOSES as readonly string[]).includes(point))
+  const runtimeOnly = WRITING_SKILL_PURPOSES.filter(point => !knownPoints.has(point))
+  if (ledgerOnly.length || runtimeOnly.length) {
+    if (ledgerOnly.length) console.log(`\n!! 只在 index.json、运行时清单没有（这些注入点绑不上）：${ledgerOnly.join(', ')}`)
+    if (runtimeOnly.length) console.log(`\n!! 只在运行时清单、index.json 没有（设置页会显示一格永远没有候选的绑定）：${runtimeOnly.join(', ')}`)
+    failures.push(`注入点清单不一致：index.json ${knownPoints.size} 个、WRITING_SKILL_PURPOSES ${WRITING_SKILL_PURPOSES.length} 个`)
+  } else {
+    console.log(`\n注入点清单一致：index.json 与 WRITING_SKILL_PURPOSES 都是 ${knownPoints.size} 个`)
+  }
+
+  // 每个注入点都要有阶段：设置页按阶段分组，安装脚本按阶段兜底统计。
+  // 缺一个就会在界面上落进「未分组」，或让统计退化成 `xxx/*` 的粗估。
+  const stageMap = index.injectionPointStages ?? {}
+  const missingStage = [...knownPoints].filter(point => !stageMap[point])
+  const staleStage = Object.keys(stageMap).filter(point => !knownPoints.has(point))
+  if (missingStage.length || staleStage.length) {
+    if (missingStage.length) console.log(`\n!! 注入点没有阶段映射：${missingStage.join(', ')}`)
+    if (staleStage.length) console.log(`\n!! 阶段映射里有已不存在的注入点：${staleStage.join(', ')}`)
+    failures.push(`injectionPointStages 与 injectionPoints 不一致`)
+  } else {
+    console.log(`注入点阶段映射：${knownPoints.size} 个全部有阶段`)
+  }
   const orphans = appliesToEntries.flatMap(([asset, value]) =>
     value.points.filter(point => !knownPoints.has(point)).map(point => `${asset} → ${point}`))
   if (orphans.length) {

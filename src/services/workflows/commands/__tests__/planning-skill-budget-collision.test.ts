@@ -9,16 +9,21 @@ import type { WorkflowContext } from '../../../../stores/workflow-store'
  * （architecture.command.ts: MAX_CHARACTER_STRUCTURED_CONTEXT_UTF8_BYTES）。
  * injectWritingSkillIntoTask 保留调用方给的上限，只把 Skill 正文拼到 user message 前面。
  *
- * 所以绑一份 29KB 的 planning Skill 时，总量会顶过 32 KiB。而那条路径不是降级：
- * generation-harness 撞到它就抛 PromptBudgetExceededError。
+ * 所以把一份 29KB 的 Skill 绑在 `character-architecture-manifest` 这一格上时，
+ * 总量会顶过 32 KiB。而那条路径不是降级：generation-harness 撞到它就抛
+ * PromptBudgetExceededError。
+ *
+ * 一注入点一格之后，这张「绑在哪」的图才算清楚：规划阶段有 9 个创作注入点，
+ * 大纲提示词只该落在 `generate-plot-architecture`，manifest 那一步根本查不到它。
+ * `applies_to` 是第二层保险（同一格内再收窄）。
  */
 const LIMIT = 32_768
 const utf8 = (text: string) => new TextEncoder().encode(text).byteLength
 
-function contextWith(skillBytes: number): WorkflowContext {
+function contextWith(skillBytes: number, purpose = 'character-architecture-manifest'): WorkflowContext {
   return {
     writingSkills: {
-      planning: {
+      [purpose]: {
         guidance: {
           skillId: 'user:probe',
           name: '长篇通用大纲-万字版',
@@ -69,48 +74,61 @@ function budgetOf(task: ReturnType<typeof injectWritingSkillIntoTask>['task']) {
   })
 }
 
-describe('planning Skill 与 character-architecture 的 32 KiB 上限', () => {
-  it('小 Skill（6KB）配 9.6KB 作者设定：装得下', () => {
-    const { task } = injectWritingSkillIntoTask(manifestTask(9_607), contextWith(6_000), 'planning')
+describe('规划 Skill 与 character-architecture 的 32 KiB 上限', () => {
+  it('小 Skill（6KB）绑在 manifest 这一格、配 9.6KB 作者设定：装得下', () => {
+    const { task } = injectWritingSkillIntoTask(manifestTask(9_607), contextWith(6_000))
     expect(budgetOf(task).errorCode).toBe('OK')
   })
 
-  it('29KB 的 planning Skill 配 9.6KB 作者设定：顶过上限，且是抛错不是降级', () => {
-    const { task } = injectWritingSkillIntoTask(manifestTask(9_607), contextWith(29_300), 'planning')
+  it('29KB 的 Skill 绑在 manifest 这一格、配 9.6KB 作者设定：顶过上限，且是抛错不是降级', () => {
+    const { task } = injectWritingSkillIntoTask(manifestTask(9_607), contextWith(29_300))
     const budget = budgetOf(task)
     expect(budget.errorCode).toBe('PROMPT_BUDGET_EXHAUSTED')
     expect(budget.totalUtf8Bytes).toBeGreaterThan(LIMIT)
     expect(() => { throw new PromptBudgetExceededError(budget) }).toThrow(PromptBudgetExceededError)
   })
 
-  it('声明了 applies_to 的大 Skill 不会被注入到角色架构，因此不可能顶爆这个上限', () => {
-    // 这正是 `applies_to` 要解决的问题：29KB 的大纲提示词只该用在
-    // generate-plot-architecture，不该出现在角色架构这两步。
+  it('绑在别的大纲注入点上的大 Skill，manifest 那一步查不到它，因此不可能顶爆上限', () => {
+    // 一注入点一格的直接收益：29KB 的大纲只该绑在 generate-plot-architecture，
+    // manifest 那一步解析到的是另一格（这里是空），压根不会拼进去。
+    const ctx = contextWith(29_300, 'generate-plot-architecture')
+    expect(ctx.writingSkills?.['character-architecture-manifest']).toBeUndefined()
+
+    const skipped = injectWritingSkillIntoTask(manifestTask(9_607), ctx)
+    // 没注入 → 请求保持原始大小 → 顶不到 32 KiB。
+    expect(skipped.skillName).toBeUndefined()
+    // 不是「按声明跳过」，而是这个注入点根本没绑：不产生 skipped。
+    expect(skipped.skipped).toBeUndefined()
+    expect(budgetOf(skipped.task).errorCode).toBe('OK')
+
+    // 而在自己那一格仍然正常注入。
+    const applied = injectWritingSkillIntoTask({
+      purpose: 'generate-plot-architecture',
+      output: 'visible-text',
+      messages: [{ role: 'user', content: '写大纲。' }],
+    }, ctx)
+    expect(applied.skillName).toBe('长篇通用大纲-万字版')
+  })
+
+  it('绑在 manifest 这一格但 applies_to 排除了它：按声明跳过，并给出原因', () => {
+    // 第二层保险：作者把大 Skill 直接绑到了 manifest 这一格，但声明只用于大纲。
+    const base = contextWith(29_300)
     const ctx = {
-      ...contextWith(29_300),
+      ...base,
       writingSkills: {
-        planning: {
+        'character-architecture-manifest': {
           guidance: {
-            ...contextWith(29_300).writingSkills!.planning!.guidance!,
+            ...base.writingSkills!['character-architecture-manifest']!.guidance!,
             appliesTo: ['generate-plot-architecture'],
           },
         },
       },
     } as unknown as WorkflowContext
 
-    const skipped = injectWritingSkillIntoTask(manifestTask(9_607), ctx, 'planning')
-    // 没注入 → 请求保持原始大小 → 顶不到 32 KiB。
+    const skipped = injectWritingSkillIntoTask(manifestTask(9_607), ctx)
     expect(skipped.skillName).toBeUndefined()
     expect(skipped.skipped).toEqual([{ name: '长篇通用大纲-万字版', purpose: 'character-architecture-manifest' }])
     expect(budgetOf(skipped.task).errorCode).toBe('OK')
-
-    // 而在自己声明的那一步仍然正常注入。
-    const applied = injectWritingSkillIntoTask({
-      purpose: 'generate-plot-architecture',
-      output: 'visible-text',
-      messages: [{ role: 'user', content: '写大纲。' }],
-    }, ctx, 'planning')
-    expect(applied.skillName).toBe('长篇通用大纲-万字版')
   })
 
   it('同一份 Skill 在没设上限的注入点（起草）不报错', () => {
@@ -122,7 +140,7 @@ describe('planning Skill 与 character-architecture 的 32 KiB 上限', () => {
         { role: 'user' as const, content: '【本章章纲】写第 3 章。' },
       ],
     }
-    const { task: injected } = injectWritingSkillIntoTask(task, contextWith(29_300), 'planning')
+    const { task: injected } = injectWritingSkillIntoTask(task, contextWith(29_300, 'chapter-draft'))
     // 没有 promptBudget 时，注入函数用「注入后的总字节」当上限，等于不设限。
     const budget = createPromptBudgetReport({
       messages: injected.messages,
@@ -133,5 +151,17 @@ describe('planning Skill 与 character-architecture 的 32 KiB 上限', () => {
     })
     expect(budget.errorCode).toBe('OK')
     expect(utf8(injected.messages[1]!.content)).toBeGreaterThan(29_000)
+  })
+
+  it('绑在别的注入点上的 Skill 不会被起草那一步拿到', () => {
+    const task = {
+      purpose: 'chapter-draft',
+      output: 'visible-text' as const,
+      messages: [{ role: 'user' as const, content: '【本章章纲】写第 3 章。' }],
+    }
+    // 绑在 chapter-draft-short-outline 的短纲 Skill 不该出现在正文请求里。
+    const { task: injected } = injectWritingSkillIntoTask(task, contextWith(6_000, 'chapter-draft-short-outline'))
+    expect(injected).toBe(task)
+    expect(utf8(injected.messages[0]!.content)).toBeLessThan(1_000)
   })
 })

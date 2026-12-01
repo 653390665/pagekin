@@ -10,8 +10,13 @@ source_asset: "乐乐乐专用正文提示词"
 format: universal
 domain: 通用
 styles: [tomato, colloquial, deslop]
+author: "小飞鸡"
+line: "lelele-style"
+line_label: "小飞鸡 · 乐乐乐语体（6 档）"
 variant_of: "乐乐乐专用正文提示词"
 style: D
+usage: "起草阶段语体档：与其余 5 档二选一"
+usage_note: "D 热血玄幻"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

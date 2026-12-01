@@ -11,7 +11,11 @@ source_bytes: 11103
 format: universal
 domain: 通用
 styles: [deslop]
+author: "小飞鸡"
 line: "xfj-long"
+line_label: "小飞鸡 · 中文长篇通用"
+usage: "成稿后"
+usage_note: "去 AI 高频词。"
 stripped_protocol_bytes: 816
 ---
 > **来源与优先级**

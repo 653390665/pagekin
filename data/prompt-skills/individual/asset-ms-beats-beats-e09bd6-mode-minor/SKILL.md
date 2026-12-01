@@ -12,6 +12,11 @@ mode: minor
 format: long
 domain: cthulhu
 styles: [literary]
+author: "沐殇"
+line: "ms-cthulhu"
+line_label: "沐殇 · 克苏鲁求生"
+usage: "每 10 章一次｜大纲驱动（第 11 章起）"
+usage_note: "大纲驱动（第 11 章起）：开书 / 大纲驱动两条分支。"
 applies_to: [chapter-blueprint-directory]
 removed_other_mode_lines: 6
 dropped_sections: ["第X章：【章节名】"]

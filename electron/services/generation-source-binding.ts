@@ -6,7 +6,7 @@ import type Database from 'better-sqlite3';
 import type { ModelExecutionLeaseReceipt } from '../../src/shared/ipc-channels';
 import type { ContextSnapshot, SourceRef } from '../../src/shared/source-ref';
 import { isContentHash } from '../../src/shared/source-ref';
-import { inspectInstalledWritingSkill, WRITING_SKILL_STAGES, type InstalledWritingSkillBundle, type WritingSkillStage } from '../../src/shared/writing-skills';
+import { inspectInstalledWritingSkill, WRITING_SKILL_STAGES, writingSkillPurposesOfStage, writingSkillStageOfPurpose, type InstalledWritingSkillBundle, type WritingSkillPurpose, type WritingSkillStage } from '../../src/shared/writing-skills';
 import { readInstalledWritingSkillBundle } from './writing-skill-package';
 import type { WritingLanguage } from '../../src/shared/writing-language';
 import { CURRENT_DRAFT_STATUS_SQL, WORKING_DRAFT_STATUSES } from '../../src/shared/draft-status';
@@ -533,22 +533,24 @@ export function buildGenerationSourceBinding(deps: GenerationSourceBindingDepend
         if (input.importSlot || editorInlineInput || input.finalizationGenerationSlot) importPrompts[key] = JSON.parse(selected?.toString('utf8') ?? builtin);
     }
     const bindingsBytes = observe(deps.projectStorageRoot, 'writing-skills.json', true);
-    const bindings = bindingsBytes ? JSON.parse(bindingsBytes.toString('utf8')) : { version: 2, bindings: {} };
-    // 绑定文件有两个版本，主进程必须都认：
+    const bindings = bindingsBytes ? JSON.parse(bindingsBytes.toString('utf8')) : { version: 3, bindings: {} };
+    // 绑定文件有三个版本，主进程必须都认：
     //   v1: bindings[stage] = id                （旧版页面，语义等同 guidance）
-    //   v2: bindings[stage][kind] = id          （现在页面写的，同阶段可以同时有方法和语体）
-    // 只认 v1 的话，作者在设置页绑一次 Skill，之后这个项目的每次生成都会在来源快照阶段
+    //   v2: bindings[stage][kind] = id          （同阶段可以同时有方法和语体）
+    //   v3: bindings[purpose][kind] = id        （现在页面写的，一注入点一格）
+    // 只认旧版的话，作者在设置页绑一次 Skill，之后这个项目的每次生成都会在来源快照阶段
     // 被判 GENERATION_SKILL_BINDINGS_INVALID——报错点离「绑定」很远，极难定位。
-    if ((bindings.version !== 1 && bindings.version !== 2)
+    if ((bindings.version !== 1 && bindings.version !== 2 && bindings.version !== 3)
         || !bindings.bindings || typeof bindings.bindings !== 'object' || Array.isArray(bindings.bindings))
         fail('GENERATION_SKILL_BINDINGS_INVALID');
     /**
-     * 取出某一阶段某一类的绑定 id。
-     * v2 的 stage 值是 { guidance?, style? }；v1 的 stage 值是一个字符串，算作 guidance。
-     * 两种形状都出现（比如手改过文件）时按 v2 读，字符串那一条当 guidance。
+     * 取出某一注入点某一类的绑定 id。
+     * v3 直接按 purpose 读；v1/v2 只有阶段，先把 purpose 映射回阶段再读旧槽位：
+     * v2 的阶段值是 { guidance?, style? }，v1 的是字符串，算作 guidance。
      */
-    const bindingIdFor = (stage: string, kind: 'guidance' | 'style'): unknown => {
-        const slot = (bindings.bindings as Record<string, unknown>)[stage];
+    const bindingIdFor = (purpose: string, kind: 'guidance' | 'style'): unknown => {
+        const key = bindings.version === 3 ? purpose : writingSkillStageOfPurpose(purpose as WritingSkillPurpose);
+        const slot = (bindings.bindings as Record<string, unknown>)[key];
         if (slot === undefined || slot === null) return undefined;
         if (typeof slot === 'string') return kind === 'guidance' ? slot : undefined;
         if (typeof slot === 'object' && !Array.isArray(slot)) return (slot as Record<string, unknown>)[kind];
@@ -559,44 +561,53 @@ export function buildGenerationSourceBinding(deps: GenerationSourceBindingDepend
         identity: string;
         hash: string;
     }[] = [];
+    // 形状保持 {stage, identity, hash}，stage 填 purpose 所属的阶段：
+    // v1/v2 文件里一个阶段的所有 purpose 展开后是同一个 id，按 id 去重后与改动前逐字节一致，
+    // 在跑的续跑任务不会因为这次扩展被判成「来源已变更」；只有 v3 里同一阶段的不同 purpose
+    // 各绑各的 Skill 时才多出条目。
     // 两个类都要读：只读 guidance 会让语体档在快照里消失，改了语体也能续跑同一份旧快照。
-    // 形状保持 {stage, identity, hash}：v1 文件与「只绑 guidance 的 v2」产出的数组与改动前逐字节一致，
-    // 在跑的续跑任务不会因为这次修复被判成「来源已变更」；只有同一阶段真绑了 style 时才多一条。
     for (const stage of input.skillStages) {
-      for (const kind of ['guidance', 'style'] as const) {
-        const id = bindingIdFor(stage, kind);
-        if (id === undefined) {
-            if (kind === 'guidance') skills.push({ stage, identity: 'unbound', hash: hash('') });
-            continue;
-        }
-        if (typeof id !== 'string' || !/^(builtin|user|project):[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(id))
+      const bound: { guidance: typeof skills; style: typeof skills } = { guidance: [], style: [] };
+      for (const purpose of writingSkillPurposesOfStage(stage)) {
+        for (const kind of ['guidance', 'style'] as const) {
+          const id = bindingIdFor(purpose, kind);
+          if (id === undefined) continue;
+          if (typeof id !== 'string' || !/^(builtin|user|project):[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(id))
             fail('GENERATION_SKILL_ID_INVALID');
-        const [scope, name] = id.split(':');
-        if (name === '.' || name === '..')
+          // 同一阶段里多个 purpose 绑同一条时只记一次：快照证明的是「注入了哪些内容」，
+          // 不是「作者填了几格」。v1/v2 展开后必然如此，去重同时保住了旧指纹。
+          if (bound[kind].some(entry => entry.identity === id)) continue;
+          const [scope, name] = id.split(':');
+          if (name === '.' || name === '..')
             fail('GENERATION_SKILL_ID_INVALID');
-        const text = scope === 'builtin' ? deps.readBuiltinSkill?.(name, facts.language) : observe(scope === 'project' ? deps.projectStorageRoot : deps.globalDataRoot, `skills/${name}/SKILL.md`)!.toString('utf8');
-        if (!text)
+          const text = scope === 'builtin' ? deps.readBuiltinSkill?.(name, facts.language) : observe(scope === 'project' ? deps.projectStorageRoot : deps.globalDataRoot, `skills/${name}/SKILL.md`)!.toString('utf8');
+          if (!text)
             fail('GENERATION_SKILL_MISSING');
-        // 用户 Skill 按安装清单读附带文件，与设置页列表同一条判定；没有清单时只看 SKILL.md，与旧版逐字节一致。
-        const bundle: InstalledWritingSkillBundle = scope === 'user'
-            ? readInstalledWritingSkillBundle(relative => observe(deps.globalDataRoot, `skills/${name}/${relative}`, true))
-            : { status: 'none' };
-        if (bundle.status === 'damaged')
-            fail('GENERATION_SKILL_BUNDLE_DAMAGED');
-        const inspected = inspectInstalledWritingSkill(text, bundle, name);
-        const bundled = bundle.status === 'intact' ? bundle.files.flatMap(file => [file.path, file.content]) : [];
-        // Bundled skills are an existing product capability, selected through
-        // the trusted pure getter. External imports retain their stricter gate.
-        //
-        // 括号是必要的：`&&` 优先于 `||`，不写括号时语义是
-        // `(内置 && 不兼容) || 语言不符`，即内置 Skill 完全跳过兼容性检查。
-        // 目前内置全都兼容、且都是 bilingual，所以这条一直没被发现；加一份中文内置 Skill
-        // 就会漏过语言门，加一份不兼容的内置 Skill 就会漏过兼容门。
-        const compatible = scope === 'builtin' || inspected.compatible;
-        if (!compatible || !['bilingual', facts.language].includes(inspected.metadata.language))
-            fail('GENERATION_SKILL_INCOMPATIBLE');
-        skills.push({ stage, identity: id, hash: hash(bundled.length ? JSON.stringify([text, ...bundled]) : text) });
+          // 用户 Skill 按安装清单读附带文件，与设置页列表同一条判定；没有清单时只看 SKILL.md，与旧版逐字节一致。
+          const bundle: InstalledWritingSkillBundle = scope === 'user'
+              ? readInstalledWritingSkillBundle(relative => observe(deps.globalDataRoot, `skills/${name}/${relative}`, true))
+              : { status: 'none' };
+          if (bundle.status === 'damaged')
+              fail('GENERATION_SKILL_BUNDLE_DAMAGED');
+          const inspected = inspectInstalledWritingSkill(text, bundle, name);
+          const bundled = bundle.status === 'intact' ? bundle.files.flatMap(file => [file.path, file.content]) : [];
+          // Bundled skills are an existing product capability, selected through
+          // the trusted pure getter. External imports retain their stricter gate.
+          //
+          // 括号是必要的：`&&` 优先于 `||`，不写括号时语义是
+          // `(内置 && 不兼容) || 语言不符`，即内置 Skill 完全跳过兼容性检查。
+          // 目前内置全都兼容、且都是 bilingual，所以这条一直没被发现；加一份中文内置 Skill
+          // 就会漏过语言门，加一份不兼容的内置 Skill 就会漏过兼容门。
+          const compatible = scope === 'builtin' || inspected.compatible;
+          if (!compatible || !['bilingual', facts.language].includes(inspected.metadata.language))
+              fail('GENERATION_SKILL_INCOMPATIBLE');
+          bound[kind].push({ stage, identity: id, hash: hash(bundled.length ? JSON.stringify([text, ...bundled]) : text) });
+        }
       }
+      // 旧的形状是「每阶段先 guidance 再 style」：没有任何 guidance 时先记一条 unbound。
+      // 保持这个顺序，v2 只绑 style 时的指纹才和改动前一致。
+      if (!bound.guidance.length) skills.push({ stage, identity: 'unbound', hash: hash('') });
+      skills.push(...bound.guidance, ...bound.style);
     }
     for (const file of observed) {
         const now = readFile(file.root, file.relative, true);

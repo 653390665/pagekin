@@ -4,6 +4,7 @@ import path from 'node:path'
 
 import { parseSkillMd } from '../services/agent/skill-registry'
 import { injectWritingSkillIntoTask } from '../services/workflows/commands/base-command'
+import { writingSkillPurposeMatches } from '../shared/writing-skills'
 import type { WorkflowContext } from '../stores/workflow-store'
 import type { GenerationTask } from '../services/generation/generation-harness'
 
@@ -143,8 +144,8 @@ describe('全链路：122 份 SKILL.md 从磁盘到提示词', () => {
     }
   })
 
-  it('⑤ 每个注入点都够得着：把一格里所有候选逐个绑上，每个都能被注入', () => {
-    // 对每格里的每一份候选单独绑一次，确认它至少能在本阶段的一个注入点上注入。
+  it('⑤ 每个注入点都够得着：把全部注入点都绑上，每份 Skill 至少能被一处注入', () => {
+    // 对每份候选单独绑一次（每个注入点都绑它），确认它至少能在一个注入点上注入。
     // 若某份声明了 applies_to 却写了个不存在的 purpose，它就会一次都注不进去——这里能抓到。
     const all = [...index.assets.map((a: { skillId?: string }) => a.skillId),
       ...index.variants.map((v: { id: string }) => v.id)].filter(Boolean) as string[]
@@ -154,14 +155,17 @@ describe('全链路：122 份 SKILL.md 从磁盘到提示词', () => {
     for (const [skillId, skill] of registered) {
       const stage = skill!.writingSkill.metadata.stage!
       const kind = (skill!.writingSkill.metadata.kind ?? 'guidance') as 'guidance' | 'style'
+      // 一注入点一格：把这一份绑到每一个注入点上，等价于「作者在任意一格选了它」。
       const context = {
-        writingSkills: { [stage]: { [kind]: frozenOf(skillId, skill!, stage, kind) } },
+        writingSkills: Object.fromEntries(INJECTION_POINTS.map(purpose => [
+          purpose, { [kind]: frozenOf(skillId, skill!, stage, kind) },
+        ])),
         writingLanguage: 'zh-CN',
         uiLocale: 'zh-CN',
         interfaceLocale: 'zh-CN',
       } as unknown as WorkflowContext
       const hit = INJECTION_POINTS.some(purpose => {
-        const injected = injectWritingSkillIntoTask(task(purpose), context, stage)
+        const injected = injectWritingSkillIntoTask(task(purpose), context)
         return Boolean(injected.skillName || injected.styleName)
       })
       if (!hit) unreachable.push(`${skillId}（${stage}/${kind}${skill!.writingSkill.metadata.appliesTo ? `，applies_to=${skill!.writingSkill.metadata.appliesTo.join(',')}` : ''}）`)
@@ -197,14 +201,16 @@ describe('全链路：122 份 SKILL.md 从磁盘到提示词', () => {
       const stage = skill!.writingSkill.metadata.stage!
       const appliesTo = skill!.writingSkill.metadata.appliesTo!
       const context = {
-        writingSkills: { [stage]: { guidance: frozenOf(skillId, skill!, stage, 'guidance') } },
+        writingSkills: Object.fromEntries(INJECTION_POINTS.map(purpose => [
+          purpose, { guidance: frozenOf(skillId, skill!, stage, 'guidance') },
+        ])),
         writingLanguage: 'zh-CN', uiLocale: 'zh-CN', interfaceLocale: 'zh-CN',
       } as unknown as WorkflowContext
 
       for (const purpose of INJECTION_POINTS) {
-        const injected = injectWritingSkillIntoTask(task(purpose), context, stage)
-        const shouldInject = appliesTo.some((entry: string) =>
-          purpose === entry || purpose.startsWith(`${entry}-`) || purpose.startsWith(`${entry}:`))
+        const injected = injectWritingSkillIntoTask(task(purpose), context)
+        // 与注入函数用同一个共享判断，不在这里各写一份前缀规则。
+        const shouldInject = appliesTo.some((entry: string) => writingSkillPurposeMatches(entry, purpose))
         const didInject = Boolean(injected.skillName)
         if (shouldInject !== didInject) {
           wrong.push(`${skillId} @ ${purpose}：应注入=${shouldInject} 实际=${didInject}`)
@@ -218,64 +224,64 @@ describe('全链路：122 份 SKILL.md 从磁盘到提示词', () => {
     expect(wrong).toEqual([])
   })
 
-  it('⑥ 一条线装齐后，每一格绑一条：规划只在自己那一步注入，起草/润色在全阶段注入', () => {
+  it('⑥ 一条线装齐后，每一格只绑一条：只在自己那一格注入，不越界到同阶段别的注入点', () => {
     const line = index.lines.find((l: { id: string }) => l.id === 'xfj-long')
     const registered = registerAll(line.skillIds)
 
-    // 每格挑第一条能注册的（与设置页里「选一个」等价）
-    const bindings: Record<string, { skillId: string; skill: Loaded }> = {}
-    for (const [slot, names] of Object.entries(line.slots as Record<string, string[]>)) {
-      const [stage] = slot.split('/') as [string, 'guidance' | 'style']
-      if (bindings[stage]) continue
-      for (const name of names) {
-        const found = [...registered.entries()].find(([, skill]) =>
-          (skill!.writingSkill.metadata.displayName ?? skill!.metadata.name) === name)
-        if (found) { bindings[stage] = { skillId: found[0], skill: found[1]! }; break }
-      }
+    // 每份 Skill 绑在它自己声明的第一个注入点上；没声明 applies_to 的，
+    // 绑到该阶段最具代表性的注入点（起草=chapter-draft，修稿=refine-draft…）。
+    const ANCHOR: Record<string, string> = {
+      'generate-core-seed': 'generate-core-seed',
+      'chapter-draft': 'chapter-draft', 'refine-draft': 'refine-draft',
+    }
+    const anchorsFor = (skill: Loaded): string => {
+      const declared = skill.writingSkill.metadata.appliesTo?.[0]
+      if (declared) return declared
+      const stage = skill.writingSkill.metadata.stage!
+      if (stage === 'drafting') return ANCHOR['chapter-draft']!
+      if (stage === 'refinement') return ANCHOR['refine-draft']!
+      if (stage === 'review') return 'review-chapter'
+      return ANCHOR['generate-core-seed']!
+    }
+
+    const bound: { skillId: string; skill: Loaded; anchor: string; stage: string; kind: 'guidance' | 'style' }[] = []
+    for (const [skillId, skill] of registered) {
+      const stage = skill!.writingSkill.metadata.stage!
+      const kind = (skill!.writingSkill.metadata.kind ?? 'guidance') as 'guidance' | 'style'
+      bound.push({ skillId, skill: skill!, anchor: anchorsFor(skill!), stage, kind })
     }
 
     const context = {
-      writingSkills: Object.fromEntries(Object.entries(bindings).map(([stage, { skillId, skill }]) => [
-        stage, { guidance: frozenOf(skillId, skill, stage, 'guidance') },
+      writingSkills: Object.fromEntries(bound.map(({ skillId, skill, anchor, stage, kind }) => [
+        anchor, { [kind]: frozenOf(skillId, skill, stage, kind) },
       ])),
       writingLanguage: 'zh-CN', uiLocale: 'zh-CN', interfaceLocale: 'zh-CN',
     } as unknown as WorkflowContext
-    // 真实链路里 stage 由调用点决定，purpose 也在那一刻确定；所以每个 purpose 只查它自己那个阶段。
-    // 这张表只列**真的会作为 task.purpose 出现**的值：批量起草走的是 chapter-draft，
-    // 编辑器内联改写那条链路根本不注入写作 Skill（editor-inline-generation.ts 里没有 injection 调用），
-    // 所以它们不该算注入点。
-    const stageOf: Record<string, string> = {
-      'generate-core-seed': 'planning', 'generate-world-building': 'planning',
-      'character-architecture-manifest': 'planning', 'character-architecture-details': 'planning',
-      'generate-plot-architecture': 'planning', 'chapter-blueprint-directory': 'planning',
-      'generate-global-config': 'planning', 'generate-global-config-replacement': 'planning',
-      'generate-global-guidance-replacement': 'planning', 'import-inference': 'planning',
-      'import-chapter-blueprints': 'planning', 'planning-material-character-extraction': 'planning',
-      'chapter-draft': 'drafting',
-      'review-chapter': 'review',
-      'refine-draft': 'refinement', 'refine-from-review': 'refinement',
+
+    // 每个注入点只会拿到「锚在它自己身上」的那一份，不会串到同阶段的邻格。
+    const wrong: string[] = []
+    for (const purpose of INJECTION_POINTS) {
+      const injected = injectWritingSkillIntoTask(task(purpose), context)
+      const expected = bound.filter(entry => {
+        const onAnchor = writingSkillPurposeMatches(entry.anchor, purpose)
+        const declared = entry.skill.writingSkill.metadata.appliesTo
+        return onAnchor && (!declared || declared.some(entryPoint => writingSkillPurposeMatches(entryPoint, purpose)))
+      })
+      if (injected.skillName || injected.styleName) {
+        if (!expected.length) wrong.push(`${purpose}：注入了 ${injected.skillName ?? injected.styleName}，但没有任何一格锚在这里`)
+      } else if (expected.length) {
+        wrong.push(`${purpose}：应注入 ${expected.map(e => e.skillId).join('+')}，实际没注入`)
+      }
     }
+    expect(wrong).toEqual([])
 
-    const hit = INJECTION_POINTS.filter(purpose => {
-      const stage = stageOf[purpose]
-      if (!stage) throw new Error(`注入点 ${purpose} 没登记所属阶段`)
-      return Boolean(injectWritingSkillIntoTask(task(purpose), context, stage as never).skillName)
-    })
-
-    // planning 只有一条命中了它声明的那个注入点；drafting 与 refinement 没有 applies_to，全阶段注入。
-    const planningHit = hit.filter(purpose => stageOf[purpose] === 'planning')
-    expect(planningHit).toHaveLength(1)
-    expect(hit.filter(purpose => stageOf[purpose] === 'drafting')).toHaveLength(1)
-    expect(hit.filter(purpose => stageOf[purpose] === 'refinement')).toHaveLength(2)
-    expect(hit.filter(purpose => stageOf[purpose] === 'review')).toHaveLength(0)
-
-    // chapter-draft 的前缀也要覆盖续写/压缩/短纲三种 purpose，否则「全阶段注入」只对第一轮成立。
+    // 同一格的后缀（续写/压缩/短纲）仍然全都能拿到这一格的绑定。
     for (const suffix of ['chapter-draft-continuation', 'chapter-draft-condense', 'chapter-draft-short-outline']) {
-      expect(injectWritingSkillIntoTask(task(suffix), context, 'drafting').skillName, suffix).toBeTruthy()
+      expect(injectWritingSkillIntoTask(task(suffix), context).skillName, suffix).toBeTruthy()
     }
+    // 而另一格（review-chapter）没有任何绑定，不该被 drafting 的锚串到。
+    expect(injectWritingSkillIntoTask(task('review-chapter'), context).skillName).toBeUndefined()
 
-    console.log(`  xfj-long 绑 ${Object.keys(bindings).length} 格 → ${hit.length}/${INJECTION_POINTS.length} 个注入点有内容`)
-    console.log(`    planning 只命中 ${planningHit[0]}（声明式收窄生效）`)
-    console.log(`    drafting 与 refinement 全阶段注入（未声明 applies_to，行为不变）`)
+    console.log(`  xfj-long 绑 ${Object.keys(context.writingSkills ?? {}).length} 格（一注入点一格），每格只影响自己`)
   })
 })

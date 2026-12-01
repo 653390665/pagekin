@@ -93,8 +93,9 @@ describe('workflow writing skill snapshot', () => {
   })
 
   it('freezes bindings once before step one and reuses the same immutable snapshot across steps', async () => {
+    // 快照的键是注入点（purpose），阶段只存在于每个 frozen skill 的 stage 字段上。
     const snapshot = Object.freeze({
-      drafting: Object.freeze({
+      'chapter-draft': Object.freeze({
         guidance: Object.freeze({
           skillId: 'user:scene-craft', kind: 'guidance' as const, name: 'Scene craft', stage: 'drafting' as const,
           source: 'user' as const, writingLanguage: 'en-US' as const,
@@ -121,9 +122,45 @@ describe('workflow writing skill snapshot', () => {
     expect(contexts[0].writingSkills).toBe(snapshot)
     expect(contexts[1].writingSkills).toBe(snapshot)
     expect(Object.isFrozen(contexts[0].writingSkills)).toBe(true)
+    // run 历史里的摘要仍然是 {stage, kind, skillId, name, source, utf8Bytes}：
+    // 作者在界面上看的是「哪个阶段用了什么」，注入点键只在上下文里。
     expect(useWorkflowStore.getState().history[0].writingSkills).toEqual([{
       stage: 'drafting', kind: 'guidance', skillId: 'user:scene-craft', name: 'Scene craft', source: 'user', utf8Bytes: 21,
     }])
+  })
+
+  it('keeps style entries from different injection points of one stage apart in the run history', async () => {
+    // 同一阶段的多个注入点各绑一条：摘要是按 frozen skill 展开的，不做 stage 级去重。
+    const snapshot = Object.freeze({
+      'chapter-draft': Object.freeze({
+        guidance: Object.freeze({
+          skillId: 'user:scene-craft', kind: 'guidance' as const, name: 'Scene craft', stage: 'drafting' as const,
+          source: 'user' as const, writingLanguage: 'en-US' as const,
+          content: 'Frozen scene guidance', utf8Bytes: 21,
+        }),
+      }),
+      'chapter-draft-short-outline': Object.freeze({
+        guidance: Object.freeze({
+          skillId: 'user:short-outline', kind: 'guidance' as const, name: 'Short outline', stage: 'drafting' as const,
+          source: 'user' as const, writingLanguage: 'en-US' as const,
+          content: 'Frozen short outline', utf8Bytes: 21,
+        }),
+      }),
+    })
+    freezeWritingSkillsSnapshot.mockResolvedValue(snapshot)
+
+    await useWorkflowStore.getState().startWorkflow({
+      type: 'chapter_creation',
+      title: 'Per-injection-point snapshot',
+      projectPath,
+      projectSession,
+      steps: [{ name: 'one', description: 'one', executor: async () => {} }],
+    })
+
+    expect(useWorkflowStore.getState().history[0].writingSkills).toEqual([
+      expect.objectContaining({ skillId: 'user:scene-craft', stage: 'drafting' }),
+      expect.objectContaining({ skillId: 'user:short-outline', stage: 'drafting' }),
+    ])
   })
 
   it.each([

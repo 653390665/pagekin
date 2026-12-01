@@ -1,7 +1,7 @@
 ---
 name: asset-fh-outline-arch-99cc98
 display_name: 【风华出品】老福特观影大纲(第二步）③
-description: y397888972 · macro／story-structure
+description: y397888972 · macro／story-structure（只在指定注入点生效）
 version: 1.0.0
 language: zh-CN
 stage: planning
@@ -10,13 +10,21 @@ source_asset: "【风华出品】老福特观影大纲(第二步）③"
 source_bytes: 3394
 format: universal
 domain: otome
+author: "风华"
 line: "fh-lof"
+line_label: "风华 · 老福特同人"
+usage: "一次（四路选一）"
+applies_to: [generate-plot-architecture, plot-outline:chapter]
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。
 > 其中的【角色】【背景】【任务】【输出要求】描述的是**原作者的一次完整对话**，换一个项目就要重写。
 > 本项目已确认的事实、人物、情节与写作语言，以及 Pagekin 的输出合同，**始终高于下面任何一段**。
 > 文中若出现具体字数、章节标题格式、Markdown 禁令，一律以本次任务的合同为准。
+
+> **只在特定注入点生效**
+> 声明了 `applies_to`，只在 `generate-plot-architecture`（情节大纲（含 -batch / -resume 后缀））、`plot-outline:chapter`（情节大纲续写（plot-outline:chapter:<n>:normal|compact）） 注入。
+> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 根据【观影类型】、【IP】、【出场人物】、【核心梗】、【故事基调】、【结局】进行老福特观影体的创作！
 观影内容设计

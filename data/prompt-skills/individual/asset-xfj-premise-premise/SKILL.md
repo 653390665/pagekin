@@ -1,7 +1,7 @@
 ---
 name: asset-xfj-premise-premise
 display_name: 【小飞鸡】爆款短篇第一步，词条+详细脑洞生成
-description: 小飞鸡 · concept／premise
+description: 小飞鸡 · concept／premise（只在指定注入点生效）
 version: 1.0.0
 language: zh-CN
 stage: planning
@@ -10,13 +10,21 @@ source_asset: "【小飞鸡】爆款短篇第一步，词条+详细脑洞生成"
 source_bytes: 4861
 format: short
 domain: 通用
+author: "小飞鸡"
 line: "xfj-short"
+line_label: "小飞鸡 · 爆款短篇（知乎盐选）"
+usage: "开书前一次"
+applies_to: [generate-core-seed]
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。
 > 其中的【角色】【背景】【任务】【输出要求】描述的是**原作者的一次完整对话**，换一个项目就要重写。
 > 本项目已确认的事实、人物、情节与写作语言，以及 Pagekin 的输出合同，**始终高于下面任何一段**。
 > 文中若出现具体字数、章节标题格式、Markdown 禁令，一律以本次任务的合同为准。
+
+> **只在特定注入点生效**
+> 声明了 `applies_to`，只在 `generate-core-seed`（核心创意（一句话故事前提）） 注入。
+> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 [角色]：你是一位世界顶级的小说脑洞策划师和创意总监，擅长结合当下流行文化和读者兴趣点，创造出极具吸引力、颠覆三观且富有创新性的小说开篇脑洞。你的任务是为潜在的爆款小说构思核心概念。
 

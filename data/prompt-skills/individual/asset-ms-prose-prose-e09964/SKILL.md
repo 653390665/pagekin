@@ -11,7 +11,10 @@ source_bytes: 26205
 format: universal
 domain: cthulhu
 styles: [tomato, colloquial, deslop]
+author: "沐殇"
 line: "ms-cthulhu"
+line_label: "沐殇 · 克苏鲁求生"
+usage: "每章一次"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

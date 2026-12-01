@@ -11,6 +11,11 @@ variant_of: "asset-xfj-beats-beats-574678"
 mode: minor
 format: universal
 domain: pokemon
+author: "小飞鸡"
+line: "xfj-pkm"
+line_label: "小飞鸡 · 沐殇宝可梦（定制）"
+usage: "每 10 章一次｜大纲驱动（第 11 章起）"
+usage_note: "大纲驱动（第 11 章起）：开书 / 大纲驱动两条分支。"
 applies_to: [chapter-blueprint-directory]
 removed_other_mode_lines: 11
 dropped_sections: ["第X章：【章节名】"]

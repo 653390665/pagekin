@@ -10,7 +10,10 @@ source_asset: "沐殇专用宝可梦系统信息卡"
 source_bytes: 4407
 format: universal
 domain: pokemon
+author: "沐殇"
 line: "ms-pokemon"
+line_label: "沐殇 · 宝可梦（自有）"
+usage: "设定变化时"
 applies_to: [character-architecture-details]
 ---
 > **来源与优先级**

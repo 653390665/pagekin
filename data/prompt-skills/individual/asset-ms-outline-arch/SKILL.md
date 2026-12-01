@@ -11,8 +11,12 @@ source_bytes: 31718
 format: long
 domain: cthulhu
 styles: [tomato]
+author: "沐殇"
 line: "ms-cthulhu"
-applies_to: [generate-plot-architecture]
+line_label: "沐殇 · 克苏鲁求生"
+usage: "全书一次"
+usage_note: "模式 A 出骨架、模式 B 在骨架上细化。"
+applies_to: [generate-plot-architecture, plot-outline:chapter]
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。
@@ -25,7 +29,7 @@ applies_to: [generate-plot-architecture]
 > A 先出骨架、B 在骨架上细化，是先后两步；两者的输出模板和后半段流程是共用的，按标题切会把共用部分切进其中一份。所以不拆，要哪一步在任务里点明。
 
 > **只在特定注入点生效**
-> 声明了 `applies_to`，只在 `generate-plot-architecture`（情节大纲（含 -batch / -resume 后缀）） 注入。
+> 声明了 `applies_to`，只在 `generate-plot-architecture`（情节大纲（含 -batch / -resume 后缀））、`plot-outline:chapter`（情节大纲续写（plot-outline:chapter:<n>:normal|compact）） 注入。
 > 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 ## [角色]

@@ -10,6 +10,9 @@ source_asset: "【小飞鸡】长篇拆书器_十章版_"
 source_bytes: 6899
 format: long
 domain: 通用
+author: "小飞鸡"
+line: "(散件)"
+line_label: "散件（不属于任何产品线）"
 applies_to: [planning-material-character-extraction]
 bind_recommendation: advisory
 ---

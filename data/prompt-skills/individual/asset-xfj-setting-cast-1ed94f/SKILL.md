@@ -11,7 +11,11 @@ source_bytes: 12280
 format: long
 domain: 通用
 styles: [deslop]
+author: "小飞鸡"
 line: "fire-en"
+line_label: "小飞鸡 · fire 英文长篇"
+usage: "开书前一次"
+usage_note: "两条分支：主配详档、次配批量。"
 applies_to: [character-architecture-details]
 superseded_by: [asset-xfj-setting-cast-1ed94f-mode-main, asset-xfj-setting-cast-1ed94f-mode-minor]
 ---

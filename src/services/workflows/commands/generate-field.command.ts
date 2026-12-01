@@ -143,7 +143,7 @@ export class GenerateFieldCommand extends BaseWorkflowCommand<string> {
           requestPrompt,
           systemPrompt,
           callbacks,
-          { purpose, reasoningStage: 'planning', writingSkillStage: 'planning' },
+          { purpose, reasoningStage: 'planning', writingSkill: true },
           context,
         )
       } catch (error) {

@@ -11,8 +11,12 @@ source_bytes: 29988
 format: long
 domain: 通用
 styles: [tomato]
+author: "小飞鸡"
 line: "xfj-long"
-applies_to: [generate-plot-architecture]
+line_label: "小飞鸡 · 中文长篇通用"
+usage: "全书一次"
+usage_note: "起承转合四段 + 子阶段 + 金手指 + 爽点组合。"
+applies_to: [generate-plot-architecture, plot-outline:chapter]
 stripped_protocol_bytes: 816
 ---
 > **来源与优先级**
@@ -22,7 +26,7 @@ stripped_protocol_bytes: 816
 > 文中若出现具体字数、章节标题格式、Markdown 禁令，一律以本次任务的合同为准。
 
 > **只在特定注入点生效**
-> 声明了 `applies_to`，只在 `generate-plot-architecture`（情节大纲（含 -batch / -resume 后缀）） 注入。
+> 声明了 `applies_to`，只在 `generate-plot-architecture`（情节大纲（含 -batch / -resume 后缀））、`plot-outline:chapter`（情节大纲续写（plot-outline:chapter:<n>:normal|compact）） 注入。
 > 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 ## [角色]

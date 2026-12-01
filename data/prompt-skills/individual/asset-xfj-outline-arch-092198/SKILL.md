@@ -11,8 +11,11 @@ source_bytes: 4176
 format: long
 domain: 通用
 styles: [deslop]
+author: "小飞鸡"
 line: "fire-en"
-applies_to: [generate-plot-architecture]
+line_label: "小飞鸡 · fire 英文长篇"
+usage: "全书一次"
+applies_to: [generate-plot-architecture, plot-outline:chapter]
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。
@@ -24,7 +27,7 @@ applies_to: [generate-plot-architecture]
 > 这份提示词要求产出纯英文。它只在写作语言为英文的作品里可选；中文作品里会被语言门挡住——
 > 不是坏了，是它本来就不该用在那本书上。
 > **只在特定注入点生效**
-> 声明了 `applies_to`，只在 `generate-plot-architecture`（情节大纲（含 -batch / -resume 后缀）） 注入。
+> 声明了 `applies_to`，只在 `generate-plot-architecture`（情节大纲（含 -batch / -resume 后缀））、`plot-outline:chapter`（情节大纲续写（plot-outline:chapter:<n>:normal|compact）） 注入。
 > 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 你是一位专注于英文长篇爽文小说创作的专业作家，精通英文网络小说的"强开头、强情节、强情绪"核心叙事节奏。你擅长以第三人称视角创作引人入胜的英文爽文大纲，能够精准把握英语读者的阅读期待，你的作品总能迅速抓住英语读者眼球，引发强烈的情感共鸣和追读欲望。

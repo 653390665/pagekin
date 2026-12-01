@@ -67,21 +67,38 @@ describe('writing skill agent tools', () => {
     expect(invoke).toHaveBeenNthCalledWith(1, 'skills:install-github', 'https://github.com/acme/skill')
   })
 
-  it('binds a compatible installed skill to one confirmed project stage', async () => {
+  it('binds a compatible installed skill to one confirmed project injection point', async () => {
     const { skillRegistry } = await import('../../skill-registry')
     await skillRegistry.loadAll()
     const { bindWritingSkillTool } = await import('../bind-writing-skill.tool')
     expect(bindWritingSkillTool.requiresConfirmation).toBe(true)
+    expect(bindWritingSkillTool.inputSchema.properties).toMatchObject({
+      purpose: expect.objectContaining({ enum: expect.arrayContaining(['generate-core-seed', 'chapter-draft', 'refine-draft']) }),
+    })
+    // 入参从 stage 变成 purpose：一个注入点一格。
     await expect(bindWritingSkillTool.execute({
       skill_id: 'builtin:natural-prose-refinement',
-      stage: 'refinement',
+      purpose: 'refine-draft',
     }, { projectSession, selectedModelId: null, uiLocale: 'zh-CN', interfaceLocale: shown('zh-CN'), writingLanguage: 'zh-CN' })).resolves.toMatchObject({ success: true })
     expect(saveWritingSkillBinding).toHaveBeenCalledWith(
       projectSession,
-      'refinement',
+      'refine-draft',
       'guidance',
       'builtin:natural-prose-refinement',
     )
+  })
+
+  it('rejects a stage name that is not an injection point', async () => {
+    const { skillRegistry } = await import('../../skill-registry')
+    await skillRegistry.loadAll()
+    const { bindWritingSkillTool } = await import('../bind-writing-skill.tool')
+    // 旧参数名（stage）与新值域都不接受：它得是 16 个 purpose 之一。
+    await expect(bindWritingSkillTool.execute({
+      skill_id: 'builtin:natural-prose-refinement',
+      purpose: 'refinement',
+    }, { projectSession, selectedModelId: null, uiLocale: 'zh-CN', interfaceLocale: shown('zh-CN'), writingLanguage: 'zh-CN' }))
+      .resolves.toMatchObject({ success: false })
+    expect(saveWritingSkillBinding).not.toHaveBeenCalled()
   })
 
   it('keeps inspection-first and prompt-only safety semantics in the English catalog', async () => {

@@ -14,6 +14,7 @@ import {
   injectWritingSkillIntoSession,
   injectWritingSkillIntoTask,
   keepReceiptFailuresOnCancel,
+  resolveWritingSkillSlot,
   writingSkillSizeNote,
   type CommandExecuteParams,
   type LLMCompletion,
@@ -867,7 +868,7 @@ export class GenerateDraftCommand extends BaseWorkflowCommand {
       .filter(Boolean)
       .join('\n\n')
     const withSkill = (content: string) => injectWritingSkillIntoTask({ purpose: 'chapter-draft', output: 'visible-text',
-      messages: [{ role: 'user', content }] }, context, 'drafting').task.messages[0]!.content
+      messages: [{ role: 'user', content }] }, context).task.messages[0]!.content
     const utf8Units = (text: string) => new TextEncoder().encode(text).length
     let chapterMaterials: ChapterMaterialAssembly
     try {
@@ -1068,13 +1069,13 @@ export class GenerateDraftCommand extends BaseWorkflowCommand {
             acknowledgedIds = [...receipt.artifactIds]
             acknowledgedPreview = receipt.text
           }
-          const draftingSession = injectWritingSkillIntoSession(keepReceiptFailuresOnCancel(session, context), context, 'drafting')
-          const draftingSlot = context.writingSkills?.drafting
+          const draftingSession = injectWritingSkillIntoSession(keepReceiptFailuresOnCancel(session, context), context)
+          const draftingSlot = resolveWritingSkillSlot(context.writingSkills, 'chapter-draft')?.slot
           const draftingLabel = [draftingSlot?.guidance?.name, draftingSlot?.style?.name].filter(Boolean).join(' + ')
           if (draftingLabel) {
             callbacks.log(uiText(
-              `本次 drafting 阶段使用已冻结写作 Skill：${draftingLabel} ${writingSkillSizeNote(context, 'drafting')}`,
-              `Using the workflow-start-frozen writing skill for drafting: ${draftingLabel} ${writingSkillSizeNote(context, 'drafting')}`,
+              `本次 drafting 阶段使用已冻结写作 Skill：${draftingLabel} ${writingSkillSizeNote(context, 'chapter-draft')}`,
+              `Using the workflow-start-frozen writing skill for drafting: ${draftingLabel} ${writingSkillSizeNote(context, 'chapter-draft')}`,
             ))
           }
           const recordedReconciliation = recovery?.draftReconciliation?.completedOutput

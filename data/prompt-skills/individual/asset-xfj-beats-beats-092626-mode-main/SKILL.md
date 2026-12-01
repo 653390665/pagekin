@@ -11,6 +11,11 @@ variant_of: "asset-xfj-beats-beats-092626"
 mode: main
 format: long
 domain: 通用
+author: "小飞鸡"
+line: "fire-en"
+line_label: "小飞鸡 · fire 英文长篇"
+usage: "每 10 章一次｜开书（第 1–10 章）"
+usage_note: "开书（第 1–10 章）：开书 / 循环两条分支。"
 applies_to: [chapter-blueprint-directory]
 removed_other_mode_lines: 18
 dropped_sections: ["示例一：模式一使用","示例二：模式二使用"]

@@ -11,7 +11,11 @@ source_bytes: 13701
 format: short
 domain: 通用
 styles: [zhihu, colloquial, deslop]
+author: "小飞鸡"
 line: "xfj-short"
+line_label: "小飞鸡 · 爆款短篇（知乎盐选）"
+usage: "一次"
+usage_note: "一次出全书：书名、简介、导语、正文、金句。"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

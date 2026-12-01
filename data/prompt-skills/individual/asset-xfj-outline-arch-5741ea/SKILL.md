@@ -11,8 +11,11 @@ source_bytes: 31044
 format: long
 domain: pokemon
 styles: [tomato]
+author: "小飞鸡"
 line: "xfj-pkm"
-applies_to: [generate-plot-architecture]
+line_label: "小飞鸡 · 沐殇宝可梦（定制）"
+usage: "全书一次"
+applies_to: [generate-plot-architecture, plot-outline:chapter]
 stripped_protocol_bytes: 803
 ---
 > **来源与优先级**
@@ -22,7 +25,7 @@ stripped_protocol_bytes: 803
 > 文中若出现具体字数、章节标题格式、Markdown 禁令，一律以本次任务的合同为准。
 
 > **只在特定注入点生效**
-> 声明了 `applies_to`，只在 `generate-plot-architecture`（情节大纲（含 -batch / -resume 后缀）） 注入。
+> 声明了 `applies_to`，只在 `generate-plot-architecture`（情节大纲（含 -batch / -resume 后缀））、`plot-outline:chapter`（情节大纲续写（plot-outline:chapter:<n>:normal|compact）） 注入。
 > 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 ## [角色]

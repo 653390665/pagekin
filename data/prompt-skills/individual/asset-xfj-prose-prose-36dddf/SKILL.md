@@ -11,7 +11,11 @@ source_bytes: 15477
 format: long
 domain: pokemon
 styles: [tomato, colloquial, deslop]
+author: "小飞鸡"
 line: "xfj-pkm"
+line_label: "小飞鸡 · 沐殇宝可梦（定制）"
+usage: "每章一次"
+usage_note: "搞笑沙雕风。"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

@@ -134,7 +134,7 @@ export class ReviewChapterCommand extends ReviewRevisionCommand {
       if (used >= 2) throw new Error('GENERATION_REVIEW_REPLACEMENT_LIMIT')
       return this.callLLMWithBoundedCompletion(prompt, builder.getSystemRole(), params.callbacks,
         { mode: 'replace-structured-output', maxContinuations: 1 - used },
-        { responseFormat: { type: 'json_object' }, purpose, reasoningStage: 'review', writingSkillStage: 'review' }, params.context)
+        { responseFormat: { type: 'json_object' }, purpose, reasoningStage: 'review', writingSkill: true, quietProgress: true }, params.context)
     }
     if (frozen.recheck) {
       if (this.recovery?.latestArtifact && this.recovery.latestArtifactFinishReason === 'stop') return this.commitReview(prepared, params)

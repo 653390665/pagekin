@@ -11,7 +11,11 @@ source_bytes: 8112
 format: long
 domain: 通用
 styles: [colloquial, deslop]
+author: "小飞鸡"
 line: "fire-en"
+line_label: "小飞鸡 · fire 英文长篇"
+usage: "每章一次"
+usage_note: "纯英文，8000–10000 词。"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

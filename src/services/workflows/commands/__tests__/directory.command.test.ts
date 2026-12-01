@@ -583,7 +583,8 @@ describe('GenerateDirectoryCommand', () => {
       ...workflowContext(),
       writingLanguage: 'en-US' as const,
       writingSkills: Object.freeze({
-        planning: { guidance: Object.freeze({
+        // 该命令的 purpose 是 chapter-blueprint-directory（含 :structured-syntax-repair 后缀）。
+        'chapter-blueprint-directory': { guidance: Object.freeze({
           kind: 'guidance', skillId: 'user:blueprint-craft', name: 'Blueprint craft', stage: 'planning' as const,
           source: 'user' as const, writingLanguage: 'en-US' as const,
           content: 'Preserve causal structure across chapters.', utf8Bytes: 42,
@@ -962,7 +963,7 @@ describe('GenerateDirectoryCommand', () => {
     const skillContent = '创作技巧不能改写作者事实。'.repeat(900)
     const context: WorkflowContext = {
       ...workflowContext(), data: { architecture },
-      writingSkills: Object.freeze({ planning: { guidance: Object.freeze({
+      writingSkills: Object.freeze({ 'chapter-blueprint-directory': { guidance: Object.freeze({
         skillId: 'user:planning-skill', kind: 'guidance', name: 'Planning craft', stage: 'planning' as const,
         source: 'user' as const, writingLanguage: 'zh-CN' as const,
         content: skillContent, utf8Bytes: new TextEncoder().encode(skillContent).byteLength,

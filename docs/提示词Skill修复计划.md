@@ -32,6 +32,58 @@
 
 ---
 
+## 0.0 第四轮：绑定粒度改成 16 个注入点（本轮）
+
+用户在验证「从 0 写到成稿该怎么配置」时提出核心问题：**一条产品线有 5 个规划步骤
+（脑洞→世界观→角色→大纲→章纲），但 v2 绑定只有 4 个阶段，planning 一格同时只能绑 1 条。**
+`applies_to` 只能做到「绑了这条就只在那一步生效」，做不到「五步各用各的」。
+
+### 做了两件事
+
+**第一步（止血，不改绑定结构）**：
+
+| # | 事项 | 落点 |
+|---|---|---|
+| D1 | 补 29 份 planning 散件的 `applies_to`（30 → 59 条资产） | `build-skills.mjs` 的 `APPLIES_TO` |
+| D2 | 发现 12 份章纲/细纲的输出格式与蓝图 JSON 合同冲突 → 标 `advisory` | `OUTPUT_SHAPE_CONFLICT` |
+| D3 | 「短篇拆文仿写」stage 从 planning 改判 drafting（它产正文） | `STAGE_OVERRIDE` |
+| D4 | 修「续写路径不注入」：`plot-outline:chapter:*` 收进第 17 个注入点 | `INJECTION_POINTS` + 18 份大纲资产 |
+
+**第二步（绑定 v3）**：
+
+| # | 事项 | 落点 |
+|---|---|---|
+| D5 | 绑定文件 v3：`bindings[purpose][kind]`，v1/v2 仍可读并展开 | `writing-skill-bindings.ts` |
+| D6 | 注入改按 `task.purpose` 查表（精确 + 最长前缀回退） | `base-command.ts` 的 `resolveWritingSkillSlot` |
+| D7 | `injectWritingSkillIntoTask/Session` 去掉 stage 参数 | `base-command.ts` |
+| D8 | `WorkflowLLMOptions.writingSkillStage` → `writingSkill?: true` | 4 个命令文件 |
+| D9 | 设置页 8 个下拉 → 32 个，按「声明优先」折叠 | `SkillSettings.tsx` |
+| D10 | `skillSnapshotHash` 形状保持 `{stage, identity, hash}`，v1/v2 指纹逐字节不变 | `generation-source-binding.ts` |
+| D11 | 前缀匹配抽成 `writingSkillPurposeMatches`，界面与注入共用 | `shared/writing-skills.ts` |
+
+### 这轮新发现的四个问题
+
+| # | 问题 | 证据 | 严重性 |
+|---|---|---|---|
+| R1 | **14 条大纲 Skill 在「续写第 N 章」路径上静默失效** | `architecture.command.ts:2235` 传 `plot-outline:chapter:1:normal`，而 `appliesToPurpose` 只认 `entry === purpose` / `entry-` / `entry:` 三种前缀，`plot-outline:` 开头就不同 | 高：只有第一次生成注入，续写从不注入，且无提示 |
+| R2 | **12 份章纲类绑上会解析失败**（不是效果打折） | 蓝图那步要 `{blueprints:[{chapterNumber,title,role,...}]}`，章纲 Skill 要 `### 一、任务确认` 或 `[{title,outline}]` | 高：直接抛错 |
+| R3 | **「短篇拆文仿写」分类错误** | inventory 标 `micro/outline`，正文末段写「全文拆解仿写，必须 10 章」= 正文 | 中 |
+| R4 | **`generate-draft` 一个 session 覆盖 5 个 purpose** | `chapter-draft-short-outline` / `-continuation` / `-condense` / `-no-progress-recovery` / `chapter-draft`，v2 用一个 stage 参数根本表达不了 | 中：v3 才解决得了 |
+
+R1 值得单独说：它解释了为什么这条链路一直「看着能用」——**测试只覆盖了第一次生成**。
+
+### 为什么 `applies_to` 在 v3 之后还要保留
+
+不是在走两套逻辑。保留它有三个具体理由：
+
+1. **v1/v2 迁移**：旧文件只有 stage，展开后一条 Skill 会落到该阶段全部注入点；
+   不靠 `applies_to` 收窄，一份 43KB 世界观会挤进 32 KiB 的 manifest。
+2. **内置 Skill**：`builtin-writing-skills.ts` 的定义里没有 `applies_to`，靠缺省＝全注入。
+3. **子后缀收敛**：绑定在 `chapter-draft` 上该不该进 `-short-outline`（那一步产计划不产正文），
+   只能由 `applies_to` 表达。
+
+---
+
 ## 0.1 实施时新发现的问题（不在原计划里）
 
 | # | 问题 | 证据 | 处理 |

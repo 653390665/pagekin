@@ -7,9 +7,14 @@ language: zh-CN
 stage: drafting
 kind: style
 source_asset: "（自写风格档）"
+author: "自写风格档"
+line: "(散件)"
+line_label: "散件（不属于任何产品线）"
 format: universal
 domain: 通用
 styles: [deslop]
+usage: "起草阶段语体档：与其他风格档二选一"
+usage_note: "去 AI 味·克制：抑制模型腔与陈词"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

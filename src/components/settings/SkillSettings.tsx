@@ -1,14 +1,20 @@
 import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, Download, FileText, FolderOpen, Link2, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
+import { AlertTriangle, ChevronDown, Download, FileText, FolderOpen, Link2, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
 import type { ProjectSessionContext } from '../../shared/ipc-channels'
 import { projectSessionContextFromProject } from '../../shared/project-session-context'
 import {
   MAX_WRITING_SKILL_BYTES,
+  WRITING_SKILL_PURPOSES,
   WRITING_SKILL_STAGES,
+  isWritingSkillPurpose,
+  writingSkillPurposeMatches,
+  writingSkillPurposesOfStage,
   type LocalWritingSkillInspection,
   type LocalWritingSkillSourceKind,
   type RemoteWritingSkillInspection,
   type WritingSkillKind,
+  type WritingSkillMetadata,
+  type WritingSkillPurpose,
   type WritingSkillStage,
 } from '../../shared/writing-skills'
 import { currentInterfaceLocale, useLocaleStore } from '../../stores/locale-store'
@@ -32,6 +38,64 @@ const STAGE_COPY: Record<WritingSkillStage, readonly [string, string]> = {
   drafting: ['章节正文', 'Chapter drafting'],
   review: ['AI 审稿', 'AI review'],
   refinement: ['修稿与定稿前润色', 'Revision and pre-final polish'],
+}
+
+/**
+ * 每个注入点的中文步骤名。
+ *
+ * 一格不再是「一个阶段」，而是流程里真实的一步（`task.purpose`）。作者要回答的是
+ * 「脑洞这一步用哪份」，所以标签必须是步骤名，不能是阶段名——planning 下面挂着十来个
+ * 注入点，只写阶段名会出现十几行一模一样的「设定与规划」。
+ */
+const PURPOSE_COPY: Record<WritingSkillPurpose, readonly [string, string]> = {
+  'generate-global-config': ['全局设定推断', 'Global setting inference'],
+  'generate-global-config-replacement': ['全局设定重写', 'Global setting rewrite'],
+  'generate-global-guidance-replacement': ['写作要求重写', 'Writing guidance rewrite'],
+  'generate-core-seed': ['核心创意（脑洞）', 'Core premise'],
+  'character-architecture-manifest': ['角色清单', 'Character roster'],
+  'character-architecture-details': ['角色详情', 'Character details'],
+  'generate-world-building': ['世界观', 'World building'],
+  'generate-plot-architecture': ['情节大纲', 'Plot outline'],
+  'plot-outline:chapter': ['情节大纲续写', 'Plot outline continuation'],
+  'chapter-blueprint-directory': ['章纲', 'Chapter blueprints'],
+  'chapter-draft': ['起草正文', 'Chapter drafting'],
+  'review-chapter': ['AI 审稿', 'AI review'],
+  'refine-draft': ['修稿', 'Revision'],
+  'refine-from-review': ['按审稿意见修稿', 'Revision from review'],
+  'import-inference': ['导入反推设定', 'Import: infer settings'],
+  'import-chapter-blueprints': ['导入反推蓝图', 'Import: infer blueprints'],
+  'planning-material-character-extraction': ['从资料提取角色', 'Extract characters from material'],
+  'generate-field': ['重算单个字段', 'Recompute a single field'],
+}
+
+/**
+ * 绑定格总数（注入点 × 2 个槽位）。
+ *
+ * 从 purpose 表推导，不写死数字：注入点会随流程长出来（`plot-outline:chapter`、
+ * `generate-field` 都是后加的），写死的总数在加格那天就变成错的，而且没人会注意到。
+ */
+export const WRITING_SKILL_SLOT_COUNT = WRITING_SKILL_PURPOSES.length * 2
+
+const KIND_COPY: Record<WritingSkillKind, readonly [string, string]> = {
+  guidance: ['方法', 'method'],
+  style: ['风格', 'style'],
+}
+
+/**
+ * 这份 Skill 是否覆盖某个注入点。
+ *
+ * 与 `base-command.ts:appliesToPurpose` 同一套判据（`writingSkillPurposeMatches`）：
+ * 界面按别的规则筛，就会出现「这里能绑、生成时静默跳过」——报错点离绑定很远，作者查不出来。
+ * 缺省 `applies_to` = 全注入，所有格子都适用。
+ */
+function appliesToPurpose(metadata: WritingSkillMetadata, purpose: WritingSkillPurpose): boolean {
+  if (!metadata.appliesTo?.length) return true
+  return metadata.appliesTo.some(entry => writingSkillPurposeMatches(entry, purpose))
+}
+
+function purposeCopy(text: (zhCN: string, enUS: string) => string, purpose: WritingSkillPurpose): string {
+  const copy = PURPOSE_COPY[purpose]
+  return text(copy[0], copy[1])
 }
 
 const SOURCE_COPY = {
@@ -223,13 +287,22 @@ export default function SkillSettings() {
     return language === 'bilingual' || language === writingLanguage
   }
   const [skills, setSkills] = useState<LoadedSkill[]>([])
-  const [bindings, setBindings] = useState<Partial<Record<WritingSkillStage, Partial<Record<WritingSkillKind, string>>>>>({})
+  /** purpose → { guidance?, style? }，与 v3 绑定文件同形。 */
+  const [bindings, setBindings] = useState<Record<string, Partial<Record<WritingSkillKind, string>>>>({})
   const [sourceUrl, setSourceUrl] = useState('')
   const [candidate, setCandidate] = useState<SkillCandidate | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   /** 绑定下拉的筛选词。122 个 option 光靠滚动找不动。 */
   const [skillQuery, setSkillQuery] = useState('')
+  /**
+   * 已展开「其他（不会在这一步生效）」的格子。
+   *
+   * 默认只列适用于这一格的 Skill：装全之后 `generate-plot-architecture` 能选几十份，
+   * 其中大半属于别的步骤，全摊开等于把「这一步该选什么」重新变成一道搜索题。
+   * 存 purpose；作者点开才展开那一格，别的格子不受影响。
+   */
+  const [expandedInactive, setExpandedInactive] = useState<WritingSkillPurpose[]>([])
   useUnsavedSettings(sourceUrl.trim() !== '' || candidate !== null)
 
   const reload = async (session: ProjectSessionContext | null = projectSession) => {
@@ -318,7 +391,7 @@ export default function SkillSettings() {
     }
   }
 
-  const updateBinding = async (stage: WritingSkillStage, kind: WritingSkillKind, skillId: string) => {
+  const updateBinding = async (purpose: WritingSkillPurpose, kind: WritingSkillKind, skillId: string) => {
     if (!projectSession) return
     // 报告型（拆书）绑死会与结构化输出抢话：绑之前说清楚，作者可以取消。
     if (skillId) {
@@ -334,14 +407,14 @@ export default function SkillSettings() {
     setBusy(true)
     setError(null)
     try {
-      await saveWritingSkillBinding(projectSession, stage, kind, skillId || null)
+      await saveWritingSkillBinding(projectSession, purpose, kind, skillId || null)
       setBindings(previous => {
         const next = { ...previous }
-        const slot = { ...(next[stage] ?? {}) }
+        const slot = { ...(next[purpose] ?? {}) }
         if (skillId) slot[kind] = skillId
         else delete slot[kind]
-        if (Object.keys(slot).length) next[stage] = slot
-        else delete next[stage]
+        if (Object.keys(slot).length) next[purpose] = slot
+        else delete next[purpose]
         return next
       })
     } catch (cause) {
@@ -361,10 +434,12 @@ export default function SkillSettings() {
     setError(null)
     try {
       if (projectSession) {
-        for (const stage of WRITING_SKILL_STAGES) {
+        // 一注入点一格，所以要遍历全部 purpose：只清四个阶段会留下大量指向已删文件的绑定，
+        // 它们会在下次生成时才报「绑定目标不存在」。
+        for (const purpose of WRITING_SKILL_PURPOSES) {
           for (const kind of ['guidance', 'style'] as const) {
-            if (bindings[stage]?.[kind] === skill.skillId) {
-              await saveWritingSkillBinding(projectSession, stage, kind, null)
+            if (bindings[purpose]?.[kind] === skill.skillId) {
+              await saveWritingSkillBinding(projectSession, purpose, kind, null)
             }
           }
         }
@@ -382,43 +457,348 @@ export default function SkillSettings() {
   const compatibleSkills = skills.filter(skill => skill.writingSkill.compatible && languageFits(skill))
 
   /**
-   * 绑定下拉里要显示的候选。
+   * 是否匹配当前筛选（绑定下拉与库列表共用）。
    *
-   * planning/guidance 一格装全后有 122 个 option，没有搜索就没法选。这里按
-   * 名字 + 四轴标签过滤；已绑定的那条永远保留，否则下拉看起来像「不启用」。
+   * 名字、描述、作者、产品线、四轴标签都参与，中文与英文标签都认。
+   * `bound` 传进来时，已绑定的那条永远算匹配——否则下拉会显示成「不启用」，而绑定还在。
    */
-  const visibleForSlot = (stage: WritingSkillStage, kind: WritingSkillKind) => {
-    const bound = bindings[stage]?.[kind]
-    return compatibleSkills
-      .filter(skill => (skill.writingSkill.metadata.kind ?? 'guidance') === kind)
-      .filter(skill => !skill.writingSkill.metadata.supersededBy || bound === skill.skillId)
-      .filter(skill => {
-        const query = skillQuery.trim().toLowerCase()
-        if (!query) return true
-        if (bound === skill.skillId) return true
-        const meta = skill.writingSkill.metadata
-        const haystack = [
-          skillLabel(skill),
-          skill.metadata.description,
-          meta.domain,
-          meta.format,
-          ...(meta.styles ?? []),
-        ].filter(Boolean).join(' ').toLowerCase()
-        // 中文标签也进搜索：`克苏鲁` 能命中 domain=cthulhu。
-        const chinese = [
-          meta.domain ? DOMAIN_COPY[meta.domain]?.[0] : null,
-          meta.format ? FORMAT_COPY[meta.format]?.[0] : null,
-          ...(meta.styles ?? []).map(style => STYLE_COPY[style]?.[0]),
-        ].filter(Boolean).join(' ')
-        return haystack.includes(query) || chinese.includes(skillQuery.trim())
-      })
+  const matchesQuery = (skill: LoadedSkill, bound?: string) => {
+    const query = skillQuery.trim().toLowerCase()
+    if (!query) return true
+    if (bound === skill.skillId) return true
+    const meta = skill.writingSkill.metadata
+    const direct = [
+      skillLabel(skill),
+      skill.metadata.description,
+      meta.author,
+      meta.line,
+      meta.lineLabel,
+      meta.domain,
+      meta.format,
+      ...(meta.styles ?? []),
+    ].filter(Boolean).join(' ').toLowerCase()
+    const chinese = [
+      meta.domain ? DOMAIN_COPY[meta.domain]?.[0] : null,
+      meta.format ? FORMAT_COPY[meta.format]?.[0] : null,
+      ...(meta.styles ?? []).map(style => STYLE_COPY[style]?.[0]),
+    ].filter(Boolean).join(' ')
+    return direct.includes(query) || chinese.includes(skillQuery.trim())
   }
 
+  // 库里按组折叠。默认全部展开：组标题已经解决了「115 份混成一堆」，
+  // 真正的冗余在卡片本身，所以卡片默认紧凑，细节按需展开。
+  const [collapsedGroups, setCollapsedGroups] = useState<string[]>([])
+  const renderSkillCard = (skill: LoadedSkill) => {
+    // 绑定键现在是 purpose，所以库里要说「绑在哪几步」，不是「哪些阶段」。
+    // 一份 Skill 可以同时绑在多个注入点（例如同一条线的世界观 + 大纲），全列出来作者才知道
+    // 改这份文件会影响哪些步骤。
+    const boundPurposes = WRITING_SKILL_PURPOSES.filter(purpose =>
+      bindings[purpose]?.guidance === skill.skillId || bindings[purpose]?.style === skill.skillId)
+    const damaged = skill.writingSkill.reasons.includes('bundle-damaged')
+    const fitsLanguage = languageFits(skill)
+    const supersededBy = skill.writingSkill.metadata.supersededBy
+    const advisory = skill.writingSkill.metadata.bindRecommendation === 'advisory'
+    let statusLabel = text('不兼容', 'Incompatible')
+    if (skill.writingSkill.compatible && fitsLanguage) statusLabel = text('兼容', 'Compatible')
+    else if (skill.writingSkill.compatible) statusLabel = text('语言不匹配', 'Language mismatch')
+    else if (damaged) statusLabel = text('已损坏', 'Damaged')
+    return (
+      <div key={skill.skillId} className="flex items-start gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-panel)] px-4 py-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-medium text-[var(--color-text)]">{localizedSkillLabel(skill, text)}</span>
+            <span className="rounded-full bg-[var(--color-hover)] px-2 py-0.5 text-[0.68rem] text-[var(--color-text-muted)]">
+              {text(SOURCE_COPY[skill.source][0], SOURCE_COPY[skill.source][1])}
+            </span>
+            <span className={`text-[0.68rem] ${skill.writingSkill.compatible && fitsLanguage ? 'text-[var(--color-success-text)]' : 'text-[var(--color-warning-text)]'}`}>
+              {statusLabel}
+            </span>
+          </div>
+          <p className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">
+            {skill.writingSkill.metadata.usageNote
+              ?? skill.writingSkill.metadata.usage
+              ?? localizedSkillDescription(skill, text)}
+          </p>
+          {supersededBy?.length ? (
+            <p className="mt-1 break-words text-xs leading-5 text-[var(--color-warning-text)]">
+              {text(
+                `这是拆分前的父本，正文含两条分支并在一起。请改绑具体分支：${supersededBy.join('、')}`,
+                `This is the pre-split parent; its body still contains both branches. Bind one of: ${supersededBy.join(', ')}`,
+              )}
+            </p>
+          ) : null}
+          {advisory && (
+            <p className="mt-1 break-words text-xs leading-5 text-[var(--color-warning-text)]">
+              {text(
+                '产出的是分析报告，不是写作方法。用法：临时绑 → 跑一次 → 解绑，报告粘进知识库（正文页「粘贴文本」）。',
+                'Produces an analysis report, not writing guidance. Bind temporarily, run once, unbind, and paste the report into the knowledge base.',
+              )}
+            </p>
+          )}
+          {skill.writingSkill.metadata.slotMutex?.length ? (
+            <p className="mt-1 break-words text-xs leading-5 text-[var(--color-text-muted)]">
+              {text(
+                `同一格互斥：与「${skill.writingSkill.metadata.slotMutex.join('」「')}」要求相反，一格只能绑一个。`,
+                `Same slot, opposite requirements: cannot be used together with “${skill.writingSkill.metadata.slotMutex.join('”, “')}”.`,
+              )}
+            </p>
+          ) : null}
+          {skill.writingSkill.compatible && !fitsLanguage && (
+            <p className="mt-1 break-words text-xs leading-5 text-[var(--color-warning-text)]">
+              {text(
+                `这份 Skill 写作语言是 ${skill.writingSkill.metadata.language}，本书是 ${writingLanguage}。绑上会在生成时被拒，所以选择框里不列它。`,
+                `This skill writes in ${skill.writingSkill.metadata.language} but the book is ${writingLanguage}. Binding it would be rejected at generation time, so it is not offered.`,
+              )}
+            </p>
+          )}
+          {damaged && (
+            <p className="mt-1 text-xs leading-5 text-[var(--color-warning-text)]">
+              {text(REASON_COPY['bundle-damaged'][0], REASON_COPY['bundle-damaged'][1])}
+            </p>
+          )}
+          <div className="mt-1 flex flex-wrap gap-x-4 text-[0.7rem] text-[var(--color-text-secondary)]">
+            {(skill.writingSkill.metadata.author || skill.writingSkill.metadata.lineLabel) && (
+              <span style={{ color: 'var(--color-text)' }}>
+                {[skill.writingSkill.metadata.author, skill.writingSkill.metadata.lineLabel].filter(Boolean).join(' · ')}
+              </span>
+            )}
+            {(skill.writingSkill.metadata.format || skill.writingSkill.metadata.domain) && (
+              <span style={{ color: 'var(--color-text)' }}>
+                {[
+                  skill.writingSkill.metadata.format
+                    ? text(
+                      FORMAT_COPY[skill.writingSkill.metadata.format]?.[0] ?? skill.writingSkill.metadata.format,
+                      FORMAT_COPY[skill.writingSkill.metadata.format]?.[1] ?? skill.writingSkill.metadata.format,
+                    )
+                    : null,
+                  skill.writingSkill.metadata.domain
+                    ? text(
+                      DOMAIN_COPY[skill.writingSkill.metadata.domain]?.[0] ?? skill.writingSkill.metadata.domain,
+                      DOMAIN_COPY[skill.writingSkill.metadata.domain]?.[1] ?? skill.writingSkill.metadata.domain,
+                    )
+                    : null,
+                ].filter(Boolean).join(' · ')}
+              </span>
+            )}
+            <span>{formatBytes(skill.writingSkill.utf8Bytes)}</span>
+            {/* 版本全一样（1.0.0）、语言这一栏只在它与本书不一致时才有意义——
+                下面那条「语言不匹配」已经说了，这里不再重复。 */}
+            {skill.writingSkill.metadata.language === 'bilingual' ? null : (
+              <span className={fitsLanguage ? undefined : 'text-[var(--color-warning-text)]'}>
+                {skill.writingSkill.metadata.language}
+              </span>
+            )}
+            {skill.writingSkill.metadata.appliesTo && (
+              <span>
+                {text('只在', 'only at')}{' '}
+                {skill.writingSkill.metadata.appliesTo
+                  .map(entry => isWritingSkillPurpose(entry) ? purposeCopy(text, entry) : entry)
+                  .join(text('、', ', '))}
+              </span>
+            )}
+            {skill.writingSkill.metadata.usage && skill.writingSkill.metadata.usageNote && (
+              <span>{skill.writingSkill.metadata.usage}</span>
+            )}
+            {boundPurposes.length > 0 && (
+              <span className="text-[var(--color-success-text)]">
+                {text('已绑在', 'Bound at')} {boundPurposes.map(purpose => purposeCopy(text, purpose)).join(text('、', ', '))}
+              </span>
+            )}
+          </div>
+          {(skill.writingSkill.metadata.styles?.length ?? 0) > 0 && (
+            <div className="mt-1 flex flex-wrap gap-1">
+              {skill.writingSkill.metadata.styles!.map(style => (
+                <span
+                  key={style}
+                  className="rounded-full px-2 py-0.5 text-[0.65rem] text-[var(--color-text-secondary)]"
+                  style={{ background: 'var(--color-hover)' }}
+                >
+                  {text(STYLE_COPY[style]?.[0] ?? style, STYLE_COPY[style]?.[1] ?? style)}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+        {skill.source === 'user' && (
+          <Button variant="ghost" size="icon" onClick={() => uninstall(skill)} disabled={busy} aria-label={text(`卸载 ${skillLabel(skill)}`, `Uninstall ${skillLabel(skill)}`)}>
+            <Trash2 size={14} />
+          </Button>
+        )}
+      </div>
+    )
+  }
+
+  /**
+   * Skill 库按产品线分组。
+   *
+   * 装 115 份后平铺成一张长列表没有可读性：作者要的通常是「某条线的第几步」，
+   * 而不是「115 条里的第 47 条」。内置与散件各单独一组。
+   */
+  const libraryGroups = useMemo(() => {
+    const buckets = new Map<string, LoadedSkill[]>()
+    for (const skill of skills) {
+      if (!matchesQuery(skill)) continue
+      const meta = skill.writingSkill.metadata
+      const key = skill.source === 'builtin'
+        ? text('内置 Skill', 'Built-in')
+        : meta.line && meta.line !== '(散件)' && meta.lineLabel
+          ? meta.lineLabel
+          : text('散件（不属于任何产品线）', 'Loose (not part of a product line)')
+      const bucket = buckets.get(key) ?? []
+      bucket.push(skill)
+      buckets.set(key, bucket)
+    }
+    const rank = (label: string) => label === text('内置 Skill', 'Built-in') ? 0
+      : label.startsWith(text('散件', 'Loose')) ? 2 : 1
+    return [...buckets.entries()]
+      .sort(([left], [right]) => rank(left) - rank(right) || left.localeCompare(right, 'zh'))
+      .map(([label, entries]) => ({ label, skills: entries }))
+    // matchesQuery 读的是 skillQuery，包含它等价于包含筛选词。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [skills, skillQuery, text])
+
+  /** 当前项目已绑定的格数（注入点 × 2 个槽位）。 */
+  const boundCount = WRITING_SKILL_PURPOSES.reduce((sum, purpose) =>
+    sum + (['guidance', 'style'] as const).filter(kind => bindings[purpose]?.[kind]).length, 0)
+
+  const allExpanded = libraryGroups.length > 0
+    && libraryGroups.every(group => !collapsedGroups.includes(group.label))
+
+  /**
+   * 一格里的候选，拆成「适用这一步」和「其余」两拨。
+   *
+   * 为什么必须拆：「一条产品线的脑洞/世界观/角色/大纲/章纲」本来就各归其位，
+   * 装全之后单看 `generate-plot-architecture` 一格，适用的只有 18 份，剩下 100 多份
+   * 都属于别的步骤、绑上去会被注入函数跳过。全摊进下拉等于把「这一步该选什么」
+   * 重新变成一道搜索题，还会诱导作者绑一份永远不会生效的 Skill。
+   *
+   * `boundButInactive` 是例外：已经绑在这一格、但声明不含这一步的，必须始终可见。
+   * 否则 select 的 value 指向一个不存在的 option，界面显示成「不启用」而绑定还在，
+   * 作者根本没法解绑。
+   */
+  const slotOptions = (purpose: WritingSkillPurpose, kind: WritingSkillKind) => {
+    const bound = bindings[purpose]?.[kind]
+    const candidates = compatibleSkills
+      .filter(skill => (skill.writingSkill.metadata.kind ?? 'guidance') === kind)
+      .filter(skill => !skill.writingSkill.metadata.supersededBy || bound === skill.skillId)
+      .filter(skill => matchesQuery(skill, bound))
+    const applies = (skill: LoadedSkill) => appliesToPurpose(skill.writingSkill.metadata, purpose)
+    return {
+      applicable: candidates.filter(applies),
+      boundButInactive: candidates.filter(skill => skill.skillId === bound && !applies(skill)),
+      inactive: candidates.filter(skill => skill.skillId !== bound && !applies(skill)),
+    }
+  }
+
+  /**
+   * 按产品线分组（仅用于「声明覆盖这一步」的候选）。
+   *
+   * 装全 122 份后一格仍有几十条：平铺成一个下拉根本没法选。
+   * 用原生 `<optgroup>` 按产品线分组（「小飞鸡 · 中文长篇通用」8 条…），
+   * 散件单独一组排在最后，并标出作者。
+   *
+   * 产品线名来自 SKILL.md frontmatter 的 `line_label`：`index.json` 不随应用打包，
+   * 运行时读不到那份映射，所以装配时就把它写进每份文件。
+   */
+  const lineGroups = (skills: LoadedSkill[]) => {
+    const groups = new Map<string, LoadedSkill[]>()
+    for (const skill of skills) {
+      const meta = skill.writingSkill.metadata
+      const key = meta.line && meta.line !== '(散件)' && meta.lineLabel
+        ? meta.lineLabel
+        : skill.source === 'builtin' ? text('内置', 'Built-in') : ''
+      const bucket = groups.get(key) ?? []
+      bucket.push(skill)
+      groups.set(key, bucket)
+    }
+    // 产品线按名字排序，散件（空 key）固定最后。
+    return [...groups.entries()]
+      .sort(([left], [right]) => {
+        if (left === right) return 0
+        if (!left) return 1
+        if (!right) return -1
+        return left.localeCompare(right, 'zh')
+      })
+      .map(([label, entries]) => ({
+        label: label || text('散件（不属于任何产品线）', 'Loose (not part of a product line)'),
+        skills: entries.sort((left, right) => skillLabel(left).localeCompare(skillLabel(right), 'zh')),
+      }))
+  }
+
+  /**
+   * 一个下拉里的全部 optgroup。
+   *
+   * 顺序就是「声明优先」：先列声明覆盖这一步的（按产品线），再把没声明 `applies_to`
+   * 的（= 每个注入点都注入）收进「其他 Skill」一组垫底。作者要的通常是「这一步该用哪份」，
+   * 而全注入的那批在每一步都能选，先摆出来会让真正为这一步写的几份淹在后面。
+   */
+  const groupsForSlot = (purpose: WritingSkillPurpose, kind: WritingSkillKind) => {
+    const { applicable, boundButInactive, inactive } = slotOptions(purpose, kind)
+    const declared = applicable.filter(skill => skill.writingSkill.metadata.appliesTo?.length)
+    const universal = applicable.filter(skill => !skill.writingSkill.metadata.appliesTo?.length)
+      .sort((left, right) => skillLabel(left).localeCompare(skillLabel(right), 'zh'))
+    return {
+      visible: [
+        ...lineGroups(declared),
+        // 没声明 applies_to 的 Skill 在每一步都会注入，所以不能藏；但它们是「哪一步都能用」的
+        // 兜底，不是为这一步写的，收进点名的一组合并排最后，避免淹掉真正适用的几份。
+        ...(universal.length
+          ? [{ label: text('其他 Skill（未声明步骤，每一步都注入）', 'Other skills (apply at every step)'), skills: universal }]
+          : []),
+        // 已绑但不适用：单独一组，永远可见。它必须在，不然 select 指着不存在的 option。
+        ...(boundButInactive.length
+          ? [{ label: text('当前绑定（不会在这一步生效）', 'Currently bound (inactive at this step)'), skills: boundButInactive }]
+          : []),
+      ],
+      // 声明了 applies_to 但都不覆盖这一步：默认整组不出现，否则等于给作者递了一把
+      // 绑上去也会被跳过（还会在日志里刷「已跳过」）的选项。
+      inactive: inactive.length
+        ? [{
+          label: text('其他（不会在这一步生效）', 'Others (inactive at this step)'),
+          skills: inactive.sort((left, right) => skillLabel(left).localeCompare(skillLabel(right), 'zh')),
+        }]
+        : [],
+      inactiveCount: inactive.length,
+    }
+  }
+
+  const bindingSelectAriaLabel = (purpose: WritingSkillPurpose, kind: WritingSkillKind) => text(
+    `${PURPOSE_COPY[purpose][0]} ${KIND_COPY[kind][0]} Skill`,
+    `${PURPOSE_COPY[purpose][1]} ${kind} skill`,
+  )
+
+  const renderBindingSelect = (purpose: WritingSkillPurpose, kind: WritingSkillKind, groups: {
+    visible: Array<{ label: string; skills: LoadedSkill[] }>
+    inactive: Array<{ label: string; skills: LoadedSkill[] }>
+  }) => (
+    <NativeSelect
+      value={bindings[purpose]?.[kind] ?? ''}
+      onChange={event => updateBinding(purpose, kind, event.target.value)}
+      disabled={busy || !projectSession}
+      aria-label={bindingSelectAriaLabel(purpose, kind)}
+    >
+      <option value="">{text('不启用', 'Disabled')}</option>
+      {[...groups.visible, ...(expandedInactive.includes(purpose) ? groups.inactive : [])].map(group => (
+        <optgroup key={group.label} label={`${group.label}（${group.skills.length}）`}>
+          {group.skills.map(skill => (
+            <option key={skill.skillId} value={skill.skillId}>
+              {localizedSkillLabel(skill, text)}
+              {skill.writingSkill.metadata.supersededBy ? text('（已拆分）', ' (pre-split)') : ''}
+              {skill.writingSkill.metadata.appliesTo ? text('（仅指定步骤）', ' (specific steps only)') : ''}
+              {skill.writingSkill.metadata.bindRecommendation === 'advisory' ? text('（报告型）', ' (report)') : ''}
+            </option>
+          ))}
+        </optgroup>
+      ))}
+    </NativeSelect>
+  )
+
   // 筛选生效时给一个总数，不然作者不知道筛掉了多少。
-  const matchedCount = skillQuery.trim()
-    ? new Set(WRITING_SKILL_STAGES.flatMap(stage =>
-      (['guidance', 'style'] as const).flatMap(kind => visibleForSlot(stage, kind).map(skill => skill.skillId)))).size
-    : compatibleSkills.length
+  const matchedCount = new Set(WRITING_SKILL_PURPOSES.flatMap(purpose =>
+    (['guidance', 'style'] as const).flatMap(kind => {
+      const { applicable, inactive } = slotOptions(purpose, kind)
+      return [...applicable, ...inactive].map(skill => skill.skillId)
+    }))).size
 
   return (
     <div className="space-y-5">
@@ -486,13 +866,13 @@ export default function SkillSettings() {
       <section className="space-y-3" aria-labelledby="writing-skill-bindings-title">
         <div>
           <h3 id="writing-skill-bindings-title" className="text-sm font-semibold text-[var(--color-text)]">
-            {text('当前项目阶段绑定', 'Current project stage bindings')}
+            {text('写作注入点绑定', 'Writing injection point bindings')}
           </h3>
           <p className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">
             {projectSession
               ? text(
-                '每个阶段可以各绑定一个方法档（怎么组织、守住哪些事实）和一个风格档（只改语体）。工作流启动时会冻结当次内容。带「只在特定注入点生效」的 Skill 只在该阶段的那几步生效，其余步骤会跳过它并在日志里说明。',
-                'Each stage can hold one method skill (how to organise, which facts to keep) and one style skill (prose only). Content is frozen when the workflow starts. A skill marked “only at specific injection points” applies only to those steps; the rest skip it and say so in the log.',
+                '流程里的每一步（注入点）各有一格方法档（怎么组织、守住哪些事实）和一个风格档（只改语体）。工作流启动时会冻结当次内容。下拉默认只列声明了适用这一步的 Skill；其余收在「其他（不会在这一步生效）」里，绑了也不会被这一步使用。',
+                'Each step (injection point) in the workflow has one method slot (how to organise, which facts to keep) and one style slot (prose only). Content is frozen when the workflow starts. The selects list only skills that declare this step; the rest sit under “Others (inactive at this step)” and are skipped even if bound.',
               )
               : text('请先打开项目再绑定 Skill。', 'Open a project to bind skills.')}
           </p>
@@ -520,175 +900,192 @@ export default function SkillSettings() {
             )}
           </div>
         )}
+        {projectSession && boundCount > 0 && (
+          <div className="flex flex-wrap items-center gap-2 rounded-lg bg-[var(--color-hover)] px-3 py-2">
+            <span className="text-xs text-[var(--color-text-secondary)]">
+              {text(`当前绑了 ${boundCount} 格（共 ${WRITING_SKILL_SLOT_COUNT} 格）`, `${boundCount} of ${WRITING_SKILL_SLOT_COUNT} slots bound`)}
+            </span>
+            <span className="flex-1" />
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={busy}
+              onClick={async () => {
+                if (!projectSession) return
+                if (!await confirmAction(text(
+                  `解除当前项目全部 ${boundCount} 格 Skill 绑定？已装进应用的 Skill 不会被删除。`,
+                  `Unbind all ${boundCount} slots in this project? Installed skills are not deleted.`,
+                ), { title: text('解除全部绑定', 'Unbind all') })) return
+                setBusy(true)
+                setError(null)
+                try {
+                  for (const purpose of WRITING_SKILL_PURPOSES) {
+                    for (const kind of ['guidance', 'style'] as const) {
+                      if (bindings[purpose]?.[kind]) await saveWritingSkillBinding(projectSession, purpose, kind, null)
+                    }
+                  }
+                  setBindings({})
+                } catch (cause) {
+                  setError(displayedErrorMessage(currentInterfaceLocale(), cause))
+                } finally {
+                  setBusy(false)
+                }
+              }}
+            >
+              {text('全部解除', 'Unbind all')}
+            </Button>
+          </div>
+        )}
         <div className="space-y-3">
           {WRITING_SKILL_STAGES.map(stage => (
-            <div key={stage} className="grid grid-cols-2 gap-3">
-              {(['guidance', 'style'] as const).map(kind => (
-                <label key={kind} className="space-y-1 text-xs text-[var(--color-text-secondary)]">
-                  <span>
-                    {stageCopy(text, stage)}
-                    <span className="ml-1 text-[var(--color-text-muted)]">
-                      {kind === 'guidance' ? text('· 方法', '· method') : text('· 风格', '· style')}
-                    </span>
-                  </span>
-                  <NativeSelect
-                    value={bindings[stage]?.[kind] ?? ''}
-                    onChange={event => updateBinding(stage, kind, event.target.value)}
-                    disabled={busy || !projectSession}
-                    aria-label={text(
-                      `${STAGE_COPY[stage][0]} ${kind === 'guidance' ? '方法' : '风格'} Skill`,
-                      `${STAGE_COPY[stage][1]} ${kind} skill`,
-                    )}
+            <div key={stage} className="space-y-2">
+              <div className="text-xs font-semibold text-[var(--color-text)]">{stageCopy(text, stage)}</div>
+              {writingSkillPurposesOfStage(stage).map(purpose => {
+                const guidance = groupsForSlot(purpose, 'guidance')
+                const style = groupsForSlot(purpose, 'style')
+                // 方法档和风格档都没有适用候选：两个空下拉只会让人以为「还没装够 Skill」。
+                // 直接说清楚这一步不会被任何 Skill 影响，比摆两个 disabled 的框诚实。
+                // 筛选词生效时不走这条：那时是「筛没了」，不是「这一步没有可用的」，
+                // 文案会指错方向（顶部已经报了「0 份匹配」）。
+                const empty = !skillQuery.trim() && guidance.visible.length === 0 && style.visible.length === 0
+                return (
+                  <div
+                    key={purpose}
+                    data-purpose={purpose}
+                    className="grid grid-cols-[minmax(0,14rem)_minmax(0,1fr)_minmax(0,1fr)] items-start gap-3 rounded-lg px-2 py-1.5 hover:bg-[var(--color-hover)]"
                   >
-                    <option value="">{text('不启用', 'Disabled')}</option>
-                    {visibleForSlot(stage, kind).map(skill => (
-                      <option key={skill.skillId} value={skill.skillId}>
-                          {localizedSkillLabel(skill, text)}
-                          {skill.writingSkill.metadata.supersededBy ? text('（已拆分）', ' (pre-split)') : ''}
-                          {skill.writingSkill.metadata.appliesTo ? text('（仅指定步骤）', ' (specific steps only)') : ''}
-                          {skill.writingSkill.metadata.bindRecommendation === 'advisory' ? text('（报告型）', ' (report)') : ''}
-                        </option>
-                      ))}
-                  </NativeSelect>
-                  {(() => {
-                    // 已绑的正好是拆分前父本：不能静默把它藏掉（那会让工作流起不来），
-                    // 但要明确告诉作者该改绑哪两份。
-                    const bound = bindings[stage]?.[kind]
-                    if (!bound) return null
-                    const skill = skills.find(entry => entry.skillId === bound)
-                    const supersededBy = skill?.writingSkill.metadata.supersededBy
-                    if (!supersededBy?.length) return null
-                    return (
-                      <p className="mt-1 break-words text-xs leading-5 text-[var(--color-warning-text)]">
-                        {text(
-                          `当前绑的是拆分前版本，内容含两条分支。建议改绑其中一份：${supersededBy.join('、')}`,
-                          `The bound skill is the pre-split version and contains both branches. Rebind one of: ${supersededBy.join(', ')}`,
-                        )}
-                      </p>
-                    )
-                  })()}
-                </label>
-              ))}
+                    <div className="min-w-0 text-xs leading-5 text-[var(--color-text-secondary)]">
+                      <div className="truncate" title={purposeCopy(text, purpose)}>{purposeCopy(text, purpose)}</div>
+                      {/* 中文名相近的步骤（全局设定推断 / 全局设定重写）靠内部 id 才能分清；
+                          排查日志时也是按这个 id 找。 */}
+                      <div className="truncate font-mono text-[0.62rem] text-[var(--color-text-muted)]">{purpose}</div>
+                    </div>
+                    {empty ? (
+                      <>
+                        <div className="col-span-2">
+                          <NativeSelect
+                            value=""
+                            disabled
+                            aria-label={bindingSelectAriaLabel(purpose, 'guidance')}
+                          >
+                            <option value="">{text('没有适用的 Skill', 'No applicable skill')}</option>
+                          </NativeSelect>
+                        </div>
+                        <p className="col-span-3 text-[0.68rem] leading-4 text-[var(--color-text-muted)]">
+                          {text(
+                            '这一步注入的 Skill 不会被这一步使用，绑了也会跳过。',
+                            'Skills injected here are not used by this step; binding one is skipped.',
+                          )}
+                        </p>
+                      </>
+                    ) : (['guidance', 'style'] as const).map(kind => (
+                      <div key={kind} className="space-y-1">
+                        {renderBindingSelect(purpose, kind, kind === 'guidance' ? guidance : style)}
+                      </div>
+                    ))}
+                    {!empty && (guidance.inactiveCount + style.inactiveCount) > 0 && (
+                      <div className="col-span-3 -mt-0.5">
+                        <button
+                          type="button"
+                          className="text-[0.68rem] text-[var(--color-text-muted)] underline-offset-2 hover:underline"
+                          onClick={() => setExpandedInactive(previous => previous.includes(purpose)
+                            ? previous.filter(entry => entry !== purpose)
+                            : [...previous, purpose])}
+                        >
+                          {expandedInactive.includes(purpose)
+                            ? text('收起不适用的 Skill', 'Hide inactive skills')
+                            : text(
+                              `显示 ${guidance.inactiveCount + style.inactiveCount} 份不适用的`,
+                              `Show ${guidance.inactiveCount + style.inactiveCount} inactive`,
+                            )}
+                        </button>
+                      </div>
+                    )}
+                    {(() => {
+                      // 已绑的正好是拆分前父本：不能静默把它藏掉（那会让工作流起不来），
+                      // 但要明确告诉作者该改绑哪两份。
+                      const bound = bindings[purpose]?.guidance ?? bindings[purpose]?.style
+                      if (!bound) return null
+                      const skill = skills.find(entry => entry.skillId === bound)
+                      const supersededBy = skill?.writingSkill.metadata.supersededBy
+                      if (!supersededBy?.length) return null
+                      return (
+                        <p className="col-span-3 break-words text-xs leading-5 text-[var(--color-warning-text)]">
+                          {text(
+                            `当前绑的是拆分前版本，内容含两条分支。建议改绑其中一份：${supersededBy.join('、')}`,
+                            `The bound skill is the pre-split version and contains both branches. Rebind one of: ${supersededBy.join(', ')}`,
+                          )}
+                        </p>
+                      )
+                    })()}
+                  </div>
+                )
+              })}
             </div>
           ))}
         </div>
       </section>
 
       <section className="space-y-2" aria-labelledby="writing-skill-library-title">
-        <h3 id="writing-skill-library-title" className="text-sm font-semibold text-[var(--color-text)]">
-          {text('Skill 库', 'Skill library')}
-        </h3>
+        <div className="flex flex-wrap items-baseline gap-2">
+          <h3 id="writing-skill-library-title" className="text-sm font-semibold text-[var(--color-text)]">
+            {text('Skill 库', 'Skill library')}
+          </h3>
+          <span className="text-xs text-[var(--color-text-muted)]">
+            {skillQuery.trim()
+              ? text(`${matchedCount} 份匹配`, `${matchedCount} matching`)
+              : text(`${skills.length} 份，按产品线分组`, `${skills.length} skills, grouped by product line`)}
+          </span>
+          <span className="flex-1" />
+          {skills.length > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setCollapsedGroups(allExpanded
+                ? libraryGroups.map(group => group.label)
+                : [])}
+            >
+              {allExpanded ? text('全部收起', 'Collapse all') : text('全部展开', 'Expand all')}
+            </Button>
+          )}
+        </div>
         {skills.length === 0 ? (
           <div className="rounded-xl border border-dashed border-[var(--color-border)] py-8 text-center text-xs text-[var(--color-text-muted)]">
             {text('暂无可用 Skill', 'No skills available')}
           </div>
-        ) : skills.map(skill => {
-          const activeStages = WRITING_SKILL_STAGES.filter(stage =>
-            bindings[stage]?.guidance === skill.skillId || bindings[stage]?.style === skill.skillId)
-          const damaged = skill.writingSkill.reasons.includes('bundle-damaged')
-          const fitsLanguage = languageFits(skill)
-          const supersededBy = skill.writingSkill.metadata.supersededBy
-          const advisory = skill.writingSkill.metadata.bindRecommendation === 'advisory'
-          let statusLabel = text('不兼容', 'Incompatible')
-          if (skill.writingSkill.compatible && fitsLanguage) statusLabel = text('兼容', 'Compatible')
-          else if (skill.writingSkill.compatible) statusLabel = text('语言不匹配', 'Language mismatch')
-          else if (damaged) statusLabel = text('已损坏', 'Damaged')
+        ) : libraryGroups.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-[var(--color-border)] py-8 text-center text-xs text-[var(--color-text-muted)]">
+            {text('没有符合筛选条件的 Skill。', 'No skills match the filter.')}
+          </div>
+        ) : libraryGroups.map(group => {
+          const collapsed = !skillQuery.trim() && collapsedGroups.includes(group.label)
+          const activeInGroup = group.skills.some(skill =>
+            WRITING_SKILL_PURPOSES.some(purpose =>
+              bindings[purpose]?.guidance === skill.skillId || bindings[purpose]?.style === skill.skillId))
           return (
-            <div key={skill.skillId} className="flex items-start gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-panel)] px-4 py-3">
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-medium text-[var(--color-text)]">{localizedSkillLabel(skill, text)}</span>
-                  <span className="rounded-full bg-[var(--color-hover)] px-2 py-0.5 text-[0.68rem] text-[var(--color-text-muted)]">
-                    {text(SOURCE_COPY[skill.source][0], SOURCE_COPY[skill.source][1])}
+            <div key={group.label} className="space-y-2">
+              <button
+                type="button"
+                className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-[var(--color-hover)]"
+                aria-expanded={!collapsed}
+                onClick={() => setCollapsedGroups(previous => previous.includes(group.label)
+                  ? previous.filter(label => label !== group.label)
+                  : [...previous, group.label])}
+              >
+                <ChevronDown
+                  size={13}
+                  aria-hidden
+                  className={collapsed ? '-rotate-90 text-[var(--color-text-muted)]' : ''}
+                />
+                <span className="text-xs font-semibold text-[var(--color-text)]">{group.label}</span>
+                <span className="text-[0.7rem] text-[var(--color-text-muted)]">{group.skills.length}</span>
+                {activeInGroup && (
+                  <span className="rounded-full bg-[var(--color-hover)] px-1.5 py-0.5 text-[0.62rem] text-[var(--color-success-text)]">
+                    {text('已启用', 'In use')}
                   </span>
-                  <span className={`text-[0.68rem] ${skill.writingSkill.compatible && fitsLanguage ? 'text-[var(--color-success-text)]' : 'text-[var(--color-warning-text)]'}`}>
-                    {statusLabel}
-                  </span>
-                </div>
-                <p className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">{localizedSkillDescription(skill, text)}</p>
-                {supersededBy?.length ? (
-                  <p className="mt-1 break-words text-xs leading-5 text-[var(--color-warning-text)]">
-                    {text(
-                      `这是拆分前的父本，正文含两条分支并在一起。请改绑具体分支：${supersededBy.join('、')}`,
-                      `This is the pre-split parent; its body still contains both branches. Bind one of: ${supersededBy.join(', ')}`,
-                    )}
-                  </p>
-                ) : null}
-                {advisory && (
-                  <p className="mt-1 break-words text-xs leading-5 text-[var(--color-warning-text)]">
-                    {text(
-                      '产出的是分析报告，不是写作方法。用法：临时绑 → 跑一次 → 解绑，报告粘进知识库（正文页「粘贴文本」）。',
-                      'Produces an analysis report, not writing guidance. Bind temporarily, run once, unbind, and paste the report into the knowledge base.',
-                    )}
-                  </p>
                 )}
-                {skill.writingSkill.metadata.slotMutex?.length ? (
-                  <p className="mt-1 break-words text-xs leading-5 text-[var(--color-text-muted)]">
-                    {text(
-                      `同一格互斥：与「${skill.writingSkill.metadata.slotMutex.join('」「')}」要求相反，一格只能绑一个。`,
-                      `Same slot, opposite requirements: cannot be used together with “${skill.writingSkill.metadata.slotMutex.join('”, “')}”.`,
-                    )}
-                  </p>
-                ) : null}
-                {skill.writingSkill.compatible && !fitsLanguage && (
-                  <p className="mt-1 break-words text-xs leading-5 text-[var(--color-warning-text)]">
-                    {text(
-                      `这份 Skill 写作语言是 ${skill.writingSkill.metadata.language}，本书是 ${writingLanguage}。绑上会在生成时被拒，所以选择框里不列它。`,
-                      `This skill writes in ${skill.writingSkill.metadata.language} but the book is ${writingLanguage}. Binding it would be rejected at generation time, so it is not offered.`,
-                    )}
-                  </p>
-                )}
-                {damaged && (
-                  <p className="mt-1 text-xs leading-5 text-[var(--color-warning-text)]">
-                    {text(REASON_COPY['bundle-damaged'][0], REASON_COPY['bundle-damaged'][1])}
-                  </p>
-                )}
-                <div className="mt-1 flex flex-wrap gap-x-4 text-[0.7rem] text-[var(--color-text-secondary)]">
-                  <span>{text('版本', 'Version')}: {skill.metadata.version ?? '—'}</span>
-                  <span>{text('语言', 'Language')}: {skill.writingSkill.metadata.language}</span>
-                  <span>{text('大小', 'Size')}: {formatBytes(skill.writingSkill.utf8Bytes)}</span>
-                  {(skill.writingSkill.metadata.format || skill.writingSkill.metadata.domain) && (
-                    <span style={{ color: 'var(--color-text)' }}>
-                      {[
-                        skill.writingSkill.metadata.format
-                          ? text(
-                            FORMAT_COPY[skill.writingSkill.metadata.format]?.[0] ?? skill.writingSkill.metadata.format,
-                            FORMAT_COPY[skill.writingSkill.metadata.format]?.[1] ?? skill.writingSkill.metadata.format,
-                          )
-                          : null,
-                        skill.writingSkill.metadata.domain
-                          ? text(
-                            DOMAIN_COPY[skill.writingSkill.metadata.domain]?.[0] ?? skill.writingSkill.metadata.domain,
-                            DOMAIN_COPY[skill.writingSkill.metadata.domain]?.[1] ?? skill.writingSkill.metadata.domain,
-                          )
-                          : null,
-                      ].filter(Boolean).join(' · ')}
-                    </span>
-                  )}
-                  {skill.writingSkill.metadata.appliesTo && (
-                    <span>{text('生效步骤', 'Active steps')}: {skill.writingSkill.metadata.appliesTo.join(text('、', ', '))}</span>
-                  )}
-                  <span>{text('启用阶段', 'Enabled stage')}: {activeStages.length ? activeStages.map(stage => stageCopy(text, stage)).join(text('、', ', ')) : text('未启用', 'None')}</span>
-                </div>
-                {skill.writingSkill.metadata.styles?.length ? (
-                  <div className="mt-1 flex flex-wrap gap-1">
-                    {skill.writingSkill.metadata.styles.map(style => (
-                      <span
-                        key={style}
-                        className="rounded-full px-2 py-0.5 text-[0.65rem] text-[var(--color-text-secondary)]"
-                        style={{ background: 'var(--color-hover)' }}
-                      >
-                        {text(STYLE_COPY[style]?.[0] ?? style, STYLE_COPY[style]?.[1] ?? style)}
-                      </span>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-              {skill.source === 'user' && (
-                <Button variant="ghost" size="icon" onClick={() => uninstall(skill)} disabled={busy} aria-label={text(`卸载 ${skillLabel(skill)}`, `Uninstall ${skillLabel(skill)}`)}>
-                  <Trash2 size={14} />
-                </Button>
-              )}
+              </button>
+              {!collapsed && <div className="space-y-2">{group.skills.map(renderSkillCard)}</div>}
             </div>
           )
         })}

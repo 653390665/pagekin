@@ -327,7 +327,7 @@ export class InferGlobalSettingsCommand extends BaseWorkflowCommand<void> {
         responseFormat: { type: 'json_object' },
         purpose: IMPORT_CARD_RECOVERY_PURPOSE,
         reasoningStage: 'planning',
-        writingSkillStage: 'planning',
+        writingSkill: true,
       },
       context,
     )
@@ -471,7 +471,7 @@ export class InferGlobalSettingsCommand extends BaseWorkflowCommand<void> {
           responseFormat: { type: 'json_object' },
           purpose: 'import-inference',
           reasoningStage: 'planning',
-          writingSkillStage: 'planning',
+          writingSkill: true,
         },
         context,
       )
@@ -500,7 +500,7 @@ export class InferGlobalSettingsCommand extends BaseWorkflowCommand<void> {
           responseFormat: { type: 'json_object' },
           purpose: repairTask.purpose,
           reasoningStage: 'planning',
-          writingSkillStage: 'planning',
+          writingSkill: true,
           ...(repairTask.promptBudget ? { promptBudget: repairTask.promptBudget } : {}),
         },
         context,
@@ -824,7 +824,7 @@ export class InferBlueprintsPerChapterCommand extends BaseWorkflowCommand<void> 
     }
 
     const execution = this.requireGenerationExecution()
-    const planningSession = injectWritingSkillIntoSession(execution.session, context, 'planning')
+    const planningSession = injectWritingSkillIntoSession(execution.session, context)
     const batch = await createStructuredBatchExecutor({
       contract,
       session: planningSession,

@@ -16,8 +16,9 @@
  * 应用数据根按 Pagekin 自己的规则解析（AI_NOVEL_APP_DATA_HOME → %APPDATA%\ai-novel-writer-data），
  * 不硬编码用户路径。装完在「设定 → 写作 Skills」点刷新即可看到。
  *
- * 装多少条没有上限；限制的是「同时生效」——4 阶段 × 2 类型 = 8 格，一格一个。
- * 所以一条线装进去后，同格的那几条要自己挑一条绑。
+ * 装多少条没有上限；限制的是「同时生效」。绑定是**一注入点一格**（见 `index.json` 的
+ * `injectionPoints`），所以一条线的五个规划步骤可以各绑各的。
+ * 只有同一注入点里落了两条以上时才需要挑——`--line` 会把那几处单独列出来。
  */
 import { readFileSync, readdirSync, mkdirSync, existsSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -165,22 +166,31 @@ if (flag('--line') && args.includes('--steps')) {
     console.log('这条线是平铺的单点工具，没有先后顺序。')
     process.exit(0)
   }
-  console.log(`\n${line.stepCount} 步流程；Pagekin 只有 4 阶段 × 2 类型 = 8 格，这条线落在 ${line.slotCount} 格。\n`)
+  console.log(`\n${line.stepCount} 步流程；绑定是「一注入点一格」，这条线落在 ${Object.keys(line.injectionPoints ?? {}).length} 处注入点。\n`)
   for (const step of line.steps) {
-    const slot = step.slots.length ? step.slots.join(', ') : `（${step.disposition}，不进 Skill）`
-    console.log(`${String(step.step).padStart(2)}. ${step.use.padEnd(26)} ${slot}`)
+    const points = index.appliesTo?.[step.asset]?.points
+    const where = points ? points.join(', ') : step.slots.length ? `${step.slots.join(', ')}（该阶段全部注入点）` : `（${step.disposition}，不进 Skill）`
+    console.log(`${String(step.step).padStart(2)}. ${step.use.padEnd(26)} ${where}`)
     console.log(`    ${step.asset}`)
     if (step.note) console.log(`    ${step.note}`)
   }
-  const bySlot = {}
-  for (const step of line.steps) for (const slot of step.slots) (bySlot[slot] ??= []).push(step.step)
-  console.log('')
-  for (const [slot, stepNumbers] of Object.entries(bySlot)) {
-    const picks = stepNumbers.length > 1
-      ? `${stepNumbers.length} 步挤在这一格（${stepNumbers.join('、')}）——只能绑一条，其余是备选`
-      : `只有第 ${stepNumbers[0]} 步，绑上即可`
-    console.log(`  ${slot.padEnd(20)} ${picks}`)
+  const byPoint = {}
+  for (const step of line.steps) {
+    const points = index.appliesTo?.[step.asset]?.points
+      ?? (step.slots.length ? [`${step.slots[0].split('/')[0]}/*`] : [])
+    for (const point of points) (byPoint[point] ??= []).push(step.step)
   }
+  console.log('')
+  for (const [point, stepNumbers] of Object.entries(byPoint)) {
+    const picks = stepNumbers.length > 1
+      ? `${stepNumbers.length} 步落在同一处（第 ${stepNumbers.join('、')} 步）——这一格只能绑一条`
+      : `只有第 ${stepNumbers[0]} 步，绑上即可`
+    console.log(`  ${point.padEnd(30)} ${picks}`)
+  }
+  const contested = Object.entries(byPoint).filter(([, steps]) => steps.length > 1)
+  console.log(contested.length
+    ? `\n其余注入点都是各绑各的；只有上面 ${contested.length} 处要挑。`
+    : '\n每一步都能各绑各的，没有需要取舍的注入点。')
   process.exit(0)
 }
 
@@ -387,9 +397,39 @@ if (unique.length === 0) {
   process.exit(1)
 }
 
-// 同一格里有多条时要提醒：装得下，但绑的时候只能挑一条。
-const slotCount = {}
-for (const unit of unique) (slotCount[`${unit.meta.stage}/${unit.meta.kind}`] ??= []).push(unit)
+// 按**注入点**统计，而不是按阶段。
+//
+// 没声明 `applies_to` 的 Skill 是「该阶段每个注入点都注入」，要记到所属阶段的
+// **每一处**注入点上。压成 `planning/*` 会得出「planning 有 66 条、只挑一条」的
+// 错误结论；反过来把这 66 条塞进每一个规划注入点也不对。
+// 兜底要按**阶段内该注入点是否真有候选**来算，而不是这张羊皮纸式的粗估。
+/**
+ * 注入点 → 阶段。用 `index.json` 的 `injectionPointStages`（构建期生成的权威表），
+ * 不再从「谁声明了它」反查——审稿、修稿、导入这几组资产全都没写 `applies_to`，
+ * 反查会得到空集合，兜底就退化成一个笼统的 `review/*`。
+ */
+const stageOfPoint = point => index.injectionPointStages?.[point]
+
+const pointsOf = unit => {
+  // 先按 skillId 反查资产名，再取它声明的注入点。
+  const asset = index.assets?.find(a =>
+    a.skillId === unit.id || a.variants?.includes(unit.id))
+  const declared = asset ? index.appliesTo?.[asset.name]?.points : undefined
+  if (declared) return declared
+  // 没声明 = 该阶段**每一处**注入点都注入。取全表的阶段归属，不能只从 appliesTo 里找：
+  // 审稿和修稿没有任何资产写过 applies_to，从声明反查会得到空集合，最后退化成一个笼统的
+  // `review/*`，看着像「两处其实是一处」。
+  const stage = unit.meta.stage
+  const inStage = Object.entries(index.injectionPointStages ?? {})
+    .filter(([, value]) => value === stage)
+    .map(([point]) => point)
+  return inStage.length ? inStage : [`${stage}/*`]
+}
+const pointCount = {}
+for (const unit of unique) {
+  const points = pointsOf(unit)
+  for (const point of points.length ? points : [`${unit.meta.stage}/*`]) (pointCount[point] ??= []).push(unit)
+}
 
 const target = generationsRoot()
 console.log(`目标：${target.skills}`)
@@ -429,11 +469,15 @@ if (mutexLines.length) {
   }
 }
 
-const crowded = Object.entries(slotCount)
+const crowded = Object.entries(pointCount)
   .filter(([, list]) => list.length > 1)
-  .map(([slot, list]) => `${slot} 有 ${list.length} 条`)
+  .map(([point, list]) => `${point} 有 ${list.length} 条`)
 if (crowded.length) {
-  console.log(`\n提醒：${crowded.join('；')}。装进去了，但每格只能绑一条。`)
+  console.log(`\n提醒：这几处注入点各落了多条，绑的时候每处只能挑一条：`)
+  for (const row of crowded) console.log(`  ${row}`)
+  console.log('其余注入点都是一对一，不必取舍。')
+} else {
+  console.log('\n每条注入点最多一份，绑上就能用，不必取舍。')
 }
 
 if (!dry) {
@@ -445,6 +489,6 @@ if (!dry) {
     units: unique.map(u => ({ id: u.id, name: u.meta.name, stage: u.meta.stage, kind: u.meta.kind, line: u.meta.line })),
   }, null, 2), 'utf8')
   console.log('\n装好了。在 Pagekin「设定 → 写作 Skills → 本机 Skill」点刷新。')
-  console.log('然后按阶段绑定：每格一个，共 4 阶段 × 2 类型 = 8 格。')
+  console.log('然后按注入点绑定：每一步一格，方法档和风格档各一份。')
   console.log('确认装进去的和构建产物一致：--verify')
 }

@@ -106,7 +106,7 @@ export class ExtractPlanningMaterialCharactersCommand extends BaseWorkflowComman
     const generation = this.requireGenerationExecution()
     const extraction = await createStructuredBatchExecutor({
       contract,
-      session: injectWritingSkillIntoSession(generation.session, context, 'planning'),
+      session: injectWritingSkillIntoSession(generation.session, context),
       writingLanguage,
       onAttempt: receipt => this.reportGenerationPromptBudget(callbacks, receipt),
     }).execute({

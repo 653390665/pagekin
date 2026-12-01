@@ -4873,7 +4873,8 @@ ${headingPrefix}第3章：潮门
     const contextWithSkill = {
       ...context,
       writingSkills: Object.freeze({
-        drafting: { guidance: Object.freeze({
+        // 起草会话里有 5 个 purpose；这里只绑正文那一格，续写 / 压缩 / 重试都不该拿到它。
+        'chapter-draft': { guidance: Object.freeze({
           kind: 'guidance', skillId: 'user:scene-craft', name: 'Scene craft', stage: 'drafting' as const,
           source: 'user' as const, writingLanguage: 'zh-CN' as const,
           content: '用具体动作推进因果变化。', utf8Bytes: 36,

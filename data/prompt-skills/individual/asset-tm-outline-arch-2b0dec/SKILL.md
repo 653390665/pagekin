@@ -1,7 +1,7 @@
 ---
 name: asset-tm-outline-arch-2b0dec
 display_name: 天马-大纲生成-设定强化+节奏
-description: Tenma · macro／story-structure
+description: Tenma · macro／story-structure（只在指定注入点生效）
 version: 1.0.0
 language: zh-CN
 stage: planning
@@ -10,12 +10,20 @@ source_asset: "天马-大纲生成-设定强化+节奏"
 source_bytes: 1413
 format: universal
 domain: 通用
+author: "天马"
+line: "(散件)"
+line_label: "散件（不属于任何产品线）"
+applies_to: [generate-plot-architecture, plot-outline:chapter]
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。
 > 其中的【角色】【背景】【任务】【输出要求】描述的是**原作者的一次完整对话**，换一个项目就要重写。
 > 本项目已确认的事实、人物、情节与写作语言，以及 Pagekin 的输出合同，**始终高于下面任何一段**。
 > 文中若出现具体字数、章节标题格式、Markdown 禁令，一律以本次任务的合同为准。
+
+> **只在特定注入点生效**
+> 声明了 `applies_to`，只在 `generate-plot-architecture`（情节大纲（含 -batch / -resume 后缀））、`plot-outline:chapter`（情节大纲续写（plot-outline:chapter:<n>:normal|compact）） 注入。
+> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 你是擅长构建复杂世界观的小说大纲专家。请为我写一个{类型}小说大纲，主题：{主题}，主角：{主角设定}。输出要求按顺序包含：
 

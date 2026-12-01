@@ -741,7 +741,7 @@ export class GenerateConfigCommand extends BaseWorkflowCommand<string> {
         responseFormat: { type: 'json_object' },
         purpose: 'generate-global-config',
         reasoningStage: 'planning',
-        writingSkillStage: 'planning',
+        writingSkill: true,
       },
       context,
     )
@@ -769,7 +769,7 @@ export class GenerateConfigCommand extends BaseWorkflowCommand<string> {
           responseFormat: { type: 'json_object' },
           purpose: 'generate-global-config-replacement',
           reasoningStage: 'planning',
-          writingSkillStage: 'planning',
+          writingSkill: true,
         },
         context,
       )
@@ -812,7 +812,7 @@ export class GenerateConfigCommand extends BaseWorkflowCommand<string> {
         {
           purpose: 'generate-global-guidance-replacement',
           reasoningStage: 'planning',
-          writingSkillStage: 'planning',
+          writingSkill: true,
         },
         context,
       )
@@ -926,7 +926,7 @@ export class GenerateCoreSeedCommand extends BaseWorkflowCommand<string> {
     const result = await this.callLLMWithBuilder(
       promptBuilder,
       callbacks,
-      { purpose: 'generate-core-seed', reasoningStage: 'planning', writingSkillStage: 'planning' },
+      { purpose: 'generate-core-seed', reasoningStage: 'planning', writingSkill: true },
       context,
     )
     if (!result.trim()) throw new Error(text(
@@ -1065,7 +1065,7 @@ export class GenerateCharactersCommand extends BaseWorkflowCommand<string> {
         responseFormat: { type: 'json_object' },
         purpose: 'character-architecture-manifest',
         reasoningStage: 'planning',
-        writingSkillStage: 'planning',
+        writingSkill: true,
         promptBudget: {
           limitUtf8Bytes: MAX_CHARACTER_STRUCTURED_CONTEXT_UTF8_BYTES,
           sections: [
@@ -1196,7 +1196,7 @@ export class GenerateCharactersCommand extends BaseWorkflowCommand<string> {
     const generationExecution = this.requireGenerationExecution()
     const detailExecution = await createStructuredBatchExecutor({
       contract: detailContract,
-      session: injectWritingSkillIntoSession(generationExecution.session, context, 'planning'),
+      session: injectWritingSkillIntoSession(generationExecution.session, context),
       writingLanguage,
       onAttempt: receipt => this.reportGenerationPromptBudget(callbacks, receipt),
     }).execute({
@@ -1406,7 +1406,7 @@ export class GenerateWorldBuildingCommand extends BaseWorkflowCommand<string> {
     const llmOptions = {
       purpose: 'generate-world-building',
       reasoningStage: 'planning' as const,
-      writingSkillStage: 'planning' as const,
+      writingSkill: true as const,
     }
     let result: string
     let persistedCandidate = seedText
@@ -1947,7 +1947,7 @@ export class GeneratePlotArchitectureCommand extends BaseWorkflowCommand<string>
               ? 'generate-plot-architecture-batch'
               : 'generate-plot-architecture',
           reasoningStage: 'planning',
-          writingSkillStage: 'planning',
+          writingSkill: true,
         },
         seedText: generationSeedText,
         maxContinuations: 3,
@@ -2232,7 +2232,7 @@ export class GeneratePlotArchitectureCommand extends BaseWorkflowCommand<string>
           `Generating the outline for chapter ${cursor.chapterNumber}${cursor.attempt === 'compact' ? ' with its single rebuild from original facts' : ''}.`))
         try {
           await this.callLLMResult(`${originalPrompt}\n\n${plotOutlineRequestContract(outline, cursor.chapterNumber, cursor.attempt)}`,
-            `${promptBuilder.getSystemRole()}\n\n${planningTargetInstruction('outline', outline.targetUnits, language)}`, requestCallbacks, { purpose: plotOutlinePurpose(cursor.chapterNumber, cursor.attempt), reasoningStage: 'planning', writingSkillStage: 'planning' }, context)
+            `${promptBuilder.getSystemRole()}\n\n${planningTargetInstruction('outline', outline.targetUnits, language)}`, requestCallbacks, { purpose: plotOutlinePurpose(cursor.chapterNumber, cursor.attempt), reasoningStage: 'planning', writingSkill: true }, context)
         } catch (error) {
           const code = errorCodeOf(error)
           if (!code || !PLOT_OUTLINE_SOURCE_CHANGED_CODES.has(code)) throw error

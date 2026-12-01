@@ -10,7 +10,11 @@ source_asset: "【小飞鸡】长篇超宏大世界观"
 source_bytes: 43656
 format: long
 domain: 通用
+author: "小飞鸡"
 line: "xfj-long"
+line_label: "小飞鸡 · 中文长篇通用"
+usage: "开书前一次"
+usage_note: "全套里最大的一份；力量体系、势力、危机、地点分节展开。"
 applies_to: [generate-world-building]
 stripped_protocol_bytes: 816
 ---

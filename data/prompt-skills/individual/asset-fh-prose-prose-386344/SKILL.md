@@ -11,7 +11,11 @@ source_bytes: 5769
 format: short
 domain: 通用
 styles: [colloquial, deslop]
+author: "风华"
 line: "fh-short-paid"
+line_label: "风华 · 短篇付费"
+usage: "每章一次（与「第三步」二选一）"
+usage_note: "一万字以上、极简精炼、自带爆点。"
 slot_mutex: ["【风华出品】短篇专用，一键生成正文（第三步）"]
 ---
 > **来源与优先级**

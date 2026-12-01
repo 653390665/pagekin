@@ -1,7 +1,7 @@
 ---
 name: asset-ms-beats-beats-5bf860
 display_name: 沐殇专用宝可梦章纲
-description: a2637896321 · micro／outline（只在指定注入点生效）
+description: a2637896321 · micro／outline（分析报告，建议临时绑）（只在指定注入点生效）
 version: 1.0.0
 language: zh-CN
 stage: planning
@@ -11,8 +11,12 @@ source_bytes: 20573
 format: universal
 domain: pokemon
 styles: [tomato]
+author: "沐殇"
 line: "ms-pokemon"
+line_label: "沐殇 · 宝可梦（自有）"
+usage: "每章一次"
 applies_to: [chapter-blueprint-directory]
+bind_recommendation: advisory
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。
@@ -23,6 +27,9 @@ applies_to: [chapter-blueprint-directory]
 > **只在特定注入点生效**
 > 声明了 `applies_to`，只在 `chapter-blueprint-directory`（章节蓝图目录（含 :compact-single: 后缀）） 注入。
 > 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
+
+> **这一条产出的是分析报告，不是可以直接绑死的写作方法**
+> 「蓝图目录」那一步要求固定 JSON（chapterNumber / title / role / purpose / keyEvents / characters / relationships / suspenseHook），而这份提示词的输出要求是另一套格式（Markdown 模板或 {title, outline} 数组），绑上会让解析失败。用法：临时绑 → 跑一次 → 把结果存成知识库文本 → 解绑。
 
 # 宝可梦题材网文章纲创作指南（系统流·暗黑现实特化版·角色增强版·大师级写作技法融合）
 

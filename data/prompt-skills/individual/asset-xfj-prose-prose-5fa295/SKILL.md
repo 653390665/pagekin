@@ -11,7 +11,11 @@ source_bytes: 5699
 format: long
 domain: 通用
 styles: [tomato, colloquial]
+author: "小飞鸡"
 line: "xfj-long"
+line_label: "小飞鸡 · 中文长篇通用"
+usage: "每章一次（与 7 二选一）"
+usage_note: "同上但更口语，章节衔接诊断更细。"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

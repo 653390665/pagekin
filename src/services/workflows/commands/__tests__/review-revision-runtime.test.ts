@@ -494,7 +494,8 @@ describe('review/revision consumers using the main contract (synthetic transport
     async operation => {
       const f = setup([{ content: operation === 'review-chapter' ? review : revised, finishReason: 'stop' }])
       const stage = operation === 'review-chapter' ? 'review' : 'refinement'
-      f.args.context.writingSkills = { [stage]: { guidance: { skillId: 'user:causality', kind: 'guidance', name: 'Causality',
+      // 一注入点一格：这三条命令各自的 purpose 就是它要查的那一格。
+      f.args.context.writingSkills = { [operation]: { guidance: { skillId: 'user:causality', kind: 'guidance', name: 'Causality',
         stage, source: 'user', content: 'FROZEN_SKILL_SENTINEL', writingLanguage: 'zh-CN', utf8Bytes: 21 } } }
       await f.command(operation).execute(f.args)
 

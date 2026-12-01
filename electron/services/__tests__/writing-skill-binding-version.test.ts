@@ -11,15 +11,17 @@ import { buildGenerationSourceBinding, rebuildGenerationSourceBinding, type Gene
 /**
  * 绑定文件版本对齐。
  *
- * 渲染层（src/services/agent/writing-skill-bindings.ts）写的是 v2：
- *   { version: 2, bindings: { drafting: { guidance: 'user:x', style: 'user:y' } } }
+ * 渲染层（src/services/agent/writing-skill-bindings.ts）现在写的是 v3：
+ *   { version: 3, bindings: { 'chapter-draft': { guidance: 'user:x', style: 'user:y' } } }
  *
- * 主进程（electron/services/generation-source-binding.ts）原来只认 v1：
- *   { version: 1, bindings: { drafting: 'user:x' } }
+ * 历史版本仍然要读：
+ *   v2: { version: 2, bindings: { drafting: { guidance: 'user:x', style: 'user:y' } } }
+ *   v1: { version: 1, bindings: { drafting: 'user:x' } }
  *
- * 作者在设置页绑一次 Skill 之后，这个项目的每次生成都会在来源快照阶段被拒，
- * 报 GENERATION_SKILL_BINDINGS_INVALID，而报错点离「绑定」很远。
- * 这组测试锁住修复：v1 与 v2 都要能过，style 也要进快照。
+ * 主进程（electron/services/generation-source-binding.ts）原来只认 v1：作者在设置页
+ * 绑一次 Skill 之后，这个项目的每次生成都会在来源快照阶段被拒，报
+ * GENERATION_SKILL_BINDINGS_INVALID，而报错点离「绑定」很远。
+ * 这组测试锁住：v1/v2/v3 都要能过，style 也要进快照，未知版本号仍被拒。
  */
 const Database = createRequire(import.meta.url)('better-sqlite3') as typeof import('better-sqlite3')
 const hash = (text: string) => createHash('sha256').update(text).digest('hex')
@@ -72,7 +74,7 @@ function fixture() {
   return { input, deps, write, skill }
 }
 
-describe('writing-skills.json：v1 与 v2 都必须能过主进程', () => {
+describe('writing-skills.json：v1、v2、v3 都必须能过主进程', () => {
   afterEach(() => { for (const cleanup of cleanups.splice(0)) cleanup() })
 
   it('v1 格式（旧版页面写的）照旧能过', () => {
@@ -82,10 +84,17 @@ describe('writing-skills.json：v1 与 v2 都必须能过主进程', () => {
     expect(() => buildGenerationSourceBinding(f.deps, f.input)).not.toThrow()
   })
 
-  it('v2 格式（现在设置页写的就是这个）也能过', () => {
+  it('v2 格式也能过', () => {
     const f = fixture()
     f.skill('author', 'guidance', '保持作者事实。')
     f.write('writing-skills.json', JSON.stringify({ version: 2, bindings: { drafting: { guidance: 'project:author' } } }))
+    expect(() => buildGenerationSourceBinding(f.deps, f.input)).not.toThrow()
+  })
+
+  it('v3 格式（现在设置页写的就是这个）能过', () => {
+    const f = fixture()
+    f.skill('author', 'guidance', '保持作者事实。')
+    f.write('writing-skills.json', JSON.stringify({ version: 3, bindings: { 'chapter-draft': { guidance: 'project:author' } } }))
     expect(() => buildGenerationSourceBinding(f.deps, f.input)).not.toThrow()
   })
 
@@ -95,13 +104,26 @@ describe('writing-skills.json：v1 与 v2 都必须能过主进程', () => {
     expect(() => buildGenerationSourceBinding(f.deps, f.input)).not.toThrow()
   })
 
-  it('真正坏掉的版本号仍然被拒', () => {
+  it('v3 的 bindings 为空时能过', () => {
     const f = fixture()
     f.write('writing-skills.json', JSON.stringify({ version: 3, bindings: {} }))
+    expect(() => buildGenerationSourceBinding(f.deps, f.input)).not.toThrow()
+  })
+
+  it.each([4, 999, 0, 2.5])('未知版本号 %s 仍然被拒', version => {
+    const f = fixture()
+    f.write('writing-skills.json', JSON.stringify({ version, bindings: {} }))
     expect(() => buildGenerationSourceBinding(f.deps, f.input)).toThrow('GENERATION_SKILL_BINDINGS_INVALID')
   })
 
-  it('v1 与「只绑 guidance 的 v2」产出同一个 skillSnapshotHash（在跑的续跑任务不会因这次修复被判来源变更）', () => {
+  it('v3 里只绑不相关注入点：本阶段没有 guidance，记为 unbound', () => {
+    const f = fixture()
+    f.skill('author', 'guidance', '保持作者事实。')
+    f.write('writing-skills.json', JSON.stringify({ version: 3, bindings: { 'review-chapter': { guidance: 'project:author' } } }))
+    expect(() => buildGenerationSourceBinding(f.deps, f.input)).not.toThrow()
+  })
+
+  it('v1、v2 与「等价展开成 v3」产出同一个 skillSnapshotHash（在跑的续跑任务不会因这次扩展被判来源变更）', () => {
     const f = fixture()
     f.skill('author', 'guidance', '保持作者事实。')
     f.write('writing-skills.json', JSON.stringify({ version: 1, bindings: { drafting: 'project:author' } }))
@@ -109,6 +131,27 @@ describe('writing-skills.json：v1 与 v2 都必须能过主进程', () => {
     f.write('writing-skills.json', JSON.stringify({ version: 2, bindings: { drafting: { guidance: 'project:author' } } }))
     const fromV2 = buildGenerationSourceBinding(f.deps, f.input).binding.fingerprint.skillSnapshotHash
     expect(fromV2).toBe(fromV1)
+    // v3 里把 drafting 的唯一注入点 chapter-draft 绑成同一条：展开后就是同一组条目。
+    f.write('writing-skills.json', JSON.stringify({ version: 3, bindings: { 'chapter-draft': { guidance: 'project:author' } } }))
+    const fromV3 = buildGenerationSourceBinding(f.deps, f.input).binding.fingerprint.skillSnapshotHash
+    expect(fromV3).toBe(fromV1)
+  })
+
+  it('v3 里同一阶段两个注入点各绑一条：快照多出条目，hash 随之变化', () => {
+    const f = fixture()
+    f.skill('author', 'guidance', '保持作者事实。')
+    f.skill('detail', 'guidance', '蓝图方法。')
+    f.input.skillStages = ['planning']
+    // v2 时代 planning 只有一格，两条只能二选一。
+    f.write('writing-skills.json', JSON.stringify({ version: 2, bindings: { planning: { guidance: 'project:author' } } }))
+    const stageScope = buildGenerationSourceBinding(f.deps, f.input).binding
+    // v3 里同阶段的两个注入点可以各绑各的。
+    f.write('writing-skills.json', JSON.stringify({
+      version: 3,
+      bindings: { 'generate-core-seed': { guidance: 'project:author' }, 'chapter-blueprint-directory': { guidance: 'project:detail' } },
+    }))
+    const perPurpose = buildGenerationSourceBinding(f.deps, f.input).binding
+    expect(perPurpose.fingerprint.skillSnapshotHash).not.toBe(stageScope.fingerprint.skillSnapshotHash)
   })
 
   it('style 也进快照：换语体会被判为来源变更', () => {
@@ -122,6 +165,17 @@ describe('writing-skills.json：v1 与 v2 都必须能过主进程', () => {
     expect(after.fingerprint.skillSnapshotHash).not.toBe(before.fingerprint.skillSnapshotHash)
     // 并且在同一个 epoch 下重建也会被认出来，而不是当成内容没变。
     expect(() => rebuildGenerationSourceBinding(f.deps, before, 'e')).not.toThrow()
+  })
+
+  it('v3 里的 style 同样进快照', () => {
+    const f = fixture()
+    f.skill('voice', 'style', '短句成段。')
+    f.write('writing-skills.json', JSON.stringify({ version: 3, bindings: { 'chapter-draft': { style: 'project:voice' } } }))
+    expect(() => buildGenerationSourceBinding(f.deps, f.input)).not.toThrow()
+    const fromV3 = buildGenerationSourceBinding(f.deps, f.input).binding.fingerprint.skillSnapshotHash
+    f.write('writing-skills.json', JSON.stringify({ version: 2, bindings: { drafting: { style: 'project:voice' } } }))
+    const fromV2 = buildGenerationSourceBinding(f.deps, f.input).binding.fingerprint.skillSnapshotHash
+    expect(fromV3).toBe(fromV2)
   })
 
   it('v2 里把 guidance 删掉、只留 style：guidance 记为 unbound，不会报 ID 非法', () => {

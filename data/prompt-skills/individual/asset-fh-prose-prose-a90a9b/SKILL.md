@@ -10,7 +10,11 @@ source_asset: "【风华出品】短篇专用，一键生成正文（第三步�
 source_bytes: 2043
 format: short
 domain: 通用
+author: "风华"
 line: "fh-short-paid"
+line_label: "风华 · 短篇付费"
+usage: "每章一次（与「短篇直出」二选一）"
+usage_note: "1000–1200 字/章，按【】扩写。"
 slot_mutex: ["短篇直出"]
 ---
 > **来源与优先级**

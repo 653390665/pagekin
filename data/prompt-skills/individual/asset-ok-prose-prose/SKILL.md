@@ -10,6 +10,9 @@ source_asset: "一次一章-【续写】"
 source_bytes: 4185
 format: universal
 domain: 通用
+author: "ok"
+line: "(散件)"
+line_label: "散件（不属于任何产品线）"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

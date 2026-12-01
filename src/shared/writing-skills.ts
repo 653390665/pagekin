@@ -2,6 +2,105 @@ import type { WritingLanguage } from './writing-language'
 
 export const WRITING_SKILL_STAGES = ['planning', 'drafting', 'review', 'refinement'] as const
 export type WritingSkillStage = typeof WRITING_SKILL_STAGES[number]
+
+/**
+ * 写作流程真实的注入点（`task.purpose`），与 `data/prompt-skills/index.json` 的
+ * `injectionPoints` 一一对应。
+ *
+ * 绑定曾经是「4 阶段 × 2 类型 = 8 格」：一条产品线的五个规划步骤（脑洞→世界观→
+ * 角色→大纲→章纲）共用 planning 一格，按阶段绑就只能在它们中间挑一条。
+ * 现在一注入点一格，阶段只用来回答「这个注入点属于哪一段流程」。
+ */
+export const WRITING_SKILL_PURPOSES = [
+  'generate-global-config',
+  'generate-global-config-replacement',
+  'generate-global-guidance-replacement',
+  'generate-core-seed',
+  'character-architecture-manifest',
+  'character-architecture-details',
+  'generate-world-building',
+  'generate-plot-architecture',
+  /**
+   * 情节大纲的「续写第 N 章」入口。purpose 是 `plot-outline:chapter:<n>:normal|compact`，
+   * 不以 `generate-` 开头，前缀规则认不出来。
+   *
+   * 不单列这一格会怎样：18 份大纲 Skill 声明了 `generate-plot-architecture`，
+   * 首次生成注入、续写却静默跳过——读者看到的只是「Skill 时灵时不灵」。
+   */
+  'plot-outline:chapter',
+  'chapter-blueprint-directory',
+  'chapter-draft',
+  'review-chapter',
+  'refine-draft',
+  'refine-from-review',
+  'import-inference',
+  'import-chapter-blueprints',
+  'planning-material-character-extraction',
+  /**
+   * 编辑页「重算单个字段」（核心大纲 / 世界观 / 金手指 / 主角 / 写作要求 / 文风 / 书名 / 简介）。
+   *
+   * 这些是 8 个 purpose（`generate-field:world-setting` 等），合成一格：
+   * 按字段再拆 8 格，设置页只会更乱，而这 8 步要的上下文几乎一样。
+   * 缺省不绑 = 单字段重算不带 Skill（它们各自有字数上限，塞 52KB 提示词装不下）；
+   * 想用就显式绑这一格。
+   */
+  'generate-field',
+] as const
+export type WritingSkillPurpose = typeof WRITING_SKILL_PURPOSES[number]
+
+const PURPOSE_STAGE: Readonly<Record<WritingSkillPurpose, WritingSkillStage>> = {
+  'generate-global-config': 'planning',
+  'generate-global-config-replacement': 'planning',
+  'generate-global-guidance-replacement': 'planning',
+  'generate-core-seed': 'planning',
+  'character-architecture-manifest': 'planning',
+  'character-architecture-details': 'planning',
+  'generate-world-building': 'planning',
+  'generate-plot-architecture': 'planning',
+  'plot-outline:chapter': 'planning',
+  'chapter-blueprint-directory': 'planning',
+  'chapter-draft': 'drafting',
+  'review-chapter': 'review',
+  'refine-draft': 'refinement',
+  'refine-from-review': 'refinement',
+  'import-inference': 'planning',
+  'import-chapter-blueprints': 'planning',
+  'planning-material-character-extraction': 'planning',
+  'generate-field': 'planning',
+}
+
+/** 注入点属于哪个写作阶段。绑定文件 v1/v2 只有阶段，迁移时按它展开。 */
+export function writingSkillStageOfPurpose(purpose: WritingSkillPurpose): WritingSkillStage {
+  return PURPOSE_STAGE[purpose]
+}
+
+/** 某个阶段下的全部注入点；顺序固定，绑定文件与快照的产出才能稳定。 */
+export function writingSkillPurposesOfStage(stage: WritingSkillStage): WritingSkillPurpose[] {
+  return WRITING_SKILL_PURPOSES.filter(purpose => PURPOSE_STAGE[purpose] === stage)
+}
+
+/**
+ * `applies_to` 里的一条声明是否覆盖某个真实 purpose。
+ *
+ * 真实 purpose 常带后缀，必须按前缀认：
+ *   entry === purpose                    精确
+ *   purpose 以 `entry-` 开头              generate-plot-architecture → …-batch / …-resume
+ *   purpose 以 `entry:` 开头              generate-field → generate-field:world-setting
+ *   purpose 以 `entry:` 开头              chapter-blueprint-directory → …:compact-single:…
+ * 不允许反向（entry 比 purpose 更长）：写得太细的声明不该命中别的操作。
+ *
+ * 设置页拿它决定「这一步能不能选这份 Skill」，注入函数拿它决定「这次要不要拼进去」。
+ * 两处必须是同一套判断，否则会出现界面上能绑、生成时静默跳过。
+ */
+export function writingSkillPurposeMatches(entry: string, purpose: string): boolean {
+  return purpose === entry || purpose.startsWith(`${entry}-`) || purpose.startsWith(`${entry}:`)
+}
+
+/** 窄化手写字符串（旧绑定文件的键、agent 工具入参）是否是已知注入点。 */
+export function isWritingSkillPurpose(value: string): value is WritingSkillPurpose {
+  return (WRITING_SKILL_PURPOSES as readonly string[]).includes(value)
+}
+
 export type WritingSkillLanguage = WritingLanguage | 'bilingual'
 export type WritingSkillSource = 'builtin' | 'user' | 'project'
 
@@ -69,6 +168,27 @@ export interface WritingSkillMetadata {
    * 「你选了其中一条」。值是对手方的 displayName。
    */
   slotMutex?: readonly string[]
+  /**
+   * 来源：作者（显示名，不是 frontmatter 里那串 id）与所属产品线 id。
+   *
+   * 118 份装进应用后全是「用户 Skill」，界面原本只有名字。这两个字段让作者
+   * 能看出「这条是沐殇的克苏鲁线第几步」还是「散件」。
+   *
+   * `line` 只写产品线 id；中文名在 `index.json`，它不随应用打包，所以这里不引用。
+   * 散件写 `(散件)`。
+   */
+  author?: string
+  line?: string
+  /** 产品线的显示名（`小飞鸡 · 中文长篇通用`）；散件是「散件（不属于任何产品线）」。 */
+  lineLabel?: string
+  /**
+   * 原作者步骤表里的用法（`每章一次` / `开书前一次`）与一句说明。
+   *
+   * 比 `micro／outline` 这类内部代号有用：它回答「什么时候用这条」。
+   * 没有步骤表的资产（散件）就没有这两个字段。
+   */
+  usage?: string
+  usageNote?: string
   /**
    * 四轴里能给人看的那三个（OpenFic 分类）。
    *
@@ -463,6 +583,11 @@ function inspectSkill(raw: string, parsed: {
       ...(fields.domain?.trim() ? { domain: fields.domain.trim() } : {}),
       ...(normalizedAppliesTo(fields.styles) ? { styles: normalizedAppliesTo(fields.styles)! } : {}),
       ...(normalizedAppliesTo(fields.slot_mutex) ? { slotMutex: normalizedAppliesTo(fields.slot_mutex)! } : {}),
+      ...(fields.author?.trim() ? { author: fields.author.trim() } : {}),
+      ...(fields.line?.trim() ? { line: fields.line.trim() } : {}),
+      ...(fields.line_label?.trim() ? { lineLabel: fields.line_label.trim() } : {}),
+      ...(fields.usage?.trim() ? { usage: fields.usage.trim() } : {}),
+      ...(fields.usage_note?.trim() ? { usageNote: fields.usage_note.trim() } : {}),
     },
     content,
     compatible: reasons.size === 0,

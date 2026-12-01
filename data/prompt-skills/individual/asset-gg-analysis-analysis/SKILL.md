@@ -10,6 +10,9 @@ source_asset: "锅盖拆书《灵光版》"
 source_bytes: 1131
 format: universal
 domain: 通用
+author: "锅盖"
+line: "(散件)"
+line_label: "散件（不属于任何产品线）"
 applies_to: [planning-material-character-extraction]
 bind_recommendation: advisory
 ---

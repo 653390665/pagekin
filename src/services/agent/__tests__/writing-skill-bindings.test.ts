@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ProjectSessionContext } from '../../../shared/ipc-channels'
 import { useLocaleStore } from '../../../stores/locale-store'
+import { writingSkillPurposesOfStage } from '../../../shared/writing-skills'
 
 const invokeWithProjectSession = vi.fn()
 const invoke = vi.fn()
@@ -19,6 +20,11 @@ const session: ProjectSessionContext = {
   leaseId: 'lease-1',
 }
 
+/** 把某个阶段的一个槽位展开成「该阶段每个注入点各一份」——v1/v2 迁移后的形状。 */
+function expandedStage(stage: Parameters<typeof writingSkillPurposesOfStage>[0], slot: Record<string, string>) {
+  return Object.fromEntries(writingSkillPurposesOfStage(stage).map(purpose => [purpose, slot]))
+}
+
 describe('writing skill project bindings', () => {
   beforeEach(() => {
     // 绑定报错按界面语言说明；下面的断言按英文界面写。
@@ -32,7 +38,7 @@ describe('writing skill project bindings', () => {
     invokeWithProjectSession.mockResolvedValue(false)
 
     const { loadWritingSkillBindings } = await import('../writing-skill-bindings')
-    await expect(loadWritingSkillBindings(session)).resolves.toEqual({ version: 2, bindings: {} })
+    await expect(loadWritingSkillBindings(session)).resolves.toEqual({ version: 3, bindings: {} })
     expect(invokeWithProjectSession).toHaveBeenCalledOnce()
     expect(invokeWithProjectSession).toHaveBeenCalledWith(
       session,
@@ -81,19 +87,19 @@ describe('writing skill project bindings', () => {
     await expect(freezeWritingSkillsSnapshot(session, 'en-US')).rejects.toThrow(/incompatible/i)
   })
 
-  it('stores at most one skill id for each stage', async () => {
+  it('stores at most one skill id for each injection point', async () => {
     invokeWithProjectSession
       .mockResolvedValueOnce(false)
       .mockResolvedValueOnce({ success: true })
 
     const { saveWritingSkillBinding } = await import('../writing-skill-bindings')
-    await saveWritingSkillBinding(session, 'drafting', 'guidance', 'user:scene-craft')
+    await saveWritingSkillBinding(session, 'chapter-draft', 'guidance', 'user:scene-craft')
 
     expect(invokeWithProjectSession).toHaveBeenLastCalledWith(
       session,
       'fs:write-file',
       'C:/novels/project-1/.ai-novel/writing-skills.json',
-      expect.stringContaining('"drafting": {'),
+      expect.stringContaining('"chapter-draft": {'),
       session.projectPath,
     )
   })
@@ -107,7 +113,7 @@ describe('writing skill project bindings', () => {
     const { skillRegistry } = await import('../skill-registry')
     const { freezeWritingSkill } = await import('../writing-skill-bindings')
     await skillRegistry.loadAll()
-    const frozen = await freezeWritingSkill(session, 'refinement', 'guidance', 'en-US')
+    const frozen = await freezeWritingSkill(session, 'refine-draft', 'guidance', 'en-US')
 
     expect(frozen).toMatchObject({
       skillId: 'builtin:natural-prose-refinement',
@@ -119,7 +125,7 @@ describe('writing skill project bindings', () => {
     expect(Object.isFrozen(frozen)).toBe(true)
   })
 
-  it('unbinds without affecting other stages', async () => {
+  it('unbinds one injection point without affecting the others in its stage', async () => {
     invokeWithProjectSession
       .mockResolvedValueOnce(true)
       .mockResolvedValueOnce({
@@ -129,12 +135,77 @@ describe('writing skill project bindings', () => {
       .mockResolvedValueOnce({ success: true })
 
     const { saveWritingSkillBinding } = await import('../writing-skill-bindings')
-    await saveWritingSkillBinding(session, 'drafting', 'guidance', null)
+    await saveWritingSkillBinding(session, 'chapter-draft', 'guidance', null)
 
     const serialized = invokeWithProjectSession.mock.calls.at(-1)?.[3] as string
     expect(JSON.parse(serialized)).toEqual({
-      version: 2,
-      bindings: { planning: { guidance: 'builtin:long-form-continuity' } },
+      version: 3,
+      bindings: {
+        ...expandedStage('planning', { guidance: 'builtin:long-form-continuity' }),
+        // drafting 只剩 chapter-draft 一格，删掉后该阶段就没有绑定了。
+      },
+    })
+  })
+
+  it('expands a v1 stage binding onto every injection point of that stage', async () => {
+    invokeWithProjectSession
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce({
+        success: true,
+        content: JSON.stringify({ version: 1, bindings: { planning: 'user:x' } }),
+      })
+
+    const { loadWritingSkillBindings } = await import('../writing-skill-bindings')
+    const loaded = await loadWritingSkillBindings(session)
+
+    expect(loaded.version).toBe(3)
+    expect(Object.keys(loaded.bindings).sort()).toEqual([...writingSkillPurposesOfStage('planning')].sort())
+    for (const purpose of writingSkillPurposesOfStage('planning')) {
+      expect(loaded.bindings[purpose], purpose).toEqual({ guidance: 'user:x' })
+    }
+  })
+
+  it('expands a v2 stage binding onto every injection point of that stage', async () => {
+    invokeWithProjectSession
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce({
+        success: true,
+        content: JSON.stringify({ version: 2, bindings: { planning: { guidance: 'user:x' } } }),
+      })
+
+    const { loadWritingSkillBindings } = await import('../writing-skill-bindings')
+    const loaded = await loadWritingSkillBindings(session)
+
+    expect(loaded.version).toBe(3)
+    const planning = writingSkillPurposesOfStage('planning')
+    // 该阶段每个注入点都拿到同一条，包括旧文件里根本没出现过的键。
+    // planning 现在含 9 个创作步骤 + 3 个导入/资料反推注入点。
+    expect(planning).toContain('generate-core-seed')
+    expect(planning).toContain('chapter-blueprint-directory')
+    expect(Object.keys(loaded.bindings).sort()).toEqual([...planning].sort())
+    for (const purpose of planning) {
+      expect(loaded.bindings[purpose]?.guidance, purpose).toBe('user:x')
+    }
+    expect(loaded.bindings['generate-core-seed']).toEqual({ guidance: 'user:x' })
+    expect(loaded.bindings['chapter-draft']).toBeUndefined()
+    expect(loaded.bindings['refine-draft']).toBeUndefined()
+  })
+
+  it('reads a v3 file unchanged', async () => {
+    invokeWithProjectSession
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce({
+        success: true,
+        content: JSON.stringify({
+          version: 3,
+          bindings: { 'chapter-draft': { guidance: 'builtin:natural-prose-refinement' }, 'review-chapter': { style: 'user:voice' } },
+        }),
+      })
+
+    const { loadWritingSkillBindings } = await import('../writing-skill-bindings')
+    await expect(loadWritingSkillBindings(session)).resolves.toEqual({
+      version: 3,
+      bindings: { 'chapter-draft': { guidance: 'builtin:natural-prose-refinement' }, 'review-chapter': { style: 'user:voice' } },
     })
   })
 })

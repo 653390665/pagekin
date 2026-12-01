@@ -11,7 +11,11 @@ source_bytes: 6051
 format: long
 domain: 通用
 styles: [tomato]
+author: "小飞鸡"
 line: "xfj-long"
+line_label: "小飞鸡 · 中文长篇通用"
+usage: "开书前一次"
+usage_note: "从零生成 5 个男频长篇创意；也可跳过，直接自己定创意。"
 applies_to: [generate-core-seed]
 stripped_protocol_bytes: 816
 ---

@@ -1173,7 +1173,13 @@ describe('GenerateCharactersCommand structured roster seam', () => {
       uiLocale: 'en-US' as const, interfaceLocale: shown('en-US'),
       data: { stepGuidance: { characters: '必须塑造八名群像角色，覆盖不同立场且关系闭合。' } },
       writingSkills: Object.freeze({
-        planning: { guidance: Object.freeze({
+        // 角色架构的两个注入点都绑同一份：清单与详情各自按 purpose 查表。
+        'character-architecture-manifest': { guidance: Object.freeze({
+          kind: 'guidance', skillId: 'user:character-planning', name: 'Character causality', stage: 'planning' as const,
+          source: 'user' as const, writingLanguage: 'zh-CN' as const,
+          content: '每个角色的选择必须产生可追踪的代价。', utf8Bytes: 57,
+        }) },
+        'character-architecture-details': { guidance: Object.freeze({
           kind: 'guidance', skillId: 'user:character-planning', name: 'Character causality', stage: 'planning' as const,
           source: 'user' as const, writingLanguage: 'zh-CN' as const,
           content: '每个角色的选择必须产生可追踪的代价。', utf8Bytes: 57,

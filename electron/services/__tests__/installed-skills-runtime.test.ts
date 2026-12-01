@@ -4,6 +4,7 @@ import path from 'node:path'
 
 import { parseSkillMd } from '../../../src/services/agent/skill-registry'
 import { injectWritingSkillIntoTask } from '../../../src/services/workflows/commands/base-command'
+import { writingSkillPurposeMatches } from '../../../src/shared/writing-skills'
 import type { WorkflowContext } from '../../../src/stores/workflow-store'
 import type { GenerationTask } from '../../../src/services/generation/generation-harness'
 
@@ -33,6 +34,11 @@ function installedSkillsRoot(): string | null {
 
 const root = installedSkillsRoot()
 
+/** index.json 里的 17 个注入点（含 `plot-outline:chapter`）。 */
+const INJECTION_POINTS = Object.keys(
+  JSON.parse(readFileSync(path.resolve('data/prompt-skills/index.json'), 'utf8')).injectionPoints as Record<string, string>,
+)
+
 describe.skipIf(!root)('真实安装：应用数据根里的 Skill 能被扫到、绑上、注入', () => {
   const loaded = () => {
     const skills = new Map<string, NonNullable<ReturnType<typeof parseSkillMd>>>()
@@ -55,7 +61,7 @@ describe.skipIf(!root)('真实安装：应用数据根里的 Skill 能被扫到�
     console.log(`  扫到 ${skills.size} 份，全部兼容`)
   })
 
-  it('装好的 Skill 能真的注入到对应阶段，且 applies_to 生效', () => {
+  it('装好的 Skill 能真的注入到它自己声明的那一格，且 applies_to 生效', () => {
     const skills = [...loaded().values()]
     const task = (purpose: string): GenerationTask => ({
       purpose, output: 'visible-text',
@@ -68,35 +74,89 @@ describe.skipIf(!root)('真实安装：应用数据根里的 Skill 能被扫到�
     for (const skill of withAppliesTo) {
       const stage = skill.writingSkill.metadata.stage!
       const appliesTo = skill.writingSkill.metadata.appliesTo!
+      // 一注入点一格：作者会把这份 Skill 绑在它声明的那一格上。
+      // 把同一份绑到**每一个**它声明的注入点，验证每个点都真的能注进去。
+      const bindings = Object.fromEntries(appliesTo.map(purpose => [
+        purpose, {
+          guidance: {
+            skillId: skill.skillId,
+            name: skill.writingSkill.metadata.displayName ?? skill.metadata.name,
+            stage, kind: 'guidance', source: 'user', writingLanguage: 'zh-CN',
+            content: skill.writingSkill.content,
+            utf8Bytes: skill.writingSkill.utf8Bytes,
+            appliesTo,
+          },
+        },
+      ]))
+      const context = {
+        writingSkills: bindings,
+        writingLanguage: 'zh-CN', uiLocale: 'zh-CN', interfaceLocale: 'zh-CN',
+      } as unknown as WorkflowContext
+
+      // 声明的那个点必注入
+      for (const point of appliesTo) {
+        expect(injectWritingSkillIntoTask(task(point), context).skillName, `${skill.metadata.name} @ ${point}`)
+          .toBeTruthy()
+        // 带上常见后缀也必须命中（-batch / -resume / :compact-single:…）。
+        if (!point.includes(':')) {
+          expect(injectWritingSkillIntoTask(task(`${point}-batch`), context).skillName, `${skill.metadata.name} @ ${point}-batch`)
+            .toBeTruthy()
+        }
+      }
+      // 一个不在声明里的点：一注入点一格 → 那一格根本没绑，所以既不注入也不报「跳过」。
+      const outside = 'generate-global-config'
+      if (!appliesTo.some((entry: string) => writingSkillPurposeMatches(entry, outside))) {
+        const skipped = injectWritingSkillIntoTask(task(outside), context)
+        expect(skipped.skillName).toBeUndefined()
+        expect(skipped.skipped).toBeUndefined()
+      }
+    }
+    console.log(`  ${withAppliesTo.length} 份带 applies_to 的装好了，各自只在自己声明的那几格生效`)
+  })
+
+  it('装好的每一份都只在它声明的注入点上生效，不会因为同属一个 stage 就全阶段注入', () => {
+    const skills = [...loaded().values()]
+    const task = (purpose: string): GenerationTask => ({
+      purpose, output: 'visible-text',
+      messages: [{ role: 'user', content: '原任务' }],
+    })
+    const wrong: string[] = []
+
+    for (const skill of skills) {
+      const stage = skill.writingSkill.metadata.stage!
+      const kind = (skill.writingSkill.metadata.kind ?? 'guidance') as 'guidance' | 'style'
+      const declared = skill.writingSkill.metadata.appliesTo
+      // 绑在它自己那一格：没声明的按 stage 的代表格，声明了的按第一个声明点。
+      const anchor = declared?.[0] ?? (stage === 'drafting' ? 'chapter-draft'
+        : stage === 'review' ? 'review-chapter'
+          : stage === 'refinement' ? 'refine-draft' : 'generate-core-seed')
       const context = {
         writingSkills: {
-          [stage]: {
-            guidance: {
+          [anchor]: {
+            [kind]: {
               skillId: skill.skillId,
               name: skill.writingSkill.metadata.displayName ?? skill.metadata.name,
-              stage, kind: 'guidance', source: 'user', writingLanguage: 'zh-CN',
+              stage, kind, source: 'user', writingLanguage: 'zh-CN',
               content: skill.writingSkill.content,
               utf8Bytes: skill.writingSkill.utf8Bytes,
-              appliesTo,
+              ...(declared ? { appliesTo: declared } : {}),
             },
           },
         },
         writingLanguage: 'zh-CN', uiLocale: 'zh-CN', interfaceLocale: 'zh-CN',
       } as unknown as WorkflowContext
 
-      // 声明的那个点必注入
-      for (const point of appliesTo) {
-        expect(injectWritingSkillIntoTask(task(point), context, stage).skillName, `${skill.metadata.name} @ ${point}`)
-          .toBeTruthy()
-      }
-      // 一个明确不在列表里的点必跳过，并给原因
-      const outside = 'generate-global-config'
-      if (!appliesTo.some((entry: string) => outside === entry || outside.startsWith(`${entry}-`))) {
-        const skipped = injectWritingSkillIntoTask(task(outside), context, stage)
-        expect(skipped.skillName).toBeUndefined()
-        expect(skipped.skipped?.length).toBeGreaterThan(0)
+      for (const purpose of INJECTION_POINTS) {
+        const injected = injectWritingSkillIntoTask(task(purpose), context)
+        const didInject = Boolean(injected.skillName || injected.styleName)
+        const onAnchor = writingSkillPurposeMatches(anchor, purpose)
+        const shouldInject = onAnchor && (!declared || declared.some(entry => writingSkillPurposeMatches(entry, purpose)))
+        if (didInject !== shouldInject) {
+          wrong.push(`${skill.skillId} @ ${purpose}：应注入=${shouldInject} 实际=${didInject}`)
+        }
       }
     }
-    console.log(`  ${withAppliesTo.length} 份带 applies_to 的装了并在自己那一步生效`)
+    expect(wrong).toEqual([])
+    console.log(`  ${skills.length} 份装好的 Skill 各自只在自己声明的那一格生效`)
   })
 })

@@ -612,7 +612,8 @@ describe('InferGlobalSettingsCommand', () => {
     context.uiLocale = 'en-US'
     context.interfaceLocale = shown('en-US')
     context.writingSkills = Object.freeze({
-      planning: { guidance: Object.freeze({
+      // 该命令的 purpose 是 import-inference（语法修复走 import-inference 的后缀 / 独立修复任务）。
+      'import-inference': { guidance: Object.freeze({
         kind: 'guidance', skillId: 'user:import-planning', name: 'Import planning', stage: 'planning' as const,
         source: 'user' as const, writingLanguage: 'en-US' as const,
         content: 'Preserve imported causal facts.', utf8Bytes: 31,
