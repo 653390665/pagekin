@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T15:16:15.258Z",
+  "generatedAt": "2026-12-01T15:46:40.437Z",
   "source": "data/prompt-assets",
   "assets": [
     {
@@ -636,8 +636,9 @@
       "appliesTo": [
         "planning-material-character-extraction"
       ],
-      "skillBytes": 8683,
-      "bindRecommendation": "advisory"
+      "skillBytes": 8707,
+      "bindRecommendation": "advisory",
+      "advisoryReason": "report"
     },
     {
       "name": "【小飞鸡】长篇超宏大世界观",
@@ -721,9 +722,10 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 8650,
+      "skillBytes": 8703,
       "line": "xfj-long",
-      "bindRecommendation": "advisory"
+      "bindRecommendation": "advisory",
+      "advisoryReason": "shape-conflict"
     },
     {
       "name": "【小飞鸡】长篇细纲_一次十章可循环，双模式使用_",
@@ -742,9 +744,10 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 30704,
+      "skillBytes": 30757,
       "line": "xfj-long",
       "bindRecommendation": "advisory",
+      "advisoryReason": "shape-conflict",
       "splitBytes": {
         "main": 23327,
         "minor": 20299
@@ -890,8 +893,9 @@
       "appliesTo": [
         "planning-material-character-extraction"
       ],
-      "skillBytes": 2676,
-      "bindRecommendation": "advisory"
+      "skillBytes": 2700,
+      "bindRecommendation": "advisory",
+      "advisoryReason": "report"
     },
     {
       "name": "锅盖第一人称短片写作（3500字内）《灵光版》",
@@ -980,8 +984,9 @@
       "appliesTo": [
         "planning-material-character-extraction"
       ],
-      "skillBytes": 4486,
-      "bindRecommendation": "advisory"
+      "skillBytes": 4510,
+      "bindRecommendation": "advisory",
+      "advisoryReason": "report"
     },
     {
       "name": "沐殇定制大纲",
@@ -1021,9 +1026,10 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 14580,
+      "skillBytes": 14633,
       "line": "xfj-pkm",
       "bindRecommendation": "advisory",
+      "advisoryReason": "shape-conflict",
       "splitBytes": {
         "main": 12785,
         "minor": 9841
@@ -1046,9 +1052,10 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 10366,
+      "skillBytes": 10419,
       "line": "xfj-pkm",
-      "bindRecommendation": "advisory"
+      "bindRecommendation": "advisory",
+      "advisoryReason": "shape-conflict"
     },
     {
       "name": "沐殇定制正文提示词",
@@ -1126,9 +1133,10 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 36653,
+      "skillBytes": 36706,
       "line": "ms-pokemon",
       "bindRecommendation": "advisory",
+      "advisoryReason": "shape-conflict",
       "splitBytes": {
         "main": 34930,
         "minor": 31830
@@ -1167,9 +1175,10 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 22364,
+      "skillBytes": 22417,
       "line": "ms-pokemon",
-      "bindRecommendation": "advisory"
+      "bindRecommendation": "advisory",
+      "advisoryReason": "shape-conflict"
     },
     {
       "name": "沐殇专用宝可梦正文",
@@ -1280,9 +1289,10 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 52255,
+      "skillBytes": 52308,
       "line": "ms-cthulhu",
       "bindRecommendation": "advisory",
+      "advisoryReason": "shape-conflict",
       "splitBytes": {
         "main": 45494,
         "minor": 44179
@@ -1309,9 +1319,10 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 54617,
+      "skillBytes": 54670,
       "line": "ms-cthulhu",
-      "bindRecommendation": "advisory"
+      "bindRecommendation": "advisory",
+      "advisoryReason": "shape-conflict"
     },
     {
       "name": "沐殇专用克苏鲁正文",
@@ -1439,8 +1450,9 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 4657,
-      "bindRecommendation": "advisory"
+      "skillBytes": 4710,
+      "bindRecommendation": "advisory",
+      "advisoryReason": "shape-conflict"
     },
     {
       "name": "一次一章-【续写】",
@@ -1537,9 +1549,10 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 24944,
+      "skillBytes": 24997,
       "line": "fire-en",
       "bindRecommendation": "advisory",
+      "advisoryReason": "shape-conflict",
       "splitBytes": {
         "main": 17643,
         "minor": 19961
@@ -1562,9 +1575,10 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 8508,
+      "skillBytes": 8561,
       "line": "fire-en",
-      "bindRecommendation": "advisory"
+      "bindRecommendation": "advisory",
+      "advisoryReason": "shape-conflict"
     },
     {
       "name": "fire定制正文",
@@ -1743,8 +1757,9 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 2986,
-      "bindRecommendation": "advisory"
+      "skillBytes": 3039,
+      "bindRecommendation": "advisory",
+      "advisoryReason": "shape-conflict"
     },
     {
       "name": "lwl-知乎短文",
@@ -2113,7 +2128,7 @@
     "styleSkills": 4,
     "files": 122,
     "sourceBytes": 924648,
-    "skillBytes": 1300602,
+    "skillBytes": 1301310,
     "strippedProtocolBytes": 7213,
     "strippedRefusalBytes": 1686,
     "refusalSentences": 31,

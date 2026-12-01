@@ -157,10 +157,16 @@ export interface WritingSkillMetadata {
    */
   supersededBy?: readonly string[]
   /**
-   * `advisory` = 产出的是分析报告（拆书类），绑死在写作阶段会与 JSON 合同抢话。
-   * 建议「临时绑 → 跑一次 → 解绑」，报告粘进知识库。缺省 = 正常方法档。
+   * `advisory` = 别绑死。两种原因，界面要说不同的话：
+   *
+   * - `report`：产出是分析报告（拆书类），Pagekin 没有承载字段。
+   * - `shape-conflict`：产出是纲/结构，但形状与那一步要求的 JSON 合同对不上，绑上会解析失败。
+   *
+   * 建议都是「临时绑 → 跑一次 → 解绑」。缺省 = 正常方法档。
    */
   bindRecommendation?: 'advisory'
+  /** `bindRecommendation === 'advisory'` 时说明是哪一种，决定界面文案。 */
+  advisoryReason?: 'report' | 'shape-conflict'
   /**
    * 同一格里要求相反、绑了这条另一条就没意义的 Skill 名字（互斥）。
    *
@@ -578,6 +584,9 @@ function inspectSkill(raw: string, parsed: {
       ...(normalizedAppliesTo(fields.applies_to) ? { appliesTo: normalizedAppliesTo(fields.applies_to)! } : {}),
       ...(normalizedSupersededBy(fields.superseded_by) ? { supersededBy: normalizedSupersededBy(fields.superseded_by)! } : {}),
       ...(fields.bind_recommendation?.trim().toLowerCase() === 'advisory' ? { bindRecommendation: 'advisory' as const } : {}),
+      ...(fields.advisory_reason?.trim() === 'report' || fields.advisory_reason?.trim() === 'shape-conflict'
+        ? { advisoryReason: fields.advisory_reason.trim() as 'report' | 'shape-conflict' }
+        : {}),
       // 四轴标签：只展示，不参与判断。
       ...(normalizedFormat(fields.format) ? { format: normalizedFormat(fields.format)! } : {}),
       ...(fields.domain?.trim() ? { domain: fields.domain.trim() } : {}),

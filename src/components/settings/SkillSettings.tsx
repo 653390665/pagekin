@@ -393,14 +393,23 @@ export default function SkillSettings() {
 
   const updateBinding = async (purpose: WritingSkillPurpose, kind: WritingSkillKind, skillId: string) => {
     if (!projectSession) return
-    // 报告型（拆书）绑死会与结构化输出抢话：绑之前说清楚，作者可以取消。
+    // 不建议绑死的两类原因要说不同的话：
+    //   report          → 产出是报告，页面上没有它的位置
+    //   shape-conflict  → 产出是纲，但形状对不上那一步要的 JSON，绑上会报错
+    // 用同一句「产出的是分析报告」去解释章纲，作者会以为装错了文件。
     if (skillId) {
       const skill = skills.find(entry => entry.skillId === skillId)
       if (skill?.writingSkill.metadata.bindRecommendation === 'advisory') {
-        const proceed = await confirmAction(text(
-          `“${skillLabel(skill)}”产出的是分析报告，不是写作方法。绑死会让模型同时收到「输出报告」和「输出合同」两套要求。\n\n继续绑吗？建议用法：临时绑 → 跑一次 → 解绑，报告粘进知识库。`,
-          `“${skillLabel(skill)}” produces an analysis report, not writing guidance. Binding it permanently makes the model receive both "write a report" and the output contract.\n\nContinue? Recommended: bind temporarily, run once, unbind, and paste the report into the knowledge base.`,
-        ), { title: text('绑定报告型 Skill', 'Bind a report skill') })
+        const reason = skill.writingSkill.metadata.advisoryReason
+        const proceed = reason === 'shape-conflict'
+          ? await confirmAction(text(
+            `“${skillLabel(skill)}”产出的结构与这一步要求的输出格式对不上。绑上之后这一步可能直接解析失败，不是效果变差。\n\n继续绑吗？建议用法：临时绑 → 跑一次 → 把结果复制出来 → 解绑。`,
+            `“${skillLabel(skill)}” produces a structure that does not match the output format this step requires. Binding it may make this step fail to parse outright, not merely produce worse output.\n\nContinue? Recommended: bind temporarily, run once, copy the result out, then unbind.`,
+          ), { title: text('绑定输出格式冲突的 Skill', 'Bind a format-conflicting skill') })
+          : await confirmAction(text(
+            `“${skillLabel(skill)}”产出的是分析报告，不是写作方法。绑死会让模型同时收到「输出报告」和「输出合同」两套要求。\n\n继续绑吗？建议用法：临时绑 → 跑一次 → 解绑，报告粘进知识库。`,
+            `“${skillLabel(skill)}” produces an analysis report, not writing guidance. Binding it permanently makes the model receive both "write a report" and the output contract.\n\nContinue? Recommended: bind temporarily, run once, unbind, and paste the report into the knowledge base.`,
+          ), { title: text('绑定报告型 Skill', 'Bind a report skill') })
         if (!proceed) return
       }
     }
@@ -529,10 +538,15 @@ export default function SkillSettings() {
           ) : null}
           {advisory && (
             <p className="mt-1 break-words text-xs leading-5 text-[var(--color-warning-text)]">
-              {text(
-                '产出的是分析报告，不是写作方法。用法：临时绑 → 跑一次 → 解绑，报告粘进知识库（正文页「粘贴文本」）。',
-                'Produces an analysis report, not writing guidance. Bind temporarily, run once, unbind, and paste the report into the knowledge base.',
-              )}
+              {skill.writingSkill.metadata.advisoryReason === 'shape-conflict'
+                ? text(
+                  '产出的是纲或结构，但输出格式与这一步要求的对不上，绑上可能直接解析失败。用法：临时绑 → 跑一次 → 把结果复制出来 → 解绑。',
+                  'Produces an outline or structure whose output format does not match what this step requires; binding it may fail to parse. Bind temporarily, run once, copy the result out, then unbind.',
+                )
+                : text(
+                  '产出的是分析报告，不是写作方法。用法：临时绑 → 跑一次 → 解绑，报告粘进知识库（正文页「粘贴文本」）。',
+                  'Produces an analysis report, not writing guidance. Bind temporarily, run once, unbind, and paste the report into the knowledge base.',
+                )}
             </p>
           )}
           {skill.writingSkill.metadata.slotMutex?.length ? (
@@ -785,7 +799,11 @@ export default function SkillSettings() {
               {localizedSkillLabel(skill, text)}
               {skill.writingSkill.metadata.supersededBy ? text('（已拆分）', ' (pre-split)') : ''}
               {skill.writingSkill.metadata.appliesTo ? text('（仅指定步骤）', ' (specific steps only)') : ''}
-              {skill.writingSkill.metadata.bindRecommendation === 'advisory' ? text('（报告型）', ' (report)') : ''}
+              {skill.writingSkill.metadata.bindRecommendation === 'advisory'
+                ? skill.writingSkill.metadata.advisoryReason === 'shape-conflict'
+                  ? text('（格式冲突）', ' (format conflict)')
+                  : text('（报告型）', ' (report)')
+                : ''}
             </option>
           ))}
         </optgroup>

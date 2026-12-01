@@ -571,14 +571,43 @@ const SLOT_MUTEX = [
   },
 ]
 
+/**
+ * 「建议临时绑」的两类原因。文案、`description` 后缀、界面提示都按它走。
+ *
+ * 混成一个 `advisory` 会说出错话：章纲类被标成「产出的是分析报告」——
+ * 它明明是章纲模板，只是输出形状和 JSON 合同对不上。作者看到会以为装错了文件。
+ */
+const ADVISORY_KINDS = {
+  /** 产出是给人看的报告，Pagekin 没有承载字段。 */
+  report: {
+    label: '分析报告',
+    headline: '这一条产出的是分析报告，不是可以直接绑死的写作方法',
+    short: '产出是分析报告',
+    descriptionSuffix: '（分析报告，建议临时绑）',
+  },
+  /** 产出是纲/结构，但形状与那一步的 JSON 合同对不上。 */
+  'shape-conflict': {
+    label: '输出格式冲突',
+    headline: '这一条产出的结构与这一步要求的 JSON 合同对不上，绑上会解析失败',
+    short: '输出格式与这一步的合同冲突',
+    descriptionSuffix: '（输出格式冲突，建议临时绑）',
+  },
+}
+
 /** 拆书类：产出是分析报告，Pagekin 没有承载字段。绑死在 planning 会污染该阶段的合同。 */
 const ADVISORY = {
-  '【小飞鸡】长篇拆书器_十章版_':
-    '产出是 4000–6000 字三段式 Markdown 报告（宏观分析 / 逐章拆解 / 评估建议）。planning 的每个注入点都要求 JSON 或结构化输出，绑死会让模型同时收到「输出报告」和「输出 JSON」两套合同。用法：临时绑 → 跑一次 → 解绑；或者把结果粘进知识库（正文页「粘贴文本」）。',
-  '猫头鹰—短篇拆书':
-    '产出是固定格式的故事分析（标签 / 中心思想 / 世界观 / 主线 / 人物设定）。同样是报告型产出，没有承载字段。用法同上。',
-  '锅盖拆书《灵光版》':
-    '产出是四维单章分析（结构 / 人物动态 / 叙事体验 / 叙事价值）。报告型产出，没有承载字段。用法同上。',
+  '【小飞鸡】长篇拆书器_十章版_': {
+    kind: 'report',
+    reason: '产出是 4000–6000 字三段式 Markdown 报告（宏观分析 / 逐章拆解 / 评估建议）。planning 的每个注入点都要求 JSON 或结构化输出，绑死会让模型同时收到「输出报告」和「输出 JSON」两套合同。用法：临时绑 → 跑一次 → 解绑；或者把结果粘进知识库（正文页「粘贴文本」）。',
+  },
+  '猫头鹰—短篇拆书': {
+    kind: 'report',
+    reason: '产出是固定格式的故事分析（标签 / 中心思想 / 世界观 / 主线 / 人物设定）。同样是报告型产出，没有承载字段。用法同上。',
+  },
+  '锅盖拆书《灵光版》': {
+    kind: 'report',
+    reason: '产出是四维单章分析（结构 / 人物动态 / 叙事体验 / 叙事价值）。报告型产出，没有承载字段。用法同上。',
+  },
 }
 
 /**
@@ -773,10 +802,13 @@ const OUTPUT_SHAPE_CONFLICT = [
 // 冲突名单并进 ADVISORY：build 时统一写 bind_recommendation: advisory，
 // 设置页绑定前会弹确认，装盘脚本也会单独列出。
 for (const asset of OUTPUT_SHAPE_CONFLICT) {
-  ADVISORY[asset] = '「蓝图目录」那一步要求固定 JSON（chapterNumber / title / role / purpose / keyEvents /' +
-    ' characters / relationships / suspenseHook），而这份提示词的输出要求是另一套格式' +
-    '（Markdown 模板或 {title, outline} 数组），绑上会让解析失败。' +
-    '用法：临时绑 → 跑一次 → 把结果存成知识库文本 → 解绑。';
+  ADVISORY[asset] = {
+    kind: 'shape-conflict',
+    reason: '「蓝图目录」那一步要求固定 JSON（chapterNumber / title / role / purpose / keyEvents /'
+      + ' characters / relationships / suspenseHook），而这份提示词的输出要求是另一套格式'
+      + '（Markdown 模板或 {title, outline} 数组），绑上会让解析失败。'
+      + '用法：临时绑 → 跑一次 → 把结果存成知识库文本 → 解绑。',
+  }
 }
 
 // applies_to 写错一个字母，Skill 就永远匹配不上，静默失效——比报错更难查。
@@ -1062,7 +1094,7 @@ for (const [name, info] of orderedAssets) {
     CAST_ASSETS.has(name) ? CAST_MAPPING : '',
     appliesToNote,
     advisory
-      ? ['> **这一条产出的是分析报告，不是可以直接绑死的写作方法**', `> ${advisory}`, ''].join('\n') + '\n'
+      ? [`> **${ADVISORY_KINDS[advisory.kind].headline}**`, `> ${advisory.reason}`, ''].join('\n') + '\n'
       : '',
     line?.sibling
       ? ['> **这条线有一个同形状的兄弟**', `> ${LINES[lineId].siblingNote}`, ''].join('\n') + '\n'
@@ -1072,7 +1104,7 @@ for (const [name, info] of orderedAssets) {
   const bytes = writeSkill(id, front({
     name: id,
     displayName: name,
-    description: `${info.author} · ${info.dir}／${info.output || '—'}${guard ? '（含两套口径，见开头）' : ''}${advisory ? '（分析报告，建议临时绑）' : ''}${appliesTo ? '（只在指定注入点生效）' : ''}`,
+    description: `${info.author} · ${info.dir}／${info.output || '—'}${guard ? '（含两套口径，见开头）' : ''}${advisory ? ADVISORY_KINDS[advisory.kind].descriptionSuffix : ''}${appliesTo ? '（只在指定注入点生效）' : ''}`,
     stage,
     kind,
     language: TARGET_LANGUAGE[name] ?? 'zh-CN',
@@ -1086,7 +1118,7 @@ for (const [name, info] of orderedAssets) {
       ...(STEP_BY_ASSET.get(name)?.use ? [`usage: ${JSON.stringify(STEP_BY_ASSET.get(name).use)}`] : []),
       ...(STEP_BY_ASSET.get(name)?.note ? [`usage_note: ${JSON.stringify(STEP_BY_ASSET.get(name).note)}`] : []),
       ...(appliesTo ? [`applies_to: [${appliesTo.join(', ')}]`] : []),
-      ...(advisory ? ['bind_recommendation: advisory'] : []),
+      ...(advisory ? ['bind_recommendation: advisory', `advisory_reason: ${advisory.kind}`] : []),
       ...(MODE_SPLITS[name] ? [`superseded_by: [${id}-mode-main, ${id}-mode-minor]`] : []),
       ...(mutexRivals(name).length
         ? [`slot_mutex: [${mutexRivals(name).map(rival => `"${rival}"`).join(', ')}]`]
@@ -1103,7 +1135,10 @@ for (const [name, info] of orderedAssets) {
   if (appliesTo) record.appliesTo = appliesTo
   record.skillBytes = bytes
   if (lineId) record.line = lineId
-  if (advisory) record.bindRecommendation = 'advisory'
+  if (advisory) {
+    record.bindRecommendation = 'advisory'
+    record.advisoryReason = advisory.kind
+  }
   if (bytes > MAX_BYTES) problems.push(`${id} ${(bytes / 1024).toFixed(1)}KB 超过 64KiB`)
 
   // ── 互斥分支拆分 ──
@@ -1546,7 +1581,9 @@ const lines = []
 lines.push(`资产 ${manifest.totals.assets} 条 → 条目 ${manifest.totals.entries} 条`)
 lines.push(`  一条一份 Skill          ${manifest.totals.skills}`)
 lines.push(`  拆出的互斥分支 / 语体   ${manifest.totals.variants}`)
-lines.push(`  分析报告型（临时绑）    ${byDisposition.advisory ?? 0}`)
+lines.push(`  建议临时绑             ${byDisposition.advisory ?? 0}`)
+lines.push(`    ├ 分析报告型          ${manifest.assets.filter(a => a.advisoryReason === 'report').length}`)
+lines.push(`    └ 输出格式冲突        ${manifest.assets.filter(a => a.advisoryReason === 'shape-conflict').length}`)
 lines.push(`  含两套口径（见开头）    ${byDisposition.guarded ?? 0}`)
 lines.push(`  由字段生成承担          ${byDisposition.release ?? 0}`)
 lines.push(`  明确排除                ${byDisposition.excluded ?? 0}`)

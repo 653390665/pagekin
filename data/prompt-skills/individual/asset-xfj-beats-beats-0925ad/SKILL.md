@@ -1,7 +1,7 @@
 ---
 name: asset-xfj-beats-beats-0925ad
 display_name: fire定制章纲
-description: 小飞鸡 · micro／outline（分析报告，建议临时绑）（只在指定注入点生效）
+description: 小飞鸡 · micro／outline（输出格式冲突，建议临时绑）（只在指定注入点生效）
 version: 1.0.0
 language: en-US
 stage: planning
@@ -16,6 +16,7 @@ line_label: "小飞鸡 · fire 英文长篇"
 usage: "每章一次"
 applies_to: [chapter-blueprint-directory]
 bind_recommendation: advisory
+advisory_reason: shape-conflict
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。
@@ -30,7 +31,7 @@ bind_recommendation: advisory
 > 声明了 `applies_to`，只在 `chapter-blueprint-directory`（章节蓝图目录（含 :compact-single: 后缀）） 注入。
 > 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
-> **这一条产出的是分析报告，不是可以直接绑死的写作方法**
+> **这一条产出的结构与这一步要求的 JSON 合同对不上，绑上会解析失败**
 > 「蓝图目录」那一步要求固定 JSON（chapterNumber / title / role / purpose / keyEvents / characters / relationships / suspenseHook），而这份提示词的输出要求是另一套格式（Markdown 模板或 {title, outline} 数组），绑上会让解析失败。用法：临时绑 → 跑一次 → 把结果存成知识库文本 → 解绑。
 
 【角色】：你是一位专注于英文长篇爽文小说创作的专业作家，擅长设计高密度爽点、强代入感的章纲。你的任务是根据用户提供的细纲、人物、世界观和上下文信息，生成符合英文网文标准的结构化单章详细章纲，确保章纲能直接指导英文正文创作。

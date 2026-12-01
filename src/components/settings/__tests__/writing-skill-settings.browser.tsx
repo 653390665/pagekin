@@ -357,6 +357,39 @@ describe('writing skill settings', () => {
     expect(invoke).not.toHaveBeenCalledWith('fs:write-file', expect.anything(), expect.anything(), expect.anything())
   })
 
+  it('describes a shape-conflict skill as a format problem, not as an analysis report', async () => {
+    // 章纲类被标 advisory 的原因是「输出格式与那一步的 JSON 合同对不上」，
+    // 不是「产出的是分析报告」。用同一句话解释两者，作者看到章纲会说
+    // 「我装的是章纲，怎么说是报告」。
+
+    invoke.mockImplementation(async (channel: string) => channel === 'skills:list-user'
+      ? [{
+          name: 'pokemon-beats',
+          baseDir: 'managed://skills/pokemon-beats',
+          filePath: 'managed://skills/pokemon-beats/SKILL.md',
+          content: '---\nname: pokemon-beats\ndescription: Pokemon chapter beats\nlanguage: bilingual\nstage: planning\nkind: guidance\napplies_to: [chapter-blueprint-directory]\nbind_recommendation: advisory\nadvisory_reason: shape-conflict\n---\nOutput a markdown beat sheet.',
+          bundle: { status: 'none' },
+        }]
+      : ipcResult(channel))
+    await act(async () => root?.unmount())
+    root = createRoot(container!)
+    await act(async () => root?.render(<SkillSettings />))
+
+    await vi.waitFor(() => expect(container?.querySelector('option[value="user:pokemon-beats"]')).not.toBeNull())
+
+    // 下拉里的短标签：格式冲突，不是报告型。这个是英文测试环境，文案是 (format conflict)。
+    expect(container?.querySelector('option[value="user:pokemon-beats"]')?.textContent)
+      .toContain('format conflict')
+    expect(container?.querySelector('option[value="user:pokemon-beats"]')?.textContent)
+      .not.toContain('(report)')
+
+    // 库卡片的警示句说的是「格式对不上」，不是「分析报告」。
+    // 卡片和下拉是两处独立渲染，只说对一处仍然会让作者困惑。
+    const text = container!.textContent ?? ''
+    expect(text).toContain('output format does not match what this step requires')
+    expect(text, '章纲类不该被说成分析报告').not.toContain('Produces an analysis report')
+  })
+
   it('shows the four-axis tags so a skill is recognisable without reading its name', async () => {
     // 原始资产声明了 format / domain / styles，但以前装配时丢掉了，
     // 装到应用里只剩名字。现在它们写进 SKILL.md 并在库里显示。

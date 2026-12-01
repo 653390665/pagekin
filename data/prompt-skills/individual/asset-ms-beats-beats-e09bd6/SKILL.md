@@ -1,7 +1,7 @@
 ---
 name: asset-ms-beats-beats-e09bd6
 display_name: 沐殇专用克苏鲁细纲
-description: a2637896321 · micro／outline（分析报告，建议临时绑）（只在指定注入点生效）
+description: a2637896321 · micro／outline（输出格式冲突，建议临时绑）（只在指定注入点生效）
 version: 1.0.0
 language: zh-CN
 stage: planning
@@ -18,6 +18,7 @@ usage: "每 10 章一次"
 usage_note: "开书 / 大纲驱动两条分支。"
 applies_to: [chapter-blueprint-directory]
 bind_recommendation: advisory
+advisory_reason: shape-conflict
 superseded_by: [asset-ms-beats-beats-e09bd6-mode-main, asset-ms-beats-beats-e09bd6-mode-minor]
 ---
 > **来源与优先级**
@@ -30,7 +31,7 @@ superseded_by: [asset-ms-beats-beats-e09bd6-mode-main, asset-ms-beats-beats-e09b
 > 声明了 `applies_to`，只在 `chapter-blueprint-directory`（章节蓝图目录（含 :compact-single: 后缀）） 注入。
 > 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
-> **这一条产出的是分析报告，不是可以直接绑死的写作方法**
+> **这一条产出的结构与这一步要求的 JSON 合同对不上，绑上会解析失败**
 > 「蓝图目录」那一步要求固定 JSON（chapterNumber / title / role / purpose / keyEvents / characters / relationships / suspenseHook），而这份提示词的输出要求是另一套格式（Markdown 模板或 {title, outline} 数组），绑上会让解析失败。用法：临时绑 → 跑一次 → 把结果存成知识库文本 → 解绑。
 
 克苏鲁末世·全民求生网文细纲生成专家 (暗黑群像版 v9.8 - 战斗进阶版)

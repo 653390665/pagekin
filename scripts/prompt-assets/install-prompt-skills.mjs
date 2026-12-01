@@ -102,6 +102,7 @@ function readFront(file) {
     domain: pick('domain'),
     styles: pick('styles').replace(/^\[|\]$/g, ''),
     advisory: pick('bind_recommendation') === 'advisory',
+    advisoryReason: pick('advisory_reason'),
     bytes: Buffer.byteLength(raw),
   }
 }
@@ -455,9 +456,20 @@ for (const unit of unique) {
 
 const advisory = unique.filter(u => u.meta.advisory)
 if (advisory.length) {
-  console.log('\n⚠ 这几条产出的是分析报告，绑死会污染该阶段的输出合同：')
-  for (const unit of advisory) console.log(`  ${unit.meta.displayName}`)
-  console.log('  用法：临时绑 → 跑一次 → 解绑；或把跑出来的报告粘进知识库（正文页「粘贴文本」）。')
+  // 两类原因分开说。混成一句「产出的是分析报告」会把章纲说成报告——
+  // 作者看到「我装的是章纲，怎么说是报告」会以为自己装错了文件。
+  const conflicts = advisory.filter(u => u.meta.advisoryReason === 'shape-conflict')
+  const reports = advisory.filter(u => u.meta.advisoryReason !== 'shape-conflict')
+  if (reports.length) {
+    console.log('\n⚠ 这几条产出的是分析报告，绑死会污染该阶段的输出合同：')
+    for (const unit of reports) console.log(`  ${unit.meta.displayName}`)
+    console.log('  用法：临时绑 → 跑一次 → 解绑；或把跑出来的报告粘进知识库（正文页「粘贴文本」）。')
+  }
+  if (conflicts.length) {
+    console.log('\n⚠ 这几条的输出格式与所在那一步的合同冲突，绑上可能直接解析失败：')
+    for (const unit of conflicts) console.log(`  ${unit.meta.displayName}`)
+    console.log('  用法：临时绑 → 跑一次 → 把结果复制出来 → 解绑。这类不是「报告」，是「格式不对」。')
+  }
 }
 
 const mutexLines = index.slotMutex.filter(m => unique.some(u => u.meta.line === m.line))
