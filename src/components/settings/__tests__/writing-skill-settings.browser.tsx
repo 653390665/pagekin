@@ -390,7 +390,7 @@ describe('writing skill settings', () => {
     // 库卡片的警示句说的是「格式对不上」，不是「分析报告」。
     // 卡片和下拉是两处独立渲染，只说对一处仍然会让作者困惑。
     const text = container!.textContent ?? ''
-    expect(text).toContain('output format does not match what this step requires')
+    expect(text).toContain('format does not match this step')
     expect(text, '章纲类不该被说成分析报告').not.toContain('Produces an analysis report')
   })
 
@@ -422,9 +422,9 @@ describe('writing skill settings', () => {
 
     const library = page.getByRole('region', { name: 'Skill library' })
     // 只显示形态。题材与语体是 ingest 猜的，已从产物和界面上去掉。
-    await expect.element(library.getByText('Long', { exact: true })).toBeVisible()
+    await expect.element(library.getByText('Long-form', { exact: true })).toBeVisible()
     // 「长篇 · 克苏鲁」这种拼接行已经不存在了。
-    expect(library.element().textContent ?? '').not.toContain('Long · ')
+    expect(library.element().textContent ?? '').not.toContain('Long-form · ')
     // 语体 chips 也没有了。
     expect(library.element().textContent ?? '').not.toContain('Tomato')
   })
@@ -595,6 +595,83 @@ describe('writing skill settings', () => {
       expect(writes).toHaveLength(3)
     })
     await vi.waitFor(() => expect(page.getByText(`3 of ${slots} slots bound`).query()).toBeNull())
+  })
+
+  it('groups loose skills by author instead of piling them into one bucket', async () => {
+    // 44 份散件分属 8 个作者。全塞进「散件（不属于任何产品线）」一组时，
+    // 下拉里会出现一个 44 项的单组，等于没有分组。
+    invoke.mockImplementation(async (channel: string) => channel === 'skills:list-user'
+      ? [
+        {
+          name: 'feng-prompt',
+          baseDir: 'managed://skills/feng-prompt',
+          filePath: 'managed://skills/feng-prompt/SKILL.md',
+          content: [
+            '---', 'name: feng-prompt', 'display_name: Feng prompt', 'description: Feng',
+            'language: bilingual', 'stage: planning', 'kind: guidance',
+            'author: Feng', 'line: "(散件)"', 'line_label: "Loose (not part of a product line)"',
+            '---', 'Body.',
+          ].join('\n'),
+          bundle: { status: 'none' },
+        },
+        {
+          name: 'lwl-prompt',
+          baseDir: 'managed://skills/lwl-prompt',
+          filePath: 'managed://skills/lwl-prompt/SKILL.md',
+          content: [
+            '---', 'name: lwl-prompt', 'display_name: Lwl prompt', 'description: Lwl',
+            'language: bilingual', 'stage: planning', 'kind: guidance',
+            'author: lwl', 'line: "(散件)"', 'line_label: "Loose (not part of a product line)"',
+            '---', 'Body.',
+          ].join('\n'),
+          bundle: { status: 'none' },
+        },
+      ]
+      : ipcResult(channel))
+    await act(async () => root?.unmount())
+    root = createRoot(container!)
+    await act(async () => root?.render(<SkillSettings />))
+
+    await vi.waitFor(() => {
+      const library = container?.querySelector('section[aria-labelledby="writing-skill-library-title"]')
+      expect(library?.textContent).toContain('Loose · Feng')
+      expect(library?.textContent).toContain('Loose · lwl')
+    })
+    const library = container?.querySelector('section[aria-labelledby="writing-skill-library-title"]')
+    // 不该再出现把所有散件揉在一起的那个笼统组名。
+    expect(library?.textContent).not.toContain('Loose (not part of a product line)')
+  })
+
+  it('shows only one notice per card, so warnings never stack', async () => {
+    // 一份 Skill 可能同时命中 advisory + 互斥 + 语言不符。以前每种各占一段，
+    // 卡片上堆两三段红字，读起来像三件互不相干的事；其实它们都在回答「要不要绑」。
+    invoke.mockImplementation(async (channel: string) => channel === 'skills:list-user'
+      ? [{
+          name: 'noisy',
+          baseDir: 'managed://skills/noisy',
+          filePath: 'managed://skills/noisy/SKILL.md',
+          content: [
+            '---', 'name: noisy', 'display_name: Noisy beats', 'description: Noisy',
+            'language: bilingual', 'stage: planning', 'kind: guidance',
+            'applies_to: [chapter-blueprint-directory]',
+            'bind_recommendation: advisory', 'advisory_reason: shape-conflict',
+            'slot_mutex: ["Another skill"]',
+            '---', 'Beats.',
+          ].join('\n'),
+          bundle: { status: 'none' },
+        }]
+      : ipcResult(channel))
+    await act(async () => root?.unmount())
+    root = createRoot(container!)
+    await act(async () => root?.render(<SkillSettings />))
+
+    await vi.waitFor(() => {
+      const text = container?.textContent ?? ''
+      expect(text).toContain('format does not match this step')
+    })
+    const text = container?.textContent ?? ''
+    // 互斥那条被更严重的一条盖住了，不再堆在卡片上。
+    expect(text).not.toContain('opposite requirements')
   })
 
   it('inspects a GitHub candidate before offering installation', async () => {

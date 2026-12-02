@@ -114,9 +114,11 @@ const LOCAL_SOURCE_COPY: Record<LocalWritingSkillSourceKind, readonly [string, s
  * 值与 `data/prompt-assets` 的 inventory 保持一致；未知值原样显示。
  */
 const FORMAT_COPY: Record<string, readonly [string, string]> = {
-  long: ['长篇', 'Long'],
-  short: ['短篇', 'Short'],
-  universal: ['通用', 'Universal'],
+  long: ['长篇', 'Long-form'],
+  short: ['短篇', 'Short-form'],
+  // 不叫「通用」：那个词在中文里容易被读成「题材通用」。它说的是**篇幅**，
+  // 原义是「长篇短篇都适用」。
+  universal: ['长短篇均可', 'Any length'],
 }
 
 const REASON_COPY: Record<string, readonly [string, string]> = {
@@ -504,95 +506,116 @@ export default function SkillSettings() {
               {statusLabel}
             </span>
           </div>
-          <p className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">
-            {skill.writingSkill.metadata.usageNote
-              ?? skill.writingSkill.metadata.usage
-              ?? localizedSkillDescription(skill, text)}
-          </p>
-          {supersededBy?.length ? (
-            <p className="mt-1 break-words text-xs leading-5 text-[var(--color-warning-text)]">
-              {text(
-                `这是拆分前的父本，正文含两条分支并在一起。请改绑具体分支：${supersededBy.join('、')}`,
-                `This is the pre-split parent; its body still contains both branches. Bind one of: ${supersededBy.join(', ')}`,
-              )}
+          {/*
+            * 一行「什么时候用」。
+            *
+            * 以前是 `usageNote ?? usage ?? description`，而 `description` 是装配时
+            * 自动填的 `a2637896321 · micro／outline`——那串内部代号对作者没有意义，
+            * 有 40 份落到了这个分支。
+            *
+            * 现在只显示作者自己的步骤说明；两者都没有就不显示这一行。
+            * 内置 Skill 例外：它有真正写给读者看的 description。
+            */}
+          {(skill.writingSkill.metadata.usageNote
+            ?? skill.writingSkill.metadata.usage
+            ?? (skill.source === 'builtin' ? localizedSkillDescription(skill, text) : null)) && (
+            <p className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">
+              {skill.writingSkill.metadata.usageNote
+                ?? skill.writingSkill.metadata.usage
+                ?? localizedSkillDescription(skill, text)}
             </p>
-          ) : null}
-          {advisory && (
-            <p className="mt-1 break-words text-xs leading-5 text-[var(--color-warning-text)]">
-              {skill.writingSkill.metadata.advisoryReason === 'shape-conflict'
-                ? text(
-                  '产出的是纲或结构，但输出格式与这一步要求的对不上，绑上可能直接解析失败。用法：临时绑 → 跑一次 → 把结果复制出来 → 解绑。',
-                  'Produces an outline or structure whose output format does not match what this step requires; binding it may fail to parse. Bind temporarily, run once, copy the result out, then unbind.',
-                )
+          )}
+          {/*
+            * 一条卡片最多出现一段警示。以前 advisory / 父本 / 互斥 各占一段，
+            * 一份文件同时命中两条时，卡片上会堆两段红字，读起来像三件互不相干的事。
+            * 其实它们回答的是同一个问题：**现在要不要绑它**。
+            *
+            * 优先级：不兼容 > 语言不符 > 父本 > advisory > 互斥。
+            * 只显示最严重的那条，其余在需要对的地方（下拉、绑定前确认）再说。
+            */}
+          {(() => {
+            const notice = !skill.writingSkill.compatible
+              ? (damaged
+                ? text(REASON_COPY['bundle-damaged'][0], REASON_COPY['bundle-damaged'][1])
                 : text(
-                  '产出的是分析报告，不是写作方法。用法：临时绑 → 跑一次 → 解绑，报告粘进知识库（正文页「粘贴文本」）。',
-                  'Produces an analysis report, not writing guidance. Bind temporarily, run once, unbind, and paste the report into the knowledge base.',
-                )}
-            </p>
-          )}
-          {skill.writingSkill.metadata.slotMutex?.length ? (
-            <p className="mt-1 break-words text-xs leading-5 text-[var(--color-text-muted)]">
-              {text(
-                `同一格互斥：与「${skill.writingSkill.metadata.slotMutex.join('」「')}」要求相反，一格只能绑一个。`,
-                `Same slot, opposite requirements: cannot be used together with “${skill.writingSkill.metadata.slotMutex.join('”, “')}”.`,
-              )}
-            </p>
-          ) : null}
-          {skill.writingSkill.compatible && !fitsLanguage && (
-            <p className="mt-1 break-words text-xs leading-5 text-[var(--color-warning-text)]">
-              {text(
-                `这份 Skill 写作语言是 ${skill.writingSkill.metadata.language}，本书是 ${writingLanguage}。绑上会在生成时被拒，所以选择框里不列它。`,
-                `This skill writes in ${skill.writingSkill.metadata.language} but the book is ${writingLanguage}. Binding it would be rejected at generation time, so it is not offered.`,
-              )}
-            </p>
-          )}
-          {damaged && (
-            <p className="mt-1 text-xs leading-5 text-[var(--color-warning-text)]">
-              {text(REASON_COPY['bundle-damaged'][0], REASON_COPY['bundle-damaged'][1])}
-            </p>
-          )}
-          <div className="mt-1 flex flex-wrap gap-x-4 text-[0.7rem] text-[var(--color-text-secondary)]">
-            {(skill.writingSkill.metadata.author || skill.writingSkill.metadata.lineLabel) && (
-              <span style={{ color: 'var(--color-text)' }}>
-                {/*
-                  * `lineLabel` 本身已经以作者名开头（`沐殇 · 宝可梦（自有）`），
-                  * 再拼一次 `author` 就成了「沐殇 · 沐殇 · 宝可梦（自有）」——78 条都这样。
-                  * 所以有产品线时只显示 lineLabel；散件的 lineLabel 是「散件（不属于…）」，
-                  * 不含作者，那时才需要补上 author。
-                  */}
-                {skill.writingSkill.metadata.lineLabel
-                  && skill.writingSkill.metadata.line !== '(散件)'
-                  ? skill.writingSkill.metadata.lineLabel
-                  : [skill.writingSkill.metadata.author, skill.writingSkill.metadata.lineLabel]
-                    .filter(Boolean).join(' · ')}
-              </span>
-            )}
+                  `不能绑：${skill.writingSkill.reasons.map(reason => text(REASON_COPY[reason]?.[0] ?? reason, REASON_COPY[reason]?.[1] ?? reason)).join('；')}`,
+                  `Cannot bind: ${skill.writingSkill.reasons.map(reason => text(REASON_COPY[reason]?.[0] ?? reason, REASON_COPY[reason]?.[1] ?? reason)).join('; ')}`,
+                ))
+              : !fitsLanguage
+                ? text(
+                  `写作语言是 ${skill.writingSkill.metadata.language}，本书是 ${writingLanguage}。绑上会在生成时被拒，所以不列在下拉里。`,
+                  `Writes in ${skill.writingSkill.metadata.language} but the book is ${writingLanguage}. Binding it would be rejected at generation time, so it is not offered.`,
+                )
+                : supersededBy?.length
+                  ? text(
+                    `这是拆分前的父本，正文含两条分支并在一起。请改绑具体分支：${supersededBy.join('、')}`,
+                    `This is the pre-split parent; its body still contains both branches. Bind one of: ${supersededBy.join(', ')}`,
+                  )
+                  : advisory
+                    ? (skill.writingSkill.metadata.advisoryReason === 'shape-conflict'
+                      ? text(
+                        '产出的是纲或结构，输出格式与这一步要求的不一致，绑上可能解析失败。只适合临时绑 → 跑一次 → 复制结果 → 解绑。',
+                        'Produces an outline whose format does not match this step; binding it may fail to parse. Use it as a one-off: bind, run once, copy the result, unbind.',
+                      )
+                      : text(
+                        '产出的是分析报告，不是写作方法。只适合临时绑 → 跑一次 → 解绑，报告存进知识库。',
+                        'Produces an analysis report, not writing guidance. Use it as a one-off: bind, run once, unbind, and keep the report in the knowledge base.',
+                      ))
+                    : skill.writingSkill.metadata.slotMutex?.length
+                      ? text(
+                        `同一格互斥：与「${skill.writingSkill.metadata.slotMutex.join('」「')}」要求相反，一格只能绑一个。`,
+                        `Same slot, opposite requirements: cannot be used together with “${skill.writingSkill.metadata.slotMutex.join('”, “')}”.`,
+                      )
+                      : null
+            return notice
+              ? (
+                <p className="mt-1.5 break-words text-xs leading-5 text-[var(--color-warning-text)]">
+                  {notice}
+                </p>
+              )
+              : null
+          })()}
+          {/*
+            * 三行元数据，每行一个主题。以前是一排五个无标签的片段
+            * （`沐殇 · 宝可梦（自有）  通用  21.3 KiB  zh-CN  只在 章纲`），
+            * 作者、形态、大小、语言、生效步骤混在一起，看不出哪个是哪个。
+            *
+            * 现在分开：
+            *   谁 & 是什么形态   ← 辨认身份
+            *   多大 & 什么语言   ← 技术属性
+            *   在哪一步生效      ← 使用方式
+            */}
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.7rem]">
+            <span className="text-[var(--color-text)]">
+              {skill.writingSkill.metadata.lineLabel && skill.writingSkill.metadata.line !== '(散件)'
+                ? skill.writingSkill.metadata.lineLabel
+                : skill.writingSkill.metadata.author || text('散件', 'Loose')}
+            </span>
             {skill.writingSkill.metadata.format && (
-              <span style={{ color: 'var(--color-text)' }}>
+              <span className="rounded bg-[var(--color-hover)] px-1.5 py-0.5 text-[var(--color-text-secondary)]">
                 {text(
                   FORMAT_COPY[skill.writingSkill.metadata.format]?.[0] ?? skill.writingSkill.metadata.format,
                   FORMAT_COPY[skill.writingSkill.metadata.format]?.[1] ?? skill.writingSkill.metadata.format,
                 )}
               </span>
             )}
-            <span>{formatBytes(skill.writingSkill.utf8Bytes)}</span>
-            {/* 版本全一样（1.0.0）、语言这一栏只在它与本书不一致时才有意义——
-                下面那条「语言不匹配」已经说了，这里不再重复。 */}
-            {skill.writingSkill.metadata.language === 'bilingual' ? null : (
-              <span className={fitsLanguage ? undefined : 'text-[var(--color-warning-text)]'}>
-                {skill.writingSkill.metadata.language}
-              </span>
-            )}
-            {skill.writingSkill.metadata.appliesTo && (
+            <span className="text-[var(--color-text-muted)]">
+              {text(
+                `${formatBytes(skill.writingSkill.utf8Bytes)} · ${skill.writingSkill.metadata.language}`,
+                `${formatBytes(skill.writingSkill.utf8Bytes)} · ${skill.writingSkill.metadata.language}`,
+              )}
+            </span>
+          </div>
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.7rem] text-[var(--color-text-muted)]">
+            {skill.writingSkill.metadata.appliesTo?.length ? (
               <span>
-                {text('只在', 'only at')}{' '}
+                {text('只在', 'Only at')}{' '}
                 {skill.writingSkill.metadata.appliesTo
                   .map(entry => isWritingSkillPurpose(entry) ? purposeCopy(text, entry) : entry)
                   .join(text('、', ', '))}
               </span>
-            )}
-            {skill.writingSkill.metadata.usage && skill.writingSkill.metadata.usageNote && (
-              <span>{skill.writingSkill.metadata.usage}</span>
+            ) : (
+              <span>{text('所属阶段的所有步骤都能用', 'Applies to every step in its stage')}</span>
             )}
             {boundPurposes.length > 0 && (
               <span className="text-[var(--color-success-text)]">
@@ -638,7 +661,8 @@ export default function SkillSettings() {
         ? text('内置 Skill', 'Built-in')
         : meta.line && meta.line !== '(散件)' && meta.lineLabel
           ? meta.lineLabel
-          : text('散件（不属于任何产品线）', 'Loose (not part of a product line)')
+          // 散件按作者分组：44 份分属 8 个作者，全塞一组等于没分组。
+          : text(`散件 · ${meta.author || '未知作者'}`, `Loose · ${meta.author || 'unknown'}`)
       const bucket = buckets.get(key) ?? []
       bucket.push(skill)
       buckets.set(key, bucket)
@@ -699,23 +723,29 @@ export default function SkillSettings() {
     const groups = new Map<string, LoadedSkill[]>()
     for (const skill of skills) {
       const meta = skill.writingSkill.metadata
+      /*
+       * 产品线组名用 `lineLabel`；散件按**作者**分组，而不是全塞进「散件」一组。
+       *
+       * 44 份散件分属 8 个作者（风华 14、lwl 11、天马 6…）。全放一组时，
+       * 下拉里会出现一个 44 项的「散件（不属于任何产品线）」，等于没有分组。
+       * 作者是这批散件唯一可靠的分组维度——它来自原始导出的 `作者` 字段。
+       */
       const key = meta.line && meta.line !== '(散件)' && meta.lineLabel
         ? meta.lineLabel
-        : skill.source === 'builtin' ? text('内置', 'Built-in') : ''
+        : skill.source === 'builtin'
+          ? text('内置', 'Built-in')
+          : text(`散件 · ${meta.author || '未知作者'}`, `Loose · ${meta.author || 'unknown'}`)
       const bucket = groups.get(key) ?? []
       bucket.push(skill)
       groups.set(key, bucket)
     }
-    // 产品线按名字排序，散件（空 key）固定最后。
+    // 内置最前，产品线其次，散件最后；组内按组名排序。
+    const rank = (label: string) => label === text('内置', 'Built-in') ? 0
+      : label.startsWith(text('散件', 'Loose')) ? 2 : 1
     return [...groups.entries()]
-      .sort(([left], [right]) => {
-        if (left === right) return 0
-        if (!left) return 1
-        if (!right) return -1
-        return left.localeCompare(right, 'zh')
-      })
+      .sort(([left], [right]) => rank(left) - rank(right) || left.localeCompare(right, 'zh'))
       .map(([label, entries]) => ({
-        label: label || text('散件（不属于任何产品线）', 'Loose (not part of a product line)'),
+        label,
         skills: entries.sort((left, right) => skillLabel(left).localeCompare(skillLabel(right), 'zh')),
       }))
   }
