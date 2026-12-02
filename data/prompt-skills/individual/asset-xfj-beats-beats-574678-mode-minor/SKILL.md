@@ -16,6 +16,8 @@ line_label: "小飞鸡 · 沐殇宝可梦（定制）"
 usage: "每 10 章一次｜大纲驱动（第 11 章起）"
 usage_note: "大纲驱动（第 11 章起）：开书 / 大纲驱动两条分支。"
 applies_to: [chapter-blueprint-directory]
+superseded_by: ["asset-ms-beats-beats"]
+superseded_kind: newer-version
 removed_other_mode_lines: 11
 dropped_sections: ["第X章：【章节名】"]
 ---

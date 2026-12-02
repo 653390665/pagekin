@@ -129,7 +129,15 @@ describe('全链路：122 份 SKILL.md 从磁盘到提示词', () => {
     for (const parent of parents) {
       const skill = registered.get(parent.skillId)
       expect(skill, `${parent.skillId} 注册不上`).toBeTruthy()
-      expect(skill!.writingSkill.metadata.supersededBy, `${parent.skillId} 没标 superseded_by`).toEqual(parent.variants)
+      const supersededBy = skill!.writingSkill.metadata.supersededBy
+      // 两种「别用这份」：
+      //   缺省     → 指向自己拆出来的两条分支（父本）
+      //   新版取代 → 指向取代它的新版（`沐殇定制细纲` 两者都命中，以新版为准）
+      if (skill!.writingSkill.metadata.supersededKind === 'newer-version') {
+        expect(supersededBy?.length, `${parent.skillId} 标了旧版却没指向新版`).toBe(1)
+      } else {
+        expect(supersededBy, `${parent.skillId} 没标 superseded_by`).toEqual(parent.variants)
+      }
       // 分支必须真的存在，否则「已拆分」是假的。
       for (const variant of parent.variants) {
         expect(readdirSyncSafe(), `${variant} 不在磁盘上`).toContain(variant)

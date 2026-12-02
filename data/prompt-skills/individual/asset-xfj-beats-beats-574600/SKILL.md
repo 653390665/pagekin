@@ -18,6 +18,8 @@ updated: "2025-12-17T03:26:21.000Z"
 applies_to: [chapter-blueprint-directory]
 bind_recommendation: advisory
 advisory_reason: shape-conflict
+superseded_by: ["asset-ms-beats-beats-5bf860"]
+superseded_kind: newer-version
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

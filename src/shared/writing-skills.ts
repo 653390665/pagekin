@@ -157,6 +157,15 @@ export interface WritingSkillMetadata {
    */
   supersededBy?: readonly string[]
   /**
+   * `supersededBy` 表示哪一种「别用这份」：
+   *
+   * - 缺省 = 拆分前的父本，`supersededBy` 是拆出来的两条分支。
+   * - `newer-version` = 这份是旧版，`supersededBy` 是取代它的新版（另一个作者后来扩写的）。
+   *
+   * 两种文案完全不同：父本说「改绑具体分支」，旧版说「已有更新版本」。
+   */
+  supersededKind?: 'newer-version'
+  /**
    * `advisory` = 别绑死。两种原因，界面要说不同的话：
    *
    * - `report`：产出是分析报告（拆书类），Pagekin 没有承载字段。
@@ -606,6 +615,7 @@ function inspectSkill(raw: string, parsed: {
       kind: normalizedKind(fields.kind, content),
       ...(normalizedAppliesTo(fields.applies_to) ? { appliesTo: normalizedAppliesTo(fields.applies_to)! } : {}),
       ...(normalizedSupersededBy(fields.superseded_by) ? { supersededBy: normalizedSupersededBy(fields.superseded_by)! } : {}),
+      ...(fields.superseded_kind?.trim() === 'newer-version' ? { supersededKind: 'newer-version' as const } : {}),
       ...(fields.bind_recommendation?.trim().toLowerCase() === 'advisory' ? { bindRecommendation: 'advisory' as const } : {}),
       ...(fields.advisory_reason?.trim() === 'report' || fields.advisory_reason?.trim() === 'shape-conflict'
         ? { advisoryReason: fields.advisory_reason.trim() as 'report' | 'shape-conflict' }

@@ -19,7 +19,8 @@ updated: "2025-12-17T02:28:04.000Z"
 applies_to: [chapter-blueprint-directory]
 bind_recommendation: advisory
 advisory_reason: shape-conflict
-superseded_by: [asset-xfj-beats-beats-574678-mode-main, asset-xfj-beats-beats-574678-mode-minor]
+superseded_by: ["asset-ms-beats-beats"]
+superseded_kind: newer-version
 stripped_protocol_bytes: 579
 ---
 > **来源与优先级**

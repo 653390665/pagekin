@@ -546,10 +546,15 @@ export default function SkillSettings() {
                   `Writes in ${skill.writingSkill.metadata.language} but the book is ${writingLanguage}. Binding it would be rejected at generation time, so it is not offered.`,
                 )
                 : supersededBy?.length
-                  ? text(
-                    `这是拆分前的父本，正文含两条分支并在一起。请改绑具体分支：${supersededBy.join('、')}`,
-                    `This is the pre-split parent; its body still contains both branches. Bind one of: ${supersededBy.join(', ')}`,
-                  )
+                  ? (skill.writingSkill.metadata.supersededKind === 'newer-version'
+                    ? text(
+                      `已有更新版本，建议改绑：${supersededBy.map(id => skills.find(entry => entry.skillId === id)?.metadata.displayName ?? id).join('、')}`,
+                      `A newer version exists; bind instead: ${supersededBy.map(id => skills.find(entry => entry.skillId === id)?.metadata.displayName ?? id).join(', ')}`,
+                    )
+                    : text(
+                      `这是拆分前的父本，正文含两条分支并在一起。请改绑具体分支：${supersededBy.join('、')}`,
+                      `This is the pre-split parent; its body still contains both branches. Bind one of: ${supersededBy.join(', ')}`,
+                    ))
                   : advisory
                     ? (skill.writingSkill.metadata.advisoryReason === 'shape-conflict'
                       ? text(
@@ -844,7 +849,11 @@ export default function SkillSettings() {
           {group.skills.map(skill => (
             <option key={skill.skillId} value={skill.skillId}>
               {localizedSkillLabel(skill, text)}
-              {skill.writingSkill.metadata.supersededBy ? text('（已拆分）', ' (pre-split)') : ''}
+              {skill.writingSkill.metadata.supersededBy
+                ? skill.writingSkill.metadata.supersededKind === 'newer-version'
+                  ? text('（旧版）', ' (older version)')
+                  : text('（已拆分）', ' (pre-split)')
+                : ''}
               {skill.writingSkill.metadata.appliesTo ? text('（仅指定步骤）', ' (specific steps only)') : ''}
               {skill.writingSkill.metadata.bindRecommendation === 'advisory'
                 ? skill.writingSkill.metadata.advisoryReason === 'shape-conflict'
@@ -1067,19 +1076,26 @@ export default function SkillSettings() {
                       </div>
                     )}
                     {(() => {
-                      // 已绑的正好是拆分前父本：不能静默把它藏掉（那会让工作流起不来），
-                      // 但要明确告诉作者该改绑哪两份。
+                      // 已绑的正好是「别用这份」的（拆分父本 / 旧版）：不能静默藏掉
+                      // （那会让工作流起不来），但要明确告诉作者该改绑哪份。
                       const bound = bindings[purpose]?.guidance ?? bindings[purpose]?.style
                       if (!bound) return null
                       const skill = skills.find(entry => entry.skillId === bound)
                       const supersededBy = skill?.writingSkill.metadata.supersededBy
                       if (!supersededBy?.length) return null
+                      const label = (id: string) =>
+                        skills.find(entry => entry.skillId === id)?.metadata.displayName ?? id
                       return (
                         <p className="col-span-3 break-words text-xs leading-5 text-[var(--color-warning-text)]">
-                          {text(
-                            `当前绑的是拆分前版本，内容含两条分支。建议改绑其中一份：${supersededBy.join('、')}`,
-                            `The bound skill is the pre-split version and contains both branches. Rebind one of: ${supersededBy.join(', ')}`,
-                          )}
+                          {skill?.writingSkill.metadata.supersededKind === 'newer-version'
+                            ? text(
+                              `当前绑的是旧版，已有更新版本：${supersededBy.map(label).join('、')}`,
+                              `The bound skill is an older version; a newer one exists: ${supersededBy.map(label).join(', ')}`,
+                            )
+                            : text(
+                              `当前绑的是拆分前版本，内容含两条分支。建议改绑其中一份：${supersededBy.join('、')}`,
+                              `The bound skill is the pre-split version and contains both branches. Rebind one of: ${supersededBy.join(', ')}`,
+                            )}
                         </p>
                       )
                     })()}

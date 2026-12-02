@@ -733,6 +733,52 @@ describe('writing skill settings', () => {
     expect(aSecond).toBeLessThan(bFirst)
   })
 
+  it('hides an older version from the selects and points to the newer one', async () => {
+    // 「沐殇定制」5 份是小飞鸡 2025-11 做的，沐殇 2025-12 扩写成「沐殇专用」并持续更新。
+    // 以沐殇版为准：旧版默认不给绑（否则作者会绑到没在维护的那份）。
+    const skill = (name: string, displayName: string, extra: string[]) => ({
+      name,
+      baseDir: `managed://skills/${name}`,
+      filePath: `managed://skills/${name}/SKILL.md`,
+      content: [
+        '---',
+        `name: ${name}`,
+        `display_name: ${displayName}`,
+        `description: ${displayName}`,
+        'language: bilingual',
+        'stage: planning',
+        'kind: guidance',
+        'author: Same Author',
+        'applies_to: [chapter-blueprint-directory]',
+        ...extra,
+        '---',
+        'Body.',
+      ].join('\n'),
+      bundle: { status: 'none' },
+    })
+    invoke.mockImplementation(async (channel: string) => channel === 'skills:list-user'
+      ? [
+        skill('new-beats', 'New beats', []),
+        skill('old-beats', 'Old beats', ['superseded_by: ["user:new-beats"]', 'superseded_kind: newer-version']),
+      ]
+      : ipcResult(channel))
+    await act(async () => root?.unmount())
+    root = createRoot(container!)
+    await act(async () => root?.render(<SkillSettings />))
+
+    await vi.waitFor(() => {
+      expect(container?.querySelector('option[value="user:new-beats"]')).not.toBeNull()
+    })
+    // 新版在下拉里，旧版不在。
+    expect(container?.querySelector('option[value="user:old-beats"]')).toBeNull()
+
+    // 旧版卡片仍在库里，并且说清「已有更新版本」而不是「拆分前父本」。
+    const library = container?.querySelector('section[aria-labelledby="writing-skill-library-title"]')
+    expect(library?.textContent).toContain('Old beats')
+    expect(library?.textContent).toContain('newer version exists')
+    expect(library?.textContent).not.toContain('pre-split parent')
+  })
+
   it('inspects a GitHub candidate before offering installation', async () => {
     await act(async () => {
       await page.getByLabelText('GitHub skill URL').fill('https://github.com/acme/scene-craft')

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-02T08:57:08.587Z",
+  "generatedAt": "2026-12-02T09:32:07.619Z",
   "source": "data/prompt-assets",
   "assets": [
     {
@@ -1026,18 +1026,22 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 14682,
+      "skillBytes": 14713,
       "line": "xfj-pkm",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict",
       "splitBytes": {
-        "main": 12769,
-        "minor": 9825
+        "main": 12800,
+        "minor": 9856
       },
       "variants": [
         "asset-xfj-beats-beats-574678-mode-main",
         "asset-xfj-beats-beats-574678-mode-minor"
-      ]
+      ],
+      "supersededBy": [
+        "asset-ms-beats-beats"
+      ],
+      "supersededKind": "newer-version"
     },
     {
       "name": "沐殇定制章纲",
@@ -1052,10 +1056,14 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 10451,
+      "skillBytes": 10482,
       "line": "xfj-pkm",
       "bindRecommendation": "advisory",
-      "advisoryReason": "shape-conflict"
+      "advisoryReason": "shape-conflict",
+      "supersededBy": [
+        "asset-ms-beats-beats-5bf860"
+      ],
+      "supersededKind": "newer-version"
     },
     {
       "name": "沐殇定制正文提示词",
@@ -1067,8 +1075,12 @@
       "skillId": "asset-xfj-prose-prose-36dddf",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 16472,
-      "line": "xfj-pkm"
+      "skillBytes": 16503,
+      "line": "xfj-pkm",
+      "supersededBy": [
+        "asset-ms-prose-prose"
+      ],
+      "supersededKind": "newer-version"
     },
     {
       "name": "沐殇专用宝可梦简介",
@@ -1842,7 +1854,7 @@
       "label": "开书（第 1–10 章）",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 12769,
+      "bytes": 12800,
       "appliesTo": [
         "chapter-blueprint-directory"
       ]
@@ -1854,7 +1866,7 @@
       "label": "大纲驱动（第 11 章起）",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 9825,
+      "bytes": 9856,
       "appliesTo": [
         "chapter-blueprint-directory"
       ]
@@ -2128,7 +2140,7 @@
     "styleSkills": 4,
     "files": 122,
     "sourceBytes": 924648,
-    "skillBytes": 1312324,
+    "skillBytes": 1312479,
     "strippedProtocolBytes": 7213,
     "strippedRefusalBytes": 1686,
     "refusalSentences": 31,

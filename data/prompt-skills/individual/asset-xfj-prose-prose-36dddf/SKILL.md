@@ -16,6 +16,8 @@ usage: "每章一次"
 usage_note: "搞笑沙雕风。"
 series: "沐殇定制正文提示词"
 updated: "2025-12-17T03:31:48.000Z"
+superseded_by: ["asset-ms-prose-prose"]
+superseded_kind: newer-version
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

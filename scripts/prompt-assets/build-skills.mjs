@@ -331,6 +331,24 @@ const EXCLUDED = {
   '牧殇角色提示词': '是「宝可梦主角信息卡」去掉 Role/Constraints 外壳的裸版本，字段完全被后者覆盖',
 }
 
+// ── 被取代的版本 ────────────────────────────────────────────────────────────
+
+/**
+ * 旧版 → 取代它的新版。
+ *
+ * 「沐殇定制」5 份是小飞鸡 2025-11 做的，沐殇 2025-12 在此基础上扩写成
+ * 「沐殇专用」系列并持续更新到 2026-03（细纲行级重合 68%、角色卡 84%，
+ * 篇幅 2.6 / 1.9 倍）。作者本人在论坛只保留了自己那套，所以以沐殇版为准。
+ *
+ * 键是旧版资产名，值是取代它的新版资产名。
+ * 界面上旧版折叠、默认不给绑；已绑的项目仍可见（否则解不掉）。
+ */
+const SUPERSEDED_BY_ASSET = {
+  沐殇定制章纲: '沐殇专用宝可梦章纲',
+  沐殇定制细纲: '沐殇专用宝可梦细纲',
+  沐殇定制正文提示词: '沐殇专用宝可梦正文',
+}
+
 // ── 互斥分支拆分表 ──────────────────────────────────────────────────────────
 
 /** 这些文件的两种模式是同一个注入点上的二选一，拆开各自成立。 */
@@ -1159,6 +1177,12 @@ for (const [name, info] of orderedAssets) {
       ...(appliesTo ? [`applies_to: [${appliesTo.join(', ')}]`] : []),
       ...(advisory ? ['bind_recommendation: advisory', `advisory_reason: ${advisory.kind}`] : []),
       ...(MODE_SPLITS[name] ? [`superseded_by: [${id}-mode-main, ${id}-mode-minor]`] : []),
+      // 旧版被新版取代：这里只记「有更新版本」，具体指向哪个 id 在遍历结束后回填
+      // （那时才能确定新版拿到的 skillId）。
+      // 注意：同时被拆分（MODE_SPLITS）的旧版，`superseded_by` 已被父本→分支占用，
+      // 回填时以「新版」为准——它对作者更有用：分支是同一份的两种模式，
+      // 新版是另一个更好的版本。拆分关系留在 manifest.modeSplits 里。
+      ...(SUPERSEDED_BY_ASSET[name] ? ['superseded_kind: newer-version'] : []),
       ...(mutexRivals(name).length
         ? [`slot_mutex: [${mutexRivals(name).map(rival => `"${rival}"`).join(', ')}]`]
         : []),
@@ -1220,6 +1244,8 @@ for (const [name, info] of orderedAssets) {
             ? [`usage_note: ${JSON.stringify(`${label}：${STEP_BY_ASSET.get(name).note}`)}`]
             : []),
           ...(appliesTo ? [`applies_to: [${appliesTo.join(', ')}]`] : []),
+          // 旧版拆出的分支同样要被新版取代（回填时补 superseded_by）。
+          ...(SUPERSEDED_BY_ASSET[name] ? ['superseded_kind: newer-version'] : []),
           `removed_other_mode_lines: ${removed}`,
           `dropped_sections: ${JSON.stringify([...droppedByVariant])}`,
         ],
@@ -1389,6 +1415,44 @@ for (const [name, info] of orderedAssets) {
         skillBytes: bytes,
       })
       if (bytes > MAX_BYTES) problems.push(`${name} ${(bytes / 1024).toFixed(1)}KB 超过 64KiB`)
+    }
+  }
+}
+
+// ── 回填「旧版被新版取代」的指向 ────────────────────────────────────────────
+//
+// 遍历时还不知道新版会拿到什么 skillId（id 是按名字稳定分配、但遍历顺序固定），
+// 所以先只写 `superseded_kind`，到这里统一把 `superseded_by` 补进已经写出的文件。
+// 代价是这几份要重写一次，收益是不必为了回填去改动 id 分配顺序。
+{
+  const supersededFile = id => {
+    const file = path.join(OUT, 'individual', id, 'SKILL.md')
+    return existsSync(file) ? file : null
+  }
+  for (const [oldName, newName] of Object.entries(SUPERSEDED_BY_ASSET)) {
+    const oldRecord = manifest.assets.find(asset => asset.name === oldName)
+    const newRecord = manifest.assets.find(asset => asset.name === newName)
+    if (!oldRecord?.skillId || !newRecord?.skillId) continue
+
+    // 父本 + 它拆出来的两条分支一起淘汰：三者内容同源，转版要一整套转。
+    const ids = [oldRecord.skillId]
+    if (MODE_SPLITS[oldName]) ids.push(`${oldRecord.skillId}-mode-main`, `${oldRecord.skillId}-mode-minor`)
+
+    for (const id of ids) {
+      const file = supersededFile(id)
+      if (!file) continue
+      const text = readFileSync(file, 'utf8')
+      // 父本的 `superseded_by` 可能已被「父本→分支」占用，直接替换成新版。
+      const replaced = text.replace(/^superseded_by: .*$/m, `superseded_by: ["${newRecord.skillId}"]`)
+      const next = replaced === text
+        ? text.replace(/^(superseded_kind: newer-version)$/m, `superseded_by: ["${newRecord.skillId}"]\n$1`)
+        : replaced
+      writeFileSync(file, next, 'utf8')
+      const asset = manifest.assets.find(entry => entry.skillId === id)
+      if (asset) {
+        asset.supersededBy = [newRecord.skillId]
+        asset.supersededKind = 'newer-version'
+      }
     }
   }
 }
