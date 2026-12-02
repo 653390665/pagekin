@@ -9,8 +9,6 @@ kind: guidance
 source_asset: "风华长篇大纲测试"
 source_bytes: 11566
 format: long
-domain: 通用
-styles: [tomato]
 author: "风华"
 line: "fh-volume"
 line_label: "风华 · 卷纲长篇"

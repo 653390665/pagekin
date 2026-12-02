@@ -9,8 +9,6 @@ kind: guidance
 source_asset: "lwl-章节列表生成"
 source_bytes: 1252
 format: long
-domain: 通用
-styles: [tomato]
 author: "lwl"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"

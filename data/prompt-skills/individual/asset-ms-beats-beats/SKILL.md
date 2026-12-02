@@ -9,7 +9,6 @@ kind: guidance
 source_asset: "沐殇专用宝可梦细纲"
 source_bytes: 34750
 format: universal
-domain: pokemon
 author: "沐殇"
 line: "ms-pokemon"
 line_label: "沐殇 · 宝可梦（自有）"

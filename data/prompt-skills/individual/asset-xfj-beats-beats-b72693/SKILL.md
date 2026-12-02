@@ -9,7 +9,6 @@ kind: guidance
 source_asset: "【小飞鸡】长篇细纲_一次十章可循环，双模式使用_"
 source_bytes: 29457
 format: long
-domain: 通用
 author: "小飞鸡"
 line: "xfj-long"
 line_label: "小飞鸡 · 中文长篇通用"

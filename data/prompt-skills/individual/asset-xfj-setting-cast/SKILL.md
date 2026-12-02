@@ -9,8 +9,6 @@ kind: guidance
 source_asset: "【小飞鸡】长篇角色卡生成（支持主角配角双模式）"
 source_bytes: 19783
 format: long
-domain: 通用
-styles: [deslop]
 author: "小飞鸡"
 line: "xfj-long"
 line_label: "小飞鸡 · 中文长篇通用"

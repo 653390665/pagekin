@@ -9,8 +9,6 @@ kind: guidance
 source_asset: "沐殇专用克苏鲁章纲"
 source_bytes: 67899
 format: long
-domain: cthulhu
-styles: [tomato, colloquial]
 author: "沐殇"
 line: "ms-cthulhu"
 line_label: "沐殇 · 克苏鲁求生"

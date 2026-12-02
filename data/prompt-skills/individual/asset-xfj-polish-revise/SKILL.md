@@ -9,8 +9,6 @@ kind: guidance
 source_asset: "【小飞鸡】正文去AI高频词+润色"
 source_bytes: 11103
 format: universal
-domain: 通用
-styles: [deslop]
 author: "小飞鸡"
 line: "xfj-long"
 line_label: "小飞鸡 · 中文长篇通用"

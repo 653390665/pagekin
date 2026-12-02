@@ -9,7 +9,6 @@ kind: guidance
 source_asset: "fire定制脑洞"
 source_bytes: 5967
 format: long
-domain: 通用
 author: "小飞鸡"
 line: "fire-en"
 line_label: "小飞鸡 · fire 英文长篇"

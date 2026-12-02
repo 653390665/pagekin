@@ -10,7 +10,6 @@ source_asset: "fire定制细纲"
 variant_of: "asset-xfj-beats-beats-092626"
 mode: minor
 format: long
-domain: 通用
 author: "小飞鸡"
 line: "fire-en"
 line_label: "小飞鸡 · fire 英文长篇"

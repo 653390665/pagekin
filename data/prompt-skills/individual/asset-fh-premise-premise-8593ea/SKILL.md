@@ -9,7 +9,6 @@ kind: guidance
 source_asset: "【风华出品】一键融梗换心"
 source_bytes: 5830
 format: universal
-domain: 通用
 author: "风华"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"

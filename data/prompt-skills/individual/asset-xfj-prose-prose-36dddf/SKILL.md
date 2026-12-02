@@ -9,8 +9,6 @@ kind: guidance
 source_asset: "沐殇定制正文提示词"
 source_bytes: 15477
 format: long
-domain: pokemon
-styles: [tomato, colloquial, deslop]
 author: "小飞鸡"
 line: "xfj-pkm"
 line_label: "小飞鸡 · 沐殇宝可梦（定制）"

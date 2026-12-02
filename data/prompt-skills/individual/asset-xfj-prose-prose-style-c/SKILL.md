@@ -8,8 +8,6 @@ stage: drafting
 kind: style
 source_asset: "乐乐乐专用正文提示词"
 format: universal
-domain: 通用
-styles: [tomato, colloquial, deslop]
 author: "小飞鸡"
 line: "lelele-style"
 line_label: "小飞鸡 · 乐乐乐语体（6 档）"

@@ -9,8 +9,6 @@ kind: guidance
 source_asset: "天马-番茄短篇-清澈版"
 source_bytes: 892
 format: short
-domain: 通用
-styles: [tomato, deslop]
 author: "天马"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"

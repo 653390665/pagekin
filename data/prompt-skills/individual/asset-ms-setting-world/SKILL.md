@@ -9,7 +9,6 @@ kind: guidance
 source_asset: "沐殇专用克苏鲁世界观"
 source_bytes: 27831
 format: long
-domain: cthulhu
 author: "沐殇"
 line: "ms-cthulhu"
 line_label: "沐殇 · 克苏鲁求生"

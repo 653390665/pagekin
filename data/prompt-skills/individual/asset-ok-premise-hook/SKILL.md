@@ -9,8 +9,6 @@ kind: guidance
 source_asset: "爆款-番茄风【金手指】"
 source_bytes: 4618
 format: universal
-domain: 通用
-styles: [tomato]
 author: "ok"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"

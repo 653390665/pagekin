@@ -9,8 +9,6 @@ kind: guidance
 source_asset: "短篇直出"
 source_bytes: 5769
 format: short
-domain: 通用
-styles: [colloquial, deslop]
 author: "风华"
 line: "fh-short-paid"
 line_label: "风华 · 短篇付费"

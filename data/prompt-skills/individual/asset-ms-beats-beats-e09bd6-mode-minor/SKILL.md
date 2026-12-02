@@ -10,8 +10,6 @@ source_asset: "沐殇专用克苏鲁细纲"
 variant_of: "asset-ms-beats-beats-e09bd6"
 mode: minor
 format: long
-domain: cthulhu
-styles: [literary]
 author: "沐殇"
 line: "ms-cthulhu"
 line_label: "沐殇 · 克苏鲁求生"

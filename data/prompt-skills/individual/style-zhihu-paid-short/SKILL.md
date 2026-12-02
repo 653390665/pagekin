@@ -11,8 +11,6 @@ author: "自写风格档"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"
 format: universal
-domain: 通用
-styles: [zhihu]
 usage: "起草阶段语体档：与其他风格档二选一"
 usage_note: "知乎盐选付费短篇语体"
 ---

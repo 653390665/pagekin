@@ -9,7 +9,6 @@ kind: guidance
 source_asset: "【风华出品】老福特乙女大纲(第二步）④"
 source_bytes: 4713
 format: short
-domain: otome
 author: "风华"
 line: "fh-lof"
 line_label: "风华 · 老福特同人"

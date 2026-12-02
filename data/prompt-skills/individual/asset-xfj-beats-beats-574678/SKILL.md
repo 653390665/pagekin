@@ -9,7 +9,6 @@ kind: guidance
 source_asset: "沐殇定制细纲"
 source_bytes: 13215
 format: universal
-domain: pokemon
 author: "小飞鸡"
 line: "xfj-pkm"
 line_label: "小飞鸡 · 沐殇宝可梦（定制）"

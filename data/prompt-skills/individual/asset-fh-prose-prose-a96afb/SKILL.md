@@ -9,8 +9,6 @@ kind: guidance
 source_asset: "番茄正文过保底2"
 source_bytes: 3300
 format: short
-domain: 通用
-styles: [tomato, colloquial]
 author: "风华"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"

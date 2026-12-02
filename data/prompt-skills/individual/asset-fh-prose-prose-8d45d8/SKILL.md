@@ -9,8 +9,6 @@ kind: guidance
 source_asset: "【风华出品】私有化流程4"
 source_bytes: 13346
 format: short
-domain: 通用
-styles: [zhihu, colloquial, deslop]
 author: "风华"
 line: "fh-private"
 line_label: "风华 · 私有化流程"

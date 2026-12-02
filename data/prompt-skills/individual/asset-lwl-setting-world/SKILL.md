@@ -9,7 +9,6 @@ kind: guidance
 source_asset: "lwl-世界观生成"
 source_bytes: 5701
 format: universal
-domain: anime
 author: "lwl"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"

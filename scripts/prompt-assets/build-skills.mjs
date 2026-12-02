@@ -917,19 +917,17 @@ const HEADER = [
 /**
  * 四轴的标签行（写进 frontmatter）。
  *
- * 只写「人看得出来、且判得准」的三个：
- *   format   通用 / 长篇 / 短篇       —— 输入来源可靠（原始资产显式声明）
- *   domain   通用 / cthulhu / ...     —— 同一份清单，按题材分
- *   styles   番茄爽文 / 知乎 / 去AI味 —— 语体标记
- * mechanism 不写：它由正文正则标注，实测误标明显（27 条被判成「系统流」，含书名简介类），
- * 写进 Skill 只会让作者在选的时候被误导。它仍留在 inventory.json 里供排查。
+ * 只写一项：`format`（通用 / 长篇 / 短篇）。
+ *
+ * 为什么不写 `domain` 和 `styles`：原始 127 份导出**没有任何 frontmatter**，
+ * 这两个字段是 ingest 从正文关键词猜出来的。抽查：
+ *   - `domain`  10 条里错 1 条（老福特脑洞生成器的正文一次没提老福特）
+ *   - `styles`  84 个标签里 7 个在正文中找不到依据
+ * 猜错的标签比没有标签更糟——它会让人按错误的前提做选择。
+ * 它们仍留在 inventory.json 里供排查，只是不再进 SKILL.md。
  */
 function tagLines(info) {
-  return [
-    ...(info.format ? [`format: ${info.format}`] : []),
-    ...(info.domain ? [`domain: ${info.domain}`] : []),
-    ...(info.styles?.length ? [`styles: [${info.styles.join(', ')}]`] : []),
-  ]
+  return info.format ? [`format: ${info.format}`] : []
 }
 
 /**
@@ -1328,8 +1326,6 @@ for (const [name, info] of orderedAssets) {
           'line: "(散件)"',
           'line_label: "散件（不属于任何产品线）"',
           'format: universal',
-          'domain: 通用',
-          ...(STYLE_TAGS[name] ? [`styles: [${STYLE_TAGS[name].join(', ')}]`] : []),
           'usage: "起草阶段语体档：与其他风格档二选一"',
           `usage_note: ${JSON.stringify(name === 'style-tomato-serial' ? '番茄/飞卢连载语体'
             : name === 'style-zhihu-paid-short' ? '知乎盐选付费短篇语体'

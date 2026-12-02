@@ -9,8 +9,6 @@ kind: guidance
 source_asset: "【小飞鸡】五个长篇脑洞任你挑~开书没灵感？用我！"
 source_bytes: 6051
 format: long
-domain: 通用
-styles: [tomato]
 author: "小飞鸡"
 line: "xfj-long"
 line_label: "小飞鸡 · 中文长篇通用"

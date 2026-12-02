@@ -9,7 +9,6 @@ kind: guidance
 source_asset: "lwl-事件生成"
 source_bytes: 1384
 format: universal
-domain: 通用
 author: "lwl"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"

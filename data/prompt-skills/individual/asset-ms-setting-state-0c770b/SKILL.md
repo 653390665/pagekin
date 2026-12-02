@@ -9,7 +9,6 @@ kind: guidance
 source_asset: "沐殇专用克苏鲁主角及主角团核心成员信息卡"
 source_bytes: 11550
 format: universal
-domain: cthulhu
 author: "沐殇"
 line: "ms-cthulhu"
 line_label: "沐殇 · 克苏鲁求生"

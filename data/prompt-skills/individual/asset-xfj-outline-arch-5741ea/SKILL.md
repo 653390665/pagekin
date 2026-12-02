@@ -9,8 +9,6 @@ kind: guidance
 source_asset: "沐殇定制大纲"
 source_bytes: 31044
 format: long
-domain: pokemon
-styles: [tomato]
 author: "小飞鸡"
 line: "xfj-pkm"
 line_label: "小飞鸡 · 沐殇宝可梦（定制）"

@@ -10,8 +10,6 @@ source_asset: "【小飞鸡】长篇角色卡生成（支持主角配角双模�
 variant_of: "asset-xfj-setting-cast"
 mode: main
 format: long
-domain: 通用
-styles: [deslop]
 author: "小飞鸡"
 line: "xfj-long"
 line_label: "小飞鸡 · 中文长篇通用"

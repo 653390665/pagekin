@@ -9,7 +9,6 @@ kind: guidance
 source_asset: "【风华出品】根据卷纲生成15章大纲（第四步）"
 source_bytes: 1763
 format: long
-domain: 通用
 author: "风华"
 line: "fh-volume"
 line_label: "风华 · 卷纲长篇"

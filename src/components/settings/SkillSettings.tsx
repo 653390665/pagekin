@@ -119,23 +119,6 @@ const FORMAT_COPY: Record<string, readonly [string, string]> = {
   universal: ['通用', 'Universal'],
 }
 
-const DOMAIN_COPY: Record<string, readonly [string, string]> = {
-  通用: ['通用', 'General'],
-  cthulhu: ['克苏鲁', 'Cthulhu'],
-  pokemon: ['宝可梦', 'Pokémon'],
-  otome: ['老福特乙女', 'Otome'],
-  anime: ['二次元', 'Anime'],
-}
-
-const STYLE_COPY: Record<string, readonly [string, string]> = {
-  tomato: ['番茄爽文', 'Tomato'],
-  zhihu: ['知乎短篇', 'Zhihu'],
-  qimao: ['七猫保底', 'Qimao'],
-  colloquial: ['口语化', 'Colloquial'],
-  deslop: ['去AI味', 'De-slop'],
-  literary: ['克制文学', 'Literary'],
-}
-
 const REASON_COPY: Record<string, readonly [string, string]> = {
   'relative-reference': ['引用了未随 Skill 提供的文件', 'References files that are not included with the skill'],
   'script-dependency': ['依赖脚本', 'Requires scripts'],
@@ -482,14 +465,12 @@ export default function SkillSettings() {
       meta.author,
       meta.line,
       meta.lineLabel,
-      meta.domain,
       meta.format,
-      ...(meta.styles ?? []),
     ].filter(Boolean).join(' ').toLowerCase()
+    // 中文别名也要能搜到：作者搜「天马」（frontmatter 里是 `Tenma`）、
+    // 形态搜「长篇」（frontmatter 里是 `long`）。
     const chinese = [
-      meta.domain ? DOMAIN_COPY[meta.domain]?.[0] : null,
       meta.format ? FORMAT_COPY[meta.format]?.[0] : null,
-      ...(meta.styles ?? []).map(style => STYLE_COPY[style]?.[0]),
     ].filter(Boolean).join(' ')
     return direct.includes(query) || chinese.includes(skillQuery.trim())
   }
@@ -586,22 +567,12 @@ export default function SkillSettings() {
                     .filter(Boolean).join(' · ')}
               </span>
             )}
-            {(skill.writingSkill.metadata.format || skill.writingSkill.metadata.domain) && (
+            {skill.writingSkill.metadata.format && (
               <span style={{ color: 'var(--color-text)' }}>
-                {[
-                  skill.writingSkill.metadata.format
-                    ? text(
-                      FORMAT_COPY[skill.writingSkill.metadata.format]?.[0] ?? skill.writingSkill.metadata.format,
-                      FORMAT_COPY[skill.writingSkill.metadata.format]?.[1] ?? skill.writingSkill.metadata.format,
-                    )
-                    : null,
-                  skill.writingSkill.metadata.domain
-                    ? text(
-                      DOMAIN_COPY[skill.writingSkill.metadata.domain]?.[0] ?? skill.writingSkill.metadata.domain,
-                      DOMAIN_COPY[skill.writingSkill.metadata.domain]?.[1] ?? skill.writingSkill.metadata.domain,
-                    )
-                    : null,
-                ].filter(Boolean).join(' · ')}
+                {text(
+                  FORMAT_COPY[skill.writingSkill.metadata.format]?.[0] ?? skill.writingSkill.metadata.format,
+                  FORMAT_COPY[skill.writingSkill.metadata.format]?.[1] ?? skill.writingSkill.metadata.format,
+                )}
               </span>
             )}
             <span>{formatBytes(skill.writingSkill.utf8Bytes)}</span>
@@ -629,19 +600,6 @@ export default function SkillSettings() {
               </span>
             )}
           </div>
-          {(skill.writingSkill.metadata.styles?.length ?? 0) > 0 && (
-            <div className="mt-1 flex flex-wrap gap-1">
-              {skill.writingSkill.metadata.styles!.map(style => (
-                <span
-                  key={style}
-                  className="rounded-full px-2 py-0.5 text-[0.65rem] text-[var(--color-text-secondary)]"
-                  style={{ background: 'var(--color-hover)' }}
-                >
-                  {text(STYLE_COPY[style]?.[0] ?? style, STYLE_COPY[style]?.[1] ?? style)}
-                </span>
-              ))}
-            </div>
-          )}
         </div>
         {skill.source === 'user' && (
           <Button variant="ghost" size="icon" onClick={() => uninstall(skill)} disabled={busy} aria-label={text(`卸载 ${skillLabel(skill)}`, `Uninstall ${skillLabel(skill)}`)}>

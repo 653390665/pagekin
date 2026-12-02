@@ -9,8 +9,6 @@ kind: guidance
 source_asset: "fire定制正文"
 source_bytes: 8112
 format: long
-domain: 通用
-styles: [colloquial, deslop]
 author: "小飞鸡"
 line: "fire-en"
 line_label: "小飞鸡 · fire 英文长篇"

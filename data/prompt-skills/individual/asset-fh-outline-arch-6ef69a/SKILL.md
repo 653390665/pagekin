@@ -9,7 +9,6 @@ kind: guidance
 source_asset: "【风华出品】老福特爽文大纲(第二步）①"
 source_bytes: 983
 format: universal
-domain: otome
 author: "风华"
 line: "fh-lof"
 line_label: "风华 · 老福特同人"

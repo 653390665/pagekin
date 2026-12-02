@@ -9,7 +9,6 @@ kind: guidance
 source_asset: "【小飞鸡】长篇超宏大世界观"
 source_bytes: 43656
 format: long
-domain: 通用
 author: "小飞鸡"
 line: "xfj-long"
 line_label: "小飞鸡 · 中文长篇通用"

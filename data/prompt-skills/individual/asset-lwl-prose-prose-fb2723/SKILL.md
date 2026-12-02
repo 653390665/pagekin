@@ -9,7 +9,6 @@ kind: guidance
 source_asset: "lwl-顶级提示0.01"
 source_bytes: 3737
 format: universal
-domain: 通用
 author: "lwl"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"

@@ -9,8 +9,6 @@ kind: guidance
 source_asset: "沐殇专用克苏鲁配角信息卡"
 source_bytes: 15254
 format: universal
-domain: cthulhu
-styles: [deslop]
 author: "沐殇"
 line: "ms-cthulhu"
 line_label: "沐殇 · 克苏鲁求生"

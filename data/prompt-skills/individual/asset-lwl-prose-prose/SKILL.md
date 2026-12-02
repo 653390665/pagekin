@@ -9,8 +9,6 @@ kind: guidance
 source_asset: "lwl-爆款短篇仿写与黄金开篇"
 source_bytes: 2092
 format: short
-domain: 通用
-styles: [colloquial]
 author: "lwl"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"

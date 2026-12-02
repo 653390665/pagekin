@@ -9,8 +9,6 @@ kind: guidance
 source_asset: "锅盖润色扩写，去AI味《灵光版》"
 source_bytes: 1792
 format: long
-domain: 通用
-styles: [deslop, literary]
 author: "锅盖"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"

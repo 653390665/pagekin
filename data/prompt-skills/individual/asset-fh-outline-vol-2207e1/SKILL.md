@@ -9,7 +9,6 @@ kind: guidance
 source_asset: "【风华出品】生成卷纲，并确定总章节数（第三步）"
 source_bytes: 1595
 format: long
-domain: 通用
 author: "风华"
 line: "fh-volume"
 line_label: "风华 · 卷纲长篇"

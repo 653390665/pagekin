@@ -9,7 +9,6 @@ kind: guidance
 source_asset: "【风华出品】老福特通用正文（第三步）"
 source_bytes: 971
 format: universal
-domain: 通用
 author: "风华"
 line: "fh-lof"
 line_label: "风华 · 老福特同人"

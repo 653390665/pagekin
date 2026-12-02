@@ -196,17 +196,20 @@ export interface WritingSkillMetadata {
   usage?: string
   usageNote?: string
   /**
-   * 四轴里能给人看的那三个（OpenFic 分类）。
+   * 创作形态：长篇 / 短篇 / 通用。
    *
-   * 它们**不参与任何运行时判断**——不决定注入点、不决定槽位、不过滤。
-   * 唯一用途是让设置页显示「长篇 · 克苏鲁 · 番茄爽文」，并让作者在名字之外
-   * 多一个辨认依据。缺省表示原始资产没标。
+   * 这是四轴里唯一保留的一项。原始 127 份导出**没有任何 frontmatter**——
+   * `domain` / `mechanism` / `format` 全是 ingest 脚本从正文关键词猜的。
+   * 抽查证据：`domain` 10 条里错 1 条（老福特脑洞生成器的正文一次没提老福特），
+   * `mechanism` 27 条「系统流」里 6 条正文只提了一两次。
    *
-   * 为什么不收 `mechanism`：它由正文正则标注，实测误标明显，展示会误导。
+   * 只有 `format` 站得住：与标题里的「长篇/短篇」线索零冲突，且 `detectFormat`
+   * 优先采信名字，只在名字不含形态词时才看正文。
+   *
+   * 它**不参与任何运行时判断**——不决定注入点、不决定槽位、不过滤。
+   * 唯一用途是让作者在名字之外多一个辨认依据。缺省表示原始资产没说。
    */
   format?: 'long' | 'short' | 'universal'
-  domain?: string
-  styles?: readonly string[]
 }
 
 export interface WritingSkillInspection {
@@ -587,10 +590,9 @@ function inspectSkill(raw: string, parsed: {
       ...(fields.advisory_reason?.trim() === 'report' || fields.advisory_reason?.trim() === 'shape-conflict'
         ? { advisoryReason: fields.advisory_reason.trim() as 'report' | 'shape-conflict' }
         : {}),
-      // 四轴标签：只展示，不参与判断。
+      // 形态：只展示，不参与判断。`domain` / `styles` 不再读——它们是猜出来的，
+      // 而猜错的标签比没有标签更糟。
       ...(normalizedFormat(fields.format) ? { format: normalizedFormat(fields.format)! } : {}),
-      ...(fields.domain?.trim() ? { domain: fields.domain.trim() } : {}),
-      ...(normalizedAppliesTo(fields.styles) ? { styles: normalizedAppliesTo(fields.styles)! } : {}),
       ...(normalizedAppliesTo(fields.slot_mutex) ? { slotMutex: normalizedAppliesTo(fields.slot_mutex)! } : {}),
       ...(fields.author?.trim() ? { author: fields.author.trim() } : {}),
       ...(fields.line?.trim() ? { line: fields.line.trim() } : {}),

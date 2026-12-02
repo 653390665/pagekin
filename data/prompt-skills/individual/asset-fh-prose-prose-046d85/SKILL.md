@@ -9,8 +9,6 @@ kind: guidance
 source_asset: "【风华出品】女频过七猫保底"
 source_bytes: 5362
 format: long
-domain: 通用
-styles: [tomato, qimao, colloquial]
 author: "风华"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"

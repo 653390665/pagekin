@@ -10,7 +10,6 @@ source_asset: "【小飞鸡】长篇细纲_一次十章可循环，双模式使�
 variant_of: "asset-xfj-beats-beats-b72693"
 mode: main
 format: long
-domain: 通用
 author: "小飞鸡"
 line: "xfj-long"
 line_label: "小飞鸡 · 中文长篇通用"

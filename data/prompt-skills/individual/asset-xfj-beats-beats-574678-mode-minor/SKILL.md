@@ -10,7 +10,6 @@ source_asset: "沐殇定制细纲"
 variant_of: "asset-xfj-beats-beats-574678"
 mode: minor
 format: universal
-domain: pokemon
 author: "小飞鸡"
 line: "xfj-pkm"
 line_label: "小飞鸡 · 沐殇宝可梦（定制）"

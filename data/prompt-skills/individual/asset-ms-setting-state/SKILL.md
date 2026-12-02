@@ -9,8 +9,6 @@ kind: guidance
 source_asset: "沐殇专用宝可梦配角信息卡"
 source_bytes: 9334
 format: universal
-domain: pokemon
-styles: [deslop]
 author: "沐殇"
 line: "ms-pokemon"
 line_label: "沐殇 · 宝可梦（自有）"

@@ -9,7 +9,6 @@ kind: guidance
 source_asset: "【风华出品】短篇专属一键破解爆款小说并生成脑洞(第一步）"
 source_bytes: 3000
 format: short
-domain: 通用
 author: "风华"
 line: "fh-short-paid"
 line_label: "风华 · 短篇付费"

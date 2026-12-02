@@ -9,7 +9,6 @@ kind: guidance
 source_asset: "【风华出品】短篇拆文仿写"
 source_bytes: 5536
 format: short
-domain: 通用
 author: "风华"
 line: "fh-private"
 line_label: "风华 · 私有化流程"

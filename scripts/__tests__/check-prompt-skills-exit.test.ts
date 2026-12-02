@@ -121,7 +121,7 @@ describe('check-prompt-skills 的退出码', () => {
 
     const { code, out } = runCheck(cwd)
     expect(code).toBe(1)
-    expect(out).toContain('四轴标签')
+    expect(out).toContain('format')
     expect(out).toContain(PARENT)
   })
 
@@ -160,32 +160,31 @@ describe('check-prompt-skills 的退出码', () => {
     expect(out).toContain('chapter-draft')
   })
 
-  it('domain 在正文里找不到依据 → exit 1', () => {
-    // 这条挡的是「标签靠正文关键词猜」。判据是：标了某题材，正文里该题材的核心词
-    // 一次都没出现。天马-通用章节大纲 就被误标成 cthulhu——正文里「克苏鲁」只是
-    // 给用户填的一个示例值（「例如：…克苏鲁神话…」），不等于这份文件讲克苏鲁。
+  it('写回已弃用的 domain → exit 1', () => {
+    // `domain` / `styles` / `mechanism` 全是 ingest 从正文关键词猜的，已从产物里拿掉。
+    // 这条挡住「改回旧格式」：再写一次就失败，避免推断出来的标签悄悄回来。
     const cwd = sandbox()
     const file = skillFile(cwd, 'asset-tm-outline-arch')
     const raw = fs.readFileSync(file, 'utf8')
-    // 断言前置：这条现在是「通用」，先把它改成 cthulhu 才谈得上误标。
-    expect(raw).toMatch(/^domain: 通用$/m)
-    fs.writeFileSync(file, raw.replace(/^domain: 通用$/m, 'domain: cthulhu'), 'utf8')
+    expect(raw).not.toMatch(/^domain:/m)
+    fs.writeFileSync(file, raw.replace(/^(format: .*)$/m, '$1\ndomain: 通用'), 'utf8')
 
     const { code, out } = runCheck(cwd)
     expect(code).toBe(1)
-    expect(out).toContain('domain 与正文不符')
-    expect(out).toContain('asset-tm-outline-arch')
+    expect(out).toContain('已弃用')
+    expect(out).toContain('domain')
   })
 
-  it('domain 与正文相符时不报错', () => {
-    // 反方向：真的讲克苏鲁的那几条不该被误伤。
+  it('写回已弃用的 styles → exit 1', () => {
     const cwd = sandbox()
-    const file = skillFile(cwd, 'asset-ms-outline-arch')
+    const file = skillFile(cwd, 'asset-xfj-beats-beats')
     const raw = fs.readFileSync(file, 'utf8')
-    expect(raw).toMatch(/^domain: cthulhu$/m)
-    expect(raw).toContain('克苏鲁')
+    expect(raw).not.toMatch(/^styles:/m)
+    fs.writeFileSync(file, raw.replace(/^(format: .*)$/m, '$1\nstyles: [tomato]'), 'utf8')
 
-    const { code } = runCheck(cwd)
-    expect(code).toBe(0)
+    const { code, out } = runCheck(cwd)
+    expect(code).toBe(1)
+    expect(out).toContain('已弃用')
+    expect(out).toContain('styles')
   })
 })

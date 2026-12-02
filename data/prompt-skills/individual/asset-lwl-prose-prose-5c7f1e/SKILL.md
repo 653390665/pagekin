@@ -9,8 +9,6 @@ kind: guidance
 source_asset: "lwl-知乎短文"
 source_bytes: 871
 format: universal
-domain: 通用
-styles: [zhihu]
 author: "lwl"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"

@@ -9,7 +9,6 @@ kind: guidance
 source_asset: "【风华出品】长短篇通用正文（最后一步）"
 source_bytes: 3042
 format: universal
-domain: 通用
 author: "风华"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"

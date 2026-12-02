@@ -9,8 +9,6 @@ kind: guidance
 source_asset: "天马-脑洞生成-番茄爆款"
 source_bytes: 3176
 format: universal
-domain: 通用
-styles: [tomato]
 author: "天马"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"

@@ -9,7 +9,6 @@ kind: guidance
 source_asset: "【风华出品】老福特观影大纲(第二步）③"
 source_bytes: 3394
 format: universal
-domain: otome
 author: "风华"
 line: "fh-lof"
 line_label: "风华 · 老福特同人"

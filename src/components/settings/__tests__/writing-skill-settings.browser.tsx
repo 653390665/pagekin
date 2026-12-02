@@ -410,8 +410,6 @@ describe('writing skill settings', () => {
             'stage: planning',
             'kind: guidance',
             'format: long',
-            'domain: cthulhu',
-            'styles: [tomato, colloquial]',
             '---',
             'Beats.',
           ].join('\n'),
@@ -423,14 +421,16 @@ describe('writing skill settings', () => {
     await act(async () => root?.render(<SkillSettings />))
 
     const library = page.getByRole('region', { name: 'Skill library' })
-    // 「长篇 · 克苏鲁」一行，外加以 chips 显示的语体。
-    await expect.element(library.getByText('Long · Cthulhu')).toBeVisible()
-    await expect.element(library.getByText('Tomato', { exact: true })).toBeVisible()
-    await expect.element(library.getByText('Colloquial', { exact: true })).toBeVisible()
+    // 只显示形态。题材与语体是 ingest 猜的，已从产物和界面上去掉。
+    await expect.element(library.getByText('Long', { exact: true })).toBeVisible()
+    // 「长篇 · 克苏鲁」这种拼接行已经不存在了。
+    expect(library.element().textContent ?? '').not.toContain('Long · ')
+    // 语体 chips 也没有了。
+    expect(library.element().textContent ?? '').not.toContain('Tomato')
   })
 
-  it('omits the tag line when a skill has neither format nor domain', async () => {
-    // 内置 Skill 没有这些字段；不能显示成空字符串或“undefined · undefined”。
+  it('omits the tag line when a skill has no format', async () => {
+    // 内置 Skill 没有 format；不能显示成空字符串或“undefined”。
     const library = page.getByRole('region', { name: 'Skill library' })
     await expect.element(library.getByText('Long-form Continuity and Scene Progression')).toBeVisible()
     expect(library.element().textContent ?? '').not.toContain('undefined')
@@ -446,8 +446,8 @@ describe('writing skill settings', () => {
           baseDir: 'managed://skills/cthulhu-beats',
           filePath: 'managed://skills/cthulhu-beats/SKILL.md',
           content: [
-            '---', 'name: cthulhu-beats', 'description: Cthulhu beats', 'language: bilingual',
-            'stage: planning', 'kind: guidance', 'format: long', 'domain: cthulhu', '---', 'Beats.',
+            '---', 'name: cthulhu-beats', 'display_name: Cthulhu beats', 'description: Cthulhu beats', 'language: bilingual',
+            'stage: planning', 'kind: guidance', 'format: long', '---', 'Beats.',
           ].join('\n'),
           bundle: { status: 'none' },
         },
@@ -456,8 +456,8 @@ describe('writing skill settings', () => {
           baseDir: 'managed://skills/pokemon-beats',
           filePath: 'managed://skills/pokemon-beats/SKILL.md',
           content: [
-            '---', 'name: pokemon-beats', 'description: Pokémon beats', 'language: bilingual',
-            'stage: planning', 'kind: guidance', 'format: short', 'domain: pokemon', '---', 'Beats.',
+            '---', 'name: pokemon-beats', 'display_name: Pokemon beats', 'description: Pokémon beats', 'language: bilingual',
+            'stage: planning', 'kind: guidance', 'format: short', '---', 'Beats.',
           ].join('\n'),
           bundle: { status: 'none' },
         },
@@ -466,8 +466,8 @@ describe('writing skill settings', () => {
           baseDir: 'managed://skills/pokemon-world',
           filePath: 'managed://skills/pokemon-world/SKILL.md',
           content: [
-            '---', 'name: pokemon-world', 'description: Pokémon world', 'language: bilingual',
-            'stage: planning', 'kind: guidance', 'format: short', 'domain: pokemon', '---', 'World.',
+            '---', 'name: pokemon-world', 'display_name: Pokemon world', 'description: Pokémon world', 'language: bilingual',
+            'stage: planning', 'kind: guidance', 'format: short', '---', 'World.',
           ].join('\n'),
           bundle: { status: 'none' },
         },
@@ -484,10 +484,11 @@ describe('writing skill settings', () => {
 
     await vi.waitFor(() => expect(container?.querySelector('option[value="user:cthulhu-beats"]')).not.toBeNull())
 
+    // 按名字筛（题材标签已经没有了，作者也只能靠名字认）。
     await act(async () => {
-      await page.getByLabelText('Filter skills').fill('克苏鲁')
+      await page.getByLabelText('Filter skills').fill('cthulhu')
     })
-    // 只留下克苏鲁那条；未绑的 pokemon 那条被筛掉。
+    // 只留下克苏鲁那条；未绑的 pokemon-world 被筛掉。
     await vi.waitFor(() => {
       expect(container?.querySelector('option[value="user:cthulhu-beats"]')).not.toBeNull()
       expect(container?.querySelector('option[value="user:pokemon-world"]')).toBeNull()

@@ -9,7 +9,6 @@ kind: guidance
 source_asset: "【风华出品】金牌主编审稿（第一步）"
 source_bytes: 2039
 format: short
-domain: 通用
 author: "风华"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"

@@ -9,8 +9,6 @@ kind: guidance
 source_asset: "【风华出品】一键润色降ai 2.0版本"
 source_bytes: 3477
 format: universal
-domain: 通用
-styles: [colloquial, deslop]
 author: "风华"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"

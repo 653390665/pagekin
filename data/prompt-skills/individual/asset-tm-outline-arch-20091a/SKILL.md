@@ -9,7 +9,6 @@ kind: guidance
 source_asset: "天马-大纲生成-三幕式"
 source_bytes: 3165
 format: universal
-domain: 通用
 author: "天马"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"

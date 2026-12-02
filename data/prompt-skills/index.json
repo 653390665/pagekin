@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-02T06:47:50.703Z",
+  "generatedAt": "2026-12-02T07:41:35.578Z",
   "source": "data/prompt-assets",
   "assets": [
     {
@@ -12,7 +12,7 @@
       "skillId": "asset-fh-prose-prose",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 2821
+      "skillBytes": 2806
     },
     {
       "name": "【风华出品】短篇拆文仿写",
@@ -27,7 +27,7 @@
       "appliesTo": [
         "chapter-draft"
       ],
-      "skillBytes": 7160,
+      "skillBytes": 7145,
       "line": "fh-private"
     },
     {
@@ -43,7 +43,7 @@
       "appliesTo": [
         "generate-core-seed"
       ],
-      "skillBytes": 4645,
+      "skillBytes": 4630,
       "line": "fh-short-paid"
     },
     {
@@ -77,7 +77,7 @@
       "skillId": "asset-fh-prose-prose-a90a9b",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 3086,
+      "skillBytes": 3071,
       "line": "fh-short-paid"
     },
     {
@@ -106,7 +106,7 @@
         "generate-plot-architecture",
         "plot-outline:chapter"
       ],
-      "skillBytes": 10716,
+      "skillBytes": 10685,
       "line": "fh-short-paid"
     },
     {
@@ -137,7 +137,7 @@
       "skillId": "asset-fh-polish-revise",
       "stage": "refinement",
       "kind": "guidance",
-      "skillBytes": 2520
+      "skillBytes": 2505
     },
     {
       "name": "【风华出品】根据卷纲生成15章大纲（第四步）",
@@ -153,7 +153,7 @@
         "generate-plot-architecture",
         "plot-outline:chapter"
       ],
-      "skillBytes": 3348,
+      "skillBytes": 3333,
       "line": "fh-volume"
     },
     {
@@ -178,7 +178,7 @@
       "skillId": "asset-fh-polish-revise-dfb8bd",
       "stage": "refinement",
       "kind": "guidance",
-      "skillBytes": 3084
+      "skillBytes": 3052
     },
     {
       "name": "【风华出品】金牌主编审稿（第一步）",
@@ -190,7 +190,7 @@
       "skillId": "asset-fh-polish-review",
       "stage": "review",
       "kind": "guidance",
-      "skillBytes": 2953
+      "skillBytes": 2938
     },
     {
       "name": "【风华出品】老福特编辑审稿",
@@ -202,7 +202,7 @@
       "skillId": "asset-fh-polish-review-190f46",
       "stage": "review",
       "kind": "guidance",
-      "skillBytes": 1619,
+      "skillBytes": 1605,
       "line": "fh-lof"
     },
     {
@@ -219,7 +219,7 @@
         "generate-plot-architecture",
         "plot-outline:chapter"
       ],
-      "skillBytes": 2328,
+      "skillBytes": 2314,
       "line": "fh-lof"
     },
     {
@@ -236,7 +236,7 @@
         "generate-plot-architecture",
         "plot-outline:chapter"
       ],
-      "skillBytes": 4830,
+      "skillBytes": 4816,
       "line": "fh-lof"
     },
     {
@@ -252,7 +252,7 @@
       "appliesTo": [
         "generate-core-seed"
       ],
-      "skillBytes": 1940,
+      "skillBytes": 1926,
       "line": "fh-lof"
     },
     {
@@ -269,7 +269,7 @@
         "generate-plot-architecture",
         "plot-outline:chapter"
       ],
-      "skillBytes": 2532,
+      "skillBytes": 2518,
       "line": "fh-lof"
     },
     {
@@ -282,7 +282,7 @@
       "skillId": "asset-fh-prose-prose-3f0953",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 1912,
+      "skillBytes": 1897,
       "line": "fh-lof"
     },
     {
@@ -299,7 +299,7 @@
         "generate-plot-architecture",
         "plot-outline:chapter"
       ],
-      "skillBytes": 6145,
+      "skillBytes": 6131,
       "line": "fh-lof"
     },
     {
@@ -324,7 +324,7 @@
       "skillId": "asset-fh-prose-prose-046d85",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 5956
+      "skillBytes": 5905
     },
     {
       "name": "【风华出品】生成卷纲，并确定总章节数（第三步）",
@@ -340,7 +340,7 @@
         "generate-plot-architecture",
         "plot-outline:chapter"
       ],
-      "skillBytes": 3120,
+      "skillBytes": 3105,
       "line": "fh-volume"
     },
     {
@@ -356,7 +356,7 @@
       "appliesTo": [
         "generate-world-building"
       ],
-      "skillBytes": 1920
+      "skillBytes": 1905
     },
     {
       "name": "【风华出品】私有化流程1",
@@ -371,7 +371,7 @@
       "appliesTo": [
         "planning-material-character-extraction"
       ],
-      "skillBytes": 3476,
+      "skillBytes": 3461,
       "line": "fh-private"
     },
     {
@@ -387,7 +387,7 @@
       "appliesTo": [
         "generate-core-seed"
       ],
-      "skillBytes": 3946,
+      "skillBytes": 3931,
       "line": "fh-private"
     },
     {
@@ -404,7 +404,7 @@
         "generate-plot-architecture",
         "plot-outline:chapter"
       ],
-      "skillBytes": 3202,
+      "skillBytes": 3187,
       "line": "fh-private"
     },
     {
@@ -417,7 +417,7 @@
       "skillId": "asset-fh-prose-prose-8d45d8",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 14667,
+      "skillBytes": 14616,
       "line": "fh-private"
     },
     {
@@ -430,7 +430,7 @@
       "skillId": "asset-fh-polish-revise-8d45d8",
       "stage": "refinement",
       "kind": "guidance",
-      "skillBytes": 3742,
+      "skillBytes": 3706,
       "line": "fh-private"
     },
     {
@@ -464,7 +464,7 @@
       "appliesTo": [
         "generate-core-seed"
       ],
-      "skillBytes": 7067
+      "skillBytes": 7052
     },
     {
       "name": "【风华出品】一键润色降ai 1.0版本",
@@ -476,7 +476,7 @@
       "skillId": "asset-fh-polish-revise-af5ab7",
       "stage": "refinement",
       "kind": "guidance",
-      "skillBytes": 4316
+      "skillBytes": 4284
     },
     {
       "name": "【风华出品】一键润色降ai 2.0版本",
@@ -488,7 +488,7 @@
       "skillId": "asset-fh-polish-revise-af68cf",
       "stage": "refinement",
       "kind": "guidance",
-      "skillBytes": 4425
+      "skillBytes": 4381
     },
     {
       "name": "【风华出品】长短篇通用正文（最后一步）",
@@ -500,7 +500,7 @@
       "skillId": "asset-fh-prose-prose-84094f",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 3981
+      "skillBytes": 3966
     },
     {
       "name": "【风华出品】长篇一键破解爆款小说并生成脑洞(第一步备用版）",
@@ -533,7 +533,7 @@
       "skillId": "asset-fh-prose-prose-5f64c5",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 4184
+      "skillBytes": 4148
     },
     {
       "name": "【小飞鸡】爆款短篇第二步，生成短篇小说大纲",
@@ -549,7 +549,7 @@
         "generate-plot-architecture",
         "plot-outline:chapter"
       ],
-      "skillBytes": 8411,
+      "skillBytes": 8380,
       "line": "xfj-short"
     },
     {
@@ -562,7 +562,7 @@
       "skillId": "asset-xfj-prose-prose",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 14863,
+      "skillBytes": 14812,
       "line": "xfj-short"
     },
     {
@@ -578,7 +578,7 @@
       "appliesTo": [
         "generate-core-seed"
       ],
-      "skillBytes": 6179,
+      "skillBytes": 6164,
       "line": "xfj-short"
     },
     {
@@ -600,7 +600,7 @@
       "skillId": "asset-xfj-prose-prose-d96dfd",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 4770,
+      "skillBytes": 4718,
       "line": "xfj-long"
     },
     {
@@ -620,7 +620,7 @@
       "appliesTo": [
         "generate-core-seed"
       ],
-      "skillBytes": 6696,
+      "skillBytes": 6664,
       "line": "xfj-long"
     },
     {
@@ -636,7 +636,7 @@
       "appliesTo": [
         "planning-material-character-extraction"
       ],
-      "skillBytes": 8707,
+      "skillBytes": 8692,
       "bindRecommendation": "advisory",
       "advisoryReason": "report"
     },
@@ -657,7 +657,7 @@
       "appliesTo": [
         "generate-world-building"
       ],
-      "skillBytes": 44201,
+      "skillBytes": 44186,
       "line": "xfj-long"
     },
     {
@@ -673,11 +673,11 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 21993,
+      "skillBytes": 21961,
       "line": "xfj-long",
       "splitBytes": {
-        "main": 17671,
-        "minor": 16676
+        "main": 17639,
+        "minor": 16644
       },
       "variants": [
         "asset-xfj-setting-cast-mode-main",
@@ -702,7 +702,7 @@
         "generate-plot-architecture",
         "plot-outline:chapter"
       ],
-      "skillBytes": 30700,
+      "skillBytes": 30668,
       "line": "xfj-long"
     },
     {
@@ -722,7 +722,7 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 8703,
+      "skillBytes": 8671,
       "line": "xfj-long",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -744,13 +744,13 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 30757,
+      "skillBytes": 30742,
       "line": "xfj-long",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict",
       "splitBytes": {
-        "main": 23327,
-        "minor": 20299
+        "main": 23312,
+        "minor": 20284
       },
       "variants": [
         "asset-xfj-beats-beats-b72693-mode-main",
@@ -771,7 +771,7 @@
       "skillId": "asset-xfj-prose-prose-9c2a1d",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 15875,
+      "skillBytes": 15823,
       "line": "xfj-long"
     },
     {
@@ -784,7 +784,7 @@
       "skillId": "asset-xfj-prose-prose-5fa295",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 6762,
+      "skillBytes": 6718,
       "line": "xfj-long"
     },
     {
@@ -801,7 +801,7 @@
       "skillId": "asset-xfj-polish-revise",
       "stage": "refinement",
       "kind": "guidance",
-      "skillBytes": 11289,
+      "skillBytes": 11257,
       "line": "xfj-long"
     },
     {
@@ -817,7 +817,7 @@
       "appliesTo": [
         "generate-core-seed"
       ],
-      "skillBytes": 5850
+      "skillBytes": 5818
     },
     {
       "name": "短篇直出",
@@ -829,7 +829,7 @@
       "skillId": "asset-fh-prose-prose-386344",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 7142,
+      "skillBytes": 7098,
       "line": "fh-short-paid"
     },
     {
@@ -842,7 +842,7 @@
       "skillId": "asset-fh-prose-prose-cba89c",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 4011
+      "skillBytes": 3959
     },
     {
       "name": "番茄正文过保底2",
@@ -854,7 +854,7 @@
       "skillId": "asset-fh-prose-prose-a96afb",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 4194
+      "skillBytes": 4150
     },
     {
       "name": "风华长篇大纲测试",
@@ -877,7 +877,7 @@
         "generate-plot-architecture",
         "plot-outline:chapter"
       ],
-      "skillBytes": 12921,
+      "skillBytes": 12889,
       "line": "fh-volume"
     },
     {
@@ -893,7 +893,7 @@
       "appliesTo": [
         "planning-material-character-extraction"
       ],
-      "skillBytes": 2700,
+      "skillBytes": 2685,
       "bindRecommendation": "advisory",
       "advisoryReason": "report"
     },
@@ -907,7 +907,7 @@
       "skillId": "asset-gg-prose-prose",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 2052
+      "skillBytes": 2037
     },
     {
       "name": "锅盖男频正文直出《灵光版》",
@@ -919,7 +919,7 @@
       "skillId": "asset-gg-prose-prose-8e329f",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 3405
+      "skillBytes": 3373
     },
     {
       "name": "锅盖润色扩写，去AI味《灵光版》",
@@ -931,7 +931,7 @@
       "skillId": "asset-gg-polish-revise",
       "stage": "refinement",
       "kind": "guidance",
-      "skillBytes": 2729
+      "skillBytes": 2687
     },
     {
       "name": "乐乐乐专用正文提示词",
@@ -969,7 +969,7 @@
       "appliesTo": [
         "generate-core-seed"
       ],
-      "skillBytes": 9325
+      "skillBytes": 9291
     },
     {
       "name": "猫头鹰—短篇拆书",
@@ -984,7 +984,7 @@
       "appliesTo": [
         "planning-material-character-extraction"
       ],
-      "skillBytes": 4510,
+      "skillBytes": 4479,
       "bindRecommendation": "advisory",
       "advisoryReason": "report"
     },
@@ -1006,7 +1006,7 @@
         "generate-plot-architecture",
         "plot-outline:chapter"
       ],
-      "skillBytes": 31653,
+      "skillBytes": 31620,
       "line": "xfj-pkm"
     },
     {
@@ -1026,13 +1026,13 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 14633,
+      "skillBytes": 14617,
       "line": "xfj-pkm",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict",
       "splitBytes": {
-        "main": 12785,
-        "minor": 9841
+        "main": 12769,
+        "minor": 9825
       },
       "variants": [
         "asset-xfj-beats-beats-574678-mode-main",
@@ -1052,7 +1052,7 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 10419,
+      "skillBytes": 10386,
       "line": "xfj-pkm",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1067,7 +1067,7 @@
       "skillId": "asset-xfj-prose-prose-36dddf",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 16451,
+      "skillBytes": 16398,
       "line": "xfj-pkm"
     },
     {
@@ -1092,7 +1092,7 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 10911,
+      "skillBytes": 10878,
       "line": "ms-pokemon"
     },
     {
@@ -1117,7 +1117,7 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 5714,
+      "skillBytes": 5698,
       "line": "ms-pokemon"
     },
     {
@@ -1133,13 +1133,13 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 36706,
+      "skillBytes": 36690,
       "line": "ms-pokemon",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict",
       "splitBytes": {
-        "main": 34930,
-        "minor": 31830
+        "main": 34914,
+        "minor": 31814
       },
       "variants": [
         "asset-ms-beats-beats-mode-main",
@@ -1159,7 +1159,7 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 5414,
+      "skillBytes": 5398,
       "line": "ms-pokemon"
     },
     {
@@ -1175,7 +1175,7 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 22417,
+      "skillBytes": 22384,
       "line": "ms-pokemon",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1190,7 +1190,7 @@
       "skillId": "asset-ms-prose-prose",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 21056,
+      "skillBytes": 21003,
       "line": "ms-pokemon"
     },
     {
@@ -1206,7 +1206,7 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 8546,
+      "skillBytes": 8530,
       "line": "ms-pokemon"
     },
     {
@@ -1232,7 +1232,7 @@
         "generate-plot-architecture",
         "plot-outline:chapter"
       ],
-      "skillBytes": 33559,
+      "skillBytes": 33526,
       "line": "ms-cthulhu"
     },
     {
@@ -1257,7 +1257,7 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 17020,
+      "skillBytes": 16987,
       "line": "ms-cthulhu"
     },
     {
@@ -1273,7 +1273,7 @@
       "appliesTo": [
         "generate-world-building"
       ],
-      "skillBytes": 29045,
+      "skillBytes": 29029,
       "line": "ms-cthulhu"
     },
     {
@@ -1289,13 +1289,13 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 52308,
+      "skillBytes": 52273,
       "line": "ms-cthulhu",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict",
       "splitBytes": {
-        "main": 45494,
-        "minor": 44179
+        "main": 45459,
+        "minor": 44144
       },
       "variants": [
         "asset-ms-beats-beats-e09bd6-mode-main",
@@ -1319,7 +1319,7 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 54670,
+      "skillBytes": 54625,
       "line": "ms-cthulhu",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1334,7 +1334,7 @@
       "skillId": "asset-ms-prose-prose-e09964",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 27137,
+      "skillBytes": 27084,
       "line": "ms-cthulhu"
     },
     {
@@ -1350,7 +1350,7 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 12900,
+      "skillBytes": 12884,
       "line": "ms-cthulhu"
     },
     {
@@ -1376,7 +1376,7 @@
         "generate-plot-architecture",
         "plot-outline:chapter"
       ],
-      "skillBytes": 2015
+      "skillBytes": 2000
     },
     {
       "name": "天马-大纲生成-三幕式",
@@ -1392,7 +1392,7 @@
         "generate-plot-architecture",
         "plot-outline:chapter"
       ],
-      "skillBytes": 4524
+      "skillBytes": 4509
     },
     {
       "name": "天马-大纲生成-设定强化+节奏",
@@ -1408,7 +1408,7 @@
         "generate-plot-architecture",
         "plot-outline:chapter"
       ],
-      "skillBytes": 2792
+      "skillBytes": 2777
     },
     {
       "name": "天马-番茄短篇-清澈版",
@@ -1420,7 +1420,7 @@
       "skillId": "asset-tm-prose-prose",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 1783
+      "skillBytes": 1743
     },
     {
       "name": "天马-脑洞生成-番茄爆款",
@@ -1435,7 +1435,7 @@
       "appliesTo": [
         "generate-core-seed"
       ],
-      "skillBytes": 4410
+      "skillBytes": 4378
     },
     {
       "name": "天马-通用章节大纲",
@@ -1450,7 +1450,7 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 4709,
+      "skillBytes": 4694,
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
     },
@@ -1464,7 +1464,7 @@
       "skillId": "asset-ok-prose-prose",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 5045
+      "skillBytes": 5030
     },
     {
       "name": "章纲自适应续写",
@@ -1476,7 +1476,7 @@
       "skillId": "asset-fh-prose-prose-9db042",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 3910
+      "skillBytes": 3866
     },
     {
       "name": "fire定制大纲",
@@ -1492,7 +1492,7 @@
         "generate-plot-architecture",
         "plot-outline:chapter"
       ],
-      "skillBytes": 5767,
+      "skillBytes": 5735,
       "line": "fire-en"
     },
     {
@@ -1508,7 +1508,7 @@
       "appliesTo": [
         "generate-core-seed"
       ],
-      "skillBytes": 7180,
+      "skillBytes": 7165,
       "line": "fire-en"
     },
     {
@@ -1524,7 +1524,7 @@
       "appliesTo": [
         "generate-world-building"
       ],
-      "skillBytes": 10965,
+      "skillBytes": 10950,
       "line": "fire-en"
     },
     {
@@ -1549,13 +1549,13 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 24997,
+      "skillBytes": 24982,
       "line": "fire-en",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict",
       "splitBytes": {
-        "main": 17643,
-        "minor": 19961
+        "main": 17628,
+        "minor": 19946
       },
       "variants": [
         "asset-xfj-beats-beats-092626-mode-main",
@@ -1575,7 +1575,7 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 8561,
+      "skillBytes": 8546,
       "line": "fire-en",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1590,7 +1590,7 @@
       "skillId": "asset-xfj-prose-prose-0923b4",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 9280,
+      "skillBytes": 9236,
       "line": "fire-en"
     },
     {
@@ -1606,11 +1606,11 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 14607,
+      "skillBytes": 14575,
       "line": "fire-en",
       "splitBytes": {
-        "main": 14722,
-        "minor": 13544
+        "main": 14690,
+        "minor": 13512
       },
       "variants": [
         "asset-xfj-setting-cast-1ed94f-mode-main",
@@ -1627,7 +1627,7 @@
       "skillId": "asset-lwl-prose-prose",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 2992
+      "skillBytes": 2956
     },
     {
       "name": "lwl-爆款续写",
@@ -1639,7 +1639,7 @@
       "skillId": "asset-lwl-prose-prose-5a414a",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 4170
+      "skillBytes": 4155
     },
     {
       "name": "lwl-顶级提示0.01",
@@ -1651,7 +1651,7 @@
       "skillId": "asset-lwl-prose-prose-fb2723",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 4593
+      "skillBytes": 4578
     },
     {
       "name": "lwl-简介生成",
@@ -1675,7 +1675,7 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 2218
+      "skillBytes": 2203
     },
     {
       "name": "lwl-生成新角色",
@@ -1690,7 +1690,7 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 4067
+      "skillBytes": 4052
     },
     {
       "name": "lwl-世界观生成",
@@ -1705,7 +1705,7 @@
       "appliesTo": [
         "generate-world-building"
       ],
-      "skillBytes": 6869
+      "skillBytes": 6855
     },
     {
       "name": "lwl-世界观生成专家",
@@ -1730,7 +1730,7 @@
         "generate-plot-architecture",
         "plot-outline:chapter"
       ],
-      "skillBytes": 2706
+      "skillBytes": 2691
     },
     {
       "name": "lwl-网络流行语和热门梗润色",
@@ -1742,7 +1742,7 @@
       "skillId": "asset-lwl-polish-revise",
       "stage": "refinement",
       "kind": "guidance",
-      "skillBytes": 1618
+      "skillBytes": 1603
     },
     {
       "name": "lwl-章节列表生成",
@@ -1757,7 +1757,7 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 3039,
+      "skillBytes": 3007,
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
     },
@@ -1771,7 +1771,7 @@
       "skillId": "asset-lwl-prose-prose-5c7f1e",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 1734
+      "skillBytes": 1703
     },
     {
       "name": "lwl-AI润色指令",
@@ -1783,7 +1783,7 @@
       "skillId": "asset-lwl-polish-revise-c10042",
       "stage": "refinement",
       "kind": "guidance",
-      "skillBytes": 2307
+      "skillBytes": 2275
     }
   ],
   "variants": [
@@ -1794,7 +1794,7 @@
       "label": "主角 / 重要配角详档",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 17671,
+      "bytes": 17639,
       "appliesTo": [
         "character-architecture-details"
       ]
@@ -1806,7 +1806,7 @@
       "label": "次要配角批量",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 16676,
+      "bytes": 16644,
       "appliesTo": [
         "character-architecture-details"
       ]
@@ -1818,7 +1818,7 @@
       "label": "开书（第 1–10 章）",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 23327,
+      "bytes": 23312,
       "appliesTo": [
         "chapter-blueprint-directory"
       ]
@@ -1830,7 +1830,7 @@
       "label": "循环（第 11 章起）",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 20299,
+      "bytes": 20284,
       "appliesTo": [
         "chapter-blueprint-directory"
       ]
@@ -1842,7 +1842,7 @@
       "label": "开书（第 1–10 章）",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 12785,
+      "bytes": 12769,
       "appliesTo": [
         "chapter-blueprint-directory"
       ]
@@ -1854,7 +1854,7 @@
       "label": "大纲驱动（第 11 章起）",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 9841,
+      "bytes": 9825,
       "appliesTo": [
         "chapter-blueprint-directory"
       ]
@@ -1866,7 +1866,7 @@
       "label": "开书（第 1–10 章）",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 34930,
+      "bytes": 34914,
       "appliesTo": [
         "chapter-blueprint-directory"
       ]
@@ -1878,7 +1878,7 @@
       "label": "大纲驱动（第 11 章起）",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 31830,
+      "bytes": 31814,
       "appliesTo": [
         "chapter-blueprint-directory"
       ]
@@ -1890,7 +1890,7 @@
       "label": "开书（第 1–10 章）",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 45494,
+      "bytes": 45459,
       "appliesTo": [
         "chapter-blueprint-directory"
       ]
@@ -1902,7 +1902,7 @@
       "label": "大纲驱动（第 11 章起）",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 44179,
+      "bytes": 44144,
       "appliesTo": [
         "chapter-blueprint-directory"
       ]
@@ -1914,7 +1914,7 @@
       "label": "开书（第 1–10 章）",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 17643,
+      "bytes": 17628,
       "appliesTo": [
         "chapter-blueprint-directory"
       ]
@@ -1926,7 +1926,7 @@
       "label": "循环（第 11 章起）",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 19961,
+      "bytes": 19946,
       "appliesTo": [
         "chapter-blueprint-directory"
       ]
@@ -1938,7 +1938,7 @@
       "label": "主角 / 重要配角详档",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 14722,
+      "bytes": 14690,
       "appliesTo": [
         "character-architecture-details"
       ]
@@ -1950,7 +1950,7 @@
       "label": "次要配角批量",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 13544,
+      "bytes": 13512,
       "appliesTo": [
         "character-architecture-details"
       ]
@@ -1962,7 +1962,7 @@
       "label": "A 极速爽文",
       "stage": "drafting",
       "kind": "style",
-      "bytes": 2983
+      "bytes": 2931
     },
     {
       "id": "asset-xfj-prose-prose-style-b",
@@ -1971,7 +1971,7 @@
       "label": "B 悬疑推理",
       "stage": "drafting",
       "kind": "style",
-      "bytes": 2708
+      "bytes": 2656
     },
     {
       "id": "asset-xfj-prose-prose-style-c",
@@ -1980,7 +1980,7 @@
       "label": "C 情感虐恋",
       "stage": "drafting",
       "kind": "style",
-      "bytes": 2747
+      "bytes": 2695
     },
     {
       "id": "asset-xfj-prose-prose-style-d",
@@ -1989,7 +1989,7 @@
       "label": "D 热血玄幻",
       "stage": "drafting",
       "kind": "style",
-      "bytes": 2704
+      "bytes": 2652
     },
     {
       "id": "asset-xfj-prose-prose-style-e",
@@ -1998,7 +1998,7 @@
       "label": "E 搞笑沙雕",
       "stage": "drafting",
       "kind": "style",
-      "bytes": 2719
+      "bytes": 2667
     },
     {
       "id": "asset-xfj-prose-prose-style-f",
@@ -2007,7 +2007,7 @@
       "label": "F 权谋宫斗",
       "stage": "drafting",
       "kind": "style",
-      "bytes": 2744
+      "bytes": 2692
     }
   ],
   "release": [
@@ -2085,7 +2085,7 @@
       "source": "data/style-skills/deslop-restrained",
       "stage": "drafting",
       "kind": "style",
-      "skillBytes": 3046
+      "skillBytes": 3014
     },
     {
       "skillId": "style-plain-colloquial",
@@ -2093,7 +2093,7 @@
       "source": "data/style-skills/plain-colloquial",
       "stage": "drafting",
       "kind": "style",
-      "skillBytes": 2759
+      "skillBytes": 2723
     },
     {
       "skillId": "style-tomato-serial",
@@ -2101,7 +2101,7 @@
       "source": "data/style-skills/tomato-serial",
       "stage": "drafting",
       "kind": "style",
-      "skillBytes": 2934
+      "skillBytes": 2902
     },
     {
       "skillId": "style-zhihu-paid-short",
@@ -2109,7 +2109,7 @@
       "source": "data/style-skills/zhihu-paid-short",
       "stage": "drafting",
       "kind": "style",
-      "skillBytes": 2776
+      "skillBytes": 2745
     }
   ],
   "totals": {
@@ -2128,7 +2128,7 @@
     "styleSkills": 4,
     "files": 122,
     "sourceBytes": 924648,
-    "skillBytes": 1301310,
+    "skillBytes": 1298088,
     "strippedProtocolBytes": 7213,
     "strippedRefusalBytes": 1686,
     "refusalSentences": 31,

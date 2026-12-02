@@ -9,8 +9,6 @@ kind: guidance
 source_asset: "猫头鹰-短篇故事脑洞生成（需人机互动,小白勿用）"
 source_bytes: 8013
 format: short
-domain: 通用
-styles: [literary]
 author: "猫头鹰"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"

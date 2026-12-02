@@ -9,8 +9,6 @@ kind: guidance
 source_asset: "猫头鹰—短篇拆书"
 source_bytes: 2913
 format: short
-domain: 通用
-styles: [zhihu]
 author: "猫头鹰"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"

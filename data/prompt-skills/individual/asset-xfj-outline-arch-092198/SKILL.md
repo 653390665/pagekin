@@ -9,8 +9,6 @@ kind: guidance
 source_asset: "fire定制大纲"
 source_bytes: 4176
 format: long
-domain: 通用
-styles: [deslop]
 author: "小飞鸡"
 line: "fire-en"
 line_label: "小飞鸡 · fire 英文长篇"

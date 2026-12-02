@@ -10,8 +10,6 @@ source_asset: "fire角色定制"
 variant_of: "asset-xfj-setting-cast-1ed94f"
 mode: minor
 format: long
-domain: 通用
-styles: [deslop]
 author: "小飞鸡"
 line: "fire-en"
 line_label: "小飞鸡 · fire 英文长篇"
