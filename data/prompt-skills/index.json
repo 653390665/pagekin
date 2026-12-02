@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-02T09:32:07.619Z",
+  "generatedAt": "2026-12-02T10:03:13.357Z",
   "source": "data/prompt-assets",
   "assets": [
     {
@@ -153,7 +153,7 @@
         "generate-plot-architecture",
         "plot-outline:chapter"
       ],
-      "skillBytes": 4209,
+      "skillBytes": 4123,
       "line": "fh-volume"
     },
     {
@@ -340,7 +340,7 @@
         "generate-plot-architecture",
         "plot-outline:chapter"
       ],
-      "skillBytes": 4113,
+      "skillBytes": 4034,
       "line": "fh-volume"
     },
     {
@@ -715,17 +715,15 @@
         "head": "[提示词核心安全协议 v3.1]",
         "bytes": 816
       },
-      "disposition": "advisory",
+      "disposition": "bound",
       "skillId": "asset-xfj-beats-beats",
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 8671,
-      "line": "xfj-long",
-      "bindRecommendation": "advisory",
-      "advisoryReason": "shape-conflict"
+      "skillBytes": 8109,
+      "line": "xfj-long"
     },
     {
       "name": "【小飞鸡】长篇细纲_一次十章可循环，双模式使用_",
@@ -737,17 +735,15 @@
         "head": "[提示词核心安全协议 v3.1]",
         "bytes": 816
       },
-      "disposition": "advisory",
+      "disposition": "bound",
       "skillId": "asset-xfj-beats-beats-b72693",
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 30742,
+      "skillBytes": 30180,
       "line": "xfj-long",
-      "bindRecommendation": "advisory",
-      "advisoryReason": "shape-conflict",
       "splitBytes": {
         "main": 23312,
         "minor": 20284
@@ -1019,17 +1015,15 @@
         "head": "[提示词核心安全协议 v3.1]",
         "bytes": 579
       },
-      "disposition": "advisory",
+      "disposition": "bound",
       "skillId": "asset-xfj-beats-beats-574678",
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 14713,
+      "skillBytes": 14151,
       "line": "xfj-pkm",
-      "bindRecommendation": "advisory",
-      "advisoryReason": "shape-conflict",
       "splitBytes": {
         "main": 12800,
         "minor": 9856
@@ -1049,17 +1043,15 @@
       "dir": "micro",
       "output": "outline",
       "sourceBytes": 8586,
-      "disposition": "advisory",
+      "disposition": "bound",
       "skillId": "asset-xfj-beats-beats-574600",
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 10482,
+      "skillBytes": 9920,
       "line": "xfj-pkm",
-      "bindRecommendation": "advisory",
-      "advisoryReason": "shape-conflict",
       "supersededBy": [
         "asset-ms-beats-beats-5bf860"
       ],
@@ -1097,15 +1089,17 @@
       "dir": "setting",
       "output": "state-maintenance",
       "sourceBytes": 9334,
-      "disposition": "guarded",
+      "disposition": "advisory",
       "skillId": "asset-ms-setting-state",
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 10961,
-      "line": "ms-pokemon"
+      "skillBytes": 11583,
+      "line": "ms-pokemon",
+      "bindRecommendation": "advisory",
+      "advisoryReason": "shape-conflict"
     },
     {
       "name": "沐殇专用宝可梦书名与简介",
@@ -1122,15 +1116,17 @@
       "dir": "setting",
       "output": "state-maintenance",
       "sourceBytes": 4407,
-      "disposition": "bound",
+      "disposition": "advisory",
       "skillId": "asset-ms-setting-state-cbe96e",
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 5781,
-      "line": "ms-pokemon"
+      "skillBytes": 6403,
+      "line": "ms-pokemon",
+      "bindRecommendation": "advisory",
+      "advisoryReason": "shape-conflict"
     },
     {
       "name": "沐殇专用宝可梦细纲",
@@ -1138,17 +1134,15 @@
       "dir": "micro",
       "output": "outline",
       "sourceBytes": 34750,
-      "disposition": "advisory",
+      "disposition": "bound",
       "skillId": "asset-ms-beats-beats",
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 36764,
+      "skillBytes": 36202,
       "line": "ms-pokemon",
-      "bindRecommendation": "advisory",
-      "advisoryReason": "shape-conflict",
       "splitBytes": {
         "main": 34914,
         "minor": 31814
@@ -1164,15 +1158,17 @@
       "dir": "setting",
       "output": "state-maintenance",
       "sourceBytes": 4119,
-      "disposition": "bound",
+      "disposition": "advisory",
       "skillId": "asset-ms-setting-state-226ef4",
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 5475,
-      "line": "ms-pokemon"
+      "skillBytes": 6097,
+      "line": "ms-pokemon",
+      "bindRecommendation": "advisory",
+      "advisoryReason": "shape-conflict"
     },
     {
       "name": "沐殇专用宝可梦章纲",
@@ -1180,17 +1176,15 @@
       "dir": "micro",
       "output": "outline",
       "sourceBytes": 20573,
-      "disposition": "advisory",
+      "disposition": "bound",
       "skillId": "asset-ms-beats-beats-5bf860",
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 22458,
-      "line": "ms-pokemon",
-      "bindRecommendation": "advisory",
-      "advisoryReason": "shape-conflict"
+      "skillBytes": 21896,
+      "line": "ms-pokemon"
     },
     {
       "name": "沐殇专用宝可梦正文",
@@ -1211,15 +1205,17 @@
       "dir": "setting",
       "output": "state-maintenance",
       "sourceBytes": 7239,
-      "disposition": "bound",
+      "disposition": "advisory",
       "skillId": "asset-ms-setting-state-3e18cc",
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 8613,
-      "line": "ms-pokemon"
+      "skillBytes": 9235,
+      "line": "ms-pokemon",
+      "bindRecommendation": "advisory",
+      "advisoryReason": "shape-conflict"
     },
     {
       "name": "沐殇专用克苏鲁标题",
@@ -1262,15 +1258,17 @@
       "dir": "setting",
       "output": "state-maintenance",
       "sourceBytes": 15254,
-      "disposition": "guarded",
+      "disposition": "advisory",
       "skillId": "asset-ms-setting-state-0252a4",
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 17070,
-      "line": "ms-cthulhu"
+      "skillBytes": 17692,
+      "line": "ms-cthulhu",
+      "bindRecommendation": "advisory",
+      "advisoryReason": "shape-conflict"
     },
     {
       "name": "沐殇专用克苏鲁世界观",
@@ -1294,17 +1292,15 @@
       "dir": "micro",
       "output": "outline",
       "sourceBytes": 50323,
-      "disposition": "advisory",
+      "disposition": "bound",
       "skillId": "asset-ms-beats-beats-e09bd6",
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 52347,
+      "skillBytes": 51785,
       "line": "ms-cthulhu",
-      "bindRecommendation": "advisory",
-      "advisoryReason": "shape-conflict",
       "splitBytes": {
         "main": 45459,
         "minor": 44144
@@ -1324,17 +1320,15 @@
         "head": "## 【Output Format】→文末",
         "bytes": 15365
       },
-      "disposition": "advisory",
+      "disposition": "guarded",
       "skillId": "asset-ms-beats-beats-e09b5d",
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 54699,
-      "line": "ms-cthulhu",
-      "bindRecommendation": "advisory",
-      "advisoryReason": "shape-conflict"
+      "skillBytes": 54137,
+      "line": "ms-cthulhu"
     },
     {
       "name": "沐殇专用克苏鲁正文",
@@ -1355,15 +1349,17 @@
       "dir": "setting",
       "output": "state-maintenance",
       "sourceBytes": 11550,
-      "disposition": "bound",
+      "disposition": "advisory",
       "skillId": "asset-ms-setting-state-0c770b",
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 12991,
-      "line": "ms-cthulhu"
+      "skillBytes": 13613,
+      "line": "ms-cthulhu",
+      "bindRecommendation": "advisory",
+      "advisoryReason": "shape-conflict"
     },
     {
       "name": "牧殇角色提示词",
@@ -1455,16 +1451,14 @@
       "dir": "macro",
       "output": "plan",
       "sourceBytes": 2922,
-      "disposition": "advisory",
+      "disposition": "bound",
       "skillId": "asset-tm-outline-plan",
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 4856,
-      "bindRecommendation": "advisory",
-      "advisoryReason": "shape-conflict"
+      "skillBytes": 4294
     },
     {
       "name": "一次一章-【续写】",
@@ -1554,17 +1548,15 @@
       "dir": "micro",
       "output": "outline",
       "sourceBytes": 22831,
-      "disposition": "advisory",
+      "disposition": "bound",
       "skillId": "asset-xfj-beats-beats-092626",
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 25045,
+      "skillBytes": 24483,
       "line": "fire-en",
-      "bindRecommendation": "advisory",
-      "advisoryReason": "shape-conflict",
       "splitBytes": {
         "main": 17628,
         "minor": 19946
@@ -1580,17 +1572,15 @@
       "dir": "micro",
       "output": "outline",
       "sourceBytes": 6542,
-      "disposition": "advisory",
+      "disposition": "bound",
       "skillId": "asset-xfj-beats-beats-0925ad",
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 8609,
-      "line": "fire-en",
-      "bindRecommendation": "advisory",
-      "advisoryReason": "shape-conflict"
+      "skillBytes": 8047,
+      "line": "fire-en"
     },
     {
       "name": "fire定制正文",
@@ -1762,16 +1752,14 @@
       "dir": "micro",
       "output": "plan",
       "sourceBytes": 1252,
-      "disposition": "advisory",
+      "disposition": "bound",
       "skillId": "asset-lwl-beats-plan",
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 3148,
-      "bindRecommendation": "advisory",
-      "advisoryReason": "shape-conflict"
+      "skillBytes": 2586
     },
     {
       "name": "lwl-知乎短文",
@@ -2128,19 +2116,19 @@
     "assets": 114,
     "entries": 114,
     "byDisposition": {
-      "bound": 80,
+      "bound": 87,
       "excluded": 5,
       "release": 10,
-      "advisory": 15,
+      "advisory": 9,
       "split": 1,
-      "guarded": 3
+      "guarded": 2
     },
     "skills": 98,
     "variants": 20,
     "styleSkills": 4,
     "files": 122,
     "sourceBytes": 924648,
-    "skillBytes": 1312479,
+    "skillBytes": 1309302,
     "strippedProtocolBytes": 7213,
     "strippedRefusalBytes": 1686,
     "refusalSentences": 31,
@@ -2286,7 +2274,7 @@
           "asset": "【小飞鸡】长篇细纲_一次十章可循环，双模式使用_",
           "use": "每 10 章一次",
           "note": "第 1–10 章用开书分支，第 11 章起永久换循环分支。",
-          "disposition": "advisory",
+          "disposition": "bound",
           "slots": [
             "planning/guidance"
           ],
@@ -2299,7 +2287,7 @@
           "asset": "【小飞鸡】长篇通用章纲_剧情点管够_",
           "use": "每章一次",
           "note": "单章章纲，约 1200 字。",
-          "disposition": "advisory",
+          "disposition": "bound",
           "slots": [
             "planning/guidance"
           ],
@@ -2577,7 +2565,7 @@
           "asset": "fire定制细纲",
           "use": "每 10 章一次",
           "note": "开书 / 循环两条分支。",
-          "disposition": "advisory",
+          "disposition": "bound",
           "slots": [
             "planning/guidance"
           ],
@@ -2589,7 +2577,7 @@
           "step": 6,
           "asset": "fire定制章纲",
           "use": "每章一次",
-          "disposition": "advisory",
+          "disposition": "bound",
           "slots": [
             "planning/guidance"
           ],
@@ -2716,7 +2704,7 @@
           "asset": "沐殇专用克苏鲁细纲",
           "use": "每 10 章一次",
           "note": "开书 / 大纲驱动两条分支。",
-          "disposition": "advisory",
+          "disposition": "bound",
           "slots": [
             "planning/guidance"
           ],
@@ -2728,7 +2716,7 @@
           "step": 4,
           "asset": "沐殇专用克苏鲁章纲",
           "use": "每章一次",
-          "disposition": "advisory",
+          "disposition": "guarded",
           "slots": [
             "planning/guidance"
           ],
@@ -2752,7 +2740,7 @@
           "step": 6,
           "asset": "沐殇专用克苏鲁主角及主角团核心成员信息卡",
           "use": "角色变化时",
-          "disposition": "bound",
+          "disposition": "advisory",
           "slots": [
             "planning/guidance"
           ],
@@ -2764,7 +2752,7 @@
           "step": 7,
           "asset": "沐殇专用克苏鲁配角信息卡",
           "use": "角色变化时",
-          "disposition": "guarded",
+          "disposition": "advisory",
           "slots": [
             "planning/guidance"
           ],
@@ -2855,7 +2843,7 @@
           "asset": "沐殇专用宝可梦细纲",
           "use": "每 10 章一次",
           "note": "开书 / 大纲驱动两条分支。",
-          "disposition": "advisory",
+          "disposition": "bound",
           "slots": [
             "planning/guidance"
           ],
@@ -2867,7 +2855,7 @@
           "step": 2,
           "asset": "沐殇专用宝可梦章纲",
           "use": "每章一次",
-          "disposition": "advisory",
+          "disposition": "bound",
           "slots": [
             "planning/guidance"
           ],
@@ -2891,7 +2879,7 @@
           "step": 4,
           "asset": "沐殇专用宝可梦主角信息卡",
           "use": "角色变化时",
-          "disposition": "bound",
+          "disposition": "advisory",
           "slots": [
             "planning/guidance"
           ],
@@ -2903,7 +2891,7 @@
           "step": 5,
           "asset": "沐殇专用宝可梦信息卡",
           "use": "角色变化时",
-          "disposition": "bound",
+          "disposition": "advisory",
           "slots": [
             "planning/guidance"
           ],
@@ -2915,7 +2903,7 @@
           "step": 6,
           "asset": "沐殇专用宝可梦系统信息卡",
           "use": "设定变化时",
-          "disposition": "bound",
+          "disposition": "advisory",
           "slots": [
             "planning/guidance"
           ],
@@ -2927,7 +2915,7 @@
           "step": 7,
           "asset": "沐殇专用宝可梦配角信息卡",
           "use": "角色变化时",
-          "disposition": "guarded",
+          "disposition": "advisory",
           "slots": [
             "planning/guidance"
           ],
@@ -3023,7 +3011,7 @@
           "asset": "沐殇定制细纲",
           "use": "每 10 章一次",
           "note": "开书 / 大纲驱动两条分支。",
-          "disposition": "advisory",
+          "disposition": "bound",
           "slots": [
             "planning/guidance"
           ],
@@ -3035,7 +3023,7 @@
           "step": 3,
           "asset": "沐殇定制章纲",
           "use": "每章一次",
-          "disposition": "advisory",
+          "disposition": "bound",
           "slots": [
             "planning/guidance"
           ],
@@ -3602,9 +3590,7 @@
         "generate-plot-architecture",
         "plot-outline:chapter"
       ],
-      "mutexSlots": [
-        "planning"
-      ],
+      "mutexSlots": [],
       "steps": [
         {
           "step": 1,
@@ -3659,21 +3645,30 @@
         "短篇直出"
       ],
       "reason": "两条都产正文，但要求相反：第三条是 1000–1200 字/章、按【】扩写；短篇直出是一万字以上、极简精炼、自带爆点。绑哪个结果差很远。"
-    },
+    }
+  ],
+  "sequentialPairs": [
     {
       "line": "fh-volume",
-      "slot": "planning",
-      "options": [
+      "steps": [
         "【风华出品】生成卷纲，并确定总章节数（第三步）",
         "【风华出品】根据卷纲生成15章大纲（第四步）"
       ],
-      "reason": "第三步出卷纲、第四步把卷纲拆成 15 章，是先后两步；同一格只能绑一个，要么先绑第三步跑完再换。"
+      "note": "第三步出卷纲、第四步把卷纲拆成 15 章。四步都要跑，不是二选一；第四步读的是第三步的产物。"
     }
   ],
   "advisory": [
     "【小飞鸡】长篇拆书器_十章版_",
     "猫头鹰—短篇拆书",
     "锅盖拆书《灵光版》",
+    "沐殇专用宝可梦主角信息卡",
+    "沐殇专用宝可梦信息卡",
+    "沐殇专用宝可梦系统信息卡",
+    "沐殇专用宝可梦配角信息卡",
+    "沐殇专用克苏鲁主角及主角团核心成员信息卡",
+    "沐殇专用克苏鲁配角信息卡"
+  ],
+  "shapeBridged": [
     "【小飞鸡】长篇细纲_一次十章可循环，双模式使用_",
     "【小飞鸡】长篇通用章纲_剧情点管够_",
     "沐殇专用克苏鲁细纲",

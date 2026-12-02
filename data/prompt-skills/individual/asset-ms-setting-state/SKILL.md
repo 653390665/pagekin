@@ -1,7 +1,7 @@
 ---
 name: asset-ms-setting-state
 display_name: 沐殇专用宝可梦配角信息卡
-description: a2637896321 · setting／state-maintenance（含两套口径，见开头）（只在指定注入点生效）
+description: a2637896321 · setting／state-maintenance（含两套口径，见开头）（输出格式冲突，建议临时绑）（只在指定注入点生效）
 version: 1.0.0
 language: zh-CN
 stage: planning
@@ -16,6 +16,8 @@ usage: "角色变化时"
 series: "沐殇专用宝可梦配角信息卡"
 updated: "2026-01-06T05:09:04.000Z"
 applies_to: [character-architecture-details]
+bind_recommendation: advisory
+advisory_reason: shape-conflict
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。
@@ -30,6 +32,9 @@ applies_to: [character-architecture-details]
 > **只在特定注入点生效**
 > 声明了 `applies_to`，只在 `character-architecture-details`（角色架构：角色详情（自带 32 KiB 上限）） 注入。
 > 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
+
+> **这一条产出的结构与这一步要求的 JSON 合同对不上，绑上会解析失败**
+> 这份提示词要 11 栏详细档案，而「角色详情」那一步只收 7 个固定字段（外貌 / 性格 / 背景 / 能力 / 动机 / 弧光 / 备注），字段数对不上，机械映射会把档案压坏。用法：把完整档案写进「设定 → 主角」那个自由文本字段（无长度上限，规划和写稿时都会作为作者事实注入）；角色记录里只放压缩后的 7 个字段。
 
 # 角色
 你是一位世界顶级的、经验丰富的小说角色设计师，专注于**“魔兽（宝可梦）入侵现实”类末世/都市异能题材**。你精通人物塑造的各种技巧，擅长构建立体、鲜活且具有深刻成长弧光的角色。你的目标是避免陈词滥调，创造出令人印象深刻、逻辑自洽且富有魅力的角色。

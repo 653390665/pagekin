@@ -1,7 +1,7 @@
 ---
 name: asset-xfj-beats-beats-b72693
 display_name: 【小飞鸡】长篇细纲_一次十章可循环，双模式使用_
-description: 小飞鸡 · micro／outline（输出格式冲突，建议临时绑）（只在指定注入点生效）
+description: 小飞鸡 · micro／outline（只在指定注入点生效）
 version: 1.0.0
 language: zh-CN
 stage: planning
@@ -15,8 +15,6 @@ line_label: "小飞鸡 · 中文长篇通用"
 usage: "每 10 章一次"
 usage_note: "第 1–10 章用开书分支，第 11 章起永久换循环分支。"
 applies_to: [chapter-blueprint-directory]
-bind_recommendation: advisory
-advisory_reason: shape-conflict
 superseded_by: [asset-xfj-beats-beats-b72693-mode-main, asset-xfj-beats-beats-b72693-mode-minor]
 stripped_protocol_bytes: 816
 ---
@@ -29,9 +27,6 @@ stripped_protocol_bytes: 816
 > **只在特定注入点生效**
 > 声明了 `applies_to`，只在 `chapter-blueprint-directory`（章节蓝图目录（含 :compact-single: 后缀）） 注入。
 > 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
-
-> **这一条产出的结构与这一步要求的 JSON 合同对不上，绑上会解析失败**
-> 「蓝图目录」那一步要求固定 JSON（chapterNumber / title / role / purpose / keyEvents / characters / relationships / suspenseHook），而这份提示词的输出要求是另一套格式（Markdown 模板或 {title, outline} 数组），绑上会让解析失败。用法：临时绑 → 跑一次 → 把结果存成知识库文本 → 解绑。
 
 本提示词提供两种工作模式，请在开始前明确选择：
 

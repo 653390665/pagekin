@@ -286,6 +286,39 @@ if (linesWithSteps.length) {
   }
 }
 
+// ── 互斥 vs 顺序 ──
+// 互斥 = 同一件事的两种相反做法，只能二选一。
+// 顺序 = 两步有先后，都要跑。把顺序误标成互斥会让作者废掉半条链路
+// （「生成卷纲(第三步) → 根据卷纲生成15章(第四步)」曾经就被标成了互斥）。
+{
+  const mutex = index.slotMutex ?? []
+  const sequential = index.sequentialPairs ?? []
+  const exportNames = new Map(index.assets.map(asset => [asset.name, asset.skillId]))
+
+  const bad = []
+  for (const entry of mutex) {
+    for (const name of entry.options) {
+      if (!exportNames.has(name)) bad.push(`slotMutex 里的「${name}」不是已知资产`)
+    }
+  }
+  // 顺序对里的资产如果同时出现在互斥对里，说明分类打架。
+  const mutexNames = new Set(mutex.flatMap(entry => entry.options))
+  for (const pair of sequential) {
+    for (const step of pair.steps) {
+      if (!exportNames.has(step)) bad.push(`sequentialPairs 里的「${step}」不是已知资产`)
+      if (mutexNames.has(step)) bad.push(`「${step}」同时被标成互斥和顺序`)
+    }
+  }
+
+  if (bad.length) {
+    console.log(`\n!! 互斥/顺序分类有 ${bad.length} 处问题：`)
+    bad.forEach(item => console.log(`   ${item}`))
+    failures.push(`互斥/顺序分类有 ${bad.length} 处问题`)
+  } else {
+    console.log(`\n互斥与顺序：${mutex.length} 组真互斥、${sequential.length} 组先后两步，没有交叉误标`)
+  }
+}
+
 // ── 每份都必须显式声明 kind ──
 // 缺省时会走 normalizedKind 的正则启发式，猜错就是「方法档被当成风格档」，
 // 而这两种在注入时的降级话术完全不同。

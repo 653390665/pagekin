@@ -387,11 +387,11 @@ describe('writing skill settings', () => {
     expect(container?.querySelector('option[value="user:pokemon-beats"]')?.textContent)
       .not.toContain('(report)')
 
-    // 库卡片的警示句说的是「格式对不上」，不是「分析报告」。
+    // 库卡片的警示句说的是「字段数对不上」，不是「分析报告」。
     // 卡片和下拉是两处独立渲染，只说对一处仍然会让作者困惑。
     const text = container!.textContent ?? ''
-    expect(text).toContain('format does not match this step')
-    expect(text, '章纲类不该被说成分析报告').not.toContain('Produces an analysis report')
+    expect(text).toContain('11-section dossier')
+    expect(text, '角色卡不该被说成分析报告').not.toContain('Produces an analysis report')
   })
 
   it('shows the four-axis tags so a skill is recognisable without reading its name', async () => {
@@ -667,7 +667,7 @@ describe('writing skill settings', () => {
 
     await vi.waitFor(() => {
       const text = container?.textContent ?? ''
-      expect(text).toContain('format does not match this step')
+      expect(text).toContain('11-section dossier')
     })
     const text = container?.textContent ?? ''
     // 互斥那条被更严重的一条盖住了，不再堆在卡片上。

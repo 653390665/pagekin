@@ -19,7 +19,6 @@ step: 4
 series: "【风华出品】根据卷纲生成15章大纲"
 updated: "2026-05-12T09:29:38.000Z"
 applies_to: [generate-plot-architecture, plot-outline:chapter]
-slot_mutex: ["【风华出品】生成卷纲，并确定总章节数（第三步）"]
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

@@ -1,7 +1,7 @@
 ---
 name: asset-lwl-beats-plan
 display_name: lwl-章节列表生成
-description: lwl · micro／plan（输出格式冲突，建议临时绑）（只在指定注入点生效）
+description: lwl · micro／plan（只在指定注入点生效）
 version: 1.0.0
 language: zh-CN
 stage: planning
@@ -16,8 +16,6 @@ skill_note: "不知道大纲还是一看，反正生成章节列表的"
 series: "lwl-章节列表生成"
 updated: "2026-03-06T04:39:27.000Z"
 applies_to: [chapter-blueprint-directory]
-bind_recommendation: advisory
-advisory_reason: shape-conflict
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。
@@ -28,9 +26,6 @@ advisory_reason: shape-conflict
 > **只在特定注入点生效**
 > 声明了 `applies_to`，只在 `chapter-blueprint-directory`（章节蓝图目录（含 :compact-single: 后缀）） 注入。
 > 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
-
-> **这一条产出的结构与这一步要求的 JSON 合同对不上，绑上会解析失败**
-> 「蓝图目录」那一步要求固定 JSON（chapterNumber / title / role / purpose / keyEvents / characters / relationships / suspenseHook），而这份提示词的输出要求是另一套格式（Markdown 模板或 {title, outline} 数组），绑上会让解析失败。用法：临时绑 → 跑一次 → 把结果存成知识库文本 → 解绑。
 
 角色设定：你是一名经验丰富的资深网文小说作家，熟悉起点中文网和番茄小说网的风格与读者喜好。
 要求：

@@ -1,7 +1,7 @@
 ---
 name: asset-xfj-beats-beats-574600
 display_name: 沐殇定制章纲
-description: 小飞鸡 · micro／outline（输出格式冲突，建议临时绑）（只在指定注入点生效）
+description: 小飞鸡 · micro／outline（只在指定注入点生效）
 version: 1.0.0
 language: zh-CN
 stage: planning
@@ -16,8 +16,6 @@ usage: "每章一次"
 series: "沐殇定制章纲"
 updated: "2025-12-17T03:26:21.000Z"
 applies_to: [chapter-blueprint-directory]
-bind_recommendation: advisory
-advisory_reason: shape-conflict
 superseded_by: ["asset-ms-beats-beats-5bf860"]
 superseded_kind: newer-version
 ---
@@ -30,9 +28,6 @@ superseded_kind: newer-version
 > **只在特定注入点生效**
 > 声明了 `applies_to`，只在 `chapter-blueprint-directory`（章节蓝图目录（含 :compact-single: 后缀）） 注入。
 > 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
-
-> **这一条产出的结构与这一步要求的 JSON 合同对不上，绑上会解析失败**
-> 「蓝图目录」那一步要求固定 JSON（chapterNumber / title / role / purpose / keyEvents / characters / relationships / suspenseHook），而这份提示词的输出要求是另一套格式（Markdown 模板或 {title, outline} 数组），绑上会让解析失败。用法：临时绑 → 跑一次 → 把结果存成知识库文本 → 解绑。
 
 宝可梦题材网文章纲创作指南
 【角色】

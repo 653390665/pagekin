@@ -23,6 +23,7 @@ import { localize } from '../../../i18n/core'
 import type { Locale } from '../../../i18n/types'
 import type { FrozenWritingSkill } from '../../agent/writing-skill-bindings'
 import { writingSkillPurposeMatches } from '../../../shared/writing-skills'
+import { outputShapeBridgeText } from '../../../shared/output-shape-bridge'
 import { ipc } from '../../ipc-client'
 import { displayedErrorMessage } from '../../../i18n/app-errors'
 import type { VisibleCompositionReceipt } from '../../../shared/generation-owner-contract'
@@ -125,6 +126,11 @@ export function injectWritingSkillIntoTask(
 
   // 顺序固定：方法在前、风格在后。风格只改语体，因此在提示词里显式降级，
   // 免得模型把"短句成段"当成压过剧情事实的硬要求。
+  //
+  // Skill 内容插在 user message **最前面**——这是有代价的：
+  // 有些 Skill（章纲/细纲类）自带一套 Markdown 输出模板，模型会照着它写，
+  // 而这一步真正要的是 JSON。所以对这类 Skill 要补一段「输出形状」说明，
+  // 把它的方法论和后置的 JSON 合同接上（见 outputShapeBridge）。
   const blocks: { sectionName: string; displayName: string; text: string }[] = []
   if (guidance) {
     blocks.push({
@@ -134,6 +140,12 @@ export function injectWritingSkillIntoTask(
         ? `【补充写作 Skill：${guidance.name}】\n以下内容只能补充创作方法；作者事实、项目写作语言和后续输出合同始终优先。\n${guidance.content}`
         : `[Supplemental writing skill: ${guidance.name}]\nThis guidance may improve craft, but author facts, the project writing language, and the output contract below always take priority.\n${guidance.content}`,
     })
+  }
+  // 这份 Skill 自带输出模板、而这一步要另一种形状时，补一段桥接说明。
+  // 放在 Skill 正文之后：先读方法论，再收口输出形状。
+  const shapeBridge = guidance ? outputShapeBridgeText(purpose, writingLanguage) : ''
+  if (shapeBridge) {
+    blocks.push({ sectionName: 'output-shape', displayName: guidance!.name, text: shapeBridge })
   }
   if (style) {
     blocks.push({

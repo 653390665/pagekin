@@ -558,8 +558,8 @@ export default function SkillSettings() {
                   : advisory
                     ? (skill.writingSkill.metadata.advisoryReason === 'shape-conflict'
                       ? text(
-                        '产出的是纲或结构，输出格式与这一步要求的不一致，绑上可能解析失败。只适合临时绑 → 跑一次 → 复制结果 → 解绑。',
-                        'Produces an outline whose format does not match this step; binding it may fail to parse. Use it as a one-off: bind, run once, copy the result, unbind.',
+                        '这份提示词要 11 栏详细档案，而这一步只收 7 个固定字段。把完整档案放「设定 → 主角」（无长度上限），角色记录里只放压缩后的 7 项。',
+                        'This skill wants an 11-section dossier, but this step accepts 7 fixed fields. Put the full dossier in Settings → Protagonist (no length limit) and keep only the compressed 7 here.',
                       )
                       : text(
                         '产出的是分析报告，不是写作方法。只适合临时绑 → 跑一次 → 解绑，报告存进知识库。',

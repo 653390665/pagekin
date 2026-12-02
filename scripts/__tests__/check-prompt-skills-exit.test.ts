@@ -187,4 +187,19 @@ describe('check-prompt-skills 的退出码', () => {
     expect(out).toContain('已弃用')
     expect(out).toContain('styles')
   })
+
+  it('把同一份同时标成互斥和顺序 → exit 1', () => {
+    // 互斥是「二选一」，顺序是「先后都跑」。同一份两样都占，说明分类打架了——
+    // 界面会一边说「只能选一个」一边又说「按步骤走」，作者无从判断。
+    const cwd = sandbox()
+    const file = path.join(cwd, 'data', 'prompt-skills', 'index.json')
+    const index = JSON.parse(fs.readFileSync(file, 'utf8'))
+    const shared = index.slotMutex[0].options[0]
+    index.sequentialPairs = [{ line: index.slotMutex[0].line, steps: [shared], note: '测试用' }]
+    fs.writeFileSync(file, JSON.stringify(index, null, 2), 'utf8')
+
+    const { code, out } = runCheck(cwd)
+    expect(code).toBe(1)
+    expect(out).toContain('同时被标成互斥和顺序')
+  })
 })

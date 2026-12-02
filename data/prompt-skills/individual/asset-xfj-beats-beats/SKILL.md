@@ -1,7 +1,7 @@
 ---
 name: asset-xfj-beats-beats
 display_name: 【小飞鸡】长篇通用章纲_剧情点管够_
-description: 小飞鸡 · micro／outline（输出格式冲突，建议临时绑）（只在指定注入点生效）
+description: 小飞鸡 · micro／outline（只在指定注入点生效）
 version: 1.0.0
 language: zh-CN
 stage: planning
@@ -15,8 +15,6 @@ line_label: "小飞鸡 · 中文长篇通用"
 usage: "每章一次"
 usage_note: "单章章纲，约 1200 字。"
 applies_to: [chapter-blueprint-directory]
-bind_recommendation: advisory
-advisory_reason: shape-conflict
 stripped_protocol_bytes: 816
 ---
 > **来源与优先级**
@@ -28,9 +26,6 @@ stripped_protocol_bytes: 816
 > **只在特定注入点生效**
 > 声明了 `applies_to`，只在 `chapter-blueprint-directory`（章节蓝图目录（含 :compact-single: 后缀）） 注入。
 > 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
-
-> **这一条产出的结构与这一步要求的 JSON 合同对不上，绑上会解析失败**
-> 「蓝图目录」那一步要求固定 JSON（chapterNumber / title / role / purpose / keyEvents / characters / relationships / suspenseHook），而这份提示词的输出要求是另一套格式（Markdown 模板或 {title, outline} 数组），绑上会让解析失败。用法：临时绑 → 跑一次 → 把结果存成知识库文本 → 解绑。
 
 【角色】：你是番茄/飞卢平台网文作家，擅长创作高密度爽点、强代入感的章纲。你的任务是根据用户提供的细纲、人物、世界观和上下文信息，生成结构化的单章详细章纲。
 

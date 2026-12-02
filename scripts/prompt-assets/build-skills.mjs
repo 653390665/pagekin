@@ -592,17 +592,37 @@ for (const [id, line] of Object.entries(LINES)) {
   }
 }
 
-/** 同一格里互斥的两条：绑了 A 就不该再绑 B。记进 index.json，装的时候能看见。 */
+/**
+ * 同一格里互斥的两条：绑了 A 就不该再绑 B。
+ *
+ * ## 判据（第一性原理）
+ *
+ * 互斥 = **同一件事的两种相反做法，只能在同一步二选一**。
+ * 不是「同一步里有两条」，也不是「两步有先后」。
+ *
+ * 曾经把「生成卷纲（第三步）→ 根据卷纲生成 15 章（第四步）」也标成互斥，
+ * 这是错的：这两步本来就要**先后都跑**，第四步读的正是第三步的产物。
+ * 标成互斥会让作者以为只能选一个，等于废掉半条链路。
+ *
+ * 只有下面这种才是真互斥：两条产同一样东西，但要求相反。
+ */
 const SLOT_MUTEX = [
   {
     line: 'fh-short-paid', slot: 'drafting',
     options: ['【风华出品】短篇专用，一键生成正文（第三步）', '短篇直出'],
     reason: '两条都产正文，但要求相反：第三条是 1000–1200 字/章、按【】扩写；短篇直出是一万字以上、极简精炼、自带爆点。绑哪个结果差很远。',
   },
+]
+
+/**
+ * 有先后顺序的两条：不是互斥，是流程的上下步。记录在案，界面按「第 N 步」排序，
+ * 不弹互斥警告。
+ */
+const SEQUENTIAL_PAIRS = [
   {
-    line: 'fh-volume', slot: 'planning',
-    options: ['【风华出品】生成卷纲，并确定总章节数（第三步）', '【风华出品】根据卷纲生成15章大纲（第四步）'],
-    reason: '第三步出卷纲、第四步把卷纲拆成 15 章，是先后两步；同一格只能绑一个，要么先绑第三步跑完再换。',
+    line: 'fh-volume',
+    steps: ['【风华出品】生成卷纲，并确定总章节数（第三步）', '【风华出品】根据卷纲生成15章大纲（第四步）'],
+    note: '第三步出卷纲、第四步把卷纲拆成 15 章。四步都要跑，不是二选一；第四步读的是第三步的产物。',
   },
 ]
 
@@ -806,20 +826,20 @@ const APPLIES_TO = {
 }
 
 /**
- * 产出形态与应用合同冲突的 Skill。
+ * 输出形状与注入点合同不一致的 Skill —— 分为两类处理。
  *
- * `chapter-blueprint-directory` 这一步要求 JSON（`parseTextBlueprintsStrict` 会解析
- * `{blueprints:[{chapterNumber,title,role,purpose,keyEvents,characters,relationships,suspenseHook}]}`），
- * 而这些 Skill 的「输出要求」写的是 Markdown 模板（`### 一、任务确认`）或另一种 JSON 形状
- * （`[{title, outline}]`）。
+ * `chapter-blueprint-directory` 要求纯 JSON（`parseBlueprintJsonText` 只接受
+ * 以 `{` 或 `[` 开头的文本，不搜索正文），而这些 Skill 的正文里写的是
+ * Markdown 模板（`一、场景清单 / 二、剧情点`）或另一种 JSON 形状（`[{title, outline}]`）。
  *
- * 绑上去不是效果打折，是**解析失败**——这一步会直接抛错。
+ * 直接把它们的输出贴进这一步会解析失败。但**方法论和输出形状是解耦的**——
+ * 爽点密度、节奏、铁律那部分照用，只是最后收口成 JSON。
  *
- * 处理方式和拆书类一样：临时绑 → 跑一次 → 读结果 → 解绑。
- * 名单依据：`appliesTo` 声明了 `chapter-blueprint-directory`，且正文的输出要求与
- * `BLUEPRINT_SEMANTIC_CONTRACT_MANIFEST.requiredFields` 对不上。
+ * 所以这类改为「自动桥接」：注入 Skill 时追加一段输出合同说明
+ * （`src/shared/output-shape-bridge.ts`），把模板里的内容映射到目标字段。
+ * 不再需要临时绑 → 复制 → 解绑。
  */
-const OUTPUT_SHAPE_CONFLICT = [
+const BLUEPRINT_SHAPE_BRIDGED = [
   '【小飞鸡】长篇细纲_一次十章可循环，双模式使用_',
   '【小飞鸡】长篇通用章纲_剧情点管够_',
   '沐殇专用克苏鲁细纲',
@@ -834,17 +854,39 @@ const OUTPUT_SHAPE_CONFLICT = [
   'lwl-章节列表生成',
 ]
 
-// 冲突名单并进 ADVISORY：build 时统一写 bind_recommendation: advisory，
-// 设置页绑定前会弹确认，装盘脚本也会单独列出。
-for (const asset of OUTPUT_SHAPE_CONFLICT) {
+/**
+ * 角色卡：**不桥接**，保留 advisory。
+ *
+ * 这 4 份要求 11 栏详细档案（姓名/性别/年龄/身份/级别/喜欢/不喜/优点/缺点/
+ * 当前状态/外貌…），而 `character-architecture-details` 只收 7 个字段。
+ * 哪些合并、哪些丢弃是内容判断，机械映射会把档案压坏。
+ *
+ * 正确用法写进了 SKILL.md 开头的 CAST_MAPPING：完整档案放「设定 → 主角」
+ * 那个自由文本字段（无长度上限），角色记录只放压缩后的 7 个字段。
+ */
+const CHARACTER_SHAPE_CONFLICT = [
+  '沐殇专用宝可梦主角信息卡',
+  '沐殇专用宝可梦信息卡',
+  '沐殇专用宝可梦系统信息卡',
+  '沐殇专用宝可梦配角信息卡',
+  '沐殇专用克苏鲁主角及主角团核心成员信息卡',
+  '沐殇专用克苏鲁配角信息卡',
+]
+
+// 只有角色卡还需要 advisory；章纲类已由输出桥接解决。
+for (const asset of CHARACTER_SHAPE_CONFLICT) {
   ADVISORY[asset] = {
     kind: 'shape-conflict',
-    reason: '「蓝图目录」那一步要求固定 JSON（chapterNumber / title / role / purpose / keyEvents /'
-      + ' characters / relationships / suspenseHook），而这份提示词的输出要求是另一套格式'
-      + '（Markdown 模板或 {title, outline} 数组），绑上会让解析失败。'
-      + '用法：临时绑 → 跑一次 → 把结果存成知识库文本 → 解绑。',
+    reason: '这份提示词要 11 栏详细档案，而「角色详情」那一步只收 7 个固定字段'
+      + '（外貌 / 性格 / 背景 / 能力 / 动机 / 弧光 / 备注），字段数对不上，'
+      + '机械映射会把档案压坏。用法：把完整档案写进「设定 → 主角」那个自由文本字段'
+      + '（无长度上限，规划和写稿时都会作为作者事实注入）；角色记录里只放压缩后的 7 个字段。',
   }
 }
+
+// 章纲类不再标 advisory：注入时会自动追加输出合同。
+// 这里留一份名单，供 build-report 与 check 脚本说明「哪些是桥接的」。
+const SHAPE_BRIDGED = BLUEPRINT_SHAPE_BRIDGED
 
 // applies_to 写错一个字母，Skill 就永远匹配不上，静默失效——比报错更难查。
 // 所以在这里对着注入点表逐个校验。
@@ -1587,7 +1629,16 @@ manifest.lines = [...LINES_BY_ID.values()].map(line => {
 })
 
 manifest.slotMutex = SLOT_MUTEX
+manifest.sequentialPairs = SEQUENTIAL_PAIRS
 manifest.advisory = Object.keys(ADVISORY)
+/**
+ * 输出形状已自动桥接的资产（章纲/细纲类）。
+ *
+ * 它们**不是** advisory：绑上时注入函数会追加输出合同，把 Markdown 模板的内容
+ * 映射到 `chapter-blueprint-directory` 要的 JSON 字段。这份名单给 check 与
+ * build-report 用来说明「哪些不再是废的」。
+ */
+manifest.shapeBridged = SHAPE_BRIDGED
 manifest.injectionPoints = INJECTION_POINTS
 
 /**
