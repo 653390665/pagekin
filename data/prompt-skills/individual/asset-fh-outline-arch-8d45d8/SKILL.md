@@ -14,6 +14,8 @@ line: "fh-private"
 line_label: "风华 · 私有化流程"
 usage: "开书前一次"
 usage_note: "拆短篇创意写作技巧。"
+series: "【风华出品】私有化流程1"
+updated: "2025-09-23T07:38:27.000Z"
 applies_to: [planning-material-character-extraction]
 ---
 > **来源与优先级**

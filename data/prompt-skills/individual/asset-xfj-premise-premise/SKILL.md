@@ -13,6 +13,10 @@ author: "小飞鸡"
 line: "xfj-short"
 line_label: "小飞鸡 · 爆款短篇（知乎盐选）"
 usage: "开书前一次"
+skill_note: "提供你的题材和创作要求等等"
+step: 1
+series: "【小飞鸡】爆款短篇"
+updated: "2026-07-14T08:40:39.000Z"
 applies_to: [generate-core-seed]
 ---
 > **来源与优先级**

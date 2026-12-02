@@ -13,6 +13,10 @@ author: "风华"
 line: "fh-lof"
 line_label: "风华 · 老福特同人"
 usage: "一次（四路选一）"
+skill_note: "请输入 观影类型： 核心梗： IP: 出场人物： 故事基调： 结局："
+step: 2
+series: "【风华出品】老福特观影大纲"
+updated: "2025-09-02T06:35:08.000Z"
 applies_to: [generate-plot-architecture, plot-outline:chapter]
 ---
 > **来源与优先级**

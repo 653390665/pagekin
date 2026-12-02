@@ -12,6 +12,9 @@ format: universal
 author: "lwl"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"
+skill_note: "符合当下网文的流行趋势"
+series: "lwl-生成角色"
+updated: "2026-03-17T04:43:50.000Z"
 applies_to: [character-architecture-details]
 ---
 > **来源与优先级**

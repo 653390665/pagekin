@@ -12,6 +12,9 @@ format: universal
 author: "ok"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"
+skill_note: "3零-通用续写，承接上一章的结尾情节"
+series: "一次一章-【续写】"
+updated: "2026-06-03T06:29:01.000Z"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

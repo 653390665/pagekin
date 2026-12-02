@@ -13,6 +13,10 @@ author: "风华"
 line: "fh-lof"
 line_label: "风华 · 老福特同人"
 usage: "开书前一次"
+skill_note: "一键生成100个老福特脑洞。"
+step: 1
+series: "【风华出品】老福特脑洞生成器"
+updated: "2025-09-08T05:20:21.000Z"
 applies_to: [generate-core-seed]
 ---
 > **来源与优先级**

@@ -12,6 +12,9 @@ format: short
 author: "猫头鹰"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"
+skill_note: "小白入门快，针对短篇，拆得仔细，查看有无金手指，有核心梗。"
+series: "猫头鹰—短篇拆书"
+updated: "2026-05-25T03:42:45.000Z"
 applies_to: [planning-material-character-extraction]
 bind_recommendation: advisory
 advisory_reason: report

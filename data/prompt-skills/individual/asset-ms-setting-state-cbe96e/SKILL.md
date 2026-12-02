@@ -13,6 +13,8 @@ author: "沐殇"
 line: "ms-pokemon"
 line_label: "沐殇 · 宝可梦（自有）"
 usage: "设定变化时"
+series: "沐殇专用宝可梦系统信息卡"
+updated: "2026-01-29T16:11:20.000Z"
 applies_to: [character-architecture-details]
 ---
 > **来源与优先级**

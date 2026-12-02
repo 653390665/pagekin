@@ -12,6 +12,8 @@ format: universal
 author: "风华"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"
+series: "【风华出品】一键融梗换心"
+updated: "2025-09-07T08:31:56.000Z"
 applies_to: [generate-core-seed]
 ---
 > **来源与优先级**

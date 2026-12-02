@@ -12,6 +12,9 @@ format: universal
 author: "天马"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"
+skill_note: "每章目标/转折点/悬念这类写作“骨骼”明确化，不会只做表面梳理，而会产出具有推进力与戏剧张力的章节摘要。适合想要结构清晰、便于直接写作的场景。"
+series: "天马-大纲生成-三幕式"
+updated: "2026-03-17T13:34:17.000Z"
 applies_to: [generate-plot-architecture, plot-outline:chapter]
 ---
 > **来源与优先级**

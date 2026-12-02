@@ -12,6 +12,9 @@ format: short
 author: "天马"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"
+skill_note: "目前清澈版专用"
+series: "天马-番茄短篇-清澈版"
+updated: "2025-11-04T09:49:15.000Z"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

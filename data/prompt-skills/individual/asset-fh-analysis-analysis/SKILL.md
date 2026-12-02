@@ -13,6 +13,10 @@ author: "风华"
 line: "fh-short-paid"
 line_label: "风华 · 短篇付费"
 usage: "开书前一次"
+skill_note: "短篇专用拆文"
+step: 1
+series: "【风华出品】短篇专属一键破解爆款小说并生成脑洞"
+updated: "2026-06-20T01:41:57.000Z"
 applies_to: [generate-core-seed]
 ---
 > **来源与优先级**

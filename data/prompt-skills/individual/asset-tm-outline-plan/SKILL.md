@@ -12,6 +12,9 @@ format: universal
 author: "天马"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"
+skill_note: "聚焦于情节的逻辑性、角色的成长弧光和世界观的独特性"
+series: "天马-通用章节大纲"
+updated: "2026-02-26T06:10:36.000Z"
 applies_to: [chapter-blueprint-directory]
 bind_recommendation: advisory
 advisory_reason: shape-conflict

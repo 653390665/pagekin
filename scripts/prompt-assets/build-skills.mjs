@@ -35,6 +35,21 @@ const SRC = 'data/prompt-assets'
 const OUT = 'data/prompt-skills'
 const MAX_BYTES = 64 * 1024
 
+/**
+ * 论坛导出里作者自己写的元数据：描述 / 分组 / 创建更新 / 步号 / 系列。
+ *
+ * `ingest-prompt-assets.mjs` 只保留了四轴分类，把这几个丢了。但它们才是
+ * 「这份提示词怎么用」的第一手信息：
+ *   - 描述：「接着第一步内容直接跟ai助手对话」——作者写的用法
+ *   - 步号：标题里的「（第二步）」——链路顺序的唯一硬证据
+ *   - 更新时间：判断同环节的两个版本谁新
+ *
+ * 由 `extract-raw-meta.mjs` 生成；缺失时优雅降级（不报错，只是没有这些字段）。
+ */
+const RAW_META = existsSync(path.join(SRC, 'raw-meta.json'))
+  ? JSON.parse(readFileSync(path.join(SRC, 'raw-meta.json'), 'utf8'))
+  : {}
+
 // ── 资产载入 ────────────────────────────────────────────────────────────────
 
 const assetIndex = new Map()
@@ -61,6 +76,8 @@ for (const dir of readdirSync(SRC).filter(n => statSync(path.join(SRC, n)).isDir
       file,
       author: pick('author'),
       output: pick('output_artifact'),
+      // 作者自己写的元数据（见 RAW_META 的说明）。缺了就是空。
+      raw: RAW_META[name] ?? {},
       // 四轴里能让人一眼认出来的三个（另两个已在 stage / applies_to 里落地）。
       // mechanism 也留着，但它靠正文正则标注，误标多，界面上只作弱提示。
       format: pick('format'),
@@ -930,6 +947,22 @@ function tagLines(info) {
   return info.format ? [`format: ${info.format}`] : []
 }
 
+/** 作者自己写的用法说明（论坛的「描述」字段）。「暂无描述」是占位，不算。 */
+function useDescription(info) {
+  const raw = info.raw?.description ?? ''
+  return raw && raw !== '暂无描述' ? raw.replace(/\s+/g, ' ').trim() : ''
+}
+
+/** 标题里的「（第二步）」→ 2。这是链路顺序的唯一硬证据，没有就返回 null。 */
+function stepOf(info) {
+  return info.raw?.step ?? null
+}
+
+/** 去掉步号后的标题，即系列名。例：「【小飞鸡】爆款短篇第一步…」→「【小飞鸡】爆款短篇」。 */
+function seriesOf(info) {
+  return info.raw?.series ?? ''
+}
+
 /**
  * 来源标签（写进 frontmatter）。
  *
@@ -1115,6 +1148,14 @@ for (const [name, info] of orderedAssets) {
       // 前者回答「什么时候用」，后者是内部代号。装进应用后这是唯一的用法提示。
       ...(STEP_BY_ASSET.get(name)?.use ? [`usage: ${JSON.stringify(STEP_BY_ASSET.get(name).use)}`] : []),
       ...(STEP_BY_ASSET.get(name)?.note ? [`usage_note: ${JSON.stringify(STEP_BY_ASSET.get(name).note)}`] : []),
+      // 原作者的用法说明。优先于自动生成的 description——那句 `作者 · micro／outline`
+      // 是装配产物，对作者没有意义。
+      ...(useDescription(info) ? [`skill_note: ${JSON.stringify(useDescription(info))}`] : []),
+      // 链路顺序：标题里的「（第二步）」。有才写，没有就不猜。
+      ...(stepOf(info) ? [`step: ${stepOf(info)}`] : []),
+      // 系列名：去掉步号后的标题。用来把同一套的几步聚到一起。
+      ...(seriesOf(info) ? [`series: ${JSON.stringify(seriesOf(info))}`] : []),
+      ...(info.raw?.updated ? [`updated: ${JSON.stringify(info.raw.updated)}`] : []),
       ...(appliesTo ? [`applies_to: [${appliesTo.join(', ')}]`] : []),
       ...(advisory ? ['bind_recommendation: advisory', `advisory_reason: ${advisory.kind}`] : []),
       ...(MODE_SPLITS[name] ? [`superseded_by: [${id}-mode-main, ${id}-mode-minor]`] : []),

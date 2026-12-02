@@ -13,6 +13,8 @@ author: "小飞鸡"
 line: "fire-en"
 line_label: "小飞鸡 · fire 英文长篇"
 usage: "每章一次"
+series: "fire定制章纲"
+updated: "2025-10-25T09:38:17.000Z"
 applies_to: [chapter-blueprint-directory]
 bind_recommendation: advisory
 advisory_reason: shape-conflict

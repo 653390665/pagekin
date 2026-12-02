@@ -12,6 +12,9 @@ format: universal
 author: "锅盖"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"
+skill_note: "四维拆书-故事结构-人物动态-叙事体验-叙事价值"
+series: "锅盖拆书《灵光版》"
+updated: "2026-06-28T06:31:21.000Z"
 applies_to: [planning-material-character-extraction]
 bind_recommendation: advisory
 advisory_reason: report

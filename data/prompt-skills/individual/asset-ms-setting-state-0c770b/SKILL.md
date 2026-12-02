@@ -13,6 +13,8 @@ author: "沐殇"
 line: "ms-cthulhu"
 line_label: "沐殇 · 克苏鲁求生"
 usage: "角色变化时"
+series: "沐殇专用克苏鲁主角及主角团核心成员信息卡"
+updated: "2026-03-12T14:12:55.000Z"
 applies_to: [character-architecture-details]
 ---
 > **来源与优先级**

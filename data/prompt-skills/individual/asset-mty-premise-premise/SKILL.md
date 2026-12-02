@@ -12,6 +12,9 @@ format: short
 author: "猫头鹰"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"
+skill_note: "灵感枯竭，需要人机结合，迸发灵感，绝不雷同，提高过稿率。请先有一个模糊的故事或者已拆书使用！"
+series: "猫头鹰-短篇故事脑洞生成（需人机互动,小白勿用）"
+updated: "2026-04-13T15:22:20.000Z"
 applies_to: [generate-core-seed]
 ---
 > **来源与优先级**

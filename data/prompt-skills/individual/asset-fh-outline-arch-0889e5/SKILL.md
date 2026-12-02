@@ -13,6 +13,10 @@ author: "风华"
 line: "fh-lof"
 line_label: "风华 · 老福特同人"
 usage: "一次（四路选一）"
+skill_note: "请输入 ip： 女主设定： 出场男主： 视角： 核心梗： 结局"
+step: 2
+series: "【风华出品】老福特乙女大纲"
+updated: "2025-09-02T06:38:35.000Z"
 applies_to: [generate-plot-architecture, plot-outline:chapter]
 ---
 > **来源与优先级**

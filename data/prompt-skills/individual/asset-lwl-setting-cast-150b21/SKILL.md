@@ -12,6 +12,9 @@ format: universal
 author: "lwl"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"
+skill_note: "长篇小说通用生成新角色"
+series: "lwl-生成新角色"
+updated: "2026-05-12T15:23:04.000Z"
 applies_to: [character-architecture-details]
 ---
 > **来源与优先级**

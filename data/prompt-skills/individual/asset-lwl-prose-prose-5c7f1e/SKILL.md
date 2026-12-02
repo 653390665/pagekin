@@ -12,6 +12,9 @@ format: universal
 author: "lwl"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"
+skill_note: "从第一人称视角展开叙述。知乎短文"
+series: "lwl-知乎短文"
+updated: "2025-12-05T03:03:25.000Z"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

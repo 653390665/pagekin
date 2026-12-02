@@ -14,6 +14,8 @@ line: "fh-private"
 line_label: "风华 · 私有化流程"
 usage: "一次"
 usage_note: "开头 / 付费前 / 付费后 / 结尾四段。"
+series: "【风华出品】私有化流程3"
+updated: "2025-09-23T07:55:55.000Z"
 applies_to: [generate-plot-architecture, plot-outline:chapter]
 ---
 > **来源与优先级**

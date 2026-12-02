@@ -12,6 +12,9 @@ format: universal
 author: "风华"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"
+skill_note: "【切割AI,刀刀精准。】"
+series: "【风华出品】黄金手术刀"
+updated: "2025-09-15T01:37:54.000Z"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

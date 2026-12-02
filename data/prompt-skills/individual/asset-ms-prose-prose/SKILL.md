@@ -13,6 +13,8 @@ author: "沐殇"
 line: "ms-pokemon"
 line_label: "沐殇 · 宝可梦（自有）"
 usage: "每章一次"
+series: "沐殇专用宝可梦正文"
+updated: "2026-03-09T06:37:59.000Z"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

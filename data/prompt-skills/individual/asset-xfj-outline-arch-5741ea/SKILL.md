@@ -13,6 +13,8 @@ author: "小飞鸡"
 line: "xfj-pkm"
 line_label: "小飞鸡 · 沐殇宝可梦（定制）"
 usage: "全书一次"
+series: "沐殇定制大纲"
+updated: "2025-12-24T03:35:10.000Z"
 applies_to: [generate-plot-architecture, plot-outline:chapter]
 stripped_protocol_bytes: 803
 ---

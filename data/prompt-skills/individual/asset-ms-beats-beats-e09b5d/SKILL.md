@@ -13,6 +13,8 @@ author: "沐殇"
 line: "ms-cthulhu"
 line_label: "沐殇 · 克苏鲁求生"
 usage: "每章一次"
+series: "沐殇专用克苏鲁章纲"
+updated: "2026-03-13T12:40:16.000Z"
 applies_to: [chapter-blueprint-directory]
 bind_recommendation: advisory
 advisory_reason: shape-conflict

@@ -12,6 +12,9 @@ format: universal
 author: "lwl"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"
+skill_note: "【二次元】为主类型，【变身入替】为子类型的小说"
+series: "lwl-世界观生成"
+updated: "2025-09-18T16:18:02.000Z"
 applies_to: [generate-world-building]
 ---
 > **来源与优先级**

@@ -14,6 +14,9 @@ line: "xfj-long"
 line_label: "小飞鸡 · 中文长篇通用"
 usage: "成稿后"
 usage_note: "去 AI 高频词。"
+skill_note: "注意：仍需人工检查！"
+series: "【小飞鸡】正文去AI高频词+润色"
+updated: "2026-01-16T08:24:21.000Z"
 stripped_protocol_bytes: 816
 ---
 > **来源与优先级**

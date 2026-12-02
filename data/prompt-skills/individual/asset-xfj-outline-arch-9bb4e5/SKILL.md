@@ -14,6 +14,8 @@ line: "xfj-long"
 line_label: "小飞鸡 · 中文长篇通用"
 usage: "全书一次"
 usage_note: "起承转合四段 + 子阶段 + 金手指 + 爽点组合。"
+series: "【小飞鸡】长篇通用大纲-万字版"
+updated: "2026-03-30T09:20:18.000Z"
 applies_to: [generate-plot-architecture, plot-outline:chapter]
 stripped_protocol_bytes: 816
 ---

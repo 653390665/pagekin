@@ -12,6 +12,9 @@ format: universal
 author: "lwl"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"
+skill_note: "无脑堆细节、个性化的修辞、多写点复杂的长句式、反正就是类似细节扩写"
+series: "lwl-顶级提示0.01"
+updated: "2026-01-19T08:23:37.000Z"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

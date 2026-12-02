@@ -14,6 +14,10 @@ line: "fh-lof"
 line_label: "风华 · 老福特同人"
 usage: "一次（四路选一）"
 usage_note: "爽文 / 耽美 / 观影 / 乙女，四份大纲是四条不同题材的路，不是先后步骤。"
+skill_note: "请输入热梗： IP: 出场角色： 反击模式："
+step: 2
+series: "【风华出品】老福特爽文大纲"
+updated: "2025-09-15T01:12:37.000Z"
 applies_to: [generate-plot-architecture, plot-outline:chapter]
 ---
 > **来源与优先级**

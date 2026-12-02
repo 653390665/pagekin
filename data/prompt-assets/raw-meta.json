@@ -1,0 +1,1252 @@
+{
+  "fire定制世界观": {
+    "author": "小飞鸡",
+    "category": "世界观生成（worldview）",
+    "group": "定制提示词",
+    "created": "2025-10-24T13:42:11.000Z",
+    "updated": "2025-10-25T09:39:15.000Z",
+    "description": "",
+    "step": null,
+    "series": "fire定制世界观"
+  },
+  "fire定制书名+简介": {
+    "author": "小飞鸡",
+    "category": "简介（synopsis）",
+    "group": "定制提示词",
+    "created": "2025-10-24T13:42:39.000Z",
+    "updated": "2025-10-25T09:39:03.000Z",
+    "description": "",
+    "step": null,
+    "series": "fire定制书名+简介"
+  },
+  "fire定制大纲": {
+    "author": "小飞鸡",
+    "category": "大纲（outline）",
+    "group": "定制提示词",
+    "created": "2025-10-24T13:40:23.000Z",
+    "updated": "2025-10-25T09:39:37.000Z",
+    "description": "",
+    "step": null,
+    "series": "fire定制大纲"
+  },
+  "fire定制正文": {
+    "author": "小飞鸡",
+    "category": "基础正文（basic_text）",
+    "group": "定制提示词",
+    "created": "2025-10-24T13:45:01.000Z",
+    "updated": "2025-10-24T14:44:48.000Z",
+    "description": "",
+    "step": null,
+    "series": "fire定制正文"
+  },
+  "fire定制章纲": {
+    "author": "小飞鸡",
+    "category": "细纲（detailed_outline）",
+    "group": "定制提示词",
+    "created": "2025-10-24T13:43:56.000Z",
+    "updated": "2025-10-25T09:38:17.000Z",
+    "description": "",
+    "step": null,
+    "series": "fire定制章纲"
+  },
+  "fire定制细纲": {
+    "author": "小飞鸡",
+    "category": "细纲（detailed_outline）",
+    "group": "定制提示词",
+    "created": "2025-10-24T13:43:19.000Z",
+    "updated": "2025-10-25T09:38:27.000Z",
+    "description": "",
+    "step": null,
+    "series": "fire定制细纲"
+  },
+  "fire定制脑洞": {
+    "author": "小飞鸡",
+    "category": "脑洞生成（brainstorm）",
+    "group": "定制提示词",
+    "created": "2025-10-24T13:41:38.000Z",
+    "updated": "2025-10-25T09:39:23.000Z",
+    "description": "",
+    "step": null,
+    "series": "fire定制脑洞"
+  },
+  "fire角色定制": {
+    "author": "小飞鸡",
+    "category": "人物生成（character）",
+    "group": "定制提示词",
+    "created": "2025-10-24T13:41:05.000Z",
+    "updated": "2025-10-25T09:39:30.000Z",
+    "description": "",
+    "step": null,
+    "series": "fire角色定制"
+  },
+  "lwl-AI润色指令": {
+    "author": "lwl",
+    "category": "润色优化（polish）",
+    "group": "广场提示词",
+    "created": "2025-08-08T23:58:57.000Z",
+    "updated": "2025-09-07T10:42:44.000Z",
+    "description": "此指令ai小说润色指令",
+    "step": null,
+    "series": "lwl-AI润色指令"
+  },
+  "lwl-世界观生成": {
+    "author": "lwl",
+    "category": "世界观生成（worldview）",
+    "group": "广场提示词",
+    "created": "2025-08-18T11:37:12.000Z",
+    "updated": "2025-09-18T16:18:02.000Z",
+    "description": "【二次元】为主类型，【变身入替】为子类型的小说",
+    "step": null,
+    "series": "lwl-世界观生成"
+  },
+  "lwl-世界观生成专家": {
+    "author": "lwl",
+    "category": "世界观生成（worldview）",
+    "group": "广场提示词",
+    "created": "2025-08-18T11:39:16.000Z",
+    "updated": "2025-12-10T09:02:51.000Z",
+    "description": "专家世界观生成",
+    "step": null,
+    "series": "lwl-世界观生成专家"
+  },
+  "lwl-事件生成": {
+    "author": "lwl",
+    "category": "未分类（）",
+    "group": "广场提示词",
+    "created": "2025-08-20T09:45:52.000Z",
+    "updated": "2026-03-07T08:28:12.000Z",
+    "description": "",
+    "step": null,
+    "series": "lwl-事件生成"
+  },
+  "lwl-文本润色": {
+    "author": "lwl",
+    "category": "润色优化（polish）",
+    "group": "广场提示词",
+    "created": "2025-08-09T05:54:15.000Z",
+    "updated": "2026-04-16T02:14:15.000Z",
+    "description": "优化文本表达与文采",
+    "step": null,
+    "series": "lwl-文本润色"
+  },
+  "lwl-爆款短篇仿写与黄金开篇": {
+    "author": "lwl",
+    "category": "短篇小说（short_story）",
+    "group": "广场提示词",
+    "created": "2025-08-18T12:11:37.000Z",
+    "updated": "2026-03-18T11:39:51.000Z",
+    "description": "",
+    "step": null,
+    "series": "lwl-爆款短篇仿写与黄金开篇"
+  },
+  "lwl-爆款续写": {
+    "author": "lwl",
+    "category": "智能续写（smart_continue）",
+    "group": "广场提示词",
+    "created": "2025-08-09T01:03:19.000Z",
+    "updated": "2026-05-14T12:01:57.000Z",
+    "description": "爆款续写，保留文风",
+    "step": null,
+    "series": "lwl-爆款续写"
+  },
+  "lwl-生成新角色": {
+    "author": "lwl",
+    "category": "人物生成（character）",
+    "group": "广场提示词",
+    "created": "2025-08-09T07:46:36.000Z",
+    "updated": "2026-05-12T15:23:04.000Z",
+    "description": "长篇小说通用生成新角色",
+    "step": null,
+    "series": "lwl-生成新角色"
+  },
+  "lwl-生成角色": {
+    "author": "lwl",
+    "category": "人物生成（character）",
+    "group": "广场提示词",
+    "created": "2025-08-18T11:42:34.000Z",
+    "updated": "2026-03-17T04:43:50.000Z",
+    "description": "符合当下网文的流行趋势",
+    "step": null,
+    "series": "lwl-生成角色"
+  },
+  "lwl-知乎短文": {
+    "author": "lwl",
+    "category": "短文写作（short_writing）",
+    "group": "广场提示词",
+    "created": "2025-08-09T07:51:32.000Z",
+    "updated": "2025-12-05T03:03:25.000Z",
+    "description": "从第一人称视角展开叙述。知乎短文",
+    "step": null,
+    "series": "lwl-知乎短文"
+  },
+  "lwl-章节列表生成": {
+    "author": "lwl",
+    "category": "细纲（detailed_outline）",
+    "group": "广场提示词",
+    "created": "2025-08-09T14:53:56.000Z",
+    "updated": "2026-03-06T04:39:27.000Z",
+    "description": "不知道大纲还是一看，反正生成章节列表的",
+    "step": null,
+    "series": "lwl-章节列表生成"
+  },
+  "lwl-简介生成": {
+    "author": "lwl",
+    "category": "简介（synopsis）",
+    "group": "广场提示词",
+    "created": "2025-08-18T11:48:33.000Z",
+    "updated": "2026-03-28T06:57:45.000Z",
+    "description": "热门简介",
+    "step": null,
+    "series": "lwl-简介生成"
+  },
+  "lwl-网络流行语和热门梗润色": {
+    "author": "lwl",
+    "category": "润色优化（polish）",
+    "group": "广场提示词",
+    "created": "2025-08-30T13:31:52.000Z",
+    "updated": "2026-06-22T14:51:03.000Z",
+    "description": "网络流行语和热门梗",
+    "step": null,
+    "series": "lwl-网络流行语和热门梗润色"
+  },
+  "lwl-顶级提示0.01": {
+    "author": "lwl",
+    "category": "基础正文（basic_text）",
+    "group": "广场提示词",
+    "created": "2025-08-09T05:53:28.000Z",
+    "updated": "2026-01-19T08:23:37.000Z",
+    "description": "无脑堆细节、个性化的修辞、多写点复杂的长句式、反正就是类似细节扩写",
+    "step": null,
+    "series": "lwl-顶级提示0.01"
+  },
+  "RceTest_1788353500": {
+    "author": "admtest1788352374",
+    "category": "基础正文（basic_text）",
+    "group": "定制提示词",
+    "created": "2026-09-02T12:57:04.000Z",
+    "updated": "2026-09-02T12:59:27.000Z",
+    "description": "r",
+    "step": null,
+    "series": "RceTest_1788353500"
+  },
+  "【小飞鸡】五个长篇脑洞任你挑~开书没灵感？用我！": {
+    "author": "小飞鸡",
+    "category": "脑洞生成（brainstorm）",
+    "group": "定制提示词",
+    "created": "2025-10-10T14:53:08.000Z",
+    "updated": "2026-04-08T16:21:01.000Z",
+    "description": "没有任何灵感就直接打个【无】,有灵感移步道世界观生成",
+    "step": null,
+    "series": "【小飞鸡】五个长篇脑洞任你挑~开书没灵感？用我！"
+  },
+  "【小飞鸡】正文去AI高频词+润色": {
+    "author": "小飞鸡",
+    "category": "润色优化（polish）",
+    "group": "定制提示词",
+    "created": "2025-10-24T16:20:04.000Z",
+    "updated": "2026-01-16T08:24:21.000Z",
+    "description": "注意：仍需人工检查！",
+    "step": null,
+    "series": "【小飞鸡】正文去AI高频词+润色"
+  },
+  "【小飞鸡】爆款书名简介策划引擎！": {
+    "author": "小飞鸡",
+    "category": "简介（synopsis）",
+    "group": "广场提示词",
+    "created": "2025-10-12T15:22:00.000Z",
+    "updated": "2026-06-22T14:52:18.000Z",
+    "description": "提供【主角名称】、【金手指】、【核心看点】、【小说标签】等信息，若无，打个无就行。",
+    "step": null,
+    "series": "【小飞鸡】爆款书名简介策划引擎！"
+  },
+  "【小飞鸡】爆款短篇第一步，词条+详细脑洞生成": {
+    "author": "小飞鸡",
+    "category": "短篇小说（short_story）",
+    "group": "广场提示词",
+    "created": "2025-08-30T17:19:51.000Z",
+    "updated": "2026-07-14T08:40:39.000Z",
+    "description": "提供你的题材和创作要求等等",
+    "step": 1,
+    "series": "【小飞鸡】爆款短篇"
+  },
+  "【小飞鸡】爆款短篇第三步，直出知乎风短篇！五个书名+简介+导语+正文+金句": {
+    "author": "小飞鸡",
+    "category": "短篇小说（short_story）",
+    "group": "广场提示词",
+    "created": "2025-08-30T17:22:21.000Z",
+    "updated": "2026-07-12T15:37:45.000Z",
+    "description": "接着第二步直接跟ai助手对话：\r\n以上是我的短篇小说大纲",
+    "step": 3,
+    "series": "【小飞鸡】爆款短篇"
+  },
+  "【小飞鸡】爆款短篇第二步，生成短篇小说大纲": {
+    "author": "小飞鸡",
+    "category": "短篇小说（short_story）",
+    "group": "广场提示词",
+    "created": "2025-08-30T17:20:49.000Z",
+    "updated": "2026-07-14T08:00:57.000Z",
+    "description": "接着第一步内容直接跟ai助手对话输入：\r\n以上是我的词条和脑洞内容",
+    "step": 2,
+    "series": "【小飞鸡】爆款短篇"
+  },
+  "【小飞鸡】番茄长篇正文通用": {
+    "author": "小飞鸡",
+    "category": "基础正文（basic_text）",
+    "group": "广场提示词",
+    "created": "2025-09-24T15:37:56.000Z",
+    "updated": "2026-06-14T13:47:25.000Z",
+    "description": "正文使用，章纲或细纲尽量详细。",
+    "step": null,
+    "series": "【小飞鸡】番茄长篇正文通用"
+  },
+  "【小飞鸡】长篇拆书器<十章版>": {
+    "author": "小飞鸡",
+    "category": "拆书分析（book_analysis）",
+    "group": "广场提示词",
+    "created": "2025-10-12T16:48:12.000Z",
+    "updated": "2026-07-07T17:09:11.000Z",
+    "description": "",
+    "step": null,
+    "series": "【小飞鸡】长篇拆书器<十章版>"
+  },
+  "【小飞鸡】长篇正文<配套使用>": {
+    "author": "小飞鸡",
+    "category": "基础正文（basic_text）",
+    "group": "定制提示词",
+    "created": "2025-10-08T16:11:59.000Z",
+    "updated": "2026-07-02T16:51:52.000Z",
+    "description": "A风格 = 爽文快打脸\r\nB风格 = 悬疑藏细节\r\nC风格 = 情感虐共鸣\r\nD风格 = 热血燃中二\r\nE风格 = 搞笑梗吐槽\r\nF风格 = 权谋深城府",
+    "step": null,
+    "series": "【小飞鸡】长篇正文<配套使用>"
+  },
+  "【小飞鸡】长篇正文~超强口语化推进剧情": {
+    "author": "小飞鸡",
+    "category": "基础正文（basic_text）",
+    "group": "广场提示词",
+    "created": "2025-09-30T15:46:34.000Z",
+    "updated": "2026-06-21T18:49:36.000Z",
+    "description": "正文使用，口语化推进剧情。",
+    "step": null,
+    "series": "【小飞鸡】长篇正文~超强口语化推进剧情"
+  },
+  "【小飞鸡】长篇细纲<一次十章可循环，双模式使用>": {
+    "author": "小飞鸡",
+    "category": "细纲（detailed_outline）",
+    "group": "定制提示词",
+    "created": "2025-10-08T05:26:15.000Z",
+    "updated": "2026-07-15T04:14:50.000Z",
+    "description": "双模式，开新书时选择使用模式一，生成第1到10章（内含黄金三章）\r\n模式二则是生成第11章及以后的所有章节循环。\r\n使用的时候请说明使用哪个模式",
+    "step": null,
+    "series": "【小飞鸡】长篇细纲<一次十章可循环，双模式使用>"
+  },
+  "【小飞鸡】长篇角色卡生成（支持主角配角双模式）": {
+    "author": "小飞鸡",
+    "category": "人物生成（character）",
+    "group": "定制提示词",
+    "created": "2025-09-05T15:25:47.000Z",
+    "updated": "2026-03-24T12:46:11.000Z",
+    "description": "直接填需要创建多少个次要配角，生成100个，“使用模式二”",
+    "step": null,
+    "series": "【小飞鸡】长篇角色卡生成（支持主角配角双模式）"
+  },
+  "【小飞鸡】长篇超宏大世界观": {
+    "author": "小飞鸡",
+    "category": "世界观生成（worldview）",
+    "group": "定制提示词",
+    "created": "2025-10-07T15:27:29.000Z",
+    "updated": "2026-07-02T17:45:04.000Z",
+    "description": "1.提供您的世界观设定要素（力量体系/特殊设定/组织/冲突/场景等任何元素）\r\n2. 说明题材类型（玄幻/科幻/都市/仙侠等）\r\n3. 如有特别要求请注明（如特别详细的力量体系、特定的文化背景等）\r\n按照上述模板生成完整的世界观。",
+    "step": null,
+    "series": "【小飞鸡】长篇超宏大世界观"
+  },
+  "【小飞鸡】长篇通用大纲-万字版": {
+    "author": "小飞鸡",
+    "category": "大纲（outline）",
+    "group": "定制提示词",
+    "created": "2025-09-25T17:28:02.000Z",
+    "updated": "2026-03-30T09:20:18.000Z",
+    "description": "",
+    "step": null,
+    "series": "【小飞鸡】长篇通用大纲-万字版"
+  },
+  "【小飞鸡】长篇通用章纲<剧情点管够>": {
+    "author": "小飞鸡",
+    "category": "细纲（detailed_outline）",
+    "group": "定制提示词",
+    "created": "2025-10-08T15:06:12.000Z",
+    "updated": "2026-07-17T08:54:53.000Z",
+    "description": "",
+    "step": null,
+    "series": "【小飞鸡】长篇通用章纲<剧情点管够>"
+  },
+  "【风华出品】一键润色降ai 1.0版本": {
+    "author": "y397888972",
+    "category": "润色优化（polish）",
+    "group": "广场提示词",
+    "created": "2025-08-25T04:27:07.000Z",
+    "updated": "2026-07-06T13:11:25.000Z",
+    "description": "",
+    "step": null,
+    "series": "【风华出品】一键润色降ai 1.0版本"
+  },
+  "【风华出品】一键润色降ai 2.0版本": {
+    "author": "y397888972",
+    "category": "润色优化（polish）",
+    "group": "定制提示词",
+    "created": "2025-08-26T14:25:11.000Z",
+    "updated": "2026-06-03T05:01:48.000Z",
+    "description": "让文章更自然、更有人情味，去除机械化和公式化的痕迹，增加文章的可读性和亲和力。",
+    "step": null,
+    "series": "【风华出品】一键润色降ai 2.0版本"
+  },
+  "【风华出品】一键生成章节梗概": {
+    "author": "y397888972",
+    "category": "细纲（detailed_outline）",
+    "group": "广场提示词",
+    "created": "2025-08-30T08:43:08.000Z",
+    "updated": "2026-06-20T02:50:36.000Z",
+    "description": "",
+    "step": null,
+    "series": "【风华出品】一键生成章节梗概"
+  },
+  "【风华出品】一键破解爆款小说并生成脑洞(第一步）": {
+    "author": "y397888972",
+    "category": "拆书分析（book_analysis）",
+    "group": "广场提示词",
+    "created": "2025-08-25T05:10:07.000Z",
+    "updated": "2026-07-07T07:36:12.000Z",
+    "description": "一键分析你要对标的爆款小说，然后进行爆款密码破译分析，最后生成5个类似的脑洞。\r\n使用方式：先上传你要仿写的小说原文（长篇十章足够，记得带上小说名，有小说的简介更好。）。然后可在输入框输入你想要的脑洞背景，如现代背景。\r\n\r\n\r\n1. 【风华出品】一键破解爆款小说并生成脑洞(第一步）\r\n拆解爆款小说，进行爆款元素提取并创作5个脑洞。\r\n入口在：拆书工具\r\n\r\n2.【风华出品】世界观生成器（第二步）\r\n根据你选择的脑洞，生成小说的世界观。\r\n\r\n3.【风华出品】生成卷纲，并确定总章节数（第三步）\r\n根据你生成的世界观，生成卷纲。\r\n\r\n4.\r\n【风华出品】根据卷纲生成15章大纲（第四步）\r\n根据你生成的卷纲，生成15章大纲细纲。\r\n\r\n5.【风华出品】长短篇通用正文（最后一步）\r\n根据你生成的细纲，进行正文创作。\r\n\r\n2-5步工具入口在正文部分。\r\n15章用完，循环3-5步。",
+    "step": 1,
+    "series": "【风华出品】一键破解爆款小说并生成脑洞"
+  },
+  "【风华出品】一键融梗换心": {
+    "author": "y397888972",
+    "category": "脑洞生成（brainstorm）",
+    "group": "定制提示词",
+    "created": "2025-09-02T06:20:40.000Z",
+    "updated": "2025-09-07T08:31:56.000Z",
+    "description": "",
+    "step": null,
+    "series": "【风华出品】一键融梗换心"
+  },
+  "【风华出品】世界观生成器（第二步）": {
+    "author": "y397888972",
+    "category": "世界观生成（worldview）",
+    "group": "广场提示词",
+    "created": "2025-08-25T06:10:24.000Z",
+    "updated": "2026-09-11T08:13:47.000Z",
+    "description": "请输入【题材类型】、【脑洞】、【金手指】。可关联第一步生成的脑洞。\r\n\r\n\r\n1. 【风华出品】一键破解爆款小说并生成脑洞(第一步）\r\n拆解爆款小说，进行爆款元素提取并创作5个脑洞。\r\n入口在：拆书工具\r\n\r\n2.【风华出品】世界观生成器（第二步）\r\n根据你选择的脑洞，生成小说的世界观。\r\n\r\n3.【风华出品】生成卷纲，并确定总章节数（第三步）\r\n根据你生成的世界观，生成卷纲。\r\n\r\n4.\r\n【风华出品】根据卷纲生成15章大纲（第四步）\r\n根据你生成的卷纲，生成15章大纲细纲。\r\n\r\n5.【风华出品】长短篇通用正文（最后一步）\r\n根据你生成的细纲，进行正文创作。\r\n\r\n2-5步工具入口在正文部分。\r\n15章用完，循环3-5步。",
+    "step": 2,
+    "series": "【风华出品】世界观生成器"
+  },
+  "【风华出品】女频过七猫保底": {
+    "author": "y397888972",
+    "category": "基础正文（basic_text）",
+    "group": "定制提示词",
+    "created": "2025-09-02T06:49:09.000Z",
+    "updated": "2025-09-02T06:50:13.000Z",
+    "description": "群内试用福利。",
+    "step": null,
+    "series": "【风华出品】女频过七猫保底"
+  },
+  "【风华出品】对话情绪拉扯增幅器": {
+    "author": "y397888972",
+    "category": "润色优化（polish）",
+    "group": "定制提示词",
+    "created": "2025-08-25T16:37:51.000Z",
+    "updated": "2025-11-22T08:06:49.000Z",
+    "description": "增强原文情绪拉扯",
+    "step": null,
+    "series": "【风华出品】对话情绪拉扯增幅器"
+  },
+  "【风华出品】小说起名器（短篇为主）": {
+    "author": "y397888972",
+    "category": "黄金标题（golden_title）",
+    "group": "广场提示词",
+    "created": "2025-08-31T09:53:23.000Z",
+    "updated": "2026-04-17T03:07:47.000Z",
+    "description": "关联你的小说大纲或短篇小说全文。",
+    "step": null,
+    "series": "【风华出品】小说起名器（短篇为主）"
+  },
+  "【风华出品】根据卷纲生成15章大纲（第四步）": {
+    "author": "y397888972",
+    "category": "大纲（outline）",
+    "group": "广场提示词",
+    "created": "2025-08-25T06:17:56.000Z",
+    "updated": "2026-05-12T09:29:38.000Z",
+    "description": "请先关联第二步生成的世界观和第三步生成的卷纲。\r\n\r\n\r\n1. 【风华出品】一键破解爆款小说并生成脑洞(第一步）\r\n拆解爆款小说，进行爆款元素提取并创作5个脑洞。\r\n入口在：拆书工具\r\n\r\n2.【风华出品】世界观生成器（第二步）\r\n根据你选择的脑洞，生成小说的世界观。\r\n\r\n3.【风华出品】生成卷纲，并确定总章节数（第三步）\r\n根据你生成的世界观，生成卷纲。\r\n\r\n4.\r\n【风华出品】根据卷纲生成15章大纲（第四步）\r\n根据你生成的卷纲，生成15章大纲细纲。\r\n\r\n5.【风华出品】长短篇通用正文（最后一步）\r\n根据你生成的细纲，进行正文创作。\r\n\r\n2-5步工具入口在正文部分。\r\n15章用完，循环3-5步。",
+    "step": 4,
+    "series": "【风华出品】根据卷纲生成15章大纲"
+  },
+  "【风华出品】生成卷纲，并确定总章节数（第三步）": {
+    "author": "y397888972",
+    "category": "细纲（detailed_outline）",
+    "group": "广场提示词",
+    "created": "2025-08-25T06:14:33.000Z",
+    "updated": "2026-08-09T09:56:12.000Z",
+    "description": "请先关联第二步生成的世界观。\r\n请输入【卷纲数量】（数量为你目前想生成的卷纲数量，一卷=15章，建议先生成一卷。）\r\n【全文章节数】（你的小说全文总章节数）\r\n\r\n\r\n1. 【风华出品】一键破解爆款小说并生成脑洞(第一步）\r\n拆解爆款小说，进行爆款元素提取并创作5个脑洞。\r\n入口在：拆书工具\r\n\r\n2.【风华出品】世界观生成器（第二步）\r\n根据你选择的脑洞，生成小说的世界观。\r\n\r\n3.【风华出品】生成卷纲，并确定总章节数（第三步）\r\n根据你生成的世界观，生成卷纲。\r\n\r\n4.\r\n【风华出品】根据卷纲生成15章大纲（第四步）\r\n根据你生成的卷纲，生成15章大纲细纲。\r\n\r\n5.【风华出品】长短篇通用正文（最后一步）\r\n根据你生成的细纲，进行正文创作。\r\n\r\n2-5步工具入口在正文部分。\r\n15章用完，循环3-5步。",
+    "step": 3,
+    "series": "【风华出品】生成卷纲"
+  },
+  "【风华出品】短篇专属一键破解爆款小说并生成脑洞(第一步备用版）": {
+    "author": "y397888972",
+    "category": "基础正文（basic_text）",
+    "group": "广场提示词",
+    "created": "2025-08-27T13:53:48.000Z",
+    "updated": "2026-05-13T15:24:23.000Z",
+    "description": "拆书备用",
+    "step": 1,
+    "series": "【风华出品】短篇专属一键破解爆款小说并生成脑洞(备用版）"
+  },
+  "【风华出品】短篇专属一键破解爆款小说并生成脑洞(第一步）": {
+    "author": "y397888972",
+    "category": "拆书分析（book_analysis）",
+    "group": "广场提示词",
+    "created": "2025-08-27T08:13:20.000Z",
+    "updated": "2026-06-20T01:41:57.000Z",
+    "description": "短篇专用拆文",
+    "step": 1,
+    "series": "【风华出品】短篇专属一键破解爆款小说并生成脑洞"
+  },
+  "【风华出品】短篇专用大纲生成（第二步）": {
+    "author": "y397888972",
+    "category": "细纲（detailed_outline）",
+    "group": "定制提示词",
+    "created": "2025-08-27T08:15:20.000Z",
+    "updated": "2026-04-08T08:29:15.000Z",
+    "description": "需要关联第一步的脑洞，推荐灵光版",
+    "step": 2,
+    "series": "【风华出品】短篇专用大纲生成"
+  },
+  "【风华出品】短篇专用导语仿写": {
+    "author": "y397888972",
+    "category": "基础正文（basic_text）",
+    "group": "定制提示词",
+    "created": "2025-08-27T09:37:43.000Z",
+    "updated": "2025-11-04T15:10:58.000Z",
+    "description": "关联你要仿写的爆款导语",
+    "step": null,
+    "series": "【风华出品】短篇专用导语仿写"
+  },
+  "【风华出品】短篇专用导语生成（第四步）": {
+    "author": "y397888972",
+    "category": "基础正文（basic_text）",
+    "group": "定制提示词",
+    "created": "2025-08-27T08:18:12.000Z",
+    "updated": "2025-11-23T12:49:19.000Z",
+    "description": "请在输入框输入你的文章类型，如世情或追妻。默认导语内容不衔接正文。\r\n如想衔接，可输入：世情，导语内容衔接第一章开头剧情。\r\n推荐灵光版",
+    "step": 4,
+    "series": "【风华出品】短篇专用导语生成"
+  },
+  "【风华出品】短篇专用，一键生成正文（第三步）": {
+    "author": "y397888972",
+    "category": "基础正文（basic_text）",
+    "group": "定制提示词",
+    "created": "2025-08-27T08:16:37.000Z",
+    "updated": "2025-12-21T15:53:37.000Z",
+    "description": "请先关联大纲，推荐灵光版",
+    "step": 3,
+    "series": "【风华出品】短篇专用"
+  },
+  "【风华出品】短篇拆文仿写": {
+    "author": "y397888972",
+    "category": "细纲（detailed_outline）",
+    "group": "定制提示词",
+    "created": "2025-09-10T12:11:59.000Z",
+    "updated": "2025-09-24T06:38:30.000Z",
+    "description": "",
+    "step": null,
+    "series": "【风华出品】短篇拆文仿写"
+  },
+  "【风华出品】短篇文章逻辑检测分析器": {
+    "author": "y397888972",
+    "category": "润色优化（polish）",
+    "group": "广场提示词",
+    "created": "2025-08-31T16:55:25.000Z",
+    "updated": "2026-07-16T09:17:43.000Z",
+    "description": "",
+    "step": null,
+    "series": "【风华出品】短篇文章逻辑检测分析器"
+  },
+  "【风华出品】私有化流程1": {
+    "author": "y397888972",
+    "category": "大纲（outline）",
+    "group": "定制提示词",
+    "created": "2025-09-02T10:24:52.000Z",
+    "updated": "2025-09-23T07:38:27.000Z",
+    "description": "",
+    "step": null,
+    "series": "【风华出品】私有化流程1"
+  },
+  "【风华出品】私有化流程2": {
+    "author": "y397888972",
+    "category": "大纲（outline）",
+    "group": "定制提示词",
+    "created": "2025-09-02T10:26:12.000Z",
+    "updated": "2025-09-23T07:45:11.000Z",
+    "description": "",
+    "step": null,
+    "series": "【风华出品】私有化流程2"
+  },
+  "【风华出品】私有化流程3": {
+    "author": "y397888972",
+    "category": "未分类（）",
+    "group": "定制提示词",
+    "created": "2025-09-02T10:27:51.000Z",
+    "updated": "2025-09-23T07:55:55.000Z",
+    "description": "",
+    "step": null,
+    "series": "【风华出品】私有化流程3"
+  },
+  "【风华出品】私有化流程4": {
+    "author": "y397888972",
+    "category": "未分类（）",
+    "group": "定制提示词",
+    "created": "2025-09-02T10:29:17.000Z",
+    "updated": "2025-09-24T06:00:02.000Z",
+    "description": "",
+    "step": null,
+    "series": "【风华出品】私有化流程4"
+  },
+  "【风华出品】私有化流程5": {
+    "author": "y397888972",
+    "category": "大纲（outline）",
+    "group": "定制提示词",
+    "created": "2025-09-02T10:33:33.000Z",
+    "updated": "2025-09-23T16:43:17.000Z",
+    "description": "",
+    "step": null,
+    "series": "【风华出品】私有化流程5"
+  },
+  "【风华出品】私有化流程6": {
+    "author": "y397888972",
+    "category": "未分类（）",
+    "group": "定制提示词",
+    "created": "2025-09-02T10:35:33.000Z",
+    "updated": "2025-09-23T16:48:13.000Z",
+    "description": "",
+    "step": null,
+    "series": "【风华出品】私有化流程6"
+  },
+  "【风华出品】老福特乙女大纲(第二步）④": {
+    "author": "y397888972",
+    "category": "大纲（outline）",
+    "group": "定制提示词",
+    "created": "2025-09-02T06:38:35.000Z",
+    "updated": "2025-09-02T06:38:35.000Z",
+    "description": "请输入 ip： 女主设定：  出场男主：  视角： 核心梗：  结局",
+    "step": 2,
+    "series": "【风华出品】老福特乙女大纲"
+  },
+  "【风华出品】老福特爽文大纲(第二步）①": {
+    "author": "y397888972",
+    "category": "大纲（outline）",
+    "group": "定制提示词",
+    "created": "2025-09-02T06:30:25.000Z",
+    "updated": "2025-09-15T01:12:37.000Z",
+    "description": "请输入热梗：   IP:   出场角色：  反击模式：",
+    "step": 2,
+    "series": "【风华出品】老福特爽文大纲"
+  },
+  "【风华出品】老福特编辑审稿": {
+    "author": "y397888972",
+    "category": "润色优化（polish）",
+    "group": "定制提示词",
+    "created": "2025-09-08T09:34:58.000Z",
+    "updated": "2025-09-08T09:36:24.000Z",
+    "description": "",
+    "step": null,
+    "series": "【风华出品】老福特编辑审稿"
+  },
+  "【风华出品】老福特耽美大纲(第二步）②": {
+    "author": "y397888972",
+    "category": "大纲（outline）",
+    "group": "定制提示词",
+    "created": "2025-09-02T06:32:21.000Z",
+    "updated": "2025-09-02T06:32:21.000Z",
+    "description": "",
+    "step": 2,
+    "series": "【风华出品】老福特耽美大纲"
+  },
+  "【风华出品】老福特脑洞生成器(第一步）": {
+    "author": "y397888972",
+    "category": "脑洞生成（brainstorm）",
+    "group": "定制提示词",
+    "created": "2025-09-02T06:24:03.000Z",
+    "updated": "2025-09-08T05:20:21.000Z",
+    "description": "一键生成100个老福特脑洞。",
+    "step": 1,
+    "series": "【风华出品】老福特脑洞生成器"
+  },
+  "【风华出品】老福特观影大纲(第二步）③": {
+    "author": "y397888972",
+    "category": "大纲（outline）",
+    "group": "定制提示词",
+    "created": "2025-09-02T06:35:08.000Z",
+    "updated": "2025-09-02T06:35:08.000Z",
+    "description": "请输入 观影类型：  核心梗：   IP:    出场人物：  故事基调：   结局：",
+    "step": 2,
+    "series": "【风华出品】老福特观影大纲"
+  },
+  "【风华出品】老福特通用正文（第三步）": {
+    "author": "y397888972",
+    "category": "基础正文（basic_text）",
+    "group": "定制提示词",
+    "created": "2025-09-02T06:41:05.000Z",
+    "updated": "2025-09-15T01:19:20.000Z",
+    "description": "",
+    "step": 3,
+    "series": "【风华出品】老福特通用正文"
+  },
+  "【风华出品】自用长篇正文": {
+    "author": "y397888972",
+    "category": "基础正文（basic_text）",
+    "group": "定制提示词",
+    "created": "2025-09-02T06:47:23.000Z",
+    "updated": "2025-09-07T00:19:00.000Z",
+    "description": "",
+    "step": null,
+    "series": "【风华出品】自用长篇正文"
+  },
+  "【风华出品】超强文风自适应续写": {
+    "author": "y397888972",
+    "category": "基础正文（basic_text）",
+    "group": "定制提示词",
+    "created": "2025-08-25T14:38:59.000Z",
+    "updated": "2026-06-20T06:57:45.000Z",
+    "description": "续写正文，如有明确的风格，可以在输入框输入，没有的话启动自适应模式。\r\n注意：记得关联你的人设，大纲，上一章内容。",
+    "step": null,
+    "series": "【风华出品】超强文风自适应续写"
+  },
+  "【风华出品】金牌主编审稿（第一步）": {
+    "author": "y397888972",
+    "category": "润色优化（polish）",
+    "group": "定制提示词",
+    "created": "2025-08-29T01:09:23.000Z",
+    "updated": "2026-05-24T19:48:59.000Z",
+    "description": "好的，把稿子发我邮箱……哦，已经在这了。我看看\r\n(一目十行，眉头时而舒展，时而紧锁，最后端起桌上的保温杯，吹了吹并不存在的浮沫)\r\n【关联你的全文】",
+    "step": 1,
+    "series": "【风华出品】金牌主编审稿"
+  },
+  "【风华出品】金牌主编改稿(第二步）": {
+    "author": "y397888972",
+    "category": "润色优化（polish）",
+    "group": "定制提示词",
+    "created": "2025-08-29T01:11:39.000Z",
+    "updated": "2026-05-24T19:51:50.000Z",
+    "description": "将步骤一的修改意见复制到输入框。",
+    "step": 2,
+    "series": "【风华出品】金牌主编改稿"
+  },
+  "【风华出品】长短篇通用正文（最后一步）": {
+    "author": "y397888972",
+    "category": "基础正文（basic_text）",
+    "group": "广场提示词",
+    "created": "2025-08-23T13:50:36.000Z",
+    "updated": "2026-07-04T05:00:50.000Z",
+    "description": "",
+    "step": null,
+    "series": "【风华出品】长短篇通用正文（最后一步）"
+  },
+  "【风华出品】长篇一键破解爆款小说并生成脑洞(第一步备用版）": {
+    "author": "y397888972",
+    "category": "基础正文（basic_text）",
+    "group": "广场提示词",
+    "created": "2025-08-27T14:03:54.000Z",
+    "updated": "2026-07-06T09:02:06.000Z",
+    "description": "",
+    "step": 1,
+    "series": "【风华出品】长篇一键破解爆款小说并生成脑洞(备用版）"
+  },
+  "【风华出品】黄金手术刀": {
+    "author": "y397888972",
+    "category": "润色优化（polish）",
+    "group": "定制提示词",
+    "created": "2025-09-02T06:45:26.000Z",
+    "updated": "2025-09-15T01:37:54.000Z",
+    "description": "【切割AI,刀刀精准。】",
+    "step": null,
+    "series": "【风华出品】黄金手术刀"
+  },
+  "一次一章-【续写】": {
+    "author": "ok0430",
+    "category": "智能续写（smart_continue）",
+    "group": "广场提示词",
+    "created": "2025-08-10T14:09:57.000Z",
+    "updated": "2026-06-03T06:29:01.000Z",
+    "description": "3零-通用续写，承接上一章的结尾情节",
+    "step": null,
+    "series": "一次一章-【续写】"
+  },
+  "乐乐乐专用正文提示词": {
+    "author": "小飞鸡",
+    "category": "基础正文（basic_text）",
+    "group": "定制提示词",
+    "created": "2026-03-20T14:08:05.000Z",
+    "updated": "2026-07-17T09:01:49.000Z",
+    "description": "11",
+    "step": null,
+    "series": "乐乐乐专用正文提示词"
+  },
+  "天马-大纲生成-三幕式": {
+    "author": "Tenma",
+    "category": "大纲（outline）",
+    "group": "广场提示词",
+    "created": "2025-08-12T16:15:40.000Z",
+    "updated": "2026-03-17T13:34:17.000Z",
+    "description": "每章目标/转折点/悬念这类写作“骨骼”明确化，不会只做表面梳理，而会产出具有推进力与戏剧张力的章节摘要。适合想要结构清晰、便于直接写作的场景。",
+    "step": null,
+    "series": "天马-大纲生成-三幕式"
+  },
+  "天马-大纲生成-基础版": {
+    "author": "Tenma",
+    "category": "大纲（outline）",
+    "group": "广场提示词",
+    "created": "2025-08-12T15:22:31.000Z",
+    "updated": "2026-01-18T14:51:14.000Z",
+    "description": "",
+    "step": null,
+    "series": "天马-大纲生成-基础版"
+  },
+  "天马-大纲生成-设定强化+节奏": {
+    "author": "Tenma",
+    "category": "大纲（outline）",
+    "group": "广场提示词",
+    "created": "2025-08-12T16:26:56.000Z",
+    "updated": "2026-03-29T12:27:38.000Z",
+    "description": "强化世界规则和节奏控制（慢热/快节奏段落分配），适合科幻、玄幻或设定复杂的故事，让 AI 不乱建规则或节奏跑偏。",
+    "step": null,
+    "series": "天马-大纲生成-设定强化+节奏"
+  },
+  "天马-番茄短篇-清澈版": {
+    "author": "Tenma",
+    "category": "短篇小说（short_story）",
+    "group": "广场提示词",
+    "created": "2025-08-14T14:51:01.000Z",
+    "updated": "2025-11-04T09:49:15.000Z",
+    "description": "目前清澈版专用",
+    "step": null,
+    "series": "天马-番茄短篇-清澈版"
+  },
+  "天马-脑洞生成-番茄爆款": {
+    "author": "Tenma",
+    "category": "脑洞生成（brainstorm）",
+    "group": "广场提示词",
+    "created": "2025-08-24T16:45:04.000Z",
+    "updated": "2026-05-14T07:02:34.000Z",
+    "description": "测试中",
+    "step": null,
+    "series": "天马-脑洞生成-番茄爆款"
+  },
+  "天马-通用章节大纲": {
+    "author": "Tenma",
+    "category": "大纲（outline）",
+    "group": "广场提示词",
+    "created": "2025-08-12T16:39:16.000Z",
+    "updated": "2026-02-26T06:10:36.000Z",
+    "description": "聚焦于情节的逻辑性、角色的成长弧光和世界观的独特性",
+    "step": null,
+    "series": "天马-通用章节大纲"
+  },
+  "新版过朱雀": {
+    "author": "y397888972",
+    "category": "基础正文（basic_text）",
+    "group": "定制提示词",
+    "created": "2025-09-08T01:30:46.000Z",
+    "updated": "2025-09-15T01:32:10.000Z",
+    "description": "测试中",
+    "step": null,
+    "series": "新版过朱雀"
+  },
+  "沐殇专用克苏鲁世界观": {
+    "author": "a2637896321",
+    "category": "世界观生成（worldview）",
+    "group": "定制提示词",
+    "created": "2026-01-31T07:48:58.000Z",
+    "updated": "2026-02-01T03:32:37.000Z",
+    "description": "",
+    "step": null,
+    "series": "沐殇专用克苏鲁世界观"
+  },
+  "沐殇专用克苏鲁主角及主角团核心成员信息卡": {
+    "author": "a2637896321",
+    "category": "人物生成（character）",
+    "group": "定制提示词",
+    "created": "2026-01-31T07:55:29.000Z",
+    "updated": "2026-03-12T14:12:55.000Z",
+    "description": "",
+    "step": null,
+    "series": "沐殇专用克苏鲁主角及主角团核心成员信息卡"
+  },
+  "沐殇专用克苏鲁大纲": {
+    "author": "a2637896321",
+    "category": "大纲（outline）",
+    "group": "定制提示词",
+    "created": "2026-01-31T07:51:03.000Z",
+    "updated": "2026-02-02T08:54:05.000Z",
+    "description": "",
+    "step": null,
+    "series": "沐殇专用克苏鲁大纲"
+  },
+  "沐殇专用克苏鲁标题": {
+    "author": "a2637896321",
+    "category": "黄金标题（golden_title）",
+    "group": "定制提示词",
+    "created": "2026-03-02T08:57:33.000Z",
+    "updated": "2026-03-02T09:06:16.000Z",
+    "description": "",
+    "step": null,
+    "series": "沐殇专用克苏鲁标题"
+  },
+  "沐殇专用克苏鲁正文": {
+    "author": "a2637896321",
+    "category": "基础正文（basic_text）",
+    "group": "定制提示词",
+    "created": "2026-01-31T07:54:24.000Z",
+    "updated": "2026-03-13T11:58:47.000Z",
+    "description": "",
+    "step": null,
+    "series": "沐殇专用克苏鲁正文"
+  },
+  "沐殇专用克苏鲁章纲": {
+    "author": "a2637896321",
+    "category": "细纲（detailed_outline）",
+    "group": "定制提示词",
+    "created": "2026-01-31T07:53:06.000Z",
+    "updated": "2026-03-13T12:40:16.000Z",
+    "description": "",
+    "step": null,
+    "series": "沐殇专用克苏鲁章纲"
+  },
+  "沐殇专用克苏鲁简介与书名": {
+    "author": "a2637896321",
+    "category": "黄金标题（golden_title）",
+    "group": "定制提示词",
+    "created": "2026-01-31T07:56:43.000Z",
+    "updated": "2026-03-04T16:23:56.000Z",
+    "description": "",
+    "step": null,
+    "series": "沐殇专用克苏鲁简介与书名"
+  },
+  "沐殇专用克苏鲁细纲": {
+    "author": "a2637896321",
+    "category": "细纲（detailed_outline）",
+    "group": "定制提示词",
+    "created": "2026-01-31T07:51:59.000Z",
+    "updated": "2026-03-12T14:43:33.000Z",
+    "description": "",
+    "step": null,
+    "series": "沐殇专用克苏鲁细纲"
+  },
+  "沐殇专用克苏鲁配角信息卡": {
+    "author": "a2637896321",
+    "category": "人物生成（character）",
+    "group": "定制提示词",
+    "created": "2026-01-31T07:56:08.000Z",
+    "updated": "2026-02-01T13:54:25.000Z",
+    "description": "",
+    "step": null,
+    "series": "沐殇专用克苏鲁配角信息卡"
+  },
+  "沐殇专用宝可梦主角信息卡": {
+    "author": "a2637896321",
+    "category": "人物生成（character）",
+    "group": "定制提示词",
+    "created": "2025-12-16T12:04:12.000Z",
+    "updated": "2026-01-29T15:32:41.000Z",
+    "description": "",
+    "step": null,
+    "series": "沐殇专用宝可梦主角信息卡"
+  },
+  "沐殇专用宝可梦书名与简介": {
+    "author": "a2637896321",
+    "category": "简介（synopsis）",
+    "group": "定制提示词",
+    "created": "2026-01-07T04:21:49.000Z",
+    "updated": "2026-01-07T06:02:08.000Z",
+    "description": "",
+    "step": null,
+    "series": "沐殇专用宝可梦书名与简介"
+  },
+  "沐殇专用宝可梦信息卡": {
+    "author": "a2637896321",
+    "category": "人物生成（character）",
+    "group": "定制提示词",
+    "created": "2025-12-16T12:07:02.000Z",
+    "updated": "2026-01-29T14:58:32.000Z",
+    "description": "",
+    "step": null,
+    "series": "沐殇专用宝可梦信息卡"
+  },
+  "沐殇专用宝可梦正文": {
+    "author": "a2637896321",
+    "category": "基础正文（basic_text）",
+    "group": "定制提示词",
+    "created": "2025-12-17T04:32:51.000Z",
+    "updated": "2026-03-09T06:37:59.000Z",
+    "description": "",
+    "step": null,
+    "series": "沐殇专用宝可梦正文"
+  },
+  "沐殇专用宝可梦章纲": {
+    "author": "a2637896321",
+    "category": "细纲（detailed_outline）",
+    "group": "定制提示词",
+    "created": "2025-12-17T04:05:45.000Z",
+    "updated": "2026-03-09T05:56:32.000Z",
+    "description": "",
+    "step": null,
+    "series": "沐殇专用宝可梦章纲"
+  },
+  "沐殇专用宝可梦简介": {
+    "author": "a2637896321",
+    "category": "简介（synopsis）",
+    "group": "定制提示词",
+    "created": "2026-01-17T07:54:30.000Z",
+    "updated": "2026-01-17T09:28:10.000Z",
+    "description": "",
+    "step": null,
+    "series": "沐殇专用宝可梦简介"
+  },
+  "沐殇专用宝可梦系统信息卡": {
+    "author": "a2637896321",
+    "category": "人物生成（character）",
+    "group": "定制提示词",
+    "created": "2025-12-16T14:16:18.000Z",
+    "updated": "2026-01-29T16:11:20.000Z",
+    "description": "",
+    "step": null,
+    "series": "沐殇专用宝可梦系统信息卡"
+  },
+  "沐殇专用宝可梦细纲": {
+    "author": "a2637896321",
+    "category": "细纲（detailed_outline）",
+    "group": "定制提示词",
+    "created": "2025-12-17T04:15:04.000Z",
+    "updated": "2026-03-09T04:29:59.000Z",
+    "description": "",
+    "step": null,
+    "series": "沐殇专用宝可梦细纲"
+  },
+  "沐殇专用宝可梦配角信息卡": {
+    "author": "a2637896321",
+    "category": "人物生成（character）",
+    "group": "定制提示词",
+    "created": "2025-12-17T13:47:02.000Z",
+    "updated": "2026-01-06T05:09:04.000Z",
+    "description": "",
+    "step": null,
+    "series": "沐殇专用宝可梦配角信息卡"
+  },
+  "沐殇定制大纲": {
+    "author": "小飞鸡",
+    "category": "大纲（outline）",
+    "group": "定制提示词",
+    "created": "2025-11-06T17:12:28.000Z",
+    "updated": "2025-12-24T03:35:10.000Z",
+    "description": "",
+    "step": null,
+    "series": "沐殇定制大纲"
+  },
+  "沐殇定制正文提示词": {
+    "author": "小飞鸡",
+    "category": "基础正文（basic_text）",
+    "group": "定制提示词",
+    "created": "2025-11-01T16:07:46.000Z",
+    "updated": "2025-12-17T03:31:48.000Z",
+    "description": "",
+    "step": null,
+    "series": "沐殇定制正文提示词"
+  },
+  "沐殇定制章纲": {
+    "author": "小飞鸡",
+    "category": "细纲（detailed_outline）",
+    "group": "定制提示词",
+    "created": "2025-11-02T08:01:29.000Z",
+    "updated": "2025-12-17T03:26:21.000Z",
+    "description": "",
+    "step": null,
+    "series": "沐殇定制章纲"
+  },
+  "沐殇定制细纲": {
+    "author": "小飞鸡",
+    "category": "细纲（detailed_outline）",
+    "group": "定制提示词",
+    "created": "2025-11-06T17:14:17.000Z",
+    "updated": "2025-12-17T02:28:04.000Z",
+    "description": "",
+    "step": null,
+    "series": "沐殇定制细纲"
+  },
+  "测试": {
+    "author": "小飞鸡",
+    "category": "未分类（）",
+    "group": "定制提示词",
+    "created": "2025-10-26T05:37:57.000Z",
+    "updated": "2025-11-23T06:48:25.000Z",
+    "description": "",
+    "step": null,
+    "series": "测试"
+  },
+  "测试审稿": {
+    "author": "小飞鸡",
+    "category": "简介（synopsis）",
+    "group": "定制提示词",
+    "created": "2025-10-31T17:13:57.000Z",
+    "updated": "2025-11-23T05:55:34.000Z",
+    "description": "",
+    "step": null,
+    "series": "测试审稿"
+  },
+  "测试黄金一章": {
+    "author": "小飞鸡",
+    "category": "未分类（）",
+    "group": "定制提示词",
+    "created": "2025-10-29T16:16:21.000Z",
+    "updated": "2026-02-13T00:10:08.000Z",
+    "description": "",
+    "step": null,
+    "series": "测试黄金一章"
+  },
+  "爆款-番茄风【金手指】": {
+    "author": "ok0430",
+    "category": "金手指（golden_finger）",
+    "group": "广场提示词",
+    "created": "2025-08-10T14:35:31.000Z",
+    "updated": "2026-04-12T04:21:35.000Z",
+    "description": "3零-番茄风【金手指】",
+    "step": null,
+    "series": "爆款-番茄风【金手指】"
+  },
+  "牧殇角色提示词": {
+    "author": "小飞鸡",
+    "category": "人物生成（character）",
+    "group": "定制提示词",
+    "created": "2025-12-16T05:27:09.000Z",
+    "updated": "2025-12-16T06:18:10.000Z",
+    "description": "",
+    "step": null,
+    "series": "牧殇角色提示词"
+  },
+  "猫头鹰-短篇故事脑洞生成（需人机互动,小白勿用）": {
+    "author": "猫头鹰",
+    "category": "脑洞生成（brainstorm）",
+    "group": "广场提示词",
+    "created": "2025-08-09T13:34:51.000Z",
+    "updated": "2026-04-13T15:22:20.000Z",
+    "description": "灵感枯竭，需要人机结合，迸发灵感，绝不雷同，提高过稿率。请先有一个模糊的故事或者已拆书使用！",
+    "step": null,
+    "series": "猫头鹰-短篇故事脑洞生成（需人机互动,小白勿用）"
+  },
+  "猫头鹰—短篇拆书": {
+    "author": "猫头鹰",
+    "category": "拆书分析（book_analysis）",
+    "group": "广场提示词",
+    "created": "2025-08-09T13:21:01.000Z",
+    "updated": "2026-05-25T03:42:45.000Z",
+    "description": "小白入门快，针对短篇，拆得仔细，查看有无金手指，有核心梗。",
+    "step": null,
+    "series": "猫头鹰—短篇拆书"
+  },
+  "番茄正文过保底": {
+    "author": "y397888972",
+    "category": "基础正文（basic_text）",
+    "group": "定制提示词",
+    "created": "2025-09-16T14:35:20.000Z",
+    "updated": "2025-09-16T15:37:52.000Z",
+    "description": "",
+    "step": null,
+    "series": "番茄正文过保底"
+  },
+  "番茄正文过保底2": {
+    "author": "y397888972",
+    "category": "未分类（）",
+    "group": "定制提示词",
+    "created": "2025-09-16T15:00:53.000Z",
+    "updated": "2025-09-16T15:36:23.000Z",
+    "description": "",
+    "step": null,
+    "series": "番茄正文过保底2"
+  },
+  "短篇直出": {
+    "author": "y397888972",
+    "category": "基础正文（basic_text）",
+    "group": "定制提示词",
+    "created": "2025-09-07T00:16:54.000Z",
+    "updated": "2025-09-09T05:50:04.000Z",
+    "description": "",
+    "step": null,
+    "series": "短篇直出"
+  },
+  "私密内测": {
+    "author": "y397888972",
+    "category": "基础正文（basic_text）",
+    "group": "定制提示词",
+    "created": "2025-08-30T15:36:55.000Z",
+    "updated": "2025-09-04T14:05:40.000Z",
+    "description": "输入核心框架：以小见大、阴差阳错、绝地反击、身份错位、预知未来（重生/穿书/梦境）、秘密曝光\r\n输入核心热点：关系类： 出轨、离婚、分手、婆媳矛盾、妈宝男、凤凰男、奇葩亲戚、真假千金、校园霸凌、职场倾轧。\r\n      元素类： 重生、穿书、系统、心声、金手指、萌宝、直播、读心术。\r\n      行为类： 杀疯、打脸、极限反杀、追妻/追夫火葬场、发疯文学。\r\n输入情绪曲线：压抑反击型： 长期压抑 → 导火索（小事）→ 持续被打压 → 发现惊天真相 → 反击前夕卡点。\r\n      甜蜜崩塌型： 甜蜜热恋 → 蛛丝马迹 → 残酷真相 → 心死抽离 → 自我成长/开启新人生。\r\n      逆袭崛起型： 初始被轻视 → 获得机遇/金手指 → 小试牛刀 → 遭遇强敌/打压 → 彻底爆发/逆袭成功。",
+    "step": null,
+    "series": "私密内测"
+  },
+  "章纲自适应续写": {
+    "author": "y397888972",
+    "category": "基础正文（basic_text）",
+    "group": "定制提示词",
+    "created": "2025-09-16T14:17:52.000Z",
+    "updated": "2025-09-16T14:19:20.000Z",
+    "description": "",
+    "step": null,
+    "series": "章纲自适应续写"
+  },
+  "锅盖拆书《灵光版》": {
+    "author": "行走的锅盖",
+    "category": "拆书分析（book_analysis）",
+    "group": "广场提示词",
+    "created": "2025-08-26T15:16:40.000Z",
+    "updated": "2026-06-28T06:31:21.000Z",
+    "description": "四维拆书-故事结构-人物动态-叙事体验-叙事价值",
+    "step": null,
+    "series": "锅盖拆书《灵光版》"
+  },
+  "锅盖润色扩写，去AI味《灵光版》": {
+    "author": "行走的锅盖",
+    "category": "润色优化（polish）",
+    "group": "广场提示词",
+    "created": "2025-08-09T03:29:33.000Z",
+    "updated": "2026-07-14T16:54:12.000Z",
+    "description": "用于文章润色，去掉AI味！该版本会随着本人长期调试使用，持续更新推荐模型（灵光版）",
+    "step": null,
+    "series": "锅盖润色扩写，去AI味《灵光版》"
+  },
+  "锅盖男频正文直出《灵光版》": {
+    "author": "行走的锅盖",
+    "category": "基础正文（basic_text）",
+    "group": "广场提示词",
+    "created": "2025-08-09T04:39:55.000Z",
+    "updated": "2026-08-03T05:34:39.000Z",
+    "description": "适用：玄幻 / 都市 / 科幻 / 武侠 / 历史等男频长篇！推荐模型（灵光版）\r\n目标：在既定世界架构与大纲节点下，输出高爽点、低 AI 味、可直接连载的专业正文单章。\r\n该版本会随着本人长期调试使用，持续更新",
+    "step": null,
+    "series": "锅盖男频正文直出《灵光版》"
+  },
+  "锅盖第一人称短片写作（3500字内）《灵光版》": {
+    "author": "行走的锅盖",
+    "category": "短篇小说（short_story）",
+    "group": "广场提示词",
+    "created": "2025-08-09T04:48:34.000Z",
+    "updated": "2026-04-10T15:39:22.000Z",
+    "description": "短片小说，强代入感第一人称视角文章，节奏加强版\r\n推荐模型（灵光版）",
+    "step": null,
+    "series": "锅盖第一人称短片写作（3500字内）《灵光版》"
+  },
+  "风华长篇大纲测试": {
+    "author": "y397888972",
+    "category": "基础正文（basic_text）",
+    "group": "定制提示词",
+    "created": "2025-09-15T01:46:53.000Z",
+    "updated": "2025-09-16T15:12:19.000Z",
+    "description": "",
+    "step": null,
+    "series": "风华长篇大纲测试"
+  }
+}

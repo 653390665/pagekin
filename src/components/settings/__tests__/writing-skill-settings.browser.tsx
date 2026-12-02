@@ -674,6 +674,65 @@ describe('writing skill settings', () => {
     expect(text).not.toContain('opposite requirements')
   })
 
+  it('orders skills inside a group by series then step, so a chain reads top to bottom', async () => {
+    // 作者在标题里标了「（第一步）（第二步）」，这是链路顺序的唯一硬证据。
+    // 同一组里如果混着两个系列，必须先把系列分开，否则两个「第一步」会挨在一起，
+    // 看着像一条连续的链，其实是两条。
+    const base = (name: string, displayName: string, extra: string[]) => ({
+      name,
+      baseDir: `managed://skills/${name}`,
+      filePath: `managed://skills/${name}/SKILL.md`,
+      content: [
+        '---',
+        `name: ${name}`,
+        `display_name: ${displayName}`,
+        `description: ${displayName}`,
+        'language: bilingual',
+        'stage: planning',
+        'kind: guidance',
+        'author: Same Author',
+        'line: "(散件)"',
+        'line_label: "Loose (not part of a product line)"',
+        ...extra,
+        '---',
+        'Body.',
+      ].join('\n'),
+      bundle: { status: 'none' },
+    })
+    invoke.mockImplementation(async (channel: string) => channel === 'skills:list-user'
+      ? [
+        // 故意打乱顺序：B 系列第一步、A 系列第二步、A 系列第一步、B 系列第二步
+        base('b-one', 'B one', ['step: 1', 'series: "B series"']),
+        base('a-two', 'A two', ['step: 2', 'series: "A series"']),
+        base('a-one', 'A one', ['step: 1', 'series: "A series"']),
+        base('b-two', 'B two', ['step: 2', 'series: "B series"']),
+      ]
+      : ipcResult(channel))
+    await act(async () => root?.unmount())
+    root = createRoot(container!)
+    await act(async () => root?.render(<SkillSettings />))
+
+    await vi.waitFor(() => {
+      const library = container?.querySelector('section[aria-labelledby="writing-skill-library-title"]')
+      expect(library?.textContent).toContain('A one')
+    })
+
+    // 取库里所有卡片的标题顺序。
+    const library = container?.querySelector('section[aria-labelledby="writing-skill-library-title"]')
+    const order = [...(library?.querySelectorAll('span') ?? [])]
+      .map(node => node.textContent ?? '')
+      .filter(label => /^[ABV] (one|two)$/.test(label))
+    // A 系列的两步必须相邻且按步号；B 系列同理。
+    const aFirst = order.indexOf('A one')
+    const aSecond = order.indexOf('A two')
+    const bFirst = order.indexOf('B one')
+    const bSecond = order.indexOf('B two')
+    expect(aFirst).toBeLessThan(aSecond)
+    expect(bFirst).toBeLessThan(bSecond)
+    // A 系列整体在 B 系列之前（按系列名排序）。
+    expect(aSecond).toBeLessThan(bFirst)
+  })
+
   it('inspects a GitHub candidate before offering installation', async () => {
     await act(async () => {
       await page.getByLabelText('GitHub skill URL').fill('https://github.com/acme/scene-craft')

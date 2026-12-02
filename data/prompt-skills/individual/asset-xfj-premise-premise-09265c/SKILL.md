@@ -13,6 +13,8 @@ author: "小飞鸡"
 line: "fire-en"
 line_label: "小飞鸡 · fire 英文长篇"
 usage: "开书前一次"
+series: "fire定制脑洞"
+updated: "2025-10-25T09:39:23.000Z"
 applies_to: [generate-core-seed]
 ---
 > **来源与优先级**

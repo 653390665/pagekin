@@ -14,6 +14,8 @@ line: "ms-pokemon"
 line_label: "沐殇 · 宝可梦（自有）"
 usage: "每 10 章一次"
 usage_note: "开书 / 大纲驱动两条分支。"
+series: "沐殇专用宝可梦细纲"
+updated: "2026-03-09T04:29:59.000Z"
 applies_to: [chapter-blueprint-directory]
 bind_recommendation: advisory
 advisory_reason: shape-conflict

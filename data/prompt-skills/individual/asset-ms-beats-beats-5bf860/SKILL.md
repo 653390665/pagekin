@@ -13,6 +13,8 @@ author: "沐殇"
 line: "ms-pokemon"
 line_label: "沐殇 · 宝可梦（自有）"
 usage: "每章一次"
+series: "沐殇专用宝可梦章纲"
+updated: "2026-03-09T05:56:32.000Z"
 applies_to: [chapter-blueprint-directory]
 bind_recommendation: advisory
 advisory_reason: shape-conflict

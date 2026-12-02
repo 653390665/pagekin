@@ -14,6 +14,10 @@ line: "fh-short-paid"
 line_label: "风华 · 短篇付费"
 usage: "每章一次（与「短篇直出」二选一）"
 usage_note: "1000–1200 字/章，按【】扩写。"
+skill_note: "请先关联大纲，推荐灵光版"
+step: 3
+series: "【风华出品】短篇专用"
+updated: "2025-12-21T15:53:37.000Z"
 slot_mutex: ["短篇直出"]
 ---
 > **来源与优先级**

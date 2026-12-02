@@ -507,20 +507,19 @@ export default function SkillSettings() {
             </span>
           </div>
           {/*
-            * 一行「什么时候用」。
+            * 一行「什么时候用 / 怎么用」。
             *
-            * 以前是 `usageNote ?? usage ?? description`，而 `description` 是装配时
-            * 自动填的 `a2637896321 · micro／outline`——那串内部代号对作者没有意义，
-            * 有 40 份落到了这个分支。
-            *
-            * 现在只显示作者自己的步骤说明；两者都没有就不显示这一行。
-            * 内置 Skill 例外：它有真正写给读者看的 description。
+            * 优先用作者自己写的 skillNote（论坛的「描述」字段）——那是他写给使用者的原话。
+            * 其次才是流程里归纳的 usage；两者都没有就不显示，而不是退到自动生成的
+            * `作者 · micro／outline`（那串内部代号对作者没有意义）。
             */}
-          {(skill.writingSkill.metadata.usageNote
+          {(skill.writingSkill.metadata.skillNote
+            ?? skill.writingSkill.metadata.usageNote
             ?? skill.writingSkill.metadata.usage
             ?? (skill.source === 'builtin' ? localizedSkillDescription(skill, text) : null)) && (
             <p className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">
-              {skill.writingSkill.metadata.usageNote
+              {skill.writingSkill.metadata.skillNote
+                ?? skill.writingSkill.metadata.usageNote
                 ?? skill.writingSkill.metadata.usage
                 ?? localizedSkillDescription(skill, text)}
             </p>
@@ -586,6 +585,12 @@ export default function SkillSettings() {
             *   在哪一步生效      ← 使用方式
             */}
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.7rem]">
+            {/* 步号：作者标的顺序，是链路里最直接的位置信息。 */}
+            {skill.writingSkill.metadata.step ? (
+              <span className="rounded bg-[var(--color-hover)] px-1.5 py-0.5 font-medium text-[var(--color-text)]">
+                {text(`第 ${skill.writingSkill.metadata.step} 步`, `Step ${skill.writingSkill.metadata.step}`)}
+              </span>
+            ) : null}
             <span className="text-[var(--color-text)]">
               {skill.writingSkill.metadata.lineLabel && skill.writingSkill.metadata.line !== '(散件)'
                 ? skill.writingSkill.metadata.lineLabel
@@ -669,9 +674,40 @@ export default function SkillSettings() {
     }
     const rank = (label: string) => label === text('内置 Skill', 'Built-in') ? 0
       : label.startsWith(text('散件', 'Loose')) ? 2 : 1
+    /*
+     * 组内排序：先按**系列**，系列内按阶段，再按作者标的步号。
+     *
+     * 为什么系列在最前面：散件组里混着好几条互不相干的链——
+     * `【风华出品】世界观生成器（第二步）` 和 `【风华出品】金牌主编审稿（第一步）`
+     * 都属于风华，但不是一个系列。不按系列分，它们会按步号交错排成
+     * 「第一步、第二步」，看着像一条连续的链，其实是两条。
+     *
+     * 系列内再按阶段（规划 → 正文 → 审稿 → 润色）：还原「这份在这条链的哪一段」。
+     * 最后按步号：`爆款短篇第一步/第二步/第三步` 只有按步号才连得上，
+     * 按名字排会变成「第一步、第三步、第二步」——中文数字排序不可靠。
+     */
+    const STAGE_ORDER: Record<string, number> = { planning: 0, drafting: 1, review: 2, refinement: 3 }
+    const sortWithinGroup = (left: LoadedSkill, right: LoadedSkill) => {
+      const leftSeries = left.writingSkill.metadata.series ?? ''
+      const rightSeries = right.writingSkill.metadata.series ?? ''
+      // 有步号的系列排前面（它们是明确的链路），其余按名字。
+      const leftHasStep = left.writingSkill.metadata.step !== undefined
+      const rightHasStep = right.writingSkill.metadata.step !== undefined
+      if (leftHasStep !== rightHasStep) return leftHasStep ? -1 : 1
+      if (leftHasStep && leftSeries !== rightSeries) {
+        return leftSeries.localeCompare(rightSeries, 'zh')
+      }
+      const stageDiff = (STAGE_ORDER[left.writingSkill.metadata.stage ?? 'planning'] ?? 9)
+        - (STAGE_ORDER[right.writingSkill.metadata.stage ?? 'planning'] ?? 9)
+      if (stageDiff) return stageDiff
+      const leftStep = left.writingSkill.metadata.step ?? Number.MAX_SAFE_INTEGER
+      const rightStep = right.writingSkill.metadata.step ?? Number.MAX_SAFE_INTEGER
+      if (leftStep !== rightStep) return leftStep - rightStep
+      return skillLabel(left).localeCompare(skillLabel(right), 'zh')
+    }
     return [...buckets.entries()]
       .sort(([left], [right]) => rank(left) - rank(right) || left.localeCompare(right, 'zh'))
-      .map(([label, entries]) => ({ label, skills: entries }))
+      .map(([label, entries]) => ({ label, skills: [...entries].sort(sortWithinGroup) }))
     // matchesQuery 读的是 skillQuery，languageFits 读的是写作语言，两者都要跟着变。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [skills, skillQuery, text, writingLanguage, bindings])

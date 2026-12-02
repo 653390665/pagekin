@@ -14,6 +14,8 @@ line: "fh-private"
 line_label: "风华 · 私有化流程"
 usage: "开书前一次"
 usage_note: "根据【例文拆书】+【融梗】重生脑洞。"
+series: "【风华出品】私有化流程2"
+updated: "2025-09-23T07:45:11.000Z"
 applies_to: [generate-core-seed]
 ---
 > **来源与优先级**

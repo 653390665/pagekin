@@ -12,6 +12,9 @@ format: long
 author: "lwl"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"
+skill_note: "不知道大纲还是一看，反正生成章节列表的"
+series: "lwl-章节列表生成"
+updated: "2026-03-06T04:39:27.000Z"
 applies_to: [chapter-blueprint-directory]
 bind_recommendation: advisory
 advisory_reason: shape-conflict

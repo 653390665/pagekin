@@ -13,6 +13,8 @@ author: "沐殇"
 line: "ms-cthulhu"
 line_label: "沐殇 · 克苏鲁求生"
 usage: "开书前一次"
+series: "沐殇专用克苏鲁世界观"
+updated: "2026-02-01T03:32:37.000Z"
 applies_to: [generate-world-building]
 ---
 > **来源与优先级**

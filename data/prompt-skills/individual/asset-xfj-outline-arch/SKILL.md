@@ -14,6 +14,10 @@ line: "xfj-short"
 line_label: "小飞鸡 · 爆款短篇（知乎盐选）"
 usage: "一次"
 usage_note: "含付费点位置。"
+skill_note: "接着第一步内容直接跟ai助手对话输入： 以上是我的词条和脑洞内容"
+step: 2
+series: "【小飞鸡】爆款短篇"
+updated: "2026-07-14T08:00:57.000Z"
 applies_to: [generate-plot-architecture, plot-outline:chapter]
 ---
 > **来源与优先级**

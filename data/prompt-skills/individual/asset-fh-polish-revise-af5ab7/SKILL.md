@@ -12,6 +12,8 @@ format: universal
 author: "风华"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"
+series: "【风华出品】一键润色降ai 1.0版本"
+updated: "2026-07-06T13:11:25.000Z"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

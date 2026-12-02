@@ -12,6 +12,9 @@ format: universal
 author: "天马"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"
+skill_note: "测试中"
+series: "天马-脑洞生成-番茄爆款"
+updated: "2026-05-14T07:02:34.000Z"
 applies_to: [generate-core-seed]
 ---
 > **来源与优先级**

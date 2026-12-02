@@ -14,6 +14,8 @@ line: "fh-private"
 line_label: "风华 · 私有化流程"
 usage: "成稿后"
 usage_note: "金牌编辑改稿。"
+series: "【风华出品】私有化流程5"
+updated: "2025-09-23T16:43:17.000Z"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

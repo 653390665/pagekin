@@ -14,6 +14,10 @@ line: "fh-short-paid"
 line_label: "风华 · 短篇付费"
 usage: "一次"
 usage_note: "九到十章，含付费点。"
+skill_note: "需要关联第一步的脑洞，推荐灵光版"
+step: 2
+series: "【风华出品】短篇专用大纲生成"
+updated: "2026-04-08T08:29:15.000Z"
 applies_to: [generate-plot-architecture, plot-outline:chapter]
 ---
 > **来源与优先级**

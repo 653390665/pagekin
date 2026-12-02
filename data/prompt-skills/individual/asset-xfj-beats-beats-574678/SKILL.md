@@ -14,6 +14,8 @@ line: "xfj-pkm"
 line_label: "小飞鸡 · 沐殇宝可梦（定制）"
 usage: "每 10 章一次"
 usage_note: "开书 / 大纲驱动两条分支。"
+series: "沐殇定制细纲"
+updated: "2025-12-17T02:28:04.000Z"
 applies_to: [chapter-blueprint-directory]
 bind_recommendation: advisory
 advisory_reason: shape-conflict

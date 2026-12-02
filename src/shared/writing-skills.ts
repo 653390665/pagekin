@@ -210,6 +210,26 @@ export interface WritingSkillMetadata {
    * 唯一用途是让作者在名字之外多一个辨认依据。缺省表示原始资产没说。
    */
   format?: 'long' | 'short' | 'universal'
+  /**
+   * 作者自己写的用法说明（论坛「描述」字段）。
+   *
+   * 比自动生成的 `description`（`作者 · micro／outline`）有用得多：它回答
+   * 「这份提示词怎么用」。营销尾巴（微信/QQ/推荐版本）在提取时已清掉。
+   */
+  skillNote?: string
+  /**
+   * 链路内第几步。来自标题里的「（第二步）」——作者自己标的顺序。
+   * 没有就缺省，不猜。
+   */
+  step?: number
+  /**
+   * 系列名（去掉步号后的标题）。同一系列的几份按 step 排序就是一条链路。
+   *
+   * 例：`【小飞鸡】爆款短篇` 下有三份，step 1→2→3。
+   */
+  series?: string
+  /** 原作者最后一次更新时间（ISO 字符串）。用来判断同一环节的多个版本谁新。 */
+  updated?: string
 }
 
 export interface WritingSkillInspection {
@@ -595,6 +615,13 @@ function inspectSkill(raw: string, parsed: {
       ...(normalizedFormat(fields.format) ? { format: normalizedFormat(fields.format)! } : {}),
       ...(normalizedAppliesTo(fields.slot_mutex) ? { slotMutex: normalizedAppliesTo(fields.slot_mutex)! } : {}),
       ...(fields.author?.trim() ? { author: fields.author.trim() } : {}),
+      // 作者自己写的用法说明 / 链路位置 / 版本时间。见 WritingSkillMetadata 的说明。
+      ...(fields.skill_note?.trim() ? { skillNote: fields.skill_note.trim() } : {}),
+      ...(Number.isSafeInteger(Number(fields.step)) && Number(fields.step) > 0
+        ? { step: Number(fields.step) }
+        : {}),
+      ...(fields.series?.trim() ? { series: fields.series.trim() } : {}),
+      ...(fields.updated?.trim() ? { updated: fields.updated.trim() } : {}),
       ...(fields.line?.trim() ? { line: fields.line.trim() } : {}),
       ...(fields.line_label?.trim() ? { lineLabel: fields.line_label.trim() } : {}),
       ...(fields.usage?.trim() ? { usage: fields.usage.trim() } : {}),

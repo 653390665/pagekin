@@ -14,6 +14,8 @@ line: "fh-private"
 line_label: "风华 · 私有化流程"
 usage: "可选"
 usage_note: "拆一篇例文再仿写。"
+series: "【风华出品】短篇拆文仿写"
+updated: "2025-09-24T06:38:30.000Z"
 applies_to: [chapter-draft]
 ---
 > **来源与优先级**

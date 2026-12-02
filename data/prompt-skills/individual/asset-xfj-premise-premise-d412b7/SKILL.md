@@ -14,6 +14,9 @@ line: "xfj-long"
 line_label: "小飞鸡 · 中文长篇通用"
 usage: "开书前一次"
 usage_note: "从零生成 5 个男频长篇创意；也可跳过，直接自己定创意。"
+skill_note: "没有任何灵感就直接打个【无】,有灵感移步道世界观生成"
+series: "【小飞鸡】五个长篇脑洞任你挑~开书没灵感？用我！"
+updated: "2026-04-08T16:21:01.000Z"
 applies_to: [generate-core-seed]
 stripped_protocol_bytes: 816
 ---

@@ -14,6 +14,9 @@ line: "xfj-long"
 line_label: "小飞鸡 · 中文长篇通用"
 usage: "开书前一次"
 usage_note: "全套里最大的一份；力量体系、势力、危机、地点分节展开。"
+skill_note: "1.提供您的世界观设定要素（力量体系/特殊设定/组织/冲突/场景等任何元素） 2. 说明题材类型（玄幻/科幻/都市/仙侠等） 3. 如有特别要求请注明（如特别详细的力量体系、特定的文化背景等） 按照上述模板生成完整的世界观。"
+series: "【小飞鸡】长篇超宏大世界观"
+updated: "2026-07-02T17:45:04.000Z"
 applies_to: [generate-world-building]
 stripped_protocol_bytes: 816
 ---

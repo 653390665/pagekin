@@ -12,6 +12,8 @@ format: universal
 author: "天马"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"
+series: "天马-大纲生成-基础版"
+updated: "2026-01-18T14:51:14.000Z"
 applies_to: [generate-plot-architecture, plot-outline:chapter]
 ---
 > **来源与优先级**

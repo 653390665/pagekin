@@ -12,6 +12,9 @@ format: universal
 author: "天马"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"
+skill_note: "强化世界规则和节奏控制（慢热/快节奏段落分配），适合科幻、玄幻或设定复杂的故事，让 AI 不乱建规则或节奏跑偏。"
+series: "天马-大纲生成-设定强化+节奏"
+updated: "2026-03-29T12:27:38.000Z"
 applies_to: [generate-plot-architecture, plot-outline:chapter]
 ---
 > **来源与优先级**
