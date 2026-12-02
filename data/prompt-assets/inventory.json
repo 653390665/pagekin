@@ -1184,7 +1184,7 @@
       "lifecycle_primary": "release",
       "lifecycle_secondary": [],
       "format": "short",
-      "domain": "cthulhu",
+      "domain": "通用",
       "mechanism": [
         "system",
         "base-building"
@@ -1720,7 +1720,7 @@
       "lifecycle_primary": "drafting",
       "lifecycle_secondary": [],
       "format": "universal",
-      "domain": "otome",
+      "domain": "通用",
       "mechanism": [],
       "output_artifact": "chapter",
       "input_artifact": [
@@ -2056,7 +2056,7 @@
       "lifecycle_primary": "macro",
       "lifecycle_secondary": [],
       "format": "universal",
-      "domain": "cthulhu",
+      "domain": "通用",
       "mechanism": [
         "base-building",
         "rise-fall"

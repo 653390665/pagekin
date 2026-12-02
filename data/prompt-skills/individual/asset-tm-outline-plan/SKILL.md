@@ -9,7 +9,7 @@ kind: guidance
 source_asset: "天马-通用章节大纲"
 source_bytes: 2922
 format: universal
-domain: cthulhu
+domain: 通用
 author: "天马"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"

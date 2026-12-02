@@ -271,6 +271,77 @@ if (linesWithSteps.length) {
   }
 }
 
+// ── 标签要有第二来源，不能只靠一份自己声明的元数据 ──
+//
+// 这四轴本来是从正文推断出来的，而「正文提到某个词」和「这份文件是那个题材」
+// 是两件事：天马-通用章节大纲 的正文写着「例如：…克苏鲁神话…」，它就被标成了
+// cthulhu；风华的小说起名器正文里一次都没提克苏鲁，也标了 cthulhu。
+//
+// 元数据、目录名、inventory 三者同源，互相"对得上"不构成校验。
+// 唯一独立于元数据的证据是正文本身，所以这里只检查一种情况：
+// **标了某题材，但正文里该题材的核心词一次都没出现**。这种标签一定是错的。
+{
+  const DOMAIN_CUES: Record<string, readonly string[]> = {
+    cthulhu: ['克苏鲁', '旧日支配者', '理智值', 'san值'],
+    pokemon: ['宝可梦', '训练家', '道馆'],
+    // 老福特 = Lofter，同人二创。不能只认「乙女」「攻略对象」——
+    // 这条线上还有耽美、观影体、爽文同人，共同的词是「老福特」「同人」「ooc」。
+    otome: ['乙女', '攻略对象', '好感度', '老福特', '同人', 'ooc', '耽美', '观影'],
+    anime: ['二次元', '动漫'],
+  }
+  const unsupported: string[] = []
+  for (const row of rows) {
+    if (!row.domain || row.domain === '通用') continue
+    const cues = DOMAIN_CUES[row.domain]
+    if (!cues) continue
+    const raw = readFileSync(path.join(ROOT, row.rel), 'utf8')
+    const body = raw.split(/\n---\n/).slice(1).join('\n---\n')
+    const hits = cues.reduce((sum, cue) => sum + body.split(cue).length - 1, 0)
+    if (hits === 0) unsupported.push(`${row.rel}  domain=${row.domain}，但正文里 ${cues.join(' / ')} 一次都没出现`)
+  }
+  if (unsupported.length) {
+    console.log(`\n!! 有 ${unsupported.length} 份的 domain 在正文里找不到依据：`)
+    unsupported.forEach(item => console.log(`   ${item}`))
+    failures.push(`有 ${unsupported.length} 份 domain 与正文不符`)
+  } else {
+    console.log('domain 依据：标了题材的，正文里都能找到该题材的核心词')
+  }
+}
+
+// ── styles 只做提示，不算失败 ──
+//
+// 风格标签（番茄爽文 / 口语化 / 去AI味…）是「这份提示词适合什么口味」的编辑判断，
+// 不像 domain 那样能从正文里严格证伪：一份讲「短句成段、爽点前置」的提示词，
+// 正文里可能一次都不出现「番茄」两个字，但标 tomato 完全合理。
+//
+// 所以只列出来给作者复核，不设退出码——把它变成硬失败会逼着去改一堆其实没错的标签。
+{
+  const STYLE_CUES: Record<string, readonly string[]> = {
+    tomato: ['番茄', '飞卢', '爽点'],
+    colloquial: ['口语', '不要过度描述', '短句'],
+    deslop: ['AI味', 'AI 味', '陈词', '模型腔'],
+    zhihu: ['知乎', '盐选'],
+    qimao: ['七猫', '保底'],
+    literary: ['克制', '留白', '文学'],
+  }
+  const noBasis: string[] = []
+  for (const row of rows) {
+    for (const style of row.styles ?? []) {
+      const cues = STYLE_CUES[style]
+      if (!cues) continue
+      const raw = readFileSync(path.join(ROOT, row.rel), 'utf8')
+      const body = raw.split(/\n---\n/).slice(1).join('\n---\n')
+      const hits = cues.reduce((sum, cue) => sum + body.split(cue).length - 1, 0)
+      if (hits === 0) noBasis.push(`${row.rel}  style=${style}`)
+    }
+  }
+  if (noBasis.length) {
+    console.log(`\n提示：${noBasis.length} 个 style 标签在正文里找不到原词（属编辑判断，仅供复核，不判失败）`)
+  } else {
+    console.log('styles 依据：每个风格标签在正文里都能找到对应表述')
+  }
+}
+
 // ── 每份都必须显式声明 kind ──
 // 缺省时会走 normalizedKind 的正则启发式，猜错就是「方法档被当成风格档」，
 // 而这两种在注入时的降级话术完全不同。

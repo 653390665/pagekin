@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T15:46:40.437Z",
+  "generatedAt": "2026-12-02T06:47:50.703Z",
   "source": "data/prompt-assets",
   "assets": [
     {
@@ -282,7 +282,7 @@
       "skillId": "asset-fh-prose-prose-3f0953",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 1911,
+      "skillBytes": 1912,
       "line": "fh-lof"
     },
     {
@@ -1450,7 +1450,7 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 4710,
+      "skillBytes": 4709,
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
     },

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { getBuiltinWritingSkills, readBuiltinWritingSkill } from '../../../shared/builtin-writing-skills'
-import { inspectWritingSkillMarkdown } from '../../../shared/writing-skills'
+import { inspectBuiltinWritingSkill } from '../../../shared/writing-skills'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { shown } from '../../../i18n/__tests__/shown-locale'
 
@@ -161,14 +161,18 @@ it('pure builtin data preserves all registry metadata, inspections and localized
   await skillRegistry.loadAll()
   const data = getBuiltinWritingSkills()
   expect(data).toHaveLength(7)
-  expect(createHash('sha256').update(JSON.stringify(data)).digest('hex')).toMatchInlineSnapshot(`"01a190ed3e2f6153e26781d585f510441e14ec49fc53a1e4c9d0b2aeebff799b"`)
+  expect(createHash('sha256').update(JSON.stringify(data)).digest('hex')).toMatchInlineSnapshot(`"8e3cb3c23bf03924990d8ecec0d96d5550bd4434db3e64f119b08ed62280ae13"`)
   for (const entry of data) {
     expect(skillRegistry.getById(`builtin:${entry.metadata.name}`)).toMatchObject(entry)
     for (const language of ['zh-CN', 'en-US'] as const) {
-      const inspected = inspectWritingSkillMarkdown(readBuiltinWritingSkill(entry.metadata.name, language)!)
+      // 内置 Skill 走 inspectBuiltinWritingSkill：它跳过「依赖工具」这条判据。
+      // 内置提到的 read_architecture / read_drafts 这些都是 Pagekin 真实注册的工具，
+      // 用外部导入的门槛去卡会把它们误判成不兼容。
+      const inspected = inspectBuiltinWritingSkill(readBuiltinWritingSkill(entry.metadata.name, language)!)
       expect(inspected.metadata).toEqual(entry.writingSkill!.metadata)
       expect(inspected.content).toBe(entry.localizedContent?.[language] ?? entry.content)
-      expect(inspected.reasons).toEqual(entry.metadata.name === 'review-chapter' && language === 'zh-CN' ? ['tool-dependency'] : [])
+      expect(inspected.reasons).toEqual([])
+      expect(inspected.compatible).toBe(true)
     }
   }
   data[0].content = '被修改的副本'

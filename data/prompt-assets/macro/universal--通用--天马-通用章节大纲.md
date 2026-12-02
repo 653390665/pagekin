@@ -4,7 +4,7 @@ author: "Tenma"
 lifecycle_primary: macro
 lifecycle_secondary: []
 format: universal
-domain: cthulhu
+domain: 通用
 mechanism: [base-building, rise-fall]
 styles: []
 output_artifact: plan

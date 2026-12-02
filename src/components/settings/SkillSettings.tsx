@@ -573,7 +573,17 @@ export default function SkillSettings() {
           <div className="mt-1 flex flex-wrap gap-x-4 text-[0.7rem] text-[var(--color-text-secondary)]">
             {(skill.writingSkill.metadata.author || skill.writingSkill.metadata.lineLabel) && (
               <span style={{ color: 'var(--color-text)' }}>
-                {[skill.writingSkill.metadata.author, skill.writingSkill.metadata.lineLabel].filter(Boolean).join(' · ')}
+                {/*
+                  * `lineLabel` 本身已经以作者名开头（`沐殇 · 宝可梦（自有）`），
+                  * 再拼一次 `author` 就成了「沐殇 · 沐殇 · 宝可梦（自有）」——78 条都这样。
+                  * 所以有产品线时只显示 lineLabel；散件的 lineLabel 是「散件（不属于…）」，
+                  * 不含作者，那时才需要补上 author。
+                  */}
+                {skill.writingSkill.metadata.lineLabel
+                  && skill.writingSkill.metadata.line !== '(散件)'
+                  ? skill.writingSkill.metadata.lineLabel
+                  : [skill.writingSkill.metadata.author, skill.writingSkill.metadata.lineLabel]
+                    .filter(Boolean).join(' · ')}
               </span>
             )}
             {(skill.writingSkill.metadata.format || skill.writingSkill.metadata.domain) && (
@@ -653,6 +663,19 @@ export default function SkillSettings() {
     for (const skill of skills) {
       if (!matchesQuery(skill)) continue
       const meta = skill.writingSkill.metadata
+      /*
+       * 语言不符的 Skill 不进主列表。
+       *
+       * 主进程的来源快照阶段会直接拒掉它们（GENERATION_SKILL_INCOMPATIBLE），
+       * 也就是说它们在这本书里绑不上。以前照列，中文书的库里会出现一整屏
+       * 「语言不匹配」的红色条目——那不是信息，是噪声。
+       *
+       * 已绑定的仍要留在列表里（否则作者改不了也解不了），
+       * 所以这里按「是否已绑」区别对待，和分组里其他「常驻例外」是同一套处理。
+       */
+      const boundHere = WRITING_SKILL_PURPOSES.some(purpose =>
+        bindings[purpose]?.guidance === skill.skillId || bindings[purpose]?.style === skill.skillId)
+      if (!languageFits(skill) && !boundHere) continue
       const key = skill.source === 'builtin'
         ? text('内置 Skill', 'Built-in')
         : meta.line && meta.line !== '(散件)' && meta.lineLabel
@@ -667,9 +690,9 @@ export default function SkillSettings() {
     return [...buckets.entries()]
       .sort(([left], [right]) => rank(left) - rank(right) || left.localeCompare(right, 'zh'))
       .map(([label, entries]) => ({ label, skills: entries }))
-    // matchesQuery 读的是 skillQuery，包含它等价于包含筛选词。
+    // matchesQuery 读的是 skillQuery，languageFits 读的是写作语言，两者都要跟着变。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [skills, skillQuery, text])
+  }, [skills, skillQuery, text, writingLanguage, bindings])
 
   /** 当前项目已绑定的格数（注入点 × 2 个槽位）。 */
   const boundCount = WRITING_SKILL_PURPOSES.reduce((sum, purpose) =>

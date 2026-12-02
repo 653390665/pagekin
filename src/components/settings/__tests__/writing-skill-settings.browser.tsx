@@ -233,10 +233,14 @@ describe('writing skill settings', () => {
     root = createRoot(container!)
     await act(async () => root?.render(<SkillSettings />))
 
-    const library = page.getByRole('region', { name: 'Skill library' })
     // beforeEach 里这个项目没有写 writingLanguage，于是按 zh-CN 计。
-    await expect.element(library.getByText('Language mismatch', { exact: true })).toBeVisible()
-    await expect.element(library.getByText(/writes in en-US but the book is zh-CN/u)).toBeVisible()
+    //
+    // 它既要进不了下拉，也不该出现在库里：这件事在这本书里根本绑不上，
+    // 列出来只是噪声。以前库里照列，中文书里会出现一整屏「Language mismatch」。
+    await vi.waitFor(() => {
+      const library = container?.querySelector('section[aria-labelledby="writing-skill-library-title"]')
+      expect(library?.textContent).not.toContain('English prose rhythm')
+    })
     expect(container?.querySelector('option[value="user:english-voice"]')).toBeNull()
   })
 
@@ -775,5 +779,98 @@ describe('writing skill settings', () => {
 
     expect(library?.textContent).toContain('长篇连续性与场景推进')
     expect(builtinOptions()).toContain('自然语言润色')
+  })
+
+  it('does not repeat the author name when the product-line label already starts with it', async () => {
+    // `lineLabel` 的形状就是 `作者 · 产品线`（`沐殇 · 宝可梦（自有）`）。
+    // 以前卡片又把 `author` 拼在前面，78 条全显示成「沐殇 · 沐殇 · 宝可梦（自有）」。
+    invoke.mockImplementation(async (channel: string) => channel === 'skills:list-user'
+      ? [{
+          name: 'pokemon-beats',
+          baseDir: 'managed://skills/pokemon-beats',
+          filePath: 'managed://skills/pokemon-beats/SKILL.md',
+          content: [
+            '---',
+            'name: pokemon-beats',
+            'display_name: Pokemon chapter beats',
+            'description: Pokemon beats',
+            'language: bilingual',
+            'stage: planning',
+            'kind: guidance',
+            'author: Mushang',
+            'line: ms-pokemon',
+            'line_label: Mushang · Pokemon',
+            '---',
+            'Beats.',
+          ].join('\n'),
+          bundle: { status: 'none' },
+        }]
+      : ipcResult(channel))
+    await act(async () => root?.unmount())
+    root = createRoot(container!)
+    await act(async () => root?.render(<SkillSettings />))
+
+    await vi.waitFor(() => {
+      const library = container?.querySelector('section[aria-labelledby="writing-skill-library-title"]')
+      expect(library?.textContent).toContain('Mushang · Pokemon')
+    })
+    const library = container?.querySelector('section[aria-labelledby="writing-skill-library-title"]')
+    // 关键：不能出现两次作者名。
+    expect(library?.textContent).not.toContain('Mushang · Mushang')
+  })
+
+  it('leaves skills that do not match the book language out of the library', async () => {
+    // 主进程在来源快照阶段会直接拒掉语言不符的 Skill，绑不上。
+    // 以前照样列在库里，中文书里出现一整屏「语言不匹配」，是噪声不是信息。
+    invoke.mockImplementation(async (channel: string) => channel === 'skills:list-user'
+      ? [
+        {
+          name: 'english-only',
+          baseDir: 'managed://skills/english-only',
+          filePath: 'managed://skills/english-only/SKILL.md',
+          content: [
+            '---',
+            'name: english-only',
+            'display_name: English only prompt',
+            'description: English only',
+            'language: en-US',
+            'stage: drafting',
+            'kind: guidance',
+            '---',
+            'Write in English.',
+          ].join('\n'),
+          bundle: { status: 'none' },
+        },
+        {
+          name: 'bilingual-one',
+          baseDir: 'managed://skills/bilingual-one',
+          filePath: 'managed://skills/bilingual-one/SKILL.md',
+          content: [
+            '---',
+            'name: bilingual-one',
+            'display_name: Bilingual prompt',
+            'description: Bilingual',
+            'language: bilingual',
+            'stage: drafting',
+            'kind: guidance',
+            '---',
+            'Write well.',
+          ].join('\n'),
+          bundle: { status: 'none' },
+        },
+      ]
+      : ipcResult(channel))
+    await act(async () => root?.unmount())
+    root = createRoot(container!)
+    await act(async () => root?.render(<SkillSettings />))
+
+    await vi.waitFor(() => {
+      const library = container?.querySelector('section[aria-labelledby="writing-skill-library-title"]')
+      expect(library?.textContent).toContain('Bilingual prompt')
+    })
+    const library = container?.querySelector('section[aria-labelledby="writing-skill-library-title"]')
+    // 中文书：英文独用的那份不进库，双语的留着。
+    expect(library?.textContent).not.toContain('English only prompt')
+    expect(library?.textContent).toContain('Bilingual prompt')
   })
 })

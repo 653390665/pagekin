@@ -4,7 +4,7 @@ author: "y397888972"
 lifecycle_primary: release
 lifecycle_secondary: []
 format: short
-domain: cthulhu
+domain: 通用
 mechanism: [system, base-building]
 styles: []
 output_artifact: book-title

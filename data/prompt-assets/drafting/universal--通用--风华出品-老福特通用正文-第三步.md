@@ -4,7 +4,7 @@ author: "y397888972"
 lifecycle_primary: drafting
 lifecycle_secondary: []
 format: universal
-domain: otome
+domain: 通用
 mechanism: []
 styles: []
 output_artifact: chapter

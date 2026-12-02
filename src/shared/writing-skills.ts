@@ -613,6 +613,28 @@ export function inspectWritingSkillMarkdown(raw: string): WritingSkillInspection
   return inspectSkill(raw, { fields, body: content, files: [], relativeReference: citesSkillDirectory(content) })
 }
 
+/**
+ * 内置 Skill 专用：跳过「依赖工具」与「引用相对路径」两条判据。
+ *
+ * 这两条是给**外部导入**的 Skill 设的门槛：导入的提示词一旦要求运行脚本、
+ * 调用工具、或引用随包文件，Pagekin 装不动它，装进去也会静默失效。
+ *
+ * 但内置 Skill 不一样——它和 Pagekin 自己的工具是同一套东西：
+ * `read_architecture` / `read_drafts` / `read_project_state` / `list_chapters`
+ * 都是 Pagekin 真实注册的工具（见 src/services/agent/tools）。用外部导入的
+ * 门槛去卡它们，会把「写作教练」这类本该可用的内置 Skill 判成不兼容。
+ *
+ * 体积与防转载尾巴仍然要查：那两条与来源无关，内置文件写坏了同样会出事。
+ */
+export function inspectBuiltinWritingSkill(raw: string): WritingSkillInspection {
+  if (typeof raw !== 'string') throw new Error('SKILL.md content must be text')
+  const { fields, content } = parseFrontmatter(raw, false)
+  const inspection = inspectSkill(raw, { fields, body: content, files: [], relativeReference: false })
+  const reasons = inspection.reasons.filter(reason =>
+    reason !== 'tool-dependency' && reason !== 'relative-reference')
+  return { ...inspection, compatible: reasons.length === 0, reasons }
+}
+
 /** 检查本机选中的 SKILL.md 或 Skill 文件夹：按引用读取附带文本并入正文。 */
 export function inspectLocalWritingSkill(raw: string, options: LocalWritingSkillInspectOptions = {}): WritingSkillPackageInspection {
   if (typeof raw !== 'string') throw new Error('SKILL.md content must be text')
