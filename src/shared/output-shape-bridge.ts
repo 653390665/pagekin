@@ -68,8 +68,8 @@ export const OUTPUT_SHAPE_BRIDGES: Readonly<Record<string, OutputShapeBridge>> =
       {
         field: 'characters',
         from: [
-          '本章登场的角色全名（模板里若有「登场角色名录」直接取用；没有就按正文内容列全）',
-          'Full names of everyone appearing this chapter (take them from the cast list if the template has one; otherwise list them from the content)',
+          '本章登场的角色全名。**必须是字符串数组**，如 ["林动","林峰"]，不能是对象数组或逗号分隔的字符串',
+          'Full names of everyone appearing this chapter. **Must be a string array**, e.g. ["Lin Dong","Lin Feng"] — not an array of objects, not a comma-separated string',
         ],
       },
       {
@@ -89,8 +89,15 @@ export const OUTPUT_SHAPE_BRIDGES: Readonly<Record<string, OutputShapeBridge>> =
       {
         field: 'relationships',
         from: [
-          '本章确立或变化的人物关系。没有就输出 []',
-          'Relationships established or changed this chapter. Use [] if none',
+          '本章确立或变化的人物关系。**必须是数组**，每个元素是 {"from":"角色A的全名","to":"角色B的全名","relation":"关系描述"}；'
+            + '用的是 from / to / relation 三个键（不是 type、不是 name、不是 source/target）。'
+            + '**from 和 to 必须一字不差地是 characters 数组里已有的名字**，不能出现 characters 之外的人，也不能自己指向自己。'
+            + '本章没有关系变化时，输出空数组 []——必须是数组，不能是对象、不能省略',
+          'Relationships established or changed this chapter. **Must be an array** of '
+            + '{"from":"character A full name","to":"character B full name","relation":"description"} '
+            + '(keys: from / to / relation, not type / name / source / target). '
+            + '**Both from and to must exactly match names listed in `characters`** — never a person outside that array, never self-referencing. '
+            + 'When nothing changed this chapter, output an empty array [] — it must be an array, never an object, never omitted',
         ],
       },
     ],
@@ -107,7 +114,6 @@ export function outputShapeBridgeText(point: string, writingLanguage: WritingLan
   const bridge = OUTPUT_SHAPE_BRIDGES[point]
   if (!bridge) return ''
   const zh = writingLanguage !== 'en-US'
-  const contract = zh ? bridge.contract[0] : bridge.contract[1]
   const mapping = bridge.mapping
     .map(item => `- ${item.field}：${zh ? item.from[0] : item.from[1]}`)
     .join('\n')
@@ -118,10 +124,24 @@ export function outputShapeBridgeText(point: string, writingLanguage: WritingLan
       '上面这份 Skill 自带一套输出模板。它的**创作方法、节奏、爽点设计照常执行**，',
       '但**最终只输出下面这个 JSON**，不要输出模板里的 Markdown 标题与分节。',
       '',
-      contract,
+      '严格按这个形状输出（字段名照抄，一个都不能少、也不能多）：',
+      '```json',
+      '{"blueprints":[{"chapterNumber":1,"title":"不超过12字的标题","role":"开局|铺垫|升级|转折|收束",'
+        + '"purpose":"这一章在整体结构里的作用","keyEvents":"事件摘要",'
+        + '"characters":["角色全名","另一个角色"],'
+        + '"relationships":[{"from":"角色A","to":"角色B","relation":"关系描述"}],'
+        + '"suspenseHook":"结尾悬念"}]}',
+      '```',
       '',
       '字段对应关系：',
       mapping,
+      '',
+      '类型要求（写错会直接解析失败）：',
+      '- `characters` 是**字符串数组**；本章没有登场角色时也不能为空数组之外的值',
+      '- `relationships` 是**对象数组**，每个对象恰好三个键 `from` / `to` / `relation`；没有关系时输出 `[]`',
+      '- **`relationships` 里出现的每个名字，都必须先出现在同一章的 `characters` 数组里**',
+      '- 所有字符串字段都是**字符串**，不是对象、不是数组',
+      '- 不要在 JSON 外再包 Markdown 代码块，不要加注释，不要输出任何解释文字',
       '',
       '若上面模板没有足够信息填某字段，按本章内容合理补全；不要留空、不要写占位符。',
     ].join('\n')
@@ -130,10 +150,23 @@ export function outputShapeBridgeText(point: string, writingLanguage: WritingLan
       'The skill above ships its own output template. Follow its **craft, pacing, and pay-off design**,',
       'but **output only the JSON below**. Do not emit the template’s Markdown headings or sections.',
       '',
-      contract,
+      'Emit exactly this shape (copy the field names; none missing, none extra):',
+      '```json',
+      '{"blueprints":[{"chapterNumber":1,"title":"short title","role":"opening|setup|escalation|turn|resolution",'
+        + '"purpose":"this chapter’s role in the whole story","keyEvents":"event summary",'
+        + '"characters":["Full Name","Another Name"],'
+        + '"relationships":[{"from":"A","to":"B","relation":"description"}],'
+        + '"suspenseHook":"ending hook"}]}',
+      '```',
       '',
       'Field mapping:',
       mapping,
+      '',
+      'Type rules (violating these fails parsing outright):',
+      '- `characters` is a **string array**',
+      '- `relationships` is an **array of objects**, each with exactly `from` / `to` / `relation`; use `[]` when none',
+      '- every string field is a **string**, never an object or array',
+      '- do not wrap the JSON in a Markdown fence, add comments, or write any explanation',
       '',
       'If the template lacks information for a field, fill it reasonably from the chapter content. Never leave blanks or placeholders.',
     ].join('\n')
