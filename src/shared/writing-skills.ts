@@ -177,6 +177,18 @@ export interface WritingSkillMetadata {
   /** `bindRecommendation === 'advisory'` 时说明是哪一种，决定界面文案。 */
   advisoryReason?: 'report' | 'shape-conflict'
   /**
+   * `shape-conflict` 时：完整内容该写到哪。
+   *
+   * 角色卡要 11 栏档案，而「角色详情」那步只收 7 个短字段。档案应该落到
+   * 一个自由文本字段里，但**落到哪个字段取决于卡的类型**：
+   *   - 主角卡 → 设定页「主角人设」（`protagonistProfile`）
+   *   - 配角 / 系统 / 通用卡 → 设定页「配角与人设补充」（`supportingCharacters`）
+   *
+   * 这必须由数据说，不能让界面猜——猜错的后果是把配角档案写进主角字段，
+   * 覆盖掉主角人设。
+   */
+  dossierField?: 'protagonistProfile' | 'supportingCharacters'
+  /**
    * 同一格里要求相反、绑了这条另一条就没意义的 Skill 名字（互斥）。
    *
    * 结构上一格只能绑一个，所以两条不会同时生效；这个字段只用来提示
@@ -619,6 +631,9 @@ function inspectSkill(raw: string, parsed: {
       ...(fields.bind_recommendation?.trim().toLowerCase() === 'advisory' ? { bindRecommendation: 'advisory' as const } : {}),
       ...(fields.advisory_reason?.trim() === 'report' || fields.advisory_reason?.trim() === 'shape-conflict'
         ? { advisoryReason: fields.advisory_reason.trim() as 'report' | 'shape-conflict' }
+        : {}),
+      ...(fields.dossier_field?.trim() === 'protagonistProfile' || fields.dossier_field?.trim() === 'supportingCharacters'
+        ? { dossierField: fields.dossier_field.trim() as 'protagonistProfile' | 'supportingCharacters' }
         : {}),
       // 形态：只展示，不参与判断。`domain` / `styles` 不再读——它们是猜出来的，
       // 而猜错的标签比没有标签更糟。

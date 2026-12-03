@@ -13,6 +13,7 @@ author: "沐殇"
 line: "ms-pokemon"
 line_label: "沐殇 · 宝可梦（自有）"
 usage: "每章一次"
+skill_note: "你是番茄小说平台网文大神级优化师，专精宝可梦题材创作。"
 series: "沐殇专用宝可梦正文"
 updated: "2026-03-09T06:37:59.000Z"
 ---

@@ -14,6 +14,7 @@ line: "ms-cthulhu"
 line_label: "沐殇 · 克苏鲁求生"
 usage: "全书一次"
 usage_note: "模式 A 出骨架、模式 B 在骨架上细化。"
+skill_note: "模式 A 出骨架、模式 B 在骨架上细化。"
 series: "沐殇专用克苏鲁大纲"
 updated: "2026-02-02T08:54:05.000Z"
 applies_to: [generate-plot-architecture, plot-outline:chapter]

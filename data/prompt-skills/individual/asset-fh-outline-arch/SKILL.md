@@ -13,6 +13,7 @@ author: "风华"
 line: "fh-lof"
 line_label: "风华 · 老福特同人"
 usage: "一次（四路选一）"
+skill_note: "根据提供的【热梗】，【IP】，【出场角色】，【是否擦边】进行老福特爽文的大纲生成。"
 step: 2
 series: "【风华出品】老福特耽美大纲"
 updated: "2025-09-02T06:32:21.000Z"

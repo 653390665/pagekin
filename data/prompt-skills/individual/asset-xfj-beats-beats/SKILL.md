@@ -14,6 +14,7 @@ line: "xfj-long"
 line_label: "小飞鸡 · 中文长篇通用"
 usage: "每章一次"
 usage_note: "单章章纲，约 1200 字。"
+skill_note: "单章章纲，约 1200 字。"
 applies_to: [chapter-blueprint-directory]
 stripped_protocol_bytes: 816
 ---

@@ -557,10 +557,22 @@ export default function SkillSettings() {
                     ))
                   : advisory
                     ? (skill.writingSkill.metadata.advisoryReason === 'shape-conflict'
-                      ? text(
-                        '这份提示词要 11 栏详细档案，而这一步只收 7 个固定字段。把完整档案放「设定 → 主角」（无长度上限），角色记录里只放压缩后的 7 项。',
-                        'This skill wants an 11-section dossier, but this step accepts 7 fixed fields. Put the full dossier in Settings → Protagonist (no length limit) and keep only the compressed 7 here.',
-                      )
+                      ? (() => {
+                        // 档案落到哪个字段由 SKILL.md 的 `dossier_field` 说，界面不猜。
+                        // 猜错会把配角档案写进主角人设，覆盖掉原有内容。
+                        const field = skill.writingSkill.metadata.dossierField
+                        const where = field === 'supportingCharacters'
+                          ? text('「设定 → 配角与人设补充」', 'Settings → Supporting cast')
+                          : text('「设定 → 主角人设」', 'Settings → Protagonist')
+                        return text(
+                          `这份提示词要 11 栏详细档案，而这一步只收 7 个固定字段。`
+                            + `把完整档案写进${where}（自由文本、无长度上限，写稿时作为作者事实注入），`
+                            + `角色记录里只放压缩后的 7 项。`,
+                          `This skill wants an 11-section dossier, but this step accepts 7 fixed fields. `
+                            + `Put the full dossier in ${where} (free text, no length limit, injected as author facts when drafting) `
+                            + `and keep only the compressed 7 here.`,
+                        )
+                      })()
                       : text(
                         '产出的是分析报告，不是写作方法。只适合临时绑 → 跑一次 → 解绑，报告存进知识库。',
                         'Produces an analysis report, not writing guidance. Use it as a one-off: bind, run once, unbind, and keep the report in the knowledge base.',
@@ -617,7 +629,23 @@ export default function SkillSettings() {
             </span>
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.7rem] text-[var(--color-text-muted)]">
-            {skill.writingSkill.metadata.appliesTo?.length ? (
+            {/*
+              * 这一行回答「它能用在哪」。三种情况必须分开说，否则会误导：
+              *
+              * 1. style 档：只能进「起草正文」的风格槽。以前它没有 applies_to，
+              *    落进了兜底文案「所属阶段的所有步骤都能用」——但它根本不能当方法用，
+              *    绑到规划/审稿那些步骤上纯属占预算。
+              * 2. 声明了 applies_to：只在列出的注入点生效。
+              * 3. 没声明的方法档：该阶段的注入点都注入（旧语义）。
+              */}
+            {skill.writingSkill.metadata.kind === 'style' ? (
+              <span>
+                {text(
+                  '只用于「起草正文」的风格槽，和其他风格档二选一',
+                  'Style slot of Chapter drafting only; pick one',
+                )}
+              </span>
+            ) : skill.writingSkill.metadata.appliesTo?.length ? (
               <span>
                 {text('只在', 'Only at')}{' '}
                 {skill.writingSkill.metadata.appliesTo

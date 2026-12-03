@@ -14,6 +14,7 @@ line: "fh-private"
 line_label: "风华 · 私有化流程"
 usage: "每章一次"
 usage_note: "9000–13000 字，第一人称。"
+skill_note: "9000–13000 字，第一人称。"
 series: "【风华出品】私有化流程4"
 updated: "2025-09-24T06:00:02.000Z"
 ---

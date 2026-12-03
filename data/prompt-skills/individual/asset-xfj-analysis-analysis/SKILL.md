@@ -12,6 +12,7 @@ format: long
 author: "小飞鸡"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"
+skill_note: "仔细阅读用户提供的小说前10章内容"
 applies_to: [planning-material-character-extraction]
 bind_recommendation: advisory
 advisory_reason: report

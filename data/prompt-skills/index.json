@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-02T10:50:05.397Z",
+  "generatedAt": "2026-12-03T08:27:09.236Z",
   "source": "data/prompt-assets",
   "assets": [
     {
@@ -27,7 +27,7 @@
       "appliesTo": [
         "chapter-draft"
       ],
-      "skillBytes": 7228,
+      "skillBytes": 7270,
       "line": "fh-private"
     },
     {
@@ -202,7 +202,7 @@
       "skillId": "asset-fh-polish-review-190f46",
       "stage": "review",
       "kind": "guidance",
-      "skillBytes": 1691,
+      "skillBytes": 1916,
       "line": "fh-lof"
     },
     {
@@ -219,7 +219,7 @@
         "generate-plot-architecture",
         "plot-outline:chapter"
       ],
-      "skillBytes": 2408,
+      "skillBytes": 2542,
       "line": "fh-lof"
     },
     {
@@ -282,7 +282,7 @@
       "skillId": "asset-fh-prose-prose-3f0953",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 1991,
+      "skillBytes": 2078,
       "line": "fh-lof"
     },
     {
@@ -371,7 +371,7 @@
       "appliesTo": [
         "planning-material-character-extraction"
       ],
-      "skillBytes": 3542,
+      "skillBytes": 3587,
       "line": "fh-private"
     },
     {
@@ -387,7 +387,7 @@
       "appliesTo": [
         "generate-core-seed"
       ],
-      "skillBytes": 4012,
+      "skillBytes": 4079,
       "line": "fh-private"
     },
     {
@@ -404,7 +404,7 @@
         "generate-plot-architecture",
         "plot-outline:chapter"
       ],
-      "skillBytes": 3268,
+      "skillBytes": 3331,
       "line": "fh-private"
     },
     {
@@ -417,7 +417,7 @@
       "skillId": "asset-fh-prose-prose-8d45d8",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 14697,
+      "skillBytes": 14746,
       "line": "fh-private"
     },
     {
@@ -430,7 +430,7 @@
       "skillId": "asset-fh-polish-revise-8d45d8",
       "stage": "refinement",
       "kind": "guidance",
-      "skillBytes": 3787,
+      "skillBytes": 3823,
       "line": "fh-private"
     },
     {
@@ -464,7 +464,7 @@
       "appliesTo": [
         "generate-core-seed"
       ],
-      "skillBytes": 7135
+      "skillBytes": 7246
     },
     {
       "name": "【风华出品】一键润色降ai 1.0版本",
@@ -476,7 +476,7 @@
       "skillId": "asset-fh-polish-revise-af5ab7",
       "stage": "refinement",
       "kind": "guidance",
-      "skillBytes": 4376
+      "skillBytes": 4511
     },
     {
       "name": "【风华出品】一键润色降ai 2.0版本",
@@ -500,7 +500,7 @@
       "skillId": "asset-fh-prose-prose-84094f",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 4070
+      "skillBytes": 4344
     },
     {
       "name": "【风华出品】长篇一键破解爆款小说并生成脑洞(第一步备用版）",
@@ -533,7 +533,7 @@
       "skillId": "asset-fh-prose-prose-5f64c5",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 4231
+      "skillBytes": 4327
     },
     {
       "name": "【小飞鸡】爆款短篇第二步，生成短篇小说大纲",
@@ -636,7 +636,7 @@
       "appliesTo": [
         "planning-material-character-extraction"
       ],
-      "skillBytes": 8692,
+      "skillBytes": 8754,
       "bindRecommendation": "advisory",
       "advisoryReason": "report"
     },
@@ -702,7 +702,7 @@
         "generate-plot-architecture",
         "plot-outline:chapter"
       ],
-      "skillBytes": 30758,
+      "skillBytes": 30833,
       "line": "xfj-long"
     },
     {
@@ -722,7 +722,7 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 8109,
+      "skillBytes": 8154,
       "line": "xfj-long"
     },
     {
@@ -742,7 +742,7 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 30180,
+      "skillBytes": 30264,
       "line": "xfj-long",
       "splitBytes": {
         "main": 23312,
@@ -767,7 +767,7 @@
       "skillId": "asset-xfj-prose-prose-9c2a1d",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 15823,
+      "skillBytes": 15906,
       "line": "xfj-long"
     },
     {
@@ -825,7 +825,7 @@
       "skillId": "asset-fh-prose-prose-386344",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 7157,
+      "skillBytes": 7220,
       "line": "fh-short-paid"
     },
     {
@@ -838,7 +838,7 @@
       "skillId": "asset-fh-prose-prose-cba89c",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 4027
+      "skillBytes": 4115
     },
     {
       "name": "番茄正文过保底2",
@@ -850,7 +850,7 @@
       "skillId": "asset-fh-prose-prose-a96afb",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 4219
+      "skillBytes": 4324
     },
     {
       "name": "风华长篇大纲测试",
@@ -873,7 +873,7 @@
         "generate-plot-architecture",
         "plot-outline:chapter"
       ],
-      "skillBytes": 12960,
+      "skillBytes": 13023,
       "line": "fh-volume"
     },
     {
@@ -1002,7 +1002,7 @@
         "generate-plot-architecture",
         "plot-outline:chapter"
       ],
-      "skillBytes": 31685,
+      "skillBytes": 31818,
       "line": "xfj-pkm"
     },
     {
@@ -1022,7 +1022,7 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 14151,
+      "skillBytes": 14202,
       "line": "xfj-pkm",
       "splitBytes": {
         "main": 12800,
@@ -1050,7 +1050,7 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 9920,
+      "skillBytes": 9974,
       "line": "xfj-pkm",
       "supersededBy": [
         "asset-ms-beats-beats-5bf860"
@@ -1067,7 +1067,7 @@
       "skillId": "asset-xfj-prose-prose-36dddf",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 16503,
+      "skillBytes": 16536,
       "line": "xfj-pkm",
       "supersededBy": [
         "asset-ms-prose-prose"
@@ -1096,7 +1096,7 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 11603,
+      "skillBytes": 11806,
       "line": "ms-pokemon",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1123,7 +1123,7 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 6423,
+      "skillBytes": 6590,
       "line": "ms-pokemon",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1141,7 +1141,7 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 36202,
+      "skillBytes": 36253,
       "line": "ms-pokemon",
       "splitBytes": {
         "main": 34914,
@@ -1165,7 +1165,7 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 6117,
+      "skillBytes": 6171,
       "line": "ms-pokemon",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1183,7 +1183,7 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 21896,
+      "skillBytes": 22054,
       "line": "ms-pokemon"
     },
     {
@@ -1196,7 +1196,7 @@
       "skillId": "asset-ms-prose-prose",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 21077,
+      "skillBytes": 21173,
       "line": "ms-pokemon"
     },
     {
@@ -1212,7 +1212,7 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 9244,
+      "skillBytes": 9350,
       "line": "ms-pokemon",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1240,7 +1240,7 @@
         "generate-plot-architecture",
         "plot-outline:chapter"
       ],
-      "skillBytes": 33600,
+      "skillBytes": 33666,
       "line": "ms-cthulhu"
     },
     {
@@ -1265,7 +1265,7 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 17712,
+      "skillBytes": 17908,
       "line": "ms-cthulhu",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1283,7 +1283,7 @@
       "appliesTo": [
         "generate-world-building"
       ],
-      "skillBytes": 29106,
+      "skillBytes": 29320,
       "line": "ms-cthulhu"
     },
     {
@@ -1299,7 +1299,7 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 51785,
+      "skillBytes": 51836,
       "line": "ms-cthulhu",
       "splitBytes": {
         "main": 45459,
@@ -1327,7 +1327,7 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 54137,
+      "skillBytes": 54310,
       "line": "ms-cthulhu"
     },
     {
@@ -1340,7 +1340,7 @@
       "skillId": "asset-ms-prose-prose-e09964",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 27158,
+      "skillBytes": 27292,
       "line": "ms-cthulhu"
     },
     {
@@ -1356,7 +1356,7 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 13622,
+      "skillBytes": 13766,
       "line": "ms-cthulhu",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1384,7 +1384,7 @@
         "generate-plot-architecture",
         "plot-outline:chapter"
       ],
-      "skillBytes": 2076
+      "skillBytes": 2184
     },
     {
       "name": "天马-大纲生成-三幕式",
@@ -1482,7 +1482,7 @@
       "skillId": "asset-fh-prose-prose-9db042",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 3934
+      "skillBytes": 4009
     },
     {
       "name": "fire定制大纲",
@@ -1498,7 +1498,7 @@
         "generate-plot-architecture",
         "plot-outline:chapter"
       ],
-      "skillBytes": 5798,
+      "skillBytes": 5967,
       "line": "fire-en"
     },
     {
@@ -1514,7 +1514,7 @@
       "appliesTo": [
         "generate-core-seed"
       ],
-      "skillBytes": 7228,
+      "skillBytes": 7429,
       "line": "fire-en"
     },
     {
@@ -1530,7 +1530,7 @@
       "appliesTo": [
         "generate-world-building"
       ],
-      "skillBytes": 11016,
+      "skillBytes": 11130,
       "line": "fire-en"
     },
     {
@@ -1555,7 +1555,7 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 24483,
+      "skillBytes": 24528,
       "line": "fire-en",
       "splitBytes": {
         "main": 17628,
@@ -1579,7 +1579,7 @@
       "appliesTo": [
         "chapter-blueprint-directory"
       ],
-      "skillBytes": 8047,
+      "skillBytes": 8200,
       "line": "fire-en"
     },
     {
@@ -1592,7 +1592,7 @@
       "skillId": "asset-xfj-prose-prose-0923b4",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 9299,
+      "skillBytes": 9345,
       "line": "fire-en"
     },
     {
@@ -1608,7 +1608,7 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 14801,
+      "skillBytes": 14861,
       "line": "fire-en",
       "splitBytes": {
         "main": 14853,
@@ -1629,7 +1629,7 @@
       "skillId": "asset-lwl-prose-prose",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 3040
+      "skillBytes": 3183
     },
     {
       "name": "lwl-爆款续写",
@@ -1732,7 +1732,7 @@
         "generate-plot-architecture",
         "plot-outline:chapter"
       ],
-      "skillBytes": 2754
+      "skillBytes": 2850
     },
     {
       "name": "lwl-网络流行语和热门梗润色",
@@ -2128,7 +2128,7 @@
     "styleSkills": 4,
     "files": 122,
     "sourceBytes": 924648,
-    "skillBytes": 1310378,
+    "skillBytes": 1315704,
     "strippedProtocolBytes": 7213,
     "strippedRefusalBytes": 1686,
     "refusalSentences": 31,

@@ -13,11 +13,13 @@ author: "沐殇"
 line: "ms-pokemon"
 line_label: "沐殇 · 宝可梦（自有）"
 usage: "设定变化时"
+skill_note: "你是一个专门负责根据小说章节内容，维护并更新【最强宝可梦系统信息卡】的AI助手。"
 series: "沐殇专用宝可梦系统信息卡"
 updated: "2026-01-29T16:11:20.000Z"
 applies_to: [character-architecture-details]
 bind_recommendation: advisory
 advisory_reason: shape-conflict
+dossier_field: supportingCharacters
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

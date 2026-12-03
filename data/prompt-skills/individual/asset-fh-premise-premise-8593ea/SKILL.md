@@ -12,6 +12,7 @@ format: universal
 author: "风华"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"
+skill_note: "你的任务是对我提供的指定小说进行一次性、端到端的完整分析与再创。"
 series: "【风华出品】一键融梗换心"
 updated: "2025-09-07T08:31:56.000Z"
 applies_to: [generate-core-seed]

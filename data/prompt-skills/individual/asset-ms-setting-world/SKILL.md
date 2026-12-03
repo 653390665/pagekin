@@ -13,6 +13,7 @@ author: "沐殇"
 line: "ms-cthulhu"
 line_label: "沐殇 · 克苏鲁求生"
 usage: "开书前一次"
+skill_note: "你是一位世界顶级的小说世界观架构师，精通各类题材的世界构建，尤其擅长处理**全球穿越、科幻末日、生存求生与克苏鲁神话**相结合的复杂设定。"
 series: "沐殇专用克苏鲁世界观"
 updated: "2026-02-01T03:32:37.000Z"
 applies_to: [generate-world-building]

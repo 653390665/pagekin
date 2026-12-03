@@ -12,6 +12,7 @@ format: short
 author: "风华"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"
+skill_note: "番茄正文过保底的另一版：文风指令集，写作要求更偏结构与节奏。"
 series: "番茄正文过保底2"
 updated: "2025-09-16T15:36:23.000Z"
 ---

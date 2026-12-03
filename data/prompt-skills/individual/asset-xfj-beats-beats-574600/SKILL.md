@@ -13,6 +13,7 @@ author: "小飞鸡"
 line: "xfj-pkm"
 line_label: "小飞鸡 · 沐殇宝可梦（定制）"
 usage: "每章一次"
+skill_note: "宝可梦题材网文章纲创作指南"
 series: "沐殇定制章纲"
 updated: "2025-12-17T03:26:21.000Z"
 applies_to: [chapter-blueprint-directory]

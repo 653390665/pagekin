@@ -14,6 +14,7 @@ line: "fh-volume"
 line_label: "风华 · 卷纲长篇"
 usage: "测试稿"
 usage_note: "作者自己的试写，不是流程的一步。"
+skill_note: "作者自己的试写，不是流程的一步。"
 series: "风华长篇大纲测试"
 updated: "2025-09-16T15:12:19.000Z"
 applies_to: [generate-plot-architecture, plot-outline:chapter]

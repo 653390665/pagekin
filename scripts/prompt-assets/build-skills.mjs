@@ -894,6 +894,34 @@ for (const asset of CHARACTER_SHAPE_CONFLICT) {
   }
 }
 
+/** 角色卡的档案该落到哪个自由文本字段。写进 frontmatter，界面据此给准确提示。 */
+const DOSSIER_FIELD = Object.fromEntries(
+  CHARACTER_SHAPE_CONFLICT.map(asset => [
+    asset,
+    PROTAGONIST_CARDS.has(asset) ? 'protagonistProfile' : 'supportingCharacters',
+  ]),
+)
+
+/**
+ * 作者没写描述、正文首句又只是标题碎片时，手工补一句**准确的**用途。
+ *
+ * 只有 3 份需要。补的依据是各自正文的实际内容，不是猜：
+ *   - 自用长篇正文：「叙事节奏与结构指令」+ 风格样本，是一份文风指令集
+ *   - 章纲自适应续写：正文第二句「你现在是一位精通各类网络文学风格与结构的
+ *     【章纲续写专家AI】」——按已有章纲继续写下一章章纲
+ *   - 番茄正文过保底：两份同名，一份是风格指令集，一份是正文产出
+ */
+const SKILL_NOTE_OVERRIDE = {
+  '【风华出品】自用长篇正文':
+    '文风指令集：叙事节奏、结构与风格样本，供长篇正文使用。',
+  章纲自适应续写:
+    '按已有的章纲和上下文，续写下一章的章纲。',
+  番茄正文过保底:
+    '番茄/飞卢风格正文：高密度爽点、快节奏、强代入感。',
+  番茄正文过保底2:
+    '番茄正文过保底的另一版：文风指令集，写作要求更偏结构与节奏。',
+}
+
 // 章纲类不再标 advisory：注入时会自动追加输出合同。
 // 这里留一份名单，供 build-report 与 check 脚本说明「哪些是桥接的」。
 const SHAPE_BRIDGED = BLUEPRINT_SHAPE_BRIDGED
@@ -1024,6 +1052,56 @@ function tagLines(info) {
 function useDescription(info) {
   const raw = info.raw?.description ?? ''
   return raw && raw !== '暂无描述' ? raw.replace(/\s+/g, ' ').trim() : ''
+}
+
+/**
+ * 卡片上那句「这份提示词是干什么的」，按优先级取：
+ *
+ *   1. 作者在论坛写的描述（最权威，是他自己的话）
+ *   2. 流程表里归纳的步骤说明（产品线内有）
+ *   3. 正文首句（也是作者写的，只是原本不在描述位置）
+ *
+ * 三者都没有就返回空串——卡片不显示这一行，而不是编一句话。
+ */
+function skillNoteFor(name, info) {
+  return SKILL_NOTE_OVERRIDE[name]
+    || useDescription(info)
+    || STEP_BY_ASSET.get(name)?.note
+    || firstPurposeLine(info.body)
+}
+
+/**
+ * 描述行兜底：从正文里取一句「这份提示词要干什么」。
+ *
+ * 有 11 份既没有作者描述、也没有流程里的 usage/note（多是散件）。卡片上只剩名字，
+ * 作者看不出它是干什么的。而它们的正文首句本来就是作者写的定位说明：
+ *   「你是一位资深的小说事件线策划，擅长构建跌宕起伏的情节」
+ *   「你是爆款引擎Pro，一位同时具备顶级短篇小说创作、黄金开篇打造…」
+ *
+ * 取第一句**陈述句**：跳过 `【角色】` 这类纯标签行和 Markdown 标题。
+ * 拿不到就返回空串——宁可没有，也不编。
+ */
+function firstPurposeLine(content) {
+  const lines = content
+    .split('\n')
+    .map(line => line.trim().replace(/^[-*>\s]+/, ''))
+    .filter(Boolean)
+    // 纯标签行：「【角色】」「## Role & Goal」「[背景]：」
+    .filter(line => !/^[#\[\]【】〔〕\s:：]+$/.test(line))
+    .filter(line => !/^[#\[]/.test(line))
+    // 太短的行多半是标签，不是说明
+    .filter(line => line.replace(/[^\u4e00-\u9fa5a-zA-Z]/g, '').length >= 8)
+    /*
+     * 要一句能说明「这是干什么的」的话。下面这些是标题式的碎片，不是说明：
+     *   「写作风格指令样本一」「一句话一段」「章纲工业化自适应续写指令」
+     * 判据：句子里要有「你/作者/小说/文章」这类主体，或者动词性描述。
+     * 太苛刻会筛空，所以取第一个「像说明」的行，都没有就返回空串。
+     */
+    .filter(line => /你|作者|小说|文章|文本|故事|章节|大纲|世界观|角色|主角|读者|提示词|创作|生成|写作|润色|改写|续写|拆解|分析/.test(line))
+  const first = lines[0] ?? ''
+  // 只取第一句，避免把整段说明塞进卡片
+  const sentence = first.split(/(?<=[。！？.!?])/)[0] ?? first
+  return sentence.length > 120 ? `${sentence.slice(0, 118)}…` : sentence
 }
 
 /** 标题里的「（第二步）」→ 2。这是链路顺序的唯一硬证据，没有就返回 null。 */
@@ -1223,7 +1301,9 @@ for (const [name, info] of orderedAssets) {
       ...(STEP_BY_ASSET.get(name)?.note ? [`usage_note: ${JSON.stringify(STEP_BY_ASSET.get(name).note)}`] : []),
       // 原作者的用法说明。优先于自动生成的 description——那句 `作者 · micro／outline`
       // 是装配产物，对作者没有意义。
-      ...(useDescription(info) ? [`skill_note: ${JSON.stringify(useDescription(info))}`] : []),
+      // 作者没写描述、流程里也没有 usage/note 时，退到正文首句（也是作者写的），
+      // 否则卡片上只剩名字，看不出它是干什么的。
+      ...(skillNoteFor(name, info) ? [`skill_note: ${JSON.stringify(skillNoteFor(name, info))}`] : []),
       // 链路顺序：标题里的「（第二步）」。有才写，没有就不猜。
       ...(stepOf(info) ? [`step: ${stepOf(info)}`] : []),
       // 系列名：去掉步号后的标题。用来把同一套的几步聚到一起。
@@ -1231,6 +1311,8 @@ for (const [name, info] of orderedAssets) {
       ...(info.raw?.updated ? [`updated: ${JSON.stringify(info.raw.updated)}`] : []),
       ...(appliesTo ? [`applies_to: [${appliesTo.join(', ')}]`] : []),
       ...(advisory ? ['bind_recommendation: advisory', `advisory_reason: ${advisory.kind}`] : []),
+      // 角色卡的档案落到哪个自由文本字段（主角卡 → 主角人设，其余 → 配角与人设补充）。
+      ...(DOSSIER_FIELD[name] ? [`dossier_field: ${DOSSIER_FIELD[name]}`] : []),
       ...(MODE_SPLITS[name] ? [`superseded_by: [${id}-mode-main, ${id}-mode-minor]`] : []),
       // 旧版被新版取代：这里只记「有更新版本」，具体指向哪个 id 在遍历结束后回填
       // （那时才能确定新版拿到的 skillId）。

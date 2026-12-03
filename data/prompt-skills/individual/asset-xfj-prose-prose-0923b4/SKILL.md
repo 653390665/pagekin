@@ -14,6 +14,7 @@ line: "fire-en"
 line_label: "小飞鸡 · fire 英文长篇"
 usage: "每章一次"
 usage_note: "纯英文，8000–10000 词。"
+skill_note: "纯英文，8000–10000 词。"
 series: "fire定制正文"
 updated: "2025-10-24T14:44:48.000Z"
 ---

@@ -12,6 +12,7 @@ format: universal
 author: "风华"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"
+skill_note: "按已有的章纲和上下文，续写下一章的章纲。"
 series: "章纲自适应续写"
 updated: "2025-09-16T14:19:20.000Z"
 ---

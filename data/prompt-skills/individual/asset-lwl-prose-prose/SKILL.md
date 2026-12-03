@@ -12,6 +12,7 @@ format: short
 author: "lwl"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"
+skill_note: "你是爆款引擎Pro，一位同时具备顶级短篇小说创作、黄金开篇打造和爆款元素分析能力的AI专家。"
 series: "lwl-爆款短篇仿写与黄金开篇"
 updated: "2026-03-18T11:39:51.000Z"
 ---

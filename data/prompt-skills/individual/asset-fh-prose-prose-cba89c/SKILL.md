@@ -12,6 +12,7 @@ format: universal
 author: "风华"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"
+skill_note: "番茄/飞卢风格正文：高密度爽点、快节奏、强代入感。"
 series: "番茄正文过保底"
 updated: "2025-09-16T15:37:52.000Z"
 ---

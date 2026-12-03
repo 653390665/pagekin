@@ -13,6 +13,7 @@ author: "小飞鸡"
 line: "xfj-pkm"
 line_label: "小飞鸡 · 沐殇宝可梦（定制）"
 usage: "全书一次"
+skill_note: "你是一位顶级的番茄/飞卢平台爆款网文作家，是多种爆款小说流派的开创者与集大成者。"
 series: "沐殇定制大纲"
 updated: "2025-12-24T03:35:10.000Z"
 applies_to: [generate-plot-architecture, plot-outline:chapter]

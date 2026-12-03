@@ -13,6 +13,7 @@ author: "小飞鸡"
 line: "fire-en"
 line_label: "小飞鸡 · fire 英文长篇"
 usage: "开书前一次"
+skill_note: "你是一位专注于英文长篇爽文小说创作的专业作家，精通世界观架构设计。"
 series: "fire定制世界观"
 updated: "2025-10-25T09:39:15.000Z"
 applies_to: [generate-world-building]

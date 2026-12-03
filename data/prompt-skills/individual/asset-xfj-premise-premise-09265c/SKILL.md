@@ -13,6 +13,7 @@ author: "小飞鸡"
 line: "fire-en"
 line_label: "小飞鸡 · fire 英文长篇"
 usage: "开书前一次"
+skill_note: "【角色】：你是一位专注于英文长篇爽文小说创作的专业作家，拥有洞悉英语读者嗨点、解构英文网文爆款逻辑、重塑创意内核的超凡能力。"
 series: "fire定制脑洞"
 updated: "2025-10-25T09:39:23.000Z"
 applies_to: [generate-core-seed]

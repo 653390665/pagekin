@@ -13,11 +13,13 @@ author: "沐殇"
 line: "ms-cthulhu"
 line_label: "沐殇 · 克苏鲁求生"
 usage: "角色变化时"
+skill_note: "你是一位世界顶级的、经验丰富的小说角色设计师，专注于**“全民穿越+科幻末世+末日求生+克苏鲁”题材**。"
 series: "沐殇专用克苏鲁配角信息卡"
 updated: "2026-02-01T13:54:25.000Z"
 applies_to: [character-architecture-details]
 bind_recommendation: advisory
 advisory_reason: shape-conflict
+dossier_field: supportingCharacters
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

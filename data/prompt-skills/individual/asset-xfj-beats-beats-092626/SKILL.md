@@ -14,6 +14,7 @@ line: "fire-en"
 line_label: "小飞鸡 · fire 英文长篇"
 usage: "每 10 章一次"
 usage_note: "开书 / 循环两条分支。"
+skill_note: "开书 / 循环两条分支。"
 series: "fire定制细纲"
 updated: "2025-10-25T09:38:27.000Z"
 applies_to: [chapter-blueprint-directory]

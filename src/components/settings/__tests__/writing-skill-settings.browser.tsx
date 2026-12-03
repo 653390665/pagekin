@@ -779,6 +779,76 @@ describe('writing skill settings', () => {
     expect(library?.textContent).not.toContain('pre-split parent')
   })
 
+  it('tells a style skill it belongs to the drafting style slot, not "every step"', async () => {
+    // style 档没有 applies_to，会落进「所属阶段的所有步骤都能用」的兜底文案。
+    // 但它不能当方法用，绑到规划/审稿那些步骤上纯属占预算。
+    invoke.mockImplementation(async (channel: string) => channel === 'skills:list-user'
+      ? [{
+          name: 'style-pack',
+          baseDir: 'managed://skills/style-pack',
+          filePath: 'managed://skills/style-pack/SKILL.md',
+          content: [
+            '---', 'name: style-pack', 'display_name: Style pack', 'description: Style',
+            'language: bilingual', 'stage: drafting', 'kind: style', '---', 'Short sentences.',
+          ].join('\n'),
+          bundle: { status: 'none' },
+        }]
+      : ipcResult(channel))
+    await act(async () => root?.unmount())
+    root = createRoot(container!)
+    await act(async () => root?.render(<SkillSettings />))
+
+    const library = page.getByRole('region', { name: 'Skill library' })
+    // 这一行只出现在卡片上，description 里没有。
+    await expect.element(library.getByText('Style slot of Chapter drafting only; pick one')).toBeVisible()
+  })
+
+  it('points a supporting-character card at the supporting-cast field, not the protagonist one', async () => {
+    // 配角卡和主角卡的档案要落到不同字段。界面前一条文案写死「设定 → 主角」，
+    // 配角的档案会被写进主角人设、覆盖掉原有内容。
+    invoke.mockImplementation(async (channel: string) => channel === 'skills:list-user'
+      ? [
+        {
+          name: 'support-card',
+          baseDir: 'managed://skills/support-card',
+          filePath: 'managed://skills/support-card/SKILL.md',
+          content: [
+            '---', 'name: support-card', 'display_name: Support card', 'description: Support',
+            'language: bilingual', 'stage: planning', 'kind: guidance',
+            'applies_to: [character-architecture-details]',
+            'bind_recommendation: advisory', 'advisory_reason: shape-conflict',
+            'dossier_field: supportingCharacters',
+            '---', 'Body.',
+          ].join('\n'),
+          bundle: { status: 'none' },
+        },
+        {
+          name: 'protagonist-card',
+          baseDir: 'managed://skills/protagonist-card',
+          filePath: 'managed://skills/protagonist-card/SKILL.md',
+          content: [
+            '---', 'name: protagonist-card', 'display_name: Protagonist card', 'description: Protagonist',
+            'language: bilingual', 'stage: planning', 'kind: guidance',
+            'applies_to: [character-architecture-details]',
+            'bind_recommendation: advisory', 'advisory_reason: shape-conflict',
+            'dossier_field: protagonistProfile',
+            '---', 'Body.',
+          ].join('\n'),
+          bundle: { status: 'none' },
+        },
+      ]
+      : ipcResult(channel))
+    await act(async () => root?.unmount())
+    root = createRoot(container!)
+    await act(async () => root?.render(<SkillSettings />))
+
+    await vi.waitFor(() => {
+      const library = container?.querySelector('section[aria-labelledby="writing-skill-library-title"]')
+      expect(library?.textContent).toContain('Settings → Supporting cast')
+      expect(library?.textContent).toContain('Settings → Protagonist')
+    })
+  })
+
   it('inspects a GitHub candidate before offering installation', async () => {
     await act(async () => {
       await page.getByLabelText('GitHub skill URL').fill('https://github.com/acme/scene-craft')

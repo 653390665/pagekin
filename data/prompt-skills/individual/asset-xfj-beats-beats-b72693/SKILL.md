@@ -14,6 +14,7 @@ line: "xfj-long"
 line_label: "小飞鸡 · 中文长篇通用"
 usage: "每 10 章一次"
 usage_note: "第 1–10 章用开书分支，第 11 章起永久换循环分支。"
+skill_note: "第 1–10 章用开书分支，第 11 章起永久换循环分支。"
 applies_to: [chapter-blueprint-directory]
 superseded_by: [asset-xfj-beats-beats-b72693-mode-main, asset-xfj-beats-beats-b72693-mode-minor]
 stripped_protocol_bytes: 816

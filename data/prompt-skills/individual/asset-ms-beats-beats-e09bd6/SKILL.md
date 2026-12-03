@@ -14,6 +14,7 @@ line: "ms-cthulhu"
 line_label: "沐殇 · 克苏鲁求生"
 usage: "每 10 章一次"
 usage_note: "开书 / 大纲驱动两条分支。"
+skill_note: "开书 / 大纲驱动两条分支。"
 series: "沐殇专用克苏鲁细纲"
 updated: "2026-03-12T14:43:33.000Z"
 applies_to: [chapter-blueprint-directory]

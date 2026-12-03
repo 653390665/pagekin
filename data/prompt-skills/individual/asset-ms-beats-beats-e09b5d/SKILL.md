@@ -13,6 +13,7 @@ author: "沐殇"
 line: "ms-cthulhu"
 line_label: "沐殇 · 克苏鲁求生"
 usage: "每章一次"
+skill_note: "你是番茄/飞卢平台网文作家，擅长创作高密度爽点、且兼具**克苏鲁式绝望感、科幻末世生存与热血智斗**的题材章纲。"
 series: "沐殇专用克苏鲁章纲"
 updated: "2026-03-13T12:40:16.000Z"
 applies_to: [chapter-blueprint-directory]

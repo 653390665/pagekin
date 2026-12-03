@@ -12,6 +12,7 @@ format: universal
 author: "lwl"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"
+skill_note: "你是一位资深的小说事件钱策划，擅长构建跌宕起伏的情节。"
 series: "lwl-事件生成"
 updated: "2026-03-07T08:28:12.000Z"
 applies_to: [generate-plot-architecture, plot-outline:chapter]

@@ -12,6 +12,7 @@ format: universal
 author: "天马"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"
+skill_note: "请为我创作一个{类型}小说的大纲，主题是{主题}，主角是{主角设定}。"
 series: "天马-大纲生成-基础版"
 updated: "2026-01-18T14:51:14.000Z"
 applies_to: [generate-plot-architecture, plot-outline:chapter]

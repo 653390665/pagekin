@@ -12,6 +12,7 @@ format: long
 author: "风华"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"
+skill_note: "文风指令集：叙事节奏、结构与风格样本，供长篇正文使用。"
 series: "【风华出品】自用长篇正文"
 updated: "2025-09-07T00:19:00.000Z"
 ---

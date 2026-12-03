@@ -13,6 +13,7 @@ author: "风华"
 line: "fh-lof"
 line_label: "风华 · 老福特同人"
 usage: "每章一次"
+skill_note: "你是个刚开始尝试写作的新手，还没找到自己的风格。"
 step: 3
 series: "【风华出品】老福特通用正文"
 updated: "2025-09-15T01:19:20.000Z"

@@ -13,6 +13,7 @@ author: "小飞鸡"
 line: "fire-en"
 line_label: "小飞鸡 · fire 英文长篇"
 usage: "全书一次"
+skill_note: "你是一位专注于英文长篇爽文小说创作的专业作家，精通英文网络小说的\"强开头、强情节、强情绪\"核心叙事节奏。"
 series: "fire定制大纲"
 updated: "2025-10-25T09:39:37.000Z"
 applies_to: [generate-plot-architecture, plot-outline:chapter]

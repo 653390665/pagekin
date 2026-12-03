@@ -13,11 +13,13 @@ author: "沐殇"
 line: "ms-pokemon"
 line_label: "沐殇 · 宝可梦（自有）"
 usage: "角色变化时"
+skill_note: "你是一位世界顶级的、经验丰富的小说角色设计师，专注于**“魔兽（宝可梦）入侵现实”类末世/都市异能题材**。"
 series: "沐殇专用宝可梦配角信息卡"
 updated: "2026-01-06T05:09:04.000Z"
 applies_to: [character-architecture-details]
 bind_recommendation: advisory
 advisory_reason: shape-conflict
+dossier_field: supportingCharacters
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

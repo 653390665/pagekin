@@ -12,6 +12,7 @@ format: universal
 author: "风华"
 line: "(散件)"
 line_label: "散件（不属于任何产品线）"
+skill_note: "“请将以下文本进行精炼和优化，目标是：加快叙事节奏，增强语言的冲击力和戏剧张力。"
 series: "【风华出品】一键润色降ai 1.0版本"
 updated: "2026-07-06T13:11:25.000Z"
 ---

@@ -14,6 +14,7 @@ line: "xfj-pkm"
 line_label: "小飞鸡 · 沐殇宝可梦（定制）"
 usage: "每章一次"
 usage_note: "搞笑沙雕风。"
+skill_note: "搞笑沙雕风。"
 series: "沐殇定制正文提示词"
 updated: "2025-12-17T03:31:48.000Z"
 superseded_by: ["asset-ms-prose-prose"]

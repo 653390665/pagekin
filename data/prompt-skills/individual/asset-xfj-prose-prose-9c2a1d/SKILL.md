@@ -14,6 +14,7 @@ line: "xfj-long"
 line_label: "小飞鸡 · 中文长篇通用"
 usage: "每章一次"
 usage_note: "主力正文：上章结尾 + 章纲 + 角色 → 2000–2500 字。"
+skill_note: "主力正文：上章结尾 + 章纲 + 角色 → 2000–2500 字。"
 stripped_protocol_bytes: 816
 ---
 > **来源与优先级**
