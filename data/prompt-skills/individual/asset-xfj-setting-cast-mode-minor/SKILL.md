@@ -15,7 +15,7 @@ line: "xfj-long"
 line_label: "小飞鸡 · 中文长篇通用"
 usage: "开书前一次｜次要配角批量"
 usage_note: "次要配角批量：两条分支：主角/重要配角详档、次要配角批量。"
-applies_to: [character-architecture-details]
+applies_to: [generate-field-supporting-characters]
 removed_other_mode_lines: 0
 dropped_sections: []
 ---
@@ -30,7 +30,7 @@ dropped_sections: []
 > 这一份的输出模板就是交付物，已完整保留；写进哪里见下面那段说明。
 
 > **只在特定注入点生效**
-> 声明了 `applies_to`，只在 `character-architecture-details`（角色架构：角色详情（自带 32 KiB 上限）） 注入。
+> 声明了 `applies_to`，只在 `generate-field-supporting-characters`（重算「配角与人设补充」这一个字段） 注入。
 > 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 > **这份档案怎么进 Pagekin**

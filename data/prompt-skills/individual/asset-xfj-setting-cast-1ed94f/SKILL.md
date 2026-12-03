@@ -17,7 +17,7 @@ usage_note: "两条分支：主配详档、次配批量。"
 skill_note: "两条分支：主配详档、次配批量。"
 series: "fire角色定制"
 updated: "2025-10-25T09:39:30.000Z"
-applies_to: [character-architecture-details]
+applies_to: [generate-field-supporting-characters]
 superseded_by: [asset-xfj-setting-cast-1ed94f-mode-main, asset-xfj-setting-cast-1ed94f-mode-minor]
 ---
 > **来源与优先级**
@@ -39,7 +39,7 @@ superseded_by: [asset-xfj-setting-cast-1ed94f-mode-main, asset-xfj-setting-cast-
 > 角色记录里只放压缩后的 7 个字段。
 > 「粘贴 / 导入角色卡」那条路径会把每字段截到 120 字，所以长档案走上面两个字段，不要走粘贴导入。
 > **只在特定注入点生效**
-> 声明了 `applies_to`，只在 `character-architecture-details`（角色架构：角色详情（自带 32 KiB 上限）） 注入。
+> 声明了 `applies_to`，只在 `generate-field-supporting-characters`（重算「配角与人设补充」这一个字段） 注入。
 > 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 **【角色】**

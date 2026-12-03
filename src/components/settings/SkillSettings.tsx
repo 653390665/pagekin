@@ -66,6 +66,7 @@ const PURPOSE_COPY: Record<WritingSkillPurpose, readonly [string, string]> = {
   'import-chapter-blueprints': ['导入反推蓝图', 'Import: infer blueprints'],
   'planning-material-character-extraction': ['从资料提取角色', 'Extract characters from material'],
   'generate-field': ['重算单个字段', 'Recompute a single field'],
+  'generate-field-supporting-characters': ['重算配角与人设补充', 'Recompute supporting cast'],
 }
 
 /**
@@ -96,6 +97,61 @@ function appliesToPurpose(metadata: WritingSkillMetadata, purpose: WritingSkillP
 function purposeCopy(text: (zhCN: string, enUS: string) => string, purpose: WritingSkillPurpose): string {
   const copy = PURPOSE_COPY[purpose]
   return text(copy[0], copy[1])
+}
+
+/**
+ * 这些注入点**本来就能绑**，只是已装的 Skill 没声明适用。
+ *
+ * 把它们和「设计上就没有候选」的步骤（全局配置、角色清单）区别对待：
+ * 后者摆一个 disabled 的框是对的，前者必须给可用的下拉，否则用户看到
+ * 「没有适用的 Skill」就再也绑不上——而绑上其实会生效。
+ */
+const EMPTY_SLOT_BINDABLE = new Set<WritingSkillPurpose>([
+  'generate-field',
+  'import-inference',
+  'import-chapter-blueprints',
+])
+
+/**
+ * 一个注入点没有候选时，说清**为什么**。
+ *
+ * 以前所有空槽位共用一句「绑了也会跳过」——但那是错的：
+ * 有些步骤本来就该没有 Skill，不是「有但被跳过」。
+ * 把「设计如此」说成「你绑了也没用」，会让人以为系统坏了。
+ */
+function emptySlotReason(text: (zhCN: string, enUS: string) => string, purpose: WritingSkillPurpose): string {
+  switch (purpose) {
+    case 'generate-global-config':
+    case 'generate-global-config-replacement':
+    case 'generate-global-guidance-replacement':
+      // 这三步是把作者输入结构化成固定字段，塞创作提示词会和字段合同抢话。
+      return text(
+        '这一步按固定字段整理你已填的内容，不产出创作文本；装任何 Skill 都会和字段合同抢话，所以这里刻意留空。',
+        'This step structures what you already entered into fixed fields rather than writing prose. Any skill here would compete with the field contract, so this slot is deliberately empty.',
+      )
+    case 'character-architecture-manifest':
+      // 清单只要名字/身份/关系；十几栏的档案属于「角色详情」那一步。
+      return text(
+        '这一步只出角色清单（名字 / 身份 / 关系），不出详情。完整档案请绑在「角色详情」那一格。',
+        'This step lists characters (name / role / relations) only, no detail. Bind full dossiers at the Character details slot.',
+      )
+    case 'import-inference':
+    case 'import-chapter-blueprints':
+      return text(
+        '这一步从你导入的小说反推设定，是分析任务。库里还没有声明适用于它的 Skill——想用就手动绑，绑了会在这一步注入。',
+        'This step infers settings from a novel you imported, which is an analysis task. No installed skill declares it yet; bind one manually and it will be injected here.',
+      )
+    case 'generate-field':
+      return text(
+        '设定页的单字段重算：默认不带 Skill（各字段有字数上限，大提示词容易撑爆）。想用就在下拉里选——选中的会注入到每个字段的生成。',
+        'Single-field regeneration on the Setup page carries no skill by default (fields have length caps, so large prompts can overflow). Pick one to inject it into every field generation.',
+      )
+    default:
+      return text(
+        '已装的 Skill 里没有声明适用于这一步的。',
+        'No installed skill declares this step.',
+      )
+  }
 }
 
 const SOURCE_COPY = {
@@ -831,28 +887,37 @@ export default function SkillSettings() {
     const declared = applicable.filter(skill => skill.writingSkill.metadata.appliesTo?.length)
     const universal = applicable.filter(skill => !skill.writingSkill.metadata.appliesTo?.length)
       .sort((left, right) => skillLabel(left).localeCompare(skillLabel(right), 'zh'))
+    /*
+     * 「本来能绑、只是没人声明适用」的注入点（单字段重算 / 导入反推）：
+     * 如果把候选全折叠起来，这个格子就等于空的——用户看到「没有适用的」就再也绑不上，
+     * 而绑上其实会生效。所以这类槽位把候选直接摆在可见里。
+     */
+    const bindableAnyway = EMPTY_SLOT_BINDABLE.has(purpose)
     return {
       visible: [
         ...lineGroups(declared),
-        // 没声明 applies_to 的 Skill 在每一步都会注入，所以不能藏；但它们是「哪一步都能用」的
-        // 兜底，不是为这一步写的，收进点名的一组合并排最后，避免淹掉真正适用的几份。
         ...(universal.length
           ? [{ label: text('其他 Skill（未声明步骤，每一步都注入）', 'Other skills (apply at every step)'), skills: universal }]
           : []),
-        // 已绑但不适用：单独一组，永远可见。它必须在，不然 select 指着不存在的 option。
         ...(boundButInactive.length
           ? [{ label: text('当前绑定（不会在这一步生效）', 'Currently bound (inactive at this step)'), skills: boundButInactive }]
+          : []),
+        ...(bindableAnyway && inactive.length
+          ? [{
+            label: text('可选（未声明适用这一步，但绑上会生效）', 'Available (not declared for this step, but will apply)'),
+            skills: inactive.sort((left, right) => skillLabel(left).localeCompare(skillLabel(right), 'zh')),
+          }]
           : []),
       ],
       // 声明了 applies_to 但都不覆盖这一步：默认整组不出现，否则等于给作者递了一把
       // 绑上去也会被跳过（还会在日志里刷「已跳过」）的选项。
-      inactive: inactive.length
+      inactive: !bindableAnyway && inactive.length
         ? [{
           label: text('其他（不会在这一步生效）', 'Others (inactive at this step)'),
           skills: inactive.sort((left, right) => skillLabel(left).localeCompare(skillLabel(right), 'zh')),
         }]
         : [],
-      inactiveCount: inactive.length,
+      inactiveCount: bindableAnyway ? 0 : inactive.length,
     }
   }
 
@@ -1049,7 +1114,15 @@ export default function SkillSettings() {
                 // 直接说清楚这一步不会被任何 Skill 影响，比摆两个 disabled 的框诚实。
                 // 筛选词生效时不走这条：那时是「筛没了」，不是「这一步没有可用的」，
                 // 文案会指错方向（顶部已经报了「0 份匹配」）。
-                const empty = !skillQuery.trim() && guidance.visible.length === 0 && style.visible.length === 0
+                //
+                // 例外：有些步骤**本来就能绑、只是库里的 Skill 没声明适用**（单字段重算、
+                // 导入反推）。这些要给可用的下拉——否则用户看到「没有适用的」就再也绑不上，
+                // 而绑上其实会生效。
+                const bindableAnyway = EMPTY_SLOT_BINDABLE.has(purpose)
+                const empty = !skillQuery.trim()
+                  && !bindableAnyway
+                  && guidance.visible.length === 0
+                  && style.visible.length === 0
                 return (
                   <div
                     key={purpose}
@@ -1074,10 +1147,7 @@ export default function SkillSettings() {
                           </NativeSelect>
                         </div>
                         <p className="col-span-3 text-[0.68rem] leading-4 text-[var(--color-text-muted)]">
-                          {text(
-                            '这一步注入的 Skill 不会被这一步使用，绑了也会跳过。',
-                            'Skills injected here are not used by this step; binding one is skipped.',
-                          )}
+                          {emptySlotReason(text, purpose)}
                         </p>
                       </>
                     ) : (['guidance', 'style'] as const).map(kind => (
@@ -1085,6 +1155,12 @@ export default function SkillSettings() {
                         {renderBindingSelect(purpose, kind, kind === 'guidance' ? guidance : style)}
                       </div>
                     ))}
+                    {/* 明明能绑、只是库里没声明适用的：给下拉，另配一句说明。 */}
+                    {!empty && bindableAnyway && (
+                      <p className="col-span-3 text-[0.68rem] leading-4 text-[var(--color-text-muted)]">
+                        {emptySlotReason(text, purpose)}
+                      </p>
+                    )}
                     {!empty && (guidance.inactiveCount + style.inactiveCount) > 0 && (
                       <div className="col-span-3 -mt-0.5">
                         <button

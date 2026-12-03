@@ -16,7 +16,7 @@ usage: "角色变化时"
 skill_note: "你是一位世界顶级的、经验丰富的小说角色设计师，专注于**“魔兽（宝可梦）入侵现实”类末世/都市异能题材**。"
 series: "沐殇专用宝可梦配角信息卡"
 updated: "2026-01-06T05:09:04.000Z"
-applies_to: [character-architecture-details]
+applies_to: [generate-field-supporting-characters]
 bind_recommendation: advisory
 advisory_reason: shape-conflict
 dossier_field: supportingCharacters
@@ -32,7 +32,7 @@ dossier_field: supportingCharacters
 > 同克苏鲁配角信息卡：更新与生成各用一次，同一份文档两处都会读到。
 
 > **只在特定注入点生效**
-> 声明了 `applies_to`，只在 `character-architecture-details`（角色架构：角色详情（自带 32 KiB 上限）） 注入。
+> 声明了 `applies_to`，只在 `generate-field-supporting-characters`（重算「配角与人设补充」这一个字段） 注入。
 > 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 > **这一条产出的结构与这一步要求的 JSON 合同对不上，绑上会解析失败**

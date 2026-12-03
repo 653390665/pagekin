@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T08:57:54.029Z",
+  "generatedAt": "2026-12-03T10:32:32.779Z",
   "source": "data/prompt-assets",
   "assets": [
     {
@@ -671,13 +671,13 @@
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
-        "character-architecture-details"
+        "generate-field-supporting-characters"
       ],
-      "skillBytes": 22335,
+      "skillBytes": 22342,
       "line": "xfj-long",
       "splitBytes": {
-        "main": 17801,
-        "minor": 16806
+        "main": 17808,
+        "minor": 16813
       },
       "variants": [
         "asset-xfj-setting-cast-mode-main",
@@ -1094,9 +1094,9 @@
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
-        "character-architecture-details"
+        "generate-field-supporting-characters"
       ],
-      "skillBytes": 11973,
+      "skillBytes": 11980,
       "line": "ms-pokemon",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1121,9 +1121,9 @@
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
-        "character-architecture-details"
+        "generate-field-supporting-characters"
       ],
-      "skillBytes": 6757,
+      "skillBytes": 6764,
       "line": "ms-pokemon",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1163,9 +1163,9 @@
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
-        "character-architecture-details"
+        "generate-field-supporting-characters"
       ],
-      "skillBytes": 6338,
+      "skillBytes": 6345,
       "line": "ms-pokemon",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1210,9 +1210,9 @@
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
-        "character-architecture-details"
+        "generate-field-supporting-characters"
       ],
-      "skillBytes": 9517,
+      "skillBytes": 9524,
       "line": "ms-pokemon",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1263,9 +1263,9 @@
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
-        "character-architecture-details"
+        "generate-field-supporting-characters"
       ],
-      "skillBytes": 18075,
+      "skillBytes": 18082,
       "line": "ms-cthulhu",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1354,9 +1354,9 @@
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
-        "character-architecture-details"
+        "generate-field-supporting-characters"
       ],
-      "skillBytes": 13933,
+      "skillBytes": 13940,
       "line": "ms-cthulhu",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1606,13 +1606,13 @@
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
-        "character-architecture-details"
+        "generate-field-supporting-characters"
       ],
-      "skillBytes": 14860,
+      "skillBytes": 14867,
       "line": "fire-en",
       "splitBytes": {
-        "main": 14852,
-        "minor": 13674
+        "main": 14859,
+        "minor": 13681
       },
       "variants": [
         "asset-xfj-setting-cast-1ed94f-mode-main",
@@ -1794,9 +1794,9 @@
       "label": "主角 / 重要配角详档",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 17801,
+      "bytes": 17808,
       "appliesTo": [
-        "character-architecture-details"
+        "generate-field-supporting-characters"
       ]
     },
     {
@@ -1806,9 +1806,9 @@
       "label": "次要配角批量",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 16806,
+      "bytes": 16813,
       "appliesTo": [
-        "character-architecture-details"
+        "generate-field-supporting-characters"
       ]
     },
     {
@@ -1938,9 +1938,9 @@
       "label": "主角 / 重要配角详档",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 14852,
+      "bytes": 14859,
       "appliesTo": [
-        "character-architecture-details"
+        "generate-field-supporting-characters"
       ]
     },
     {
@@ -1950,9 +1950,9 @@
       "label": "次要配角批量",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 13674,
+      "bytes": 13681,
       "appliesTo": [
-        "character-architecture-details"
+        "generate-field-supporting-characters"
       ]
     },
     {
@@ -2128,7 +2128,7 @@
     "styleSkills": 4,
     "files": 122,
     "sourceBytes": 924648,
-    "skillBytes": 1316700,
+    "skillBytes": 1316784,
     "strippedProtocolBytes": 7213,
     "strippedRefusalBytes": 1686,
     "refusalSentences": 31,
@@ -2186,7 +2186,7 @@
         "generate-world-building": [
           "【小飞鸡】长篇超宏大世界观"
         ],
-        "character-architecture-details": [
+        "generate-field-supporting-characters": [
           "主角 / 重要配角详档",
           "次要配角批量"
         ],
@@ -2211,7 +2211,7 @@
         ]
       },
       "injectionPointsWithSeveral": [
-        "character-architecture-details",
+        "generate-field-supporting-characters",
         "chapter-blueprint-directory",
         "drafting/*"
       ],
@@ -2486,7 +2486,7 @@
         "generate-world-building": [
           "fire定制世界观"
         ],
-        "character-architecture-details": [
+        "generate-field-supporting-characters": [
           "主角 / 重要配角详档",
           "次要配角批量"
         ],
@@ -2506,7 +2506,7 @@
         ]
       },
       "injectionPointsWithSeveral": [
-        "character-architecture-details",
+        "generate-field-supporting-characters",
         "chapter-blueprint-directory"
       ],
       "mutexSlots": [],
@@ -2663,14 +2663,14 @@
         "drafting/*": [
           "沐殇专用克苏鲁正文"
         ],
-        "character-architecture-details": [
+        "generate-field-supporting-characters": [
           "沐殇专用克苏鲁主角及主角团核心成员信息卡",
           "沐殇专用克苏鲁配角信息卡"
         ]
       },
       "injectionPointsWithSeveral": [
         "chapter-blueprint-directory",
-        "character-architecture-details"
+        "generate-field-supporting-characters"
       ],
       "mutexSlots": [],
       "steps": [
@@ -2825,7 +2825,7 @@
         "drafting/*": [
           "沐殇专用宝可梦正文"
         ],
-        "character-architecture-details": [
+        "generate-field-supporting-characters": [
           "沐殇专用宝可梦主角信息卡",
           "沐殇专用宝可梦信息卡",
           "沐殇专用宝可梦系统信息卡",
@@ -2834,7 +2834,7 @@
       },
       "injectionPointsWithSeveral": [
         "chapter-blueprint-directory",
-        "character-architecture-details"
+        "generate-field-supporting-characters"
       ],
       "mutexSlots": [],
       "steps": [
@@ -3695,6 +3695,7 @@
     "chapter-blueprint-directory": "章节蓝图目录（含 :compact-single: 后缀）",
     "chapter-draft": "起草正文（含 -continuation / -condense / -short-outline 后缀）",
     "generate-field": "重算单个字段（generate-field:<field>，含 -replacement 后缀）",
+    "generate-field-supporting-characters": "重算「配角与人设补充」这一个字段",
     "review-chapter": "审稿",
     "refine-draft": "修稿",
     "refine-from-review": "按审稿意见修稿",
@@ -3715,6 +3716,7 @@
     "chapter-blueprint-directory": "planning",
     "chapter-draft": "drafting",
     "generate-field": "planning",
+    "generate-field-supporting-characters": "planning",
     "review-chapter": "review",
     "refine-draft": "refinement",
     "refine-from-review": "refinement",
@@ -4122,7 +4124,7 @@
     },
     "【小飞鸡】长篇角色卡生成（支持主角配角双模式）": {
       "points": [
-        "character-architecture-details"
+        "generate-field-supporting-characters"
       ],
       "skillIds": [
         "asset-xfj-setting-cast",
@@ -4255,7 +4257,7 @@
     },
     "fire角色定制": {
       "points": [
-        "character-architecture-details"
+        "generate-field-supporting-characters"
       ],
       "skillIds": [
         "asset-xfj-setting-cast-1ed94f",
@@ -4292,7 +4294,7 @@
     },
     "沐殇专用克苏鲁主角及主角团核心成员信息卡": {
       "points": [
-        "character-architecture-details"
+        "generate-field-supporting-characters"
       ],
       "skillIds": [
         "asset-ms-setting-state-0c770b"
@@ -4300,7 +4302,7 @@
     },
     "沐殇专用克苏鲁配角信息卡": {
       "points": [
-        "character-architecture-details"
+        "generate-field-supporting-characters"
       ],
       "skillIds": [
         "asset-ms-setting-state-0252a4"
@@ -4308,7 +4310,7 @@
     },
     "沐殇专用宝可梦主角信息卡": {
       "points": [
-        "character-architecture-details"
+        "generate-field-supporting-characters"
       ],
       "skillIds": [
         "asset-ms-setting-state-3e18cc"
@@ -4316,7 +4318,7 @@
     },
     "沐殇专用宝可梦信息卡": {
       "points": [
-        "character-architecture-details"
+        "generate-field-supporting-characters"
       ],
       "skillIds": [
         "asset-ms-setting-state-226ef4"
@@ -4324,7 +4326,7 @@
     },
     "沐殇专用宝可梦系统信息卡": {
       "points": [
-        "character-architecture-details"
+        "generate-field-supporting-characters"
       ],
       "skillIds": [
         "asset-ms-setting-state-cbe96e"
@@ -4332,7 +4334,7 @@
     },
     "沐殇专用宝可梦配角信息卡": {
       "points": [
-        "character-architecture-details"
+        "generate-field-supporting-characters"
       ],
       "skillIds": [
         "asset-ms-setting-state"

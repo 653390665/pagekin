@@ -16,7 +16,7 @@ usage: "角色变化时"
 skill_note: "你是一个专业的宝可梦网文设定整理助手。"
 series: "沐殇专用宝可梦主角信息卡"
 updated: "2026-01-29T15:32:41.000Z"
-applies_to: [character-architecture-details]
+applies_to: [generate-field-supporting-characters]
 bind_recommendation: advisory
 advisory_reason: shape-conflict
 dossier_field: protagonistProfile
@@ -28,7 +28,7 @@ dossier_field: protagonistProfile
 > 文中若出现具体字数、章节标题格式、Markdown 禁令，一律以本次任务的合同为准。
 
 > **只在特定注入点生效**
-> 声明了 `applies_to`，只在 `character-architecture-details`（角色架构：角色详情（自带 32 KiB 上限）） 注入。
+> 声明了 `applies_to`，只在 `generate-field-supporting-characters`（重算「配角与人设补充」这一个字段） 注入。
 > 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 > **这一条产出的结构与这一步要求的 JSON 合同对不上，绑上会解析失败**

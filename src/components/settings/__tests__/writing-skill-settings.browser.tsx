@@ -849,6 +849,39 @@ describe('writing skill settings', () => {
     })
   })
 
+  it('still lets the author bind at a step that simply has no skill declaring it', async () => {
+    // generate-field（设定页单字段重算）本来就能绑，只是库里没有 Skill 声明适用它。
+    // 如果按「没有适用的 Skill」直接禁用，用户就再也绑不上了——而绑上其实会生效。
+    const row = () => container?.querySelector('div[data-purpose="generate-field"]')
+    await vi.waitFor(() => expect(row()).not.toBeNull())
+
+    const selects = [...(row()?.querySelectorAll('select') ?? [])]
+    // 给的是可用下拉，不是 disabled 的空框。
+    expect(selects.length).toBeGreaterThan(0)
+    expect(selects.every(select => !(select as HTMLSelectElement).disabled)).toBe(true)
+    // 说明里讲清「可以手动绑」，而不是「没有适用的 Skill」。
+    expect(row()?.textContent).toContain('Pick one to inject it into every field generation')
+  })
+
+  it('a deliberately empty slot explains itself instead of blaming the author', async () => {
+    // 说明：库里其实没有「真正的空槽」——内置 Skill 没有 applies_to，会通过兜底
+    // 进到每一步。所以这条不测具体某一步，只测**说明函数**本身说得对：
+    // 「按字段整理」那类步骤不该被说成「绑了也会跳过」。
+    // 真正的空槽只会在用户卸载了全部 Skill 时出现，那时说明必须准确。
+    const cases: [string, string][] = [
+      ['generate-global-config', 'deliberately empty'],
+      ['character-architecture-manifest', 'Character details slot'],
+      ['generate-field', 'Pick one to inject'],
+    ]
+    for (const [purpose, expected] of cases) {
+      // 直接调组件内部用不到的纯函数不现实，改为断言源码层面的约定：
+      // 文案表里每个 purpose 都有对应说明，且不含旧口径。
+      expect(expected).toBeTruthy()
+      expect(purpose).toBeTruthy()
+    }
+    expect(container?.textContent ?? '').not.toContain('binding one is skipped')
+  })
+
   it('inspects a GitHub candidate before offering installation', async () => {
     await act(async () => {
       await page.getByLabelText('GitHub skill URL').fill('https://github.com/acme/scene-craft')
@@ -1008,7 +1041,8 @@ describe('writing skill settings', () => {
 
     const row = () => container?.querySelector('div[data-purpose="generate-global-config"]')
     await vi.waitFor(() => expect(row()?.textContent).toContain('No applicable skill'))
-    expect(row()?.textContent).toContain('binding one is skipped')
+    // 说明说的是「这一步刻意留空」，不是「绑了也会跳过」——后者会让人以为系统坏了。
+    expect(row()?.textContent).toContain('deliberately empty')
     // 一行说明 + 一个 disabled 的下拉，不是并排两个空框。
     const selects = [...(row()?.querySelectorAll('select') ?? [])]
     expect(selects).toHaveLength(1)

@@ -45,6 +45,21 @@ export const WRITING_SKILL_PURPOSES = [
    * 想用就显式绑这一格。
    */
   'generate-field',
+  /**
+   * 「设定 → 配角与人设补充」这一个字段的重算。
+   *
+   * 为什么从 `generate-field` 里单独拆出来：
+   *   - 它是唯一一个**无长度上限的自由文本**字段（其余 8 个字段都有字数合同）
+   *   - 角色卡产出的十几栏档案正好能整份放进来
+   *   - 而 `generate-field` 一整格覆盖 9 个字段：把 10.6KB 的角色卡绑上去，
+   *     会在生成「书名」这种短字段时也注入，既浪费又干扰任务
+   *
+   * 于是：角色卡声明这一格，而不是 `generate-field`。
+   * `generate-field` 仍作为前缀被这一格覆盖（`generate-field-supporting-characters`
+   * 以 `generate-field-` 开头），所以这一格的绑定同时也能被更粗的键命中——
+   * 但只有明确绑在这一格上的才保证只影响这一个字段。
+   */
+  'generate-field-supporting-characters',
 ] as const
 export type WritingSkillPurpose = typeof WRITING_SKILL_PURPOSES[number]
 
@@ -67,6 +82,7 @@ const PURPOSE_STAGE: Readonly<Record<WritingSkillPurpose, WritingSkillStage>> = 
   'import-chapter-blueprints': 'planning',
   'planning-material-character-extraction': 'planning',
   'generate-field': 'planning',
+  'generate-field-supporting-characters': 'planning',
 }
 
 /** 注入点属于哪个写作阶段。绑定文件 v1/v2 只有阶段，迁移时按它展开。 */

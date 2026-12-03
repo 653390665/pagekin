@@ -688,6 +688,9 @@ const INJECTION_POINTS = {
   // 编辑页「重算单个字段」：purpose 是 `generate-field:<field>`，8 个字段合成一格。
   // 缺省不绑，想用才显式绑——这些字段各有字数上限，塞大提示词装不下。
   'generate-field': '重算单个字段（generate-field:<field>，含 -replacement 后缀）',
+  // 配角与人设补充：唯一一个无长度上限的自由文本字段，角色卡档案的落点。
+  // 从 generate-field 里单独拆出来，免得 10.6KB 的角色卡注入到「书名」那种短字段。
+  'generate-field-supporting-characters': '重算「配角与人设补充」这一个字段',
   'review-chapter': '审稿',
   'refine-draft': '修稿',
   'refine-from-review': '按审稿意见修稿',
@@ -739,7 +742,7 @@ const APPLIES_TO = {
   '【小飞鸡】长篇超宏大世界观': ['generate-world-building'],
   // 角色卡只在「详情」那一步：清单那步只产 slotId/name/role/relations，不需要 11 栏模板；
   // 而且两步都自带 32 KiB 上限，16.6KB 的详档塞进清单那步会逼近上限。
-  '【小飞鸡】长篇角色卡生成（支持主角配角双模式）': ['character-architecture-details'],
+  '【小飞鸡】长篇角色卡生成（支持主角配角双模式）': ['generate-field-supporting-characters'],
   '【小飞鸡】长篇通用大纲-万字版': ['generate-plot-architecture', 'plot-outline:chapter'],
   '【小飞鸡】长篇细纲_一次十章可循环，双模式使用_': ['chapter-blueprint-directory'],
   '【小飞鸡】长篇通用章纲_剧情点管够_': ['chapter-blueprint-directory'],
@@ -761,18 +764,20 @@ const APPLIES_TO = {
   沐殇定制章纲: ['chapter-blueprint-directory'],
   fire定制脑洞: ['generate-core-seed'],
   fire定制世界观: ['generate-world-building'],
-  fire角色定制: ['character-architecture-details'],
+  fire角色定制: ['generate-field-supporting-characters'],
   fire定制大纲: ['generate-plot-architecture', 'plot-outline:chapter'],
   fire定制细纲: ['chapter-blueprint-directory'],
   fire定制章纲: ['chapter-blueprint-directory'],
   // 正文/润色本来就各占一格，不需要收窄；写在这里只是把「不设 applies_to」的理由记下来。
-  // 信息卡：只在角色详情那一步用（定稿后的状态更新走另一条链路，不读写作 Skill）
-  沐殇专用克苏鲁主角及主角团核心成员信息卡: ['character-architecture-details'],
-  沐殇专用克苏鲁配角信息卡: ['character-architecture-details'],
-  沐殇专用宝可梦主角信息卡: ['character-architecture-details'],
-  沐殇专用宝可梦信息卡: ['character-architecture-details'],
-  沐殇专用宝可梦系统信息卡: ['character-architecture-details'],
-  沐殇专用宝可梦配角信息卡: ['character-architecture-details'],
+  // 信息卡：产出的是十几栏完整档案，只在「配角与人设补充」这个自由文本字段里能整份放下。
+  // 不能指向 character-architecture-details —— 那一步只收 7 个短字段（每字段约 120 字），
+  // 装不下档案，会把内容压坏；也不能指向整个 generate-field，否则会注入到「书名」那类短字段。
+  沐殇专用克苏鲁主角及主角团核心成员信息卡: ['generate-field-supporting-characters'],
+  沐殇专用克苏鲁配角信息卡: ['generate-field-supporting-characters'],
+  沐殇专用宝可梦主角信息卡: ['generate-field-supporting-characters'],
+  沐殇专用宝可梦信息卡: ['generate-field-supporting-characters'],
+  沐殇专用宝可梦系统信息卡: ['generate-field-supporting-characters'],
+  沐殇专用宝可梦配角信息卡: ['generate-field-supporting-characters'],
   // 拆书：报告型产出，只在「从资料提取角色卡」这一处勉强对口；其余注入点按声明跳过，
   // 免得 4000 字的 Markdown 报告要求去撞 JSON 合同。
   '【小飞鸡】长篇拆书器_十章版_': ['planning-material-character-extraction'],
@@ -1760,6 +1765,8 @@ const INJECTION_POINT_STAGES = {
   'chapter-blueprint-directory': 'planning',
   'chapter-draft': 'drafting',
   'generate-field': 'planning',
+  // 「配角与人设补充」单字段重算：角色卡档案的落点（唯一无长度上限的自由文本字段）。
+  'generate-field-supporting-characters': 'planning',
   'review-chapter': 'review',
   'refine-draft': 'refinement',
   'refine-from-review': 'refinement',

@@ -134,7 +134,9 @@ describe('真实产物：applies_to 从文件到注入全程有效', () => {
     const bindings: [string, string][] = [
       ['asset-xfj-premise-premise-d412b7', 'generate-core-seed'],
       ['asset-xfj-setting-world', 'generate-world-building'],
-      ['asset-xfj-setting-cast-mode-main', 'character-architecture-details'],
+      // 角色卡产出的十几栏档案只能整份放进「配角与人设补充」这个自由文本字段，
+      // 所以它绑定在 generate-field-supporting-characters，不是角色详情那一步。
+      ['asset-xfj-setting-cast-mode-main', 'generate-field-supporting-characters'],
       ['asset-xfj-outline-arch-9bb4e5', 'generate-plot-architecture'],
       ['asset-xfj-beats-beats-b72693-mode-main', 'chapter-blueprint-directory'],
     ]
