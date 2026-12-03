@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, ChevronDown, Download, FileText, FolderOpen, Link2, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
 import type { ProjectSessionContext } from '../../shared/ipc-channels'
 import { projectSessionContextFromProject } from '../../shared/project-session-context'
+import { SegmentedControl } from '../ui/SegmentedControl'
 import {
   MAX_WRITING_SKILL_BYTES,
   WRITING_SKILL_PURPOSES,
@@ -185,6 +186,29 @@ const LOCAL_SOURCE_COPY: Record<LocalWritingSkillSourceKind, readonly [string, s
  * 四轴标签的显示文案（OpenFic 分类，只用来认，不参与判断）。
  * 值与 `data/prompt-assets` 的 inventory 保持一致；未知值原样显示。
  */
+/**
+ * 筛选轴：**只用在数据里真实存在的字段上**。
+ *
+ * 试过按「题材」「平台」筛，但 frontmatter 里没有这两个字段——
+ * 34 份散件里只有 6 份能从名字看出题材（番茄/知乎/七猫…），
+ * 其余靠猜。猜错的标签比没有标签更糟（会让人以为「没有适合我的」），
+ * 所以只做两个可靠的轴：
+ *
+ *   format   长度：长篇 / 短篇 / 长短篇均可（每份都有）
+ *   line     产品线：小飞鸡 / 沐殇 / 风华 / lwl / 散件（每份都有）
+ *
+ * 作者的真实决策顺序通常是「我写多长 → 我用哪条线」，
+ * 这两个轴正好对得上，而且不需要新增任何元数据。
+ */
+type LengthFilter = 'all' | 'long' | 'short' | 'universal'
+
+const LENGTH_OPTIONS: ReadonlyArray<readonly [LengthFilter, string, string]> = [
+  ['all', '全部篇幅', 'Any length'],
+  ['long', '长篇', 'Long'],
+  ['short', '短篇', 'Short'],
+  ['universal', '长短篇均可', 'Any'],
+]
+
 const FORMAT_COPY: Record<string, readonly [string, string]> = {
   long: ['长篇', 'Long-form'],
   short: ['短篇', 'Short-form'],
@@ -352,6 +376,12 @@ export default function SkillSettings() {
   const [error, setError] = useState<string | null>(null)
   /** 绑定下拉的筛选词。122 个 option 光靠滚动找不动。 */
   const [skillQuery, setSkillQuery] = useState('')
+  /**
+   * 结构化筛选。文本框解决「我记得名字」，这两个解决「我不知道叫什么」——
+   * 后者才是 28 份正文 Skill 的真实困境。
+   */
+  const [lengthFilter, setLengthFilter] = useState<LengthFilter>('all')
+  const [lineFilter, setLineFilter] = useState<string>('all')
   /**
    * 已展开「其他（不会在这一步生效）」的格子。
    *
@@ -548,6 +578,57 @@ export default function SkillSettings() {
     ].filter(Boolean).join(' ')
     return direct.includes(query) || chinese.includes(skillQuery.trim())
   }
+
+  /**
+   * 结构化筛选：篇幅 + 产品线/作者。
+   *
+   * 与 `matchesQuery` 分开，因为语义不同：
+   * 文本框是「我知道叫什么」，这两个是「我不知道叫什么，但我知道我要什么」。
+   * 已绑定的那条永远绕过筛选——否则下拉显示「不启用」而绑定还在。
+   *
+   * 分组键与库列表一致（`facetKey`）：
+   *   - 有产品线 → `lineLabel`（`小飞鸡 · 中文长篇通用`）
+   *   - 散件     → `散件 · 作者`（34 份分属 7 个作者，全按「散件」合成一组等于没筛）
+   */
+  const facetKey = (skill: LoadedSkill) => {
+    const meta = skill.writingSkill.metadata
+    if (skill.source === 'builtin') return text('内置 Skill', 'Built-in')
+    if (meta.line && meta.line !== '(散件)' && meta.lineLabel) return meta.lineLabel
+    return text(`散件 · ${meta.author || '未知作者'}`, `Loose · ${meta.author || 'unknown'}`)
+  }
+
+  const matchesFacets = (skill: LoadedSkill, bound?: string) => {
+    if (bound === skill.skillId) return true
+    const meta = skill.writingSkill.metadata
+    // 内置 Skill 没有 format：它们是通用兜底，不该被「篇幅」筛掉。
+    // 筛掉等于告诉作者「这本书没有任何可用的方法档」，与事实不符。
+    if (skill.source === 'builtin') return true
+    if (lengthFilter !== 'all' && meta.format !== lengthFilter) return false
+    if (lineFilter !== 'all' && facetKey(skill) !== lineFilter) return false
+    return true
+  }
+
+  /** 库里出现过的分组（按份数从多到少），用于渲染筛选按钮。 */
+  const lineChoices = (() => {
+    const counts = new Map<string, number>()
+    for (const skill of compatibleSkills) {
+      if (skill.writingSkill.metadata.retired) continue
+      if ((skill.writingSkill.metadata.kind ?? 'guidance') !== 'guidance') continue
+      const label = facetKey(skill)
+      counts.set(label, (counts.get(label) ?? 0) + 1)
+    }
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([label, count]) => ({ label, count }))
+  })()
+
+  const facetsActive = lengthFilter !== 'all' || lineFilter !== 'all'
+
+  /** 当前筛掉了多少份（用于告诉作者「不是没有，是筛没了」）。 */
+  const hiddenByFacets = facetsActive
+    ? compatibleSkills.filter(skill => (skill.writingSkill.metadata.kind ?? 'guidance') === 'guidance'
+      && !matchesFacets(skill)).length
+    : 0
 
   // 库里按组折叠。默认全部展开：组标题已经解决了「115 份混成一堆」，
   // 真正的冗余在卡片本身，所以卡片默认紧凑，细节按需展开。
@@ -760,6 +841,8 @@ export default function SkillSettings() {
     const buckets = new Map<string, LoadedSkill[]>()
     for (const skill of skills) {
       if (!matchesQuery(skill)) continue
+      // 结构化筛选对「库列表」也生效：作者想只看短篇时，不该还翻到 20 份长篇。
+      if (!matchesFacets(skill)) continue
       const meta = skill.writingSkill.metadata
       /*
        * 语言不符的 Skill 不进主列表。
@@ -822,7 +905,7 @@ export default function SkillSettings() {
       .map(([label, entries]) => ({ label, skills: [...entries].sort(sortWithinGroup) }))
     // matchesQuery 读的是 skillQuery，languageFits 读的是写作语言，两者都要跟着变。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [skills, skillQuery, text, writingLanguage, bindings])
+  }, [skills, skillQuery, text, writingLanguage, bindings, lengthFilter, lineFilter])
 
   /**
    * 当前项目已绑定的格数（注入点 × 2 个槽位）。
@@ -859,6 +942,8 @@ export default function SkillSettings() {
       // 已绑定的仍保留（`bound`），否则作者没法解绑。
       .filter(skill => !skill.writingSkill.metadata.retired || bound === skill.skillId)
       .filter(skill => matchesQuery(skill, bound))
+      // 结构化筛选也进下拉：28 份正文 Skill 里挑一份，靠「长篇/短篇 + 产品线」两步就到 2–3 份。
+      .filter(skill => matchesFacets(skill, bound))
     const applies = (skill: LoadedSkill) => appliesToPurpose(skill.writingSkill.metadata, purpose)
     return {
       applicable: candidates.filter(applies),
@@ -1097,6 +1182,55 @@ export default function SkillSettings() {
               <Button variant="ghost" size="sm" onClick={() => setSkillQuery('')}>
                 {text('清除', 'Clear')}
               </Button>
+            )}
+          </div>
+        )}
+        {/*
+          * 结构化筛选：篇幅 + 产品线。
+          *
+          * 文本框解决「我记得名字」；这两个解决「我不知道叫什么」——
+          * 后者才是 28 份正文 Skill 的真实困境。按「我写多长 → 我用哪条线」
+          * 两步点下来，通常只剩 2–3 份。
+          *
+          * 用项目自带的 SegmentedControl：它已经处理好键盘导航与 aria-pressed，
+          * 自己写一排 button 等于重造一遍还不带无障碍。
+          */}
+        {projectSession && (
+          <div className="space-y-2 rounded-lg bg-[var(--color-hover)] px-3 py-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[0.7rem] text-[var(--color-text-muted)]">{text('篇幅', 'Length')}</span>
+              <SegmentedControl
+                label={text('按篇幅筛选', 'Filter by length')}
+                value={lengthFilter}
+                onChange={setLengthFilter}
+                options={LENGTH_OPTIONS.map(([value, zh, en]) => ({ value, label: text(zh, en) }))}
+              />
+            </div>
+            {lineChoices.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[0.7rem] text-[var(--color-text-muted)]">{text('产品线', 'Line')}</span>
+                <SegmentedControl
+                  label={text('按产品线筛选', 'Filter by product line')}
+                  value={lineFilter}
+                  onChange={setLineFilter}
+                  options={[
+                    { value: 'all', label: text('全部', 'All') },
+                    ...lineChoices.map(choice => ({ value: choice.label, label: `${choice.label} ${choice.count}` })),
+                  ]}
+                />
+              </div>
+            )}
+            {facetsActive && (
+              <div className="flex flex-wrap items-center gap-2 text-[0.7rem] text-[var(--color-text-muted)]">
+                <span>
+                  {hiddenByFacets > 0
+                    ? text(`筛掉了 ${hiddenByFacets} 份方法档`, `${hiddenByFacets} method skills filtered out`)
+                    : text('没有筛掉任何方法档', 'Nothing filtered out')}
+                </span>
+                <Button variant="ghost" size="sm" onClick={() => { setLengthFilter('all'); setLineFilter('all') }}>
+                  {text('重置筛选', 'Reset filters')}
+                </Button>
+              </div>
             )}
           </div>
         )}

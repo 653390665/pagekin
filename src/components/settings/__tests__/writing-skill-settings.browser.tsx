@@ -1146,4 +1146,81 @@ describe('writing skill settings', () => {
     expect(library?.textContent).not.toContain('English only prompt')
     expect(library?.textContent).toContain('Bilingual prompt')
   })
+
+  it('按篇幅和产品线筛选，把候选缩到可选范围', async () => {
+    // 三份正文 Skill：长篇/短篇/长短篇均可，分属两条产品线。
+    // 这正是「27 份正文里挑一份」的最小复现。
+    const drafting = (name: string, format: string, lineLabel: string) => ({
+      name,
+      baseDir: `managed://skills/${name}`,
+      filePath: `managed://skills/${name}/SKILL.md`,
+      content: [
+        '---',
+        `name: ${name}`,
+        `display_name: ${name}`,
+        `description: ${name}`,
+        'language: bilingual',
+        'stage: drafting',
+        'kind: guidance',
+        `format: ${format}`,
+        `line: line-${lineLabel}`,
+        `line_label: "${lineLabel}"`,
+        'applies_to: [chapter-draft]',
+        '---',
+        'Write well.',
+      ].join('\n'),
+      bundle: { status: 'none' },
+    })
+
+    invoke.mockImplementation(async (channel: string) => channel === 'skills:list-user'
+      ? [
+        drafting('long-a', 'long', 'Line A'),
+        drafting('short-b', 'short', 'Line A'),
+        drafting('any-c', 'universal', 'Line B'),
+      ]
+      : ipcResult(channel))
+    await act(async () => root?.unmount())
+    root = createRoot(container!)
+    await act(async () => root?.render(<SkillSettings />))
+
+    const library = () => container?.querySelector('section[aria-labelledby="writing-skill-library-title"]')
+    await vi.waitFor(() => {
+      expect(library()?.textContent).toContain('long-a')
+      expect(library()?.textContent).toContain('short-b')
+      expect(library()?.textContent).toContain('any-c')
+    })
+
+    // 「篇幅」组里选「短篇」：只剩 short-b。
+    // 按钮文案随 locale 变（Short / 短篇），所以按位置取第 2 个（all / long / short / universal 的顺序）。
+    const lengthGroup = () => container?.querySelector('[role="group"][aria-label="Filter by length"]')
+    expect(lengthGroup(), '找不到篇幅筛选组').toBeTruthy()
+    const shortButton = lengthGroup()!.querySelectorAll('button')[2]
+    expect(shortButton, '找不到「短篇」按钮').toBeTruthy()
+    await act(async () => { shortButton.click() })
+
+    await vi.waitFor(() => {
+      expect(library()?.textContent).toContain('short-b')
+      expect(library()?.textContent).not.toContain('long-a')
+      expect(library()?.textContent).not.toContain('any-c')
+    })
+    // 再叠「产品线 Line A」：还是 short-b（它就在 A 线）。
+    const lineGroup = () => container?.querySelector('[role="group"][aria-label="Filter by product line"]')
+    expect(lineGroup(), '找不到产品线筛选组').toBeTruthy()
+    // 第 1 个是「全部」，第 2 个按份数排序，Line A 和 Line B 各 1 份——取以 Line 开头的那个。
+    const lineA = [...lineGroup()!.querySelectorAll('button')]
+      .find(button => button.textContent?.includes('Line A'))
+    expect(lineA, '找不到「Line A」按钮').toBeTruthy()
+    await act(async () => { lineA!.click() })
+    await vi.waitFor(() => expect(library()?.textContent).toContain('short-b'))
+
+    // 重置后三份都回来。按钮文案随 locale，按 aria-label 找不到文字，所以遍历找「不是筛选组里的」重置键。
+    const reset = [...(container?.querySelectorAll('button') ?? [])]
+      .find(button => /Reset filters|重置筛选/.test(button.textContent ?? ''))
+    expect(reset, '找不到重置按钮').toBeTruthy()
+    await act(async () => { reset!.click() })
+    await vi.waitFor(() => {
+      expect(library()?.textContent).toContain('long-a')
+      expect(library()?.textContent).toContain('any-c')
+    })
+  })
 })
