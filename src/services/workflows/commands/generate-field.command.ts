@@ -33,6 +33,8 @@ export type GeneratableField =
   | 'worldSetting'
   | 'goldenFinger'
   | 'protagonistProfile'
+  /** 配角/反派/系统的完整档案（十几栏），与 protagonistProfile 同类的自由文本。 */
+  | 'supportingCharacters'
   | 'globalGuidance'
   | 'writingStyle'
   /**
@@ -53,6 +55,7 @@ const FIELD_OPERATIONS = {
   worldSetting: 'generate-field:world-setting',
   goldenFinger: 'generate-field:golden-finger',
   protagonistProfile: 'generate-field:protagonist-profile',
+  supportingCharacters: 'generate-field:supporting-characters',
   globalGuidance: 'generate-field:global-guidance',
   writingStyle: 'generate-field:writing-style',
   bookTitle: 'generate-field:book-title',
@@ -64,7 +67,7 @@ const FIELD_LABELS: Record<GeneratableField, readonly [string, string]> = {
   worldSetting: ['世界观设定', 'World setting'],
   goldenFinger: ['金手指/核心卖点', 'Special advantage / core story engine'],
   protagonistProfile: ['主角人设', 'Protagonist profile'],
-  globalGuidance: ['全局写作要求', 'Global writing guidance'],
+  supportingCharacters: ['配角与人设补充', 'Supporting cast'],  globalGuidance: ['全局写作要求', 'Global writing guidance'],
   writingStyle: ['文风配置', 'Writing-style guide'],
   bookTitle: ['书名', 'Book title'],
   bookSynopsis: ['作品简介', 'Book blurb'],
@@ -378,6 +381,7 @@ export class GenerateFieldCommand extends BaseWorkflowCommand<string> {
       worldSetting: ['描述时代、地点、力量或制度规则、权力结构和稀缺资源；每项设定都应能制造具体冲突。', 'Describe the era, setting, governing rules or power system, power structure, and scarce resources. Every element should create concrete conflict.'],
       goldenFinger: ['说明差异化优势的来源、机制、成长路径、限制与代价，使其与世界规则发生冲突而非成为万能能力。', 'Define the origin, mechanism, growth path, limits, and cost of the protagonist’s special advantage. It must interact with world rules rather than solve everything.'],
       protagonistProfile: ['包含外在形象、真实个性、反差弱点、显性目标、深层渴望，以及清晰的成长弧起点和方向。', 'Include public persona, true personality, a contrasting weakness, visible goal, deeper desire, and a clear starting point and direction for the character arc.'],
+      supportingCharacters: ['为 2–4 位关键配角各写一段完整档案：身份、性格、与主角的关系、自己的目标与阻碍、在故事中的作用。只写配角，不要重复主角人设。', 'Write a full dossier for each of 2–4 key supporting characters: identity, personality, relationship to the protagonist, their own goals and obstacles, and their role in the story. Supporting characters only — do not repeat the protagonist.'],
       globalGuidance: ['写 4–8 条跨章节长期有效的简短执行规则，总计不超过 600 字；禁止逐章列大纲、分配章节区间或复述核心大纲。', 'Write 4–8 short, stable, cross-chapter execution rules within 600 characters. Do not enumerate chapters, allocate chapter ranges, or restate the core outline.'],
       writingStyle: [`提供不少于100字的可执行文风指南，涵盖节奏、场景切换、描写密度、对话、用词、情感基调和标志性手法，并适配${config.genre || '当前题材'}与${config.targetAudience || '目标受众'}。`, `Provide an actionable style guide of at least 100 words covering pacing, scene transitions, descriptive density, dialogue, diction, emotional tone, and signature techniques, suited to ${config.genre || 'the genre'} and ${config.targetAudience || 'the target audience'}.`],
       bookTitle: [

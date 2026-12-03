@@ -45,8 +45,10 @@ const SHEET_COPY: Record<AiSourceField, Omit<SheetField, 'id'>> = {
     desc: ['性格、来历与核心目标。生成架构时 AI 会补全关系与成长弧线。', 'Personality, backstory and goal. AI fills in relationships and arc later.'],
     placeholder: ['主角的性格特征、背景故事、核心目标……', 'Personality traits, backstory, central goal…'] },
   // 配角卡无 aiField：角色记录只有 7 个短字段装不下 11 栏档案，这里由作者手填，
-  // 不让 AI 扩写覆盖作者自己的完整设定；写稿时作为作者事实注入。
-  supportingCharacters: { name: ['配角与人设补充', 'Supporting cast'],
+  // 十几栏的角色档案塞不进 7 个短字段，所以单设这一个自由文本字段。
+  // 和「主角人设」性质相同：都是作者事实，都允许 AI 补全（AI 写的会打标记，
+  // 作者一改标记就消失，不会悄悄覆盖）。
+  supportingCharacters: { name: ['配角与人设补充', 'Supporting cast'], aiField: 'supportingCharacters',
     desc: ['配角、反派、系统等角色的完整档案。写稿时作为作者事实注入。', 'Full dossiers for supporting characters, antagonists, systems, etc. Injected as author facts when drafting.'],
     placeholder: ['配角的完整设定、反派动机、系统规则……', 'Supporting cast dossiers, antagonist motives, system rules…'] },
   worldSetting: { name: ['世界观', 'World'], aiField: 'worldSetting',

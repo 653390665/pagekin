@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T08:41:38.030Z",
+  "generatedAt": "2026-12-03T08:57:54.029Z",
   "source": "data/prompt-assets",
   "assets": [
     {
@@ -1096,7 +1096,7 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 11943,
+      "skillBytes": 11973,
       "line": "ms-pokemon",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1123,7 +1123,7 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 6727,
+      "skillBytes": 6757,
       "line": "ms-pokemon",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1165,7 +1165,7 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 6308,
+      "skillBytes": 6338,
       "line": "ms-pokemon",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1212,7 +1212,7 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 9487,
+      "skillBytes": 9517,
       "line": "ms-pokemon",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1265,7 +1265,7 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 18045,
+      "skillBytes": 18075,
       "line": "ms-cthulhu",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1356,7 +1356,7 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 13903,
+      "skillBytes": 13933,
       "line": "ms-cthulhu",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -2128,7 +2128,7 @@
     "styleSkills": 4,
     "files": 122,
     "sourceBytes": 924648,
-    "skillBytes": 1316520,
+    "skillBytes": 1316700,
     "strippedProtocolBytes": 7213,
     "strippedRefusalBytes": 1686,
     "refusalSentences": 31,

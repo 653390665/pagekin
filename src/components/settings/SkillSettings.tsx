@@ -565,12 +565,12 @@ export default function SkillSettings() {
                           ? text('「设定 → 配角与人设补充」', 'Settings → Supporting cast')
                           : text('「设定 → 主角人设」', 'Settings → Protagonist')
                         return text(
-                          `这份提示词要求十几栏的角色档案，而这一步只收 7 个固定字段。`
-                            + `把完整档案写进${where}（自由文本、无长度上限，写稿时作为作者事实注入），`
-                            + `角色记录里只放压缩后的 7 项。`,
-                          `This skill wants a dossier of a dozen-plus sections, but this step accepts 7 fixed fields. `
-                            + `Put the full dossier in ${where} (free text, no length limit, injected as author facts when drafting) `
-                            + `and keep only the compressed 7 here.`,
+                          `这份提示词产出十几栏的角色档案，而这一步只收 7 个固定字段（每字段约 120 字）。`
+                            + `在「架构」页绑定它跑一次，把生成的完整档案粘贴进${where}`
+                            + `（自由文本、无长度上限，写稿时作为作者事实注入）；角色记录里只放压缩后的 7 项。`,
+                          `This skill produces a dossier of a dozen-plus sections, but this step accepts 7 fixed fields (~120 chars each). `
+                            + `Bind it on the Architecture page, run once, then paste the full dossier into ${where} `
+                            + `(free text, no length limit, injected as author facts when drafting); keep only the compressed 7 here.`,
                         )
                       })()
                       : text(
