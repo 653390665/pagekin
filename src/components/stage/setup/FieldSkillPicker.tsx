@@ -21,8 +21,10 @@ import { displayedErrorMessage } from '../../../i18n/app-errors'
 export interface FieldSkillBinding {
   /** 当前绑的方法档，没有则为 null */
   bound: LoadedSkill | null
-  /** 这一步可选的候选（已按「声明适用」排序，不适用的折叠在后面） */
+  /** 这一步可选的候选（只含声明了适用这一格的） */
   candidates: LoadedSkill[]
+  /** 库里一共装了多少份（用来区分「没装」和「装了但没人为这一步写」） */
+  totalSkills: number
   /** 改绑；传 null = 解绑 */
   select: (skillId: string | null) => Promise<void>
   busy: boolean
@@ -66,24 +68,35 @@ function useFieldSkillBinding(purpose: string | undefined): FieldSkillBinding {
     return skills
       .filter(skill => (skill.writingSkill.metadata.kind ?? 'guidance') === 'guidance')
       .filter(skill => skill.writingSkill.compatible)
+      // 退役的不进候选：它们没有任何正确的注入点，列出来只会被误绑。
+      // 这个过滤原来漏了，导致「沐殇专用宝可梦系统信息卡」这类已退役项
+      // 仍出现在设定页下拉里（用户截图里正是它）。
+      .filter(skill => !skill.writingSkill.metadata.retired)
       .filter(skill => {
         // 语言必须匹配这本书；英文专用 Skill 不该出现在中文书里
         const skillLanguage = skill.writingSkill.metadata.language
         return skillLanguage === 'bilingual' || skillLanguage === language
       })
       .filter(skill => !skill.writingSkill.metadata.supersededBy)
+      /*
+       * 只保留「声明了这一步」的。
+       *
+       * 原来的写法是「没声明 applies_to 的也留着」——因为兜底语义是「同阶段全注入」。
+       * 但放在设定页这里是错的：一个字段格（如「世界观」）绑一份没声明的
+       * `Chapter Review` 内置 Skill，它会在这一格真的注入，把「生成世界观」
+       * 变成「审稿」。截图里那串 Chapter Review / Character Analysis /
+       * Natural Prose Refinement 就是这么进来的。
+       *
+       * 设定页每个字段要的是「专门为这个字段写的」，不是「碰巧阶段对得上」。
+       * 没有声明的，在这一格就是没有可用的——说清楚比塞进来诚实。
+       */
       .filter(skill => {
-        // 声明了 applies_to 的，只要没排除这一步就留着
         const appliesTo = skill.writingSkill.metadata.appliesTo
-        if (!appliesTo?.length) return true
+        if (!appliesTo?.length) return false
         return appliesTo.some(entry =>
           purpose === entry || purpose.startsWith(`${entry}-`) || purpose.startsWith(`${entry}:`))
       })
       .sort((left, right) => {
-        // 声明了这一步的排前面，其余按名字
-        const leftDeclared = left.writingSkill.metadata.appliesTo?.length ? 0 : 1
-        const rightDeclared = right.writingSkill.metadata.appliesTo?.length ? 0 : 1
-        if (leftDeclared !== rightDeclared) return leftDeclared - rightDeclared
         const leftName = left.writingSkill.metadata.displayName ?? left.metadata.name
         const rightName = right.writingSkill.metadata.displayName ?? right.metadata.name
         return leftName.localeCompare(rightName, 'zh')
@@ -118,14 +131,14 @@ function useFieldSkillBinding(purpose: string | undefined): FieldSkillBinding {
     }
   }, [projectSession, purpose])
 
-  return { bound, candidates, select, busy, error }
+  return { bound, candidates, totalSkills: skills.length, select, busy, error }
 }
 
 /** 字段右上角那一行：「用哪份 Skill」，点开可换。 */
 export function FieldSkillPicker({ purpose }: { purpose: string | undefined }) {
   const text = useLocaleStore(state => state.text)
   const project = useProjectStore(state => state.currentProject)
-  const { bound, candidates, select, busy, error } = useFieldSkillBinding(purpose)
+  const { bound, candidates, totalSkills, select, busy, error } = useFieldSkillBinding(purpose)
   const [open, setOpen] = useState(false)
   const selectId = useId()
 
@@ -177,7 +190,18 @@ export function FieldSkillPicker({ purpose }: { purpose: string | undefined }) {
           </select>
           {candidates.length === 0 && (
             <p className="mt-1 text-[var(--color-text-muted)]">
-              {text('还没有可用的 Skill，先去「设置 → 写作 Skills」导入。', 'No skills yet. Import some in Settings → Writing skills.')}
+              {/*
+                * 两种「没有」要说不同的话：
+                *   库里一份都没有  → 去导入
+                *   库里有，但没有为这一步写的 → 别去导入，导入也没用
+                * 以前两种情况都说「去导入」，作者会一直找一份不存在的东西。
+                */}
+              {totalSkills === 0
+                ? text('还没有可用的 Skill，先去「设置 → 写作 Skills」导入。', 'No skills yet. Import some in Settings → Writing skills.')
+                : text(
+                  '这一步还没有专门为它写的 Skill。库里已有的都没有声明适用这一格，绑上去会被跳过。',
+                  'No skill is written for this step yet. None of the installed skills declares it, so binding one would be skipped.',
+                )}
             </p>
           )}
           {error && <p role="alert" className="mt-1 text-[var(--color-error-text)]">{error}</p>}

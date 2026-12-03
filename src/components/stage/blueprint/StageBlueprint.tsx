@@ -12,6 +12,8 @@ import { Menu } from '../../ui/Menu'
 import { Notice } from '../../ui/Notice'
 import { InkDialog } from '../InkDialog'
 import { useStageView } from '../use-stage-work'
+import { FieldSkillPicker } from '../setup/FieldSkillPicker'
+import { STAGE_INJECTION_POINT } from '../setup/stage-injection-points'
 import WriteChapterPopover from '../write/WriteChapterPopover'
 import BlueprintContinuityNotices from './BlueprintContinuityNotices'
 import { useBlueprintContinuityNotice } from './use-blueprint-continuity-notice'
@@ -139,6 +141,14 @@ export default function StageBlueprint({ projectKey, initialChapterNumber, selec
             <span className="stage-bp-eyebrow">{text('第三步 · 蓝图', 'Step three · Blueprint')}</span>
           </div>
           <h1 className="stage-bp-h1">{text('逐章规划', 'Chapter by chapter')}</h1>
+          {/*
+            * 「AI 生成蓝图」这一步用哪份 Skill。
+            *
+            * 这一格（chapter-blueprint-directory）在库里声明了 22 份，
+            * 之前只能在设置页绑：作者在这一页点生成，看不到用了什么。
+            * 有输出形状桥接，Markdown 模板类也能直接用。
+            */}
+          <FieldSkillPicker purpose={STAGE_INJECTION_POINT['blueprint:directory']} />
         </div>
         <div className="stage-bp-actions">
           <Menu

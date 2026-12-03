@@ -7,6 +7,8 @@ import type { ArchitectureOverview } from '../../editor/use-architecture-overvie
 import { Button } from '../../ui/Button'
 import { Menu, type MenuGroupSpec } from '../../ui/Menu'
 import { Notice } from '../../ui/Notice'
+import { FieldSkillPicker } from '../setup/FieldSkillPicker'
+import { STAGE_INJECTION_POINT } from '../setup/stage-injection-points'
 import { badgeText, badgeTone, SECTION_NUMERALS, type SectionBadge } from './architecture-sections'
 
 interface SectionProps {
@@ -184,6 +186,14 @@ export default function ArchitectureSection({ sectionKey, overview, badge, summa
             <span className="arch-badge" data-tone={badgeTone(badge)}>{badgeText(badge, text)}</span>
           </div>
           <p className="arch-section-summary">{summary}</p>
+          {/*
+            * 这一节「AI 生成」时用哪份 Skill。
+            *
+            * 之前只有设置页能绑：作者在这一页点「AI 生成此节」，看不到
+            * 这一步用了什么，也改不了。设定页每个字段已经有同样的选择器，
+            * 这里接的是同一个组件、同一套注入点。
+            */}
+          <FieldSkillPicker purpose={STAGE_INJECTION_POINT[`arch:${sectionKey}`]} />
         </div>
         <div className="arch-section-actions">
           {actions}
