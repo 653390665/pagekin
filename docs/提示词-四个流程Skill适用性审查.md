@@ -86,9 +86,10 @@
    并给出字段映射（模板里的「场景清单」→ `keyEvents` 等）。
    **所以：输出 Markdown 模板的章纲/细纲 Skill，绑到 `chapter-blueprint-directory` 时 B 是成立的**，
    只是它原有的模板排版会被要求让位给 JSON。判这类不要再说「非严格 JSON，故不可用」。
-   这类真正会卡住的是 **C（体积）**：`chapter-blueprint-directory` 那一格，
-   53KB / 44.4KB / 43.1KB / 34.1KB / 31.1KB 这几份超出预算；
-   2.5KB（lwl-章节列表生成）/ 4.2KB（天马-通用章节大纲）/ 8KB（小飞鸡长篇章纲）可以。
+   **这一格没有固定体积上限**（`directory.command.ts` 里没有 `limitUtf8Bytes`），
+   只受模型上下文窗口约束。实测：51.3KB 的「沐殇专用克苏鲁章纲」注入后
+   prompt 约 12.9k tokens，25 秒返回，8 字段齐全，质量明显高于不注入的基线。
+   **所以不要再把体积当作这一格的淘汰理由。**
 
 2. **方法档与风格档不是同一类**：`kind: guidance` 是方法（怎么组织、守住什么），
    `kind: style` 是语体（只改表达）。装盘里 guidance 105 份、style 10 份。
