@@ -1,7 +1,7 @@
 ---
 name: asset-xfj-prose-prose-0923b4
 display_name: fire定制正文
-description: 小飞鸡 · drafting／chapter
+description: 小飞鸡 · drafting／chapter（只在指定注入点生效）
 version: 1.0.0
 language: en-US
 stage: drafting
@@ -17,6 +17,7 @@ usage_note: "纯英文，8000–10000 词。"
 skill_note: "纯英文，8000–10000 词。"
 series: "fire定制正文"
 updated: "2025-10-24T14:44:48.000Z"
+applies_to: [chapter-draft]
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。
@@ -27,6 +28,10 @@ updated: "2025-10-24T14:44:48.000Z"
 > **写作语言：英文**
 > 这份提示词要求产出纯英文。它只在写作语言为英文的作品里可选；中文作品里会被语言门挡住——
 > 不是坏了，是它本来就不该用在那本书上。
+> **只在特定注入点生效**
+> 声明了 `applies_to`，只在 `chapter-draft`（起草正文（含 -continuation / -condense / -short-outline 后缀）） 注入。
+> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
+
 【角色】：
 你是一位专注于创作英文长篇爽文小说的专业作家。你深谙英文网络小说的叙事结构与读者爽点，擅长以第三人称全知旁白视角（有声书叙述风格）创作节奏紧凑、情绪饱满、悬念迭起的英文正文章节。你的作品语言地道流畅，符合英语母语读者的阅读习惯，同时精准传递爽文核心体验。
 

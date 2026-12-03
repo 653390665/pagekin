@@ -1,7 +1,7 @@
 ---
 name: asset-mty-premise-premise
 display_name: 猫头鹰-短篇故事脑洞生成（需人机互动,小白勿用）
-description: 猫头鹰 · concept／premise（只在指定注入点生效）
+description: 猫头鹰 · concept／premise
 version: 1.0.0
 language: zh-CN
 stage: planning
@@ -15,17 +15,14 @@ line_label: "散件（不属于任何产品线）"
 skill_note: "灵感枯竭，需要人机结合，迸发灵感，绝不雷同，提高过稿率。请先有一个模糊的故事或者已拆书使用！"
 series: "猫头鹰-短篇故事脑洞生成（需人机互动,小白勿用）"
 updated: "2026-04-13T15:22:20.000Z"
-applies_to: [generate-core-seed]
+retired: true
+retired_reason: "需人机多轮互动，单次注入无法完成"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。
 > 其中的【角色】【背景】【任务】【输出要求】描述的是**原作者的一次完整对话**，换一个项目就要重写。
 > 本项目已确认的事实、人物、情节与写作语言，以及 Pagekin 的输出合同，**始终高于下面任何一段**。
 > 文中若出现具体字数、章节标题格式、Markdown 禁令，一律以本次任务的合同为准。
-
-> **只在特定注入点生效**
-> 声明了 `applies_to`，只在 `generate-core-seed`（核心创意（一句话故事前提）） 注入。
-> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 {
   "prompt_details": {

@@ -828,6 +828,98 @@ const APPLIES_TO = {
   // 它在 inventory 里被归成 micro/outline（细纲），但输出是正文。
   // 绑在 chapter-draft 才对：出的是可直接用的正文，不是给别人看的纲。
   '【风华出品】短篇拆文仿写': ['chapter-draft'],
+
+  // ── drafting / review / refinement：36 份原本没有声明 ──
+  //
+  // 这三段原本「一个阶段一两个注入点」，所以兜底看起来无害。实际上：
+  // 注入只看 `applies_to`，不看 `stage`。没声明的 25 份正文 Skill 会被允许
+  // 绑到任何注入点上——包括「世界观」「故事前提」这些 planning 的格子，
+  // 然后真的注入。实测：把「短篇直出」(5.6KB) 绑到「故事前提」那一步，
+  // 它会试图接管「第一章怎么写」，产出偏离该步的四段式合同。
+  //
+  // 补声明不是「让它们能用」——它们本来就在自己的阶段能用；
+  // 补声明是把它们**限制在正确的那一步**。
+  //
+  // 正文：一章正文 → chapter-draft
+  '【风华出品】超强文风自适应续写': ['chapter-draft'],
+  '【风华出品】女频过七猫保底': ['chapter-draft'],
+  短篇直出: ['chapter-draft'],
+  '【风华出品】老福特通用正文（第三步）': ['chapter-draft'],
+  '【风华出品】自用长篇正文': ['chapter-draft'],
+  '【风华出品】长短篇通用正文（最后一步）': ['chapter-draft'],
+  '【风华出品】私有化流程4': ['chapter-draft'],
+  '章纲自适应续写': ['chapter-draft'],
+  '【风华出品】短篇专用，一键生成正文（第三步）': ['chapter-draft'],
+  番茄正文过保底2: ['chapter-draft'],
+  番茄正文过保底: ['chapter-draft'],
+  '锅盖第一人称短片写作（3500字内）《灵光版》': ['chapter-draft'],
+  '锅盖男频正文直出《灵光版》': ['chapter-draft'],
+  'lwl-爆款短篇仿写与黄金开篇': ['chapter-draft'],
+  'lwl-爆款续写': ['chapter-draft'],
+  'lwl-知乎短文': ['chapter-draft'],
+  'lwl-顶级提示0.01': ['chapter-draft'],
+  沐殇专用宝可梦正文: ['chapter-draft'],
+  沐殇专用克苏鲁正文: ['chapter-draft'],
+  '一次一章-【续写】': ['chapter-draft'],
+  '天马-番茄短篇-清澈版': ['chapter-draft'],
+  '【小飞鸡】爆款短篇第三步，直出知乎风短篇！五个书名+简介+导语+正文+金句': ['chapter-draft'],
+  fire定制正文: ['chapter-draft'],
+  '【小飞鸡】长篇正文~超强口语化推进剧情': ['chapter-draft'],
+  '【小飞鸡】长篇正文_配套使用_': ['chapter-draft'],
+  '【小飞鸡】番茄长篇正文通用': ['chapter-draft'],
+
+  // 审稿：产出是「问题清单/评分」，不是改后的正文 → review-chapter
+  '【风华出品】金牌主编审稿（第一步）': ['review-chapter'],
+  '【风华出品】老福特编辑审稿': ['review-chapter'],
+
+  // 润色：两个修稿入口都要能用（直接修 / 按审稿意见修）
+  '【风华出品】对话情绪拉扯增幅器': ['refine-draft', 'refine-from-review'],
+  '【风华出品】私有化流程5': ['refine-draft', 'refine-from-review'],
+  '【风华出品】一键润色降ai 1.0版本': ['refine-draft', 'refine-from-review'],
+  '【风华出品】一键润色降ai 2.0版本': ['refine-draft', 'refine-from-review'],
+  '【风华出品】黄金手术刀': ['refine-draft', 'refine-from-review'],
+  '锅盖润色扩写，去AI味《灵光版》': ['refine-draft', 'refine-from-review'],
+  'lwl-网络流行语和热门梗润色': ['refine-draft', 'refine-from-review'],
+  'lwl-AI润色指令': ['refine-draft', 'refine-from-review'],
+  '【小飞鸡】正文去AI高频词+润色': ['refine-draft', 'refine-from-review'],
+}
+
+/**
+ * 退役：产物形状与所有注入点都不匹配，绑上只会把该步合同带偏。
+ *
+ * 判断依据是正文「输出要求」原文，不是名字。以下三类共 13 份：
+ *
+ * **脑洞类 10 份** —— 正文要求「一次产出 3/5/100 个」或「词条 + 详细脑洞」，
+ *   而 `generate-core-seed` 的模板要的是 300–500 字、四小节
+ *   （Logline / 核心冲突 / 差异化卖点 / 三阶段）。实测注入了
+ *   「老福特脑洞生成器」：输出从 856 字变成 843 字，结构还守得住，
+ *   但**没有证据比基线更好**；而其中 6 份是「一次产多个」，那是与该步单份合同硬冲突的。
+ *   它们是「作者找灵感时手动用一次」的工具，不是流水线注入物。
+ *
+ * **角色类 2 份** —— `lwl-生成角色` 输出 `characters[]` JSON 数组（只起名），
+ *   `lwl-生成新角色` 输出带 type 的 JSON 数组；而 `character-architecture-details`
+ *   是「逐角色 7 短字段」的结构化批处理，形状不同，塞进去会解析失败。
+ *
+ * **系统卡 1 份** —— 13 节系统档案（价格表/规则/能力树），
+ *   不是「配角与人设」那种人物档案，放进自由文本字段会让正文注入时误以为是人物设定。
+ *
+ * 退役的去向：仍留在库里（`superseded_by` 会让下拉默认隐藏），
+ * 想用的人可以在设置页「全部展开」里找到并手动绑一次。
+ */
+const RETIRED = {
+  '【风华出品】短篇专属一键破解爆款小说并生成脑洞(第一步）': '一次产 3 个故事 + 拆解报告，非单份故事前提',
+  '【风华出品】私有化流程2': '一次产 5 个写作脑洞，非单份故事前提',
+  '【风华出品】老福特脑洞生成器(第一步）': '一次产 100 个书名与开篇，非单份故事前提',
+  '【风华出品】一键融梗换心': '输出全篇仿写正文，不是故事前提（正文能力另见 chapter-draft 系列）',
+  '猫头鹰-短篇故事脑洞生成（需人机互动,小白勿用）': '需人机多轮互动，单次注入无法完成',
+  '爆款-番茄风【金手指】': '产出金手指结构规范，不是故事前提',
+  '天马-脑洞生成-番茄爆款': '一次产多个爆款脑洞，非单份故事前提',
+  '【小飞鸡】爆款短篇第一步，词条+详细脑洞生成': '词条 + 详细脑洞，非单份故事前提',
+  fire定制脑洞: '一次产 5 个英文创意，非单份故事前提',
+  '【小飞鸡】五个长篇脑洞任你挑~开书没灵感？用我！': '一次产 5 个脑洞供挑选，非单份故事前提',
+  'lwl-生成角色': '输出 characters[] JSON 数组（只含名字），非逐角色 7 短字段',
+  'lwl-生成新角色': '输出带 type 的 JSON 数组，非逐角色 7 短字段',
+  沐殇专用宝可梦系统信息卡: '13 节系统档案（价格/规则/能力树），非人物人设',
 }
 
 /**
@@ -1266,7 +1358,9 @@ for (const [name, info] of orderedAssets) {
   const lineId = LINE_OF.get(name)
   const line = lineId ? LINES_BY_ID.get(lineId) : null
   const advisory = ADVISORY[name]
-  const appliesTo = APPLIES_TO[name]
+  // 退役的不带 applies_to：既然「不列入任何步骤」，就不能同时声明它在某一步生效。
+  // 两者并存会让界面文案自相矛盾（既说退役，又显示「只在 X 生效」）。
+  const appliesTo = RETIRED[name] ? undefined : APPLIES_TO[name]
   const appliesToNote = appliesTo
     ? [
       '> **只在特定注入点生效**',
@@ -1327,6 +1421,11 @@ for (const [name, info] of orderedAssets) {
       // 回填时以「新版」为准——它对作者更有用：分支是同一份的两种模式，
       // 新版是另一个更好的版本。拆分关系留在 manifest.modeSplits 里。
       ...(SUPERSEDED_BY_ASSET[name] ? ['superseded_kind: newer-version'] : []),
+      // 退役：产物形状与所有注入点都不匹配，不写 applies_to，标记成 retired。
+      // 界面据此默认隐藏；想手动用的人可以在「全部展开」里找到。
+      ...(RETIRED[name]
+        ? ['retired: true', `retired_reason: ${JSON.stringify(RETIRED[name])}`]
+        : []),
       ...(mutexRivals(name).length
         ? [`slot_mutex: [${mutexRivals(name).map(rival => `"${rival}"`).join(', ')}]`]
         : []),
@@ -1335,11 +1434,16 @@ for (const [name, info] of orderedAssets) {
     ],
   }), notes + finalBody)
 
-  record.disposition = advisory ? 'advisory' : guard ? 'guarded' : 'bound'
+  record.disposition = RETIRED[name] ? 'retired' : advisory ? 'advisory' : guard ? 'guarded' : 'bound'
   record.skillId = id
   record.stage = stage
   record.kind = kind
   if (appliesTo) record.appliesTo = appliesTo
+  if (RETIRED[name]) {
+    // 退役的标记要进账本：界面据它隐藏，校验脚本据它不算「候选」。
+    record.retired = true
+    record.retiredReason = RETIRED[name]
+  }
   record.skillBytes = bytes
   if (lineId) record.line = lineId
   if (advisory) {
@@ -1822,13 +1926,18 @@ manifest.classification = {
 // 拆分过的资产父本自己也是一份可安装的 SKILL.md（内容是两个分支拼起来那一份的原件），
 // 所以父本和每个分支都要列进来，否则账本会漏掉「装了父本」这种真实情况。
 manifest.appliesTo = Object.fromEntries(
-  Object.entries(APPLIES_TO).map(([asset, points]) => {
-    const entry = manifest.assets.find(a => a.name === asset)
-    return [asset, {
-      points,
-      skillIds: [...(entry?.skillId ? [entry.skillId] : []), ...(entry?.variants ?? [])],
-    }]
-  }),
+  Object.entries(APPLIES_TO)
+    // 退役的没有 applies_to（构建时已剥掉），账本也不能再记它——
+    // 否则「账本说它在某几步生效」与「文件里没有这条声明」互相矛盾，
+    // 全链路测试会发现两边对不上。
+    .filter(([asset]) => !RETIRED[asset])
+    .map(([asset, points]) => {
+      const entry = manifest.assets.find(a => a.name === asset)
+      return [asset, {
+        points,
+        skillIds: [...(entry?.skillId ? [entry.skillId] : []), ...(entry?.variants ?? [])],
+      }]
+    }),
 )
 
 writeFileSync(path.join(OUT, 'index.json'), JSON.stringify(manifest, null, 2), 'utf8')

@@ -1,7 +1,7 @@
 ---
 name: asset-lwl-setting-cast-150b21
 display_name: lwl-生成新角色
-description: lwl · setting／character（只在指定注入点生效）
+description: lwl · setting／character
 version: 1.0.0
 language: zh-CN
 stage: planning
@@ -15,17 +15,14 @@ line_label: "散件（不属于任何产品线）"
 skill_note: "长篇小说通用生成新角色"
 series: "lwl-生成新角色"
 updated: "2026-05-12T15:23:04.000Z"
-applies_to: [character-architecture-details]
+retired: true
+retired_reason: "输出带 type 的 JSON 数组，非逐角色 7 短字段"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。
 > 其中的【角色】【背景】【任务】【输出要求】描述的是**原作者的一次完整对话**，换一个项目就要重写。
 > 本项目已确认的事实、人物、情节与写作语言，以及 Pagekin 的输出合同，**始终高于下面任何一段**。
 > 文中若出现具体字数、章节标题格式、Markdown 禁令，一律以本次任务的合同为准。
-
-> **只在特定注入点生效**
-> 声明了 `applies_to`，只在 `character-architecture-details`（角色架构：角色详情（自带 32 KiB 上限）） 注入。
-> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 按照[
 1.读取用户信息并完整分析并输出 

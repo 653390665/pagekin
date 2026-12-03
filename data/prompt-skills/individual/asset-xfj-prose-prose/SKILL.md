@@ -1,7 +1,7 @@
 ---
 name: asset-xfj-prose-prose
 display_name: 【小飞鸡】爆款短篇第三步，直出知乎风短篇！五个书名+简介+导语+正文+金句
-description: 小飞鸡 · drafting／chapter
+description: 小飞鸡 · drafting／chapter（只在指定注入点生效）
 version: 1.0.0
 language: zh-CN
 stage: drafting
@@ -18,12 +18,17 @@ skill_note: "接着第二步直接跟ai助手对话： 以上是我的短篇小�
 step: 3
 series: "【小飞鸡】爆款短篇"
 updated: "2026-07-12T15:37:45.000Z"
+applies_to: [chapter-draft]
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。
 > 其中的【角色】【背景】【任务】【输出要求】描述的是**原作者的一次完整对话**，换一个项目就要重写。
 > 本项目已确认的事实、人物、情节与写作语言，以及 Pagekin 的输出合同，**始终高于下面任何一段**。
 > 文中若出现具体字数、章节标题格式、Markdown 禁令，一律以本次任务的合同为准。
+
+> **只在特定注入点生效**
+> 声明了 `applies_to`，只在 `chapter-draft`（起草正文（含 -continuation / -condense / -short-outline 后缀）） 注入。
+> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 【角色】
 你是一位在知乎平台拥有无数爆款付费短篇小说创作经验的资深作家。你深谙知乎读者的喜好、付费短篇小说的独特结构与爆点设置技巧，尤其擅长以极具冲击力的方式抓住读者眼球。

@@ -149,7 +149,7 @@ describe('真实文件：超大规划 Skill 绑上之后 character-architecture 
     }
   })
 
-  it('planning 阶段不存在未声明 applies_to 的 Skill：全注入的规划 Skill 已经清零', () => {
+  it('planning 阶段不存在「可用却没声明 applies_to」的 Skill：全注入的规划 Skill 已经清零', () => {
     const index = JSON.parse(fs.readFileSync(path.resolve('data/prompt-skills/index.json'), 'utf8')) as {
       assets: { skillId?: string; variants?: string[]; name: string }[]
       variants: { id: string }[]
@@ -159,10 +159,15 @@ describe('真实文件：超大规划 Skill 绑上之后 character-architecture 
       ...index.variants.map(variant => variant.id),
     ]
       .map(id => ({ id, skill: planningSkill(id) }))
-      .filter(({ skill }) => skill.metadata.stage === 'planning' && !skill.metadata.appliesTo)
+      // 退役的不在讨论范围：它们不写 applies_to 是**结论**（没有正确的注入点），
+      // 不是漏网。这里要抓的是「本该能用、却靠兜底全注入」的那种。
+      .filter(({ skill }) => skill.metadata.stage === 'planning'
+        && !skill.metadata.appliesTo
+        && !skill.metadata.retired)
 
     // 这条从「体积刚好装得下」升级成「不该再有全注入的规划 Skill」：
     // 体积余量是巧合，声明才是约束。原先漏网的「短篇拆文仿写」已改归 drafting。
+    // 现在 13 份形状对不上的已标 retired，另有 98 份声明了 applies_to。
     expect(unguarded.map(entry => entry.id)).toEqual([])
   })
 

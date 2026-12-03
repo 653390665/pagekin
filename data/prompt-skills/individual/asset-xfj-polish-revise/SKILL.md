@@ -1,7 +1,7 @@
 ---
 name: asset-xfj-polish-revise
 display_name: 【小飞鸡】正文去AI高频词+润色
-description: 小飞鸡 · editing／revision
+description: 小飞鸡 · editing／revision（只在指定注入点生效）
 version: 1.0.0
 language: zh-CN
 stage: refinement
@@ -17,6 +17,7 @@ usage_note: "去 AI 高频词。"
 skill_note: "注意：仍需人工检查！"
 series: "【小飞鸡】正文去AI高频词+润色"
 updated: "2026-01-16T08:24:21.000Z"
+applies_to: [refine-draft, refine-from-review]
 stripped_protocol_bytes: 816
 ---
 > **来源与优先级**
@@ -24,6 +25,10 @@ stripped_protocol_bytes: 816
 > 其中的【角色】【背景】【任务】【输出要求】描述的是**原作者的一次完整对话**，换一个项目就要重写。
 > 本项目已确认的事实、人物、情节与写作语言，以及 Pagekin 的输出合同，**始终高于下面任何一段**。
 > 文中若出现具体字数、章节标题格式、Markdown 禁令，一律以本次任务的合同为准。
+
+> **只在特定注入点生效**
+> 声明了 `applies_to`，只在 `refine-draft`（修稿）、`refine-from-review`（按审稿意见修稿） 注入。
+> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 # Role: 中文写作陈词禁用与替换审校官
 

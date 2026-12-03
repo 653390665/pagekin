@@ -1,7 +1,7 @@
 ---
 name: asset-ok-premise-hook
 display_name: 爆款-番茄风【金手指】
-description: ok0430 · concept／golden-finger（只在指定注入点生效）
+description: ok0430 · concept／golden-finger
 version: 1.0.0
 language: zh-CN
 stage: planning
@@ -15,17 +15,14 @@ line_label: "散件（不属于任何产品线）"
 skill_note: "3零-番茄风【金手指】"
 series: "爆款-番茄风【金手指】"
 updated: "2026-04-12T04:21:35.000Z"
-applies_to: [generate-core-seed]
+retired: true
+retired_reason: "产出金手指结构规范，不是故事前提"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。
 > 其中的【角色】【背景】【任务】【输出要求】描述的是**原作者的一次完整对话**，换一个项目就要重写。
 > 本项目已确认的事实、人物、情节与写作语言，以及 Pagekin 的输出合同，**始终高于下面任何一段**。
 > 文中若出现具体字数、章节标题格式、Markdown 禁令，一律以本次任务的合同为准。
-
-> **只在特定注入点生效**
-> 声明了 `applies_to`，只在 `generate-core-seed`（核心创意（一句话故事前提）） 注入。
-> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 # Role: 爆款网文金手指创意生成器
 

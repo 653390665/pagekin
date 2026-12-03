@@ -1,7 +1,7 @@
 ---
 name: asset-fh-prose-prose-a90a9b
 display_name: 【风华出品】短篇专用，一键生成正文（第三步）
-description: y397888972 · drafting／chapter
+description: y397888972 · drafting／chapter（只在指定注入点生效）
 version: 1.0.0
 language: zh-CN
 stage: drafting
@@ -18,6 +18,7 @@ skill_note: "请先关联大纲，推荐灵光版"
 step: 3
 series: "【风华出品】短篇专用"
 updated: "2025-12-21T15:53:37.000Z"
+applies_to: [chapter-draft]
 slot_mutex: ["短篇直出"]
 ---
 > **来源与优先级**
@@ -25,6 +26,10 @@ slot_mutex: ["短篇直出"]
 > 其中的【角色】【背景】【任务】【输出要求】描述的是**原作者的一次完整对话**，换一个项目就要重写。
 > 本项目已确认的事实、人物、情节与写作语言，以及 Pagekin 的输出合同，**始终高于下面任何一段**。
 > 文中若出现具体字数、章节标题格式、Markdown 禁令，一律以本次任务的合同为准。
+
+> **只在特定注入点生效**
+> 声明了 `applies_to`，只在 `chapter-draft`（起草正文（含 -continuation / -condense / -short-outline 后缀）） 注入。
+> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 > **这条线有一个同形状的兄弟**
 > 同一形状的另一条线是「风华 私有化流程」：它要求先交一份爆款短篇做例文，拆完再融梗重写，收尾是编辑改稿。这条线不要求例文，收尾是写导语。两条线的 drafting 互斥——一格只能绑一个。

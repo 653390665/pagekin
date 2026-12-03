@@ -182,6 +182,17 @@ export interface WritingSkillMetadata {
    */
   supersededKind?: 'newer-version'
   /**
+   * 退役：产物形状与所有注入点都不匹配，绑到任何一步都只会把该步合同带偏。
+   *
+   * 与 `supersededBy` 的区别：那边是「有更好的版本/分支，改绑它」，
+   * 这边是「没有正确的位置」——它只能在作者想找灵感时手动用一次。
+   *
+   * 界面据此默认从下拉里隐藏；`retiredReason` 说明具体原因，
+   * 作者展开「全部」时能看到为什么。
+   */
+  retired?: boolean
+  retiredReason?: string
+  /**
    * `advisory` = 别绑死。两种原因，界面要说不同的话：
    *
    * - `report`：产出是分析报告（拆书类），Pagekin 没有承载字段。
@@ -644,6 +655,11 @@ function inspectSkill(raw: string, parsed: {
       ...(normalizedAppliesTo(fields.applies_to) ? { appliesTo: normalizedAppliesTo(fields.applies_to)! } : {}),
       ...(normalizedSupersededBy(fields.superseded_by) ? { supersededBy: normalizedSupersededBy(fields.superseded_by)! } : {}),
       ...(fields.superseded_kind?.trim() === 'newer-version' ? { supersededKind: 'newer-version' as const } : {}),
+      // 退役：产物形状与所有注入点都不匹配。理由原文给界面用。
+      ...(fields.retired?.trim() === 'true' ? { retired: true as const } : {}),
+      ...(fields.retired?.trim() === 'true' && fields.retired_reason?.trim()
+        ? { retiredReason: fields.retired_reason.trim().replace(/^"(.*)"$/, '$1') }
+        : {}),
       ...(fields.bind_recommendation?.trim().toLowerCase() === 'advisory' ? { bindRecommendation: 'advisory' as const } : {}),
       ...(fields.advisory_reason?.trim() === 'report' || fields.advisory_reason?.trim() === 'shape-conflict'
         ? { advisoryReason: fields.advisory_reason.trim() as 'report' | 'shape-conflict' }

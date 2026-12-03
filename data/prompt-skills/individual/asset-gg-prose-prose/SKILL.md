@@ -1,7 +1,7 @@
 ---
 name: asset-gg-prose-prose
 display_name: 锅盖第一人称短片写作（3500字内）《灵光版》
-description: 行走的锅盖 · drafting／chapter
+description: 行走的锅盖 · drafting／chapter（只在指定注入点生效）
 version: 1.0.0
 language: zh-CN
 stage: drafting
@@ -15,12 +15,17 @@ line_label: "散件（不属于任何产品线）"
 skill_note: "短片小说，强代入感第一人称视角文章，节奏加强版 推荐模型（灵光版）"
 series: "锅盖第一人称短片写作（3500字内）《灵光版》"
 updated: "2026-04-10T15:39:22.000Z"
+applies_to: [chapter-draft]
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。
 > 其中的【角色】【背景】【任务】【输出要求】描述的是**原作者的一次完整对话**，换一个项目就要重写。
 > 本项目已确认的事实、人物、情节与写作语言，以及 Pagekin 的输出合同，**始终高于下面任何一段**。
 > 文中若出现具体字数、章节标题格式、Markdown 禁令，一律以本次任务的合同为准。
+
+> **只在特定注入点生效**
+> 声明了 `applies_to`，只在 `chapter-draft`（起草正文（含 -continuation / -condense / -short-outline 后缀）） 注入。
+> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 角色即镜头
 “我”=摄像机+心跳：每句只能写“我”此刻能“看见/听见/摸到/想到”的东西，禁止上帝视角。

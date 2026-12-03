@@ -1,7 +1,7 @@
 ---
 name: asset-xfj-prose-prose-9c2a1d
 display_name: 【小飞鸡】长篇正文_配套使用_
-description: 小飞鸡 · drafting／chapter
+description: 小飞鸡 · drafting／chapter（只在指定注入点生效）
 version: 1.0.0
 language: zh-CN
 stage: drafting
@@ -15,6 +15,7 @@ line_label: "小飞鸡 · 中文长篇通用"
 usage: "每章一次"
 usage_note: "主力正文：上章结尾 + 章纲 + 角色 → 2000–2500 字。"
 skill_note: "主力正文：上章结尾 + 章纲 + 角色 → 2000–2500 字。"
+applies_to: [chapter-draft]
 stripped_protocol_bytes: 816
 ---
 > **来源与优先级**
@@ -22,6 +23,10 @@ stripped_protocol_bytes: 816
 > 其中的【角色】【背景】【任务】【输出要求】描述的是**原作者的一次完整对话**，换一个项目就要重写。
 > 本项目已确认的事实、人物、情节与写作语言，以及 Pagekin 的输出合同，**始终高于下面任何一段**。
 > 文中若出现具体字数、章节标题格式、Markdown 禁令，一律以本次任务的合同为准。
+
+> **只在特定注入点生效**
+> 声明了 `applies_to`，只在 `chapter-draft`（起草正文（含 -continuation / -condense / -short-outline 后缀）） 注入。
+> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 【角色】：
 你是番茄小说平台网文优化师。你了解平台算法和读者爽点，擅长将文稿改写为节奏紧凑、情感饱满、悬念迭起的网文章节。你精通多种网文风格，能根据用户选择切换写作模式。

@@ -77,6 +77,9 @@ const installed = new Set(JSON.parse(readFileSync(INSTALLED, 'utf8')).units.map(
 const candidatesOf = point => {
   let count = 0
   for (const asset of index.assets) {
+    // 退役的不算候选：它们标了 retired，界面默认不列。
+    // 把它们算进来会让「文档说这格没有候选」变成假失败。
+    if (asset.retired) continue
     const ids = asset.skillId ? [asset.skillId] : []
     for (const variant of asset.variants ?? []) ids.push(variant)
     const points = index.appliesTo[asset.name]?.points

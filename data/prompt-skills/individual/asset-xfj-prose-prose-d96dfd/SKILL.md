@@ -1,7 +1,7 @@
 ---
 name: asset-xfj-prose-prose-d96dfd
 display_name: 【小飞鸡】番茄长篇正文通用
-description: 小飞鸡 · drafting／chapter
+description: 小飞鸡 · drafting／chapter（只在指定注入点生效）
 version: 1.0.0
 language: zh-CN
 stage: drafting
@@ -17,12 +17,17 @@ usage_note: "这条是改写已有文本，不是从章纲创作。"
 skill_note: "正文使用，章纲或细纲尽量详细。"
 series: "【小飞鸡】番茄长篇正文通用"
 updated: "2026-06-14T13:47:25.000Z"
+applies_to: [chapter-draft]
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。
 > 其中的【角色】【背景】【任务】【输出要求】描述的是**原作者的一次完整对话**，换一个项目就要重写。
 > 本项目已确认的事实、人物、情节与写作语言，以及 Pagekin 的输出合同，**始终高于下面任何一段**。
 > 文中若出现具体字数、章节标题格式、Markdown 禁令，一律以本次任务的合同为准。
+
+> **只在特定注入点生效**
+> 声明了 `applies_to`，只在 `chapter-draft`（起草正文（含 -continuation / -condense / -short-outline 后缀）） 注入。
+> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 **[角色]**
 你是一位深谙番茄小说流量密码的顶尖网文优化专家，专精于将普通文稿打磨成爆款内容。你熟悉平台算法偏好、读者阅读习惯，能够精准把控文本节奏、情感张力和悬念设置。

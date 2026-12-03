@@ -627,6 +627,13 @@ export default function SkillSettings() {
                       `这是拆分前的父本，正文含两条分支并在一起。请改绑具体分支：${supersededBy.join('、')}`,
                       `This is the pre-split parent; its body still contains both branches. Bind one of: ${supersededBy.join(', ')}`,
                     ))
+                  : skill.writingSkill.metadata.retired
+                    ? text(
+                      `这份不列入任何步骤：${skill.writingSkill.metadata.retiredReason ?? '产物形状与所有注入点都不匹配'}。`
+                        + `它是「找灵感时手动用一次」的工具，绑到流水线上会把那一步的任务要求带偏。`,
+                      `This skill is not offered at any step: ${skill.writingSkill.metadata.retiredReason ?? 'its output shape matches no injection point'}. `
+                        + `It is a one-off brainstorming tool; binding it in the pipeline would pull that step off its own task.`,
+                    )
                   : advisory
                     ? (skill.writingSkill.metadata.advisoryReason === 'shape-conflict'
                       ? (() => {
@@ -848,6 +855,9 @@ export default function SkillSettings() {
     const candidates = compatibleSkills
       .filter(skill => (skill.writingSkill.metadata.kind ?? 'guidance') === kind)
       .filter(skill => !skill.writingSkill.metadata.supersededBy || bound === skill.skillId)
+      // 退役的不进下拉：它们没有任何正确的注入点，列出来只会被误绑。
+      // 已绑定的仍保留（`bound`），否则作者没法解绑。
+      .filter(skill => !skill.writingSkill.metadata.retired || bound === skill.skillId)
       .filter(skill => matchesQuery(skill, bound))
     const applies = (skill: LoadedSkill) => appliesToPurpose(skill.writingSkill.metadata, purpose)
     return {

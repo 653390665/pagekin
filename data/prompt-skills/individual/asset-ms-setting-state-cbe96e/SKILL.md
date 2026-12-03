@@ -1,7 +1,7 @@
 ---
 name: asset-ms-setting-state-cbe96e
 display_name: 沐殇专用宝可梦系统信息卡
-description: a2637896321 · setting／state-maintenance（输出格式冲突，建议临时绑）（只在指定注入点生效）
+description: a2637896321 · setting／state-maintenance（输出格式冲突，建议临时绑）
 version: 1.0.0
 language: zh-CN
 stage: planning
@@ -16,20 +16,17 @@ usage: "设定变化时"
 skill_note: "你是一个专门负责根据小说章节内容，维护并更新【最强宝可梦系统信息卡】的AI助手。"
 series: "沐殇专用宝可梦系统信息卡"
 updated: "2026-01-29T16:11:20.000Z"
-applies_to: [generate-field-supporting-characters]
 bind_recommendation: advisory
 advisory_reason: shape-conflict
 dossier_field: supportingCharacters
+retired: true
+retired_reason: "13 节系统档案（价格/规则/能力树），非人物人设"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。
 > 其中的【角色】【背景】【任务】【输出要求】描述的是**原作者的一次完整对话**，换一个项目就要重写。
 > 本项目已确认的事实、人物、情节与写作语言，以及 Pagekin 的输出合同，**始终高于下面任何一段**。
 > 文中若出现具体字数、章节标题格式、Markdown 禁令，一律以本次任务的合同为准。
-
-> **只在特定注入点生效**
-> 声明了 `applies_to`，只在 `generate-field-supporting-characters`（重算「配角与人设补充」这一个字段） 注入。
-> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 > **这一条产出的结构与这一步要求的 JSON 合同对不上，绑上会解析失败**
 > 这份提示词产出十几栏的角色档案（基础信息 / 外貌 / 性格 / 能力 / 关系 / 价值观 / 过往经历 / 道德指南 / 语言风格 / 他人评价…），而「角色详情」那一步只收 7 个固定字段（外貌 / 性格 / 背景 / 能力 / 动机 / 弧光 / 备注），每字段约 120 字，装不下。

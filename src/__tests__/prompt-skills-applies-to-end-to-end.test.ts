@@ -223,16 +223,17 @@ describe('真实产物：applies_to 从文件到注入全程有效', () => {
     }
   })
 
-  it('没声明 applies_to 的产物行为不变：绑在哪一格，那一格的后缀都注入', () => {
-    // 番茄长篇正文通用 —— drafting/guidance，没有 applies_to。
+  it('声明了 applies_to 的产物：绑在哪一格，只注入那一格及其后缀', () => {
+    // 番茄长篇正文通用 —— drafting/guidance。以前没有 applies_to（靠 stage 兜底全注入），
+    // 现在补上了 `['chapter-draft']`：它只在这条流水线上生效，不再污染别的注入点。
     const skill = loadGeneratedSkill('asset-xfj-prose-prose-d96dfd')
-    expect(skill.metadata.appliesTo).toBeUndefined()
+    expect(skill.metadata.appliesTo).toEqual(['chapter-draft'])
 
     const ctx = contextAt(skill, 'chapter-draft')
     for (const purpose of ['chapter-draft', 'chapter-draft-continuation', 'chapter-draft-condense', 'chapter-draft-short-outline']) {
       expect(injectWritingSkillIntoTask(task(purpose), ctx).skillName, purpose).toBeTruthy()
     }
-    // 但不会越界到别的绑定格。
+    // 也不会越界到别的绑定格。
     expect(injectWritingSkillIntoTask(task('review-chapter'), ctx).skillName).toBeUndefined()
   })
 

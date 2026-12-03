@@ -1,7 +1,7 @@
 ---
 name: asset-fh-premise-premise
 display_name: 【风华出品】老福特脑洞生成器(第一步）
-description: y397888972 · concept／premise（只在指定注入点生效）
+description: y397888972 · concept／premise
 version: 1.0.0
 language: zh-CN
 stage: planning
@@ -17,17 +17,14 @@ skill_note: "一键生成100个老福特脑洞。"
 step: 1
 series: "【风华出品】老福特脑洞生成器"
 updated: "2025-09-08T05:20:21.000Z"
-applies_to: [generate-core-seed]
+retired: true
+retired_reason: "一次产 100 个书名与开篇，非单份故事前提"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。
 > 其中的【角色】【背景】【任务】【输出要求】描述的是**原作者的一次完整对话**，换一个项目就要重写。
 > 本项目已确认的事实、人物、情节与写作语言，以及 Pagekin 的输出合同，**始终高于下面任何一段**。
 > 文中若出现具体字数、章节标题格式、Markdown 禁令，一律以本次任务的合同为准。
-
-> **只在特定注入点生效**
-> 声明了 `applies_to`，只在 `generate-core-seed`（核心创意（一句话故事前提）） 注入。
-> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 生成100个随机热门核心梗，带有冲突性质的事件，能跟盗墓笔记、崩铁、原神里面的同人热梗，要热门角色！热点爆梗！鸡毛蒜皮的小事就不要写了。只生成标题就行，禁止ooc,禁止联动。。
 如：1.比如吴邪被抢车位【盗墓笔记】

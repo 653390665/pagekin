@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T10:32:32.779Z",
+  "generatedAt": "2026-12-03T16:24:59.357Z",
   "source": "data/prompt-assets",
   "assets": [
     {
@@ -12,7 +12,10 @@
       "skillId": "asset-fh-prose-prose",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 3079
+      "appliesTo": [
+        "chapter-draft"
+      ],
+      "skillBytes": 3438
     },
     {
       "name": "【风华出品】短篇拆文仿写",
@@ -36,14 +39,13 @@
       "dir": "analysis",
       "output": "analysis",
       "sourceBytes": 3000,
-      "disposition": "bound",
+      "disposition": "retired",
       "skillId": "asset-fh-analysis-analysis",
       "stage": "planning",
       "kind": "guidance",
-      "appliesTo": [
-        "generate-core-seed"
-      ],
-      "skillBytes": 4787,
+      "retired": true,
+      "retiredReason": "一次产 3 个故事 + 拆解报告，非单份故事前提",
+      "skillBytes": 4543,
       "line": "fh-short-paid"
     },
     {
@@ -77,7 +79,10 @@
       "skillId": "asset-fh-prose-prose-a90a9b",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 3207,
+      "appliesTo": [
+        "chapter-draft"
+      ],
+      "skillBytes": 3566,
       "line": "fh-short-paid"
     },
     {
@@ -137,7 +142,11 @@
       "skillId": "asset-fh-polish-revise",
       "stage": "refinement",
       "kind": "guidance",
-      "skillBytes": 2636
+      "appliesTo": [
+        "refine-draft",
+        "refine-from-review"
+      ],
+      "skillBytes": 2998
     },
     {
       "name": "【风华出品】根据卷纲生成15章大纲（第四步）",
@@ -178,7 +187,11 @@
       "skillId": "asset-fh-polish-revise-dfb8bd",
       "stage": "refinement",
       "kind": "guidance",
-      "skillBytes": 3177
+      "appliesTo": [
+        "refine-draft",
+        "refine-from-review"
+      ],
+      "skillBytes": 3539
     },
     {
       "name": "【风华出品】金牌主编审稿（第一步）",
@@ -190,7 +203,10 @@
       "skillId": "asset-fh-polish-review",
       "stage": "review",
       "kind": "guidance",
-      "skillBytes": 3255
+      "appliesTo": [
+        "review-chapter"
+      ],
+      "skillBytes": 3551
     },
     {
       "name": "【风华出品】老福特编辑审稿",
@@ -202,7 +218,10 @@
       "skillId": "asset-fh-polish-review-190f46",
       "stage": "review",
       "kind": "guidance",
-      "skillBytes": 1916,
+      "appliesTo": [
+        "review-chapter"
+      ],
+      "skillBytes": 2212,
       "line": "fh-lof"
     },
     {
@@ -245,14 +264,13 @@
       "dir": "concept",
       "output": "premise",
       "sourceBytes": 662,
-      "disposition": "bound",
+      "disposition": "retired",
       "skillId": "asset-fh-premise-premise",
       "stage": "planning",
       "kind": "guidance",
-      "appliesTo": [
-        "generate-core-seed"
-      ],
-      "skillBytes": 2074,
+      "retired": true,
+      "retiredReason": "一次产 100 个书名与开篇，非单份故事前提",
+      "skillBytes": 1826,
       "line": "fh-lof"
     },
     {
@@ -282,7 +300,10 @@
       "skillId": "asset-fh-prose-prose-3f0953",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 2078,
+      "appliesTo": [
+        "chapter-draft"
+      ],
+      "skillBytes": 2437,
       "line": "fh-lof"
     },
     {
@@ -324,7 +345,10 @@
       "skillId": "asset-fh-prose-prose-046d85",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 6027
+      "appliesTo": [
+        "chapter-draft"
+      ],
+      "skillBytes": 6386
     },
     {
       "name": "【风华出品】生成卷纲，并确定总章节数（第三步）",
@@ -380,14 +404,13 @@
       "dir": "macro",
       "output": "story-structure",
       "sourceBytes": 2296,
-      "disposition": "bound",
+      "disposition": "retired",
       "skillId": "asset-fh-outline-arch-8d45d8-2",
       "stage": "planning",
       "kind": "guidance",
-      "appliesTo": [
-        "generate-core-seed"
-      ],
-      "skillBytes": 4079,
+      "retired": true,
+      "retiredReason": "一次产 5 个写作脑洞，非单份故事前提",
+      "skillBytes": 3826,
       "line": "fh-private"
     },
     {
@@ -417,7 +440,10 @@
       "skillId": "asset-fh-prose-prose-8d45d8",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 14746,
+      "appliesTo": [
+        "chapter-draft"
+      ],
+      "skillBytes": 15105,
       "line": "fh-private"
     },
     {
@@ -430,7 +456,11 @@
       "skillId": "asset-fh-polish-revise-8d45d8",
       "stage": "refinement",
       "kind": "guidance",
-      "skillBytes": 3823,
+      "appliesTo": [
+        "refine-draft",
+        "refine-from-review"
+      ],
+      "skillBytes": 4185,
       "line": "fh-private"
     },
     {
@@ -457,14 +487,13 @@
       "dir": "concept",
       "output": "premise",
       "sourceBytes": 5830,
-      "disposition": "bound",
+      "disposition": "retired",
       "skillId": "asset-fh-premise-premise-8593ea",
       "stage": "planning",
       "kind": "guidance",
-      "appliesTo": [
-        "generate-core-seed"
-      ],
-      "skillBytes": 7246
+      "retired": true,
+      "retiredReason": "输出全篇仿写正文，不是故事前提（正文能力另见 chapter-draft 系列）",
+      "skillBytes": 7032
     },
     {
       "name": "【风华出品】一键润色降ai 1.0版本",
@@ -476,7 +505,11 @@
       "skillId": "asset-fh-polish-revise-af5ab7",
       "stage": "refinement",
       "kind": "guidance",
-      "skillBytes": 4511
+      "appliesTo": [
+        "refine-draft",
+        "refine-from-review"
+      ],
+      "skillBytes": 4873
     },
     {
       "name": "【风华出品】一键润色降ai 2.0版本",
@@ -488,7 +521,11 @@
       "skillId": "asset-fh-polish-revise-af68cf",
       "stage": "refinement",
       "kind": "guidance",
-      "skillBytes": 4605
+      "appliesTo": [
+        "refine-draft",
+        "refine-from-review"
+      ],
+      "skillBytes": 4967
     },
     {
       "name": "【风华出品】长短篇通用正文（最后一步）",
@@ -500,7 +537,10 @@
       "skillId": "asset-fh-prose-prose-84094f",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 4344
+      "appliesTo": [
+        "chapter-draft"
+      ],
+      "skillBytes": 4703
     },
     {
       "name": "【风华出品】长篇一键破解爆款小说并生成脑洞(第一步备用版）",
@@ -533,7 +573,10 @@
       "skillId": "asset-fh-prose-prose-5f64c5",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 4327
+      "appliesTo": [
+        "chapter-draft"
+      ],
+      "skillBytes": 4686
     },
     {
       "name": "【小飞鸡】爆款短篇第二步，生成短篇小说大纲",
@@ -562,7 +605,10 @@
       "skillId": "asset-xfj-prose-prose",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 14984,
+      "appliesTo": [
+        "chapter-draft"
+      ],
+      "skillBytes": 15343,
       "line": "xfj-short"
     },
     {
@@ -571,14 +617,13 @@
       "dir": "concept",
       "output": "premise",
       "sourceBytes": 4861,
-      "disposition": "bound",
+      "disposition": "retired",
       "skillId": "asset-xfj-premise-premise",
       "stage": "planning",
       "kind": "guidance",
-      "appliesTo": [
-        "generate-core-seed"
-      ],
-      "skillBytes": 6300,
+      "retired": true,
+      "retiredReason": "词条 + 详细脑洞，非单份故事前提",
+      "skillBytes": 6041,
       "line": "xfj-short"
     },
     {
@@ -600,7 +645,10 @@
       "skillId": "asset-xfj-prose-prose-d96dfd",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 4864,
+      "appliesTo": [
+        "chapter-draft"
+      ],
+      "skillBytes": 5223,
       "line": "xfj-long"
     },
     {
@@ -613,14 +661,13 @@
         "head": "[提示词核心安全协议 v3.1]",
         "bytes": 816
       },
-      "disposition": "bound",
+      "disposition": "retired",
       "skillId": "asset-xfj-premise-premise-d412b7",
       "stage": "planning",
       "kind": "guidance",
-      "appliesTo": [
-        "generate-core-seed"
-      ],
-      "skillBytes": 6872,
+      "retired": true,
+      "retiredReason": "一次产 5 个脑洞供挑选，非单份故事前提",
+      "skillBytes": 6622,
       "line": "xfj-long"
     },
     {
@@ -767,7 +814,10 @@
       "skillId": "asset-xfj-prose-prose-9c2a1d",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 15906,
+      "appliesTo": [
+        "chapter-draft"
+      ],
+      "skillBytes": 16265,
       "line": "xfj-long"
     },
     {
@@ -780,7 +830,10 @@
       "skillId": "asset-xfj-prose-prose-5fa295",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 6874,
+      "appliesTo": [
+        "chapter-draft"
+      ],
+      "skillBytes": 7233,
       "line": "xfj-long"
     },
     {
@@ -797,7 +850,11 @@
       "skillId": "asset-xfj-polish-revise",
       "stage": "refinement",
       "kind": "guidance",
-      "skillBytes": 11391,
+      "appliesTo": [
+        "refine-draft",
+        "refine-from-review"
+      ],
+      "skillBytes": 11753,
       "line": "xfj-long"
     },
     {
@@ -806,14 +863,13 @@
       "dir": "concept",
       "output": "golden-finger",
       "sourceBytes": 4618,
-      "disposition": "bound",
+      "disposition": "retired",
       "skillId": "asset-ok-premise-hook",
       "stage": "planning",
       "kind": "guidance",
-      "appliesTo": [
-        "generate-core-seed"
-      ],
-      "skillBytes": 5940
+      "retired": true,
+      "retiredReason": "产出金手指结构规范，不是故事前提",
+      "skillBytes": 5684
     },
     {
       "name": "短篇直出",
@@ -825,7 +881,10 @@
       "skillId": "asset-fh-prose-prose-386344",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 7220,
+      "appliesTo": [
+        "chapter-draft"
+      ],
+      "skillBytes": 7579,
       "line": "fh-short-paid"
     },
     {
@@ -838,7 +897,10 @@
       "skillId": "asset-fh-prose-prose-cba89c",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 4115
+      "appliesTo": [
+        "chapter-draft"
+      ],
+      "skillBytes": 4474
     },
     {
       "name": "番茄正文过保底2",
@@ -850,7 +912,10 @@
       "skillId": "asset-fh-prose-prose-a96afb",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 4324
+      "appliesTo": [
+        "chapter-draft"
+      ],
+      "skillBytes": 4683
     },
     {
       "name": "风华长篇大纲测试",
@@ -903,7 +968,10 @@
       "skillId": "asset-gg-prose-prose",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 2257
+      "appliesTo": [
+        "chapter-draft"
+      ],
+      "skillBytes": 2616
     },
     {
       "name": "锅盖男频正文直出《灵光版》",
@@ -915,7 +983,10 @@
       "skillId": "asset-gg-prose-prose-8e329f",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 3750
+      "appliesTo": [
+        "chapter-draft"
+      ],
+      "skillBytes": 4109
     },
     {
       "name": "锅盖润色扩写，去AI味《灵光版》",
@@ -927,7 +998,11 @@
       "skillId": "asset-gg-polish-revise",
       "stage": "refinement",
       "kind": "guidance",
-      "skillBytes": 2912
+      "appliesTo": [
+        "refine-draft",
+        "refine-from-review"
+      ],
+      "skillBytes": 3274
     },
     {
       "name": "乐乐乐专用正文提示词",
@@ -958,14 +1033,13 @@
       "dir": "concept",
       "output": "premise",
       "sourceBytes": 8013,
-      "disposition": "bound",
+      "disposition": "retired",
       "skillId": "asset-mty-premise-premise",
       "stage": "planning",
       "kind": "guidance",
-      "appliesTo": [
-        "generate-core-seed"
-      ],
-      "skillBytes": 9559
+      "retired": true,
+      "retiredReason": "需人机多轮互动，单次注入无法完成",
+      "skillBytes": 9303
     },
     {
       "name": "猫头鹰—短篇拆书",
@@ -1116,14 +1190,13 @@
       "dir": "setting",
       "output": "state-maintenance",
       "sourceBytes": 4407,
-      "disposition": "advisory",
+      "disposition": "retired",
       "skillId": "asset-ms-setting-state-cbe96e",
       "stage": "planning",
       "kind": "guidance",
-      "appliesTo": [
-        "generate-field-supporting-characters"
-      ],
-      "skillBytes": 6764,
+      "retired": true,
+      "retiredReason": "13 节系统档案（价格/规则/能力树），非人物人设",
+      "skillBytes": 6480,
       "line": "ms-pokemon",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1196,7 +1269,10 @@
       "skillId": "asset-ms-prose-prose",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 21173,
+      "appliesTo": [
+        "chapter-draft"
+      ],
+      "skillBytes": 21532,
       "line": "ms-pokemon"
     },
     {
@@ -1340,7 +1416,10 @@
       "skillId": "asset-ms-prose-prose-e09964",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 27292,
+      "appliesTo": [
+        "chapter-draft"
+      ],
+      "skillBytes": 27651,
       "line": "ms-cthulhu"
     },
     {
@@ -1428,7 +1507,10 @@
       "skillId": "asset-tm-prose-prose",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 1855
+      "appliesTo": [
+        "chapter-draft"
+      ],
+      "skillBytes": 2214
     },
     {
       "name": "天马-脑洞生成-番茄爆款",
@@ -1436,14 +1518,13 @@
       "dir": "concept",
       "output": "premise",
       "sourceBytes": 3176,
-      "disposition": "bound",
+      "disposition": "retired",
       "skillId": "asset-tm-premise-premise",
       "stage": "planning",
       "kind": "guidance",
-      "appliesTo": [
-        "generate-core-seed"
-      ],
-      "skillBytes": 4481
+      "retired": true,
+      "retiredReason": "一次产多个爆款脑洞，非单份故事前提",
+      "skillBytes": 4228
     },
     {
       "name": "天马-通用章节大纲",
@@ -1470,7 +1551,10 @@
       "skillId": "asset-ok-prose-prose",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 5167
+      "appliesTo": [
+        "chapter-draft"
+      ],
+      "skillBytes": 5526
     },
     {
       "name": "章纲自适应续写",
@@ -1482,7 +1566,10 @@
       "skillId": "asset-fh-prose-prose-9db042",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 4009
+      "appliesTo": [
+        "chapter-draft"
+      ],
+      "skillBytes": 4368
     },
     {
       "name": "fire定制大纲",
@@ -1507,14 +1594,13 @@
       "dir": "concept",
       "output": "premise",
       "sourceBytes": 5967,
-      "disposition": "bound",
+      "disposition": "retired",
       "skillId": "asset-xfj-premise-premise-09265c",
       "stage": "planning",
       "kind": "guidance",
-      "appliesTo": [
-        "generate-core-seed"
-      ],
-      "skillBytes": 7429,
+      "retired": true,
+      "retiredReason": "一次产 5 个英文创意，非单份故事前提",
+      "skillBytes": 7176,
       "line": "fire-en"
     },
     {
@@ -1592,7 +1678,10 @@
       "skillId": "asset-xfj-prose-prose-0923b4",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 9345,
+      "appliesTo": [
+        "chapter-draft"
+      ],
+      "skillBytes": 9704,
       "line": "fire-en"
     },
     {
@@ -1629,7 +1718,10 @@
       "skillId": "asset-lwl-prose-prose",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 3183
+      "appliesTo": [
+        "chapter-draft"
+      ],
+      "skillBytes": 3542
     },
     {
       "name": "lwl-爆款续写",
@@ -1641,7 +1733,10 @@
       "skillId": "asset-lwl-prose-prose-5a414a",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 4260
+      "appliesTo": [
+        "chapter-draft"
+      ],
+      "skillBytes": 4619
     },
     {
       "name": "lwl-顶级提示0.01",
@@ -1653,7 +1748,10 @@
       "skillId": "asset-lwl-prose-prose-fb2723",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 4759
+      "appliesTo": [
+        "chapter-draft"
+      ],
+      "skillBytes": 5118
     },
     {
       "name": "lwl-简介生成",
@@ -1670,14 +1768,13 @@
       "dir": "setting",
       "output": "character",
       "sourceBytes": 1000,
-      "disposition": "bound",
+      "disposition": "retired",
       "skillId": "asset-lwl-setting-cast",
       "stage": "planning",
       "kind": "guidance",
-      "appliesTo": [
-        "character-architecture-details"
-      ],
-      "skillBytes": 2314
+      "retired": true,
+      "retiredReason": "输出 characters[] JSON 数组（只含名字），非逐角色 7 短字段",
+      "skillBytes": 2048
     },
     {
       "name": "lwl-生成新角色",
@@ -1685,14 +1782,13 @@
       "dir": "setting",
       "output": "character",
       "sourceBytes": 2836,
-      "disposition": "bound",
+      "disposition": "retired",
       "skillId": "asset-lwl-setting-cast-150b21",
       "stage": "planning",
       "kind": "guidance",
-      "appliesTo": [
-        "character-architecture-details"
-      ],
-      "skillBytes": 4166
+      "retired": true,
+      "retiredReason": "输出带 type 的 JSON 数组，非逐角色 7 短字段",
+      "skillBytes": 3881
     },
     {
       "name": "lwl-世界观生成",
@@ -1744,7 +1840,11 @@
       "skillId": "asset-lwl-polish-revise",
       "stage": "refinement",
       "kind": "guidance",
-      "skillBytes": 1729
+      "appliesTo": [
+        "refine-draft",
+        "refine-from-review"
+      ],
+      "skillBytes": 2091
     },
     {
       "name": "lwl-章节列表生成",
@@ -1771,7 +1871,10 @@
       "skillId": "asset-lwl-prose-prose-5c7f1e",
       "stage": "drafting",
       "kind": "guidance",
-      "skillBytes": 1829
+      "appliesTo": [
+        "chapter-draft"
+      ],
+      "skillBytes": 2188
     },
     {
       "name": "lwl-AI润色指令",
@@ -1783,7 +1886,11 @@
       "skillId": "asset-lwl-polish-revise-c10042",
       "stage": "refinement",
       "kind": "guidance",
-      "skillBytes": 2384
+      "appliesTo": [
+        "refine-draft",
+        "refine-from-review"
+      ],
+      "skillBytes": 2746
     }
   ],
   "variants": [
@@ -2116,10 +2223,11 @@
     "assets": 114,
     "entries": 114,
     "byDisposition": {
-      "bound": 87,
+      "bound": 75,
+      "retired": 13,
       "excluded": 5,
       "release": 10,
-      "advisory": 9,
+      "advisory": 8,
       "split": 1,
       "guarded": 2
     },
@@ -2128,7 +2236,7 @@
     "styleSkills": 4,
     "files": 122,
     "sourceBytes": 924648,
-    "skillBytes": 1316784,
+    "skillBytes": 1326647,
     "strippedProtocolBytes": 7213,
     "strippedRefusalBytes": 1686,
     "refusalSentences": 31,
@@ -2201,19 +2309,22 @@
           "循环（第 11 章起）",
           "【小飞鸡】长篇通用章纲_剧情点管够_"
         ],
-        "drafting/*": [
+        "chapter-draft": [
           "【小飞鸡】番茄长篇正文通用",
           "【小飞鸡】长篇正文_配套使用_",
           "【小飞鸡】长篇正文~超强口语化推进剧情"
         ],
-        "refinement/*": [
+        "refine-draft": [
+          "【小飞鸡】正文去AI高频词+润色"
+        ],
+        "refine-from-review": [
           "【小飞鸡】正文去AI高频词+润色"
         ]
       },
       "injectionPointsWithSeveral": [
         "generate-field-supporting-characters",
         "chapter-blueprint-directory",
-        "drafting/*"
+        "chapter-draft"
       ],
       "mutexSlots": [],
       "steps": [
@@ -2222,7 +2333,7 @@
           "asset": "【小飞鸡】五个长篇脑洞任你挑~开书没灵感？用我！",
           "use": "开书前一次",
           "note": "从零生成 5 个男频长篇创意；也可跳过，直接自己定创意。",
-          "disposition": "bound",
+          "disposition": "retired",
           "slots": [
             "planning/guidance"
           ],
@@ -2394,7 +2505,7 @@
         "plot-outline:chapter": [
           "【小飞鸡】爆款短篇第二步，生成短篇小说大纲"
         ],
-        "drafting/*": [
+        "chapter-draft": [
           "【小飞鸡】爆款短篇第三步，直出知乎风短篇！五个书名+简介+导语+正文+金句"
         ]
       },
@@ -2405,7 +2516,7 @@
           "step": 1,
           "asset": "【小飞鸡】爆款短篇第一步，词条+详细脑洞生成",
           "use": "开书前一次",
-          "disposition": "bound",
+          "disposition": "retired",
           "slots": [
             "planning/guidance"
           ],
@@ -2501,7 +2612,7 @@
           "循环（第 11 章起）",
           "fire定制章纲"
         ],
-        "drafting/*": [
+        "chapter-draft": [
           "fire定制正文"
         ]
       },
@@ -2515,7 +2626,7 @@
           "step": 1,
           "asset": "fire定制脑洞",
           "use": "开书前一次",
-          "disposition": "bound",
+          "disposition": "retired",
           "slots": [
             "planning/guidance"
           ],
@@ -2660,7 +2771,7 @@
           "大纲驱动（第 11 章起）",
           "沐殇专用克苏鲁章纲"
         ],
-        "drafting/*": [
+        "chapter-draft": [
           "沐殇专用克苏鲁正文"
         ],
         "generate-field-supporting-characters": [
@@ -2822,7 +2933,7 @@
           "大纲驱动（第 11 章起）",
           "沐殇专用宝可梦章纲"
         ],
-        "drafting/*": [
+        "chapter-draft": [
           "沐殇专用宝可梦正文"
         ],
         "generate-field-supporting-characters": [
@@ -2903,7 +3014,7 @@
           "step": 6,
           "asset": "沐殇专用宝可梦系统信息卡",
           "use": "设定变化时",
-          "disposition": "advisory",
+          "disposition": "retired",
           "slots": [
             "planning/guidance"
           ],
@@ -3165,13 +3276,13 @@
         "plot-outline:chapter": [
           "【风华出品】短篇专用大纲生成（第二步）"
         ],
-        "drafting/*": [
+        "chapter-draft": [
           "【风华出品】短篇专用，一键生成正文（第三步）",
           "短篇直出"
         ]
       },
       "injectionPointsWithSeveral": [
-        "drafting/*"
+        "chapter-draft"
       ],
       "mutexSlots": [
         "drafting"
@@ -3181,7 +3292,7 @@
           "step": 1,
           "asset": "【风华出品】短篇专属一键破解爆款小说并生成脑洞(第一步）",
           "use": "开书前一次",
-          "disposition": "bound",
+          "disposition": "retired",
           "slots": [
             "planning/guidance"
           ],
@@ -3306,16 +3417,19 @@
           "【风华出品】私有化流程3"
         ],
         "chapter-draft": [
-          "【风华出品】短篇拆文仿写"
-        ],
-        "drafting/*": [
+          "【风华出品】短篇拆文仿写",
           "【风华出品】私有化流程4"
         ],
-        "refinement/*": [
+        "refine-draft": [
+          "【风华出品】私有化流程5"
+        ],
+        "refine-from-review": [
           "【风华出品】私有化流程5"
         ]
       },
-      "injectionPointsWithSeveral": [],
+      "injectionPointsWithSeveral": [
+        "chapter-draft"
+      ],
       "mutexSlots": [],
       "steps": [
         {
@@ -3336,7 +3450,7 @@
           "asset": "【风华出品】私有化流程2",
           "use": "开书前一次",
           "note": "根据【例文拆书】+【融梗】重生脑洞。",
-          "disposition": "bound",
+          "disposition": "retired",
           "slots": [
             "planning/guidance"
           ],
@@ -3450,10 +3564,10 @@
           "【风华出品】老福特观影大纲(第二步）③",
           "【风华出品】老福特乙女大纲(第二步）④"
         ],
-        "drafting/*": [
+        "chapter-draft": [
           "【风华出品】老福特通用正文（第三步）"
         ],
-        "review/*": [
+        "review-chapter": [
           "【风华出品】老福特编辑审稿"
         ]
       },
@@ -3467,7 +3581,7 @@
           "step": 1,
           "asset": "【风华出品】老福特脑洞生成器(第一步）",
           "use": "开书前一次",
-          "disposition": "bound",
+          "disposition": "retired",
           "slots": [
             "planning/guidance"
           ],
@@ -4106,14 +4220,6 @@
     "files": 122
   },
   "appliesTo": {
-    "【小飞鸡】五个长篇脑洞任你挑~开书没灵感？用我！": {
-      "points": [
-        "generate-core-seed"
-      ],
-      "skillIds": [
-        "asset-xfj-premise-premise-d412b7"
-      ]
-    },
     "【小飞鸡】长篇超宏大世界观": {
       "points": [
         "generate-world-building"
@@ -4239,14 +4345,6 @@
         "asset-xfj-beats-beats-574600"
       ]
     },
-    "fire定制脑洞": {
-      "points": [
-        "generate-core-seed"
-      ],
-      "skillIds": [
-        "asset-xfj-premise-premise-09265c"
-      ]
-    },
     "fire定制世界观": {
       "points": [
         "generate-world-building"
@@ -4324,14 +4422,6 @@
         "asset-ms-setting-state-226ef4"
       ]
     },
-    "沐殇专用宝可梦系统信息卡": {
-      "points": [
-        "generate-field-supporting-characters"
-      ],
-      "skillIds": [
-        "asset-ms-setting-state-cbe96e"
-      ]
-    },
     "沐殇专用宝可梦配角信息卡": {
       "points": [
         "generate-field-supporting-characters"
@@ -4364,70 +4454,6 @@
         "asset-gg-analysis-analysis"
       ]
     },
-    "【风华出品】短篇专属一键破解爆款小说并生成脑洞(第一步）": {
-      "points": [
-        "generate-core-seed"
-      ],
-      "skillIds": [
-        "asset-fh-analysis-analysis"
-      ]
-    },
-    "【风华出品】老福特脑洞生成器(第一步）": {
-      "points": [
-        "generate-core-seed"
-      ],
-      "skillIds": [
-        "asset-fh-premise-premise"
-      ]
-    },
-    "【风华出品】一键融梗换心": {
-      "points": [
-        "generate-core-seed"
-      ],
-      "skillIds": [
-        "asset-fh-premise-premise-8593ea"
-      ]
-    },
-    "【小飞鸡】爆款短篇第一步，词条+详细脑洞生成": {
-      "points": [
-        "generate-core-seed"
-      ],
-      "skillIds": [
-        "asset-xfj-premise-premise"
-      ]
-    },
-    "爆款-番茄风【金手指】": {
-      "points": [
-        "generate-core-seed"
-      ],
-      "skillIds": [
-        "asset-ok-premise-hook"
-      ]
-    },
-    "猫头鹰-短篇故事脑洞生成（需人机互动,小白勿用）": {
-      "points": [
-        "generate-core-seed"
-      ],
-      "skillIds": [
-        "asset-mty-premise-premise"
-      ]
-    },
-    "天马-脑洞生成-番茄爆款": {
-      "points": [
-        "generate-core-seed"
-      ],
-      "skillIds": [
-        "asset-tm-premise-premise"
-      ]
-    },
-    "【风华出品】私有化流程2": {
-      "points": [
-        "generate-core-seed"
-      ],
-      "skillIds": [
-        "asset-fh-outline-arch-8d45d8-2"
-      ]
-    },
     "【风华出品】世界观生成器（第二步）": {
       "points": [
         "generate-world-building"
@@ -4442,22 +4468,6 @@
       ],
       "skillIds": [
         "asset-lwl-setting-world"
-      ]
-    },
-    "lwl-生成角色": {
-      "points": [
-        "character-architecture-details"
-      ],
-      "skillIds": [
-        "asset-lwl-setting-cast"
-      ]
-    },
-    "lwl-生成新角色": {
-      "points": [
-        "character-architecture-details"
-      ],
-      "skillIds": [
-        "asset-lwl-setting-cast-150b21"
       ]
     },
     "【风华出品】短篇专用大纲生成（第二步）": {
@@ -4616,6 +4626,311 @@
       ],
       "skillIds": [
         "asset-fh-beats-beats"
+      ]
+    },
+    "【风华出品】超强文风自适应续写": {
+      "points": [
+        "chapter-draft"
+      ],
+      "skillIds": [
+        "asset-fh-prose-prose"
+      ]
+    },
+    "【风华出品】女频过七猫保底": {
+      "points": [
+        "chapter-draft"
+      ],
+      "skillIds": [
+        "asset-fh-prose-prose-046d85"
+      ]
+    },
+    "短篇直出": {
+      "points": [
+        "chapter-draft"
+      ],
+      "skillIds": [
+        "asset-fh-prose-prose-386344"
+      ]
+    },
+    "【风华出品】老福特通用正文（第三步）": {
+      "points": [
+        "chapter-draft"
+      ],
+      "skillIds": [
+        "asset-fh-prose-prose-3f0953"
+      ]
+    },
+    "【风华出品】自用长篇正文": {
+      "points": [
+        "chapter-draft"
+      ],
+      "skillIds": [
+        "asset-fh-prose-prose-5f64c5"
+      ]
+    },
+    "【风华出品】长短篇通用正文（最后一步）": {
+      "points": [
+        "chapter-draft"
+      ],
+      "skillIds": [
+        "asset-fh-prose-prose-84094f"
+      ]
+    },
+    "【风华出品】私有化流程4": {
+      "points": [
+        "chapter-draft"
+      ],
+      "skillIds": [
+        "asset-fh-prose-prose-8d45d8"
+      ]
+    },
+    "章纲自适应续写": {
+      "points": [
+        "chapter-draft"
+      ],
+      "skillIds": [
+        "asset-fh-prose-prose-9db042"
+      ]
+    },
+    "【风华出品】短篇专用，一键生成正文（第三步）": {
+      "points": [
+        "chapter-draft"
+      ],
+      "skillIds": [
+        "asset-fh-prose-prose-a90a9b"
+      ]
+    },
+    "番茄正文过保底2": {
+      "points": [
+        "chapter-draft"
+      ],
+      "skillIds": [
+        "asset-fh-prose-prose-a96afb"
+      ]
+    },
+    "番茄正文过保底": {
+      "points": [
+        "chapter-draft"
+      ],
+      "skillIds": [
+        "asset-fh-prose-prose-cba89c"
+      ]
+    },
+    "锅盖第一人称短片写作（3500字内）《灵光版》": {
+      "points": [
+        "chapter-draft"
+      ],
+      "skillIds": [
+        "asset-gg-prose-prose"
+      ]
+    },
+    "锅盖男频正文直出《灵光版》": {
+      "points": [
+        "chapter-draft"
+      ],
+      "skillIds": [
+        "asset-gg-prose-prose-8e329f"
+      ]
+    },
+    "lwl-爆款短篇仿写与黄金开篇": {
+      "points": [
+        "chapter-draft"
+      ],
+      "skillIds": [
+        "asset-lwl-prose-prose"
+      ]
+    },
+    "lwl-爆款续写": {
+      "points": [
+        "chapter-draft"
+      ],
+      "skillIds": [
+        "asset-lwl-prose-prose-5a414a"
+      ]
+    },
+    "lwl-知乎短文": {
+      "points": [
+        "chapter-draft"
+      ],
+      "skillIds": [
+        "asset-lwl-prose-prose-5c7f1e"
+      ]
+    },
+    "lwl-顶级提示0.01": {
+      "points": [
+        "chapter-draft"
+      ],
+      "skillIds": [
+        "asset-lwl-prose-prose-fb2723"
+      ]
+    },
+    "沐殇专用宝可梦正文": {
+      "points": [
+        "chapter-draft"
+      ],
+      "skillIds": [
+        "asset-ms-prose-prose"
+      ]
+    },
+    "沐殇专用克苏鲁正文": {
+      "points": [
+        "chapter-draft"
+      ],
+      "skillIds": [
+        "asset-ms-prose-prose-e09964"
+      ]
+    },
+    "一次一章-【续写】": {
+      "points": [
+        "chapter-draft"
+      ],
+      "skillIds": [
+        "asset-ok-prose-prose"
+      ]
+    },
+    "天马-番茄短篇-清澈版": {
+      "points": [
+        "chapter-draft"
+      ],
+      "skillIds": [
+        "asset-tm-prose-prose"
+      ]
+    },
+    "【小飞鸡】爆款短篇第三步，直出知乎风短篇！五个书名+简介+导语+正文+金句": {
+      "points": [
+        "chapter-draft"
+      ],
+      "skillIds": [
+        "asset-xfj-prose-prose"
+      ]
+    },
+    "fire定制正文": {
+      "points": [
+        "chapter-draft"
+      ],
+      "skillIds": [
+        "asset-xfj-prose-prose-0923b4"
+      ]
+    },
+    "【小飞鸡】长篇正文~超强口语化推进剧情": {
+      "points": [
+        "chapter-draft"
+      ],
+      "skillIds": [
+        "asset-xfj-prose-prose-5fa295"
+      ]
+    },
+    "【小飞鸡】长篇正文_配套使用_": {
+      "points": [
+        "chapter-draft"
+      ],
+      "skillIds": [
+        "asset-xfj-prose-prose-9c2a1d"
+      ]
+    },
+    "【小飞鸡】番茄长篇正文通用": {
+      "points": [
+        "chapter-draft"
+      ],
+      "skillIds": [
+        "asset-xfj-prose-prose-d96dfd"
+      ]
+    },
+    "【风华出品】金牌主编审稿（第一步）": {
+      "points": [
+        "review-chapter"
+      ],
+      "skillIds": [
+        "asset-fh-polish-review"
+      ]
+    },
+    "【风华出品】老福特编辑审稿": {
+      "points": [
+        "review-chapter"
+      ],
+      "skillIds": [
+        "asset-fh-polish-review-190f46"
+      ]
+    },
+    "【风华出品】对话情绪拉扯增幅器": {
+      "points": [
+        "refine-draft",
+        "refine-from-review"
+      ],
+      "skillIds": [
+        "asset-fh-polish-revise"
+      ]
+    },
+    "【风华出品】私有化流程5": {
+      "points": [
+        "refine-draft",
+        "refine-from-review"
+      ],
+      "skillIds": [
+        "asset-fh-polish-revise-8d45d8"
+      ]
+    },
+    "【风华出品】一键润色降ai 1.0版本": {
+      "points": [
+        "refine-draft",
+        "refine-from-review"
+      ],
+      "skillIds": [
+        "asset-fh-polish-revise-af5ab7"
+      ]
+    },
+    "【风华出品】一键润色降ai 2.0版本": {
+      "points": [
+        "refine-draft",
+        "refine-from-review"
+      ],
+      "skillIds": [
+        "asset-fh-polish-revise-af68cf"
+      ]
+    },
+    "【风华出品】黄金手术刀": {
+      "points": [
+        "refine-draft",
+        "refine-from-review"
+      ],
+      "skillIds": [
+        "asset-fh-polish-revise-dfb8bd"
+      ]
+    },
+    "锅盖润色扩写，去AI味《灵光版》": {
+      "points": [
+        "refine-draft",
+        "refine-from-review"
+      ],
+      "skillIds": [
+        "asset-gg-polish-revise"
+      ]
+    },
+    "lwl-网络流行语和热门梗润色": {
+      "points": [
+        "refine-draft",
+        "refine-from-review"
+      ],
+      "skillIds": [
+        "asset-lwl-polish-revise"
+      ]
+    },
+    "lwl-AI润色指令": {
+      "points": [
+        "refine-draft",
+        "refine-from-review"
+      ],
+      "skillIds": [
+        "asset-lwl-polish-revise-c10042"
+      ]
+    },
+    "【小飞鸡】正文去AI高频词+润色": {
+      "points": [
+        "refine-draft",
+        "refine-from-review"
+      ],
+      "skillIds": [
+        "asset-xfj-polish-revise"
       ]
     }
   }

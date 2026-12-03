@@ -1,7 +1,7 @@
 ---
 name: asset-fh-polish-revise-af5ab7
 display_name: 【风华出品】一键润色降ai 1.0版本
-description: y397888972 · editing／revision
+description: y397888972 · editing／revision（只在指定注入点生效）
 version: 1.0.0
 language: zh-CN
 stage: refinement
@@ -15,12 +15,17 @@ line_label: "散件（不属于任何产品线）"
 skill_note: "“请将以下文本进行精炼和优化，目标是：加快叙事节奏，增强语言的冲击力和戏剧张力。"
 series: "【风华出品】一键润色降ai 1.0版本"
 updated: "2026-07-06T13:11:25.000Z"
+applies_to: [refine-draft, refine-from-review]
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。
 > 其中的【角色】【背景】【任务】【输出要求】描述的是**原作者的一次完整对话**，换一个项目就要重写。
 > 本项目已确认的事实、人物、情节与写作语言，以及 Pagekin 的输出合同，**始终高于下面任何一段**。
 > 文中若出现具体字数、章节标题格式、Markdown 禁令，一律以本次任务的合同为准。
+
+> **只在特定注入点生效**
+> 声明了 `applies_to`，只在 `refine-draft`（修稿）、`refine-from-review`（按审稿意见修稿） 注入。
+> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 先保留原文剧情设定和功能设定。
 
