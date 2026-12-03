@@ -104,8 +104,33 @@ describe('writing skill project bindings', () => {
     )
   })
 
-  it('freezes the selected compatible skill content for one workflow start', async () => {
+  it('freezes a limited purpose set without being derailed by an unrelated broken binding', async () => {
+    // 设定页改「世界观」时，不该因为别的格子残留了已卸载的 Skill 就整体失败。
     invokeWithProjectSession.mockResolvedValue({
+      success: true,
+      content: JSON.stringify({
+        version: 3,
+        bindings: {
+          'generate-world-building': { guidance: 'builtin:long-form-continuity' },
+          'chapter-draft': { guidance: 'user:uninstalled-skill' },
+        },
+      }),
+    })
+
+    const { skillRegistry } = await import('../skill-registry')
+    const { freezeWritingSkillsSnapshot } = await import('../writing-skill-bindings')
+    await skillRegistry.loadAll()
+
+    // 限定范围：只冻结这一步，残留的坏绑定不参与，所以正常返回。
+    const scoped = await freezeWritingSkillsSnapshot(session, 'en-US', ['generate-world-building'])
+    expect(Object.keys(scoped)).toEqual(['generate-world-building'])
+    expect(scoped['generate-world-building']?.guidance?.skillId).toBe('builtin:long-form-continuity')
+
+    // 全量冻结仍会拦下坏配置——工作流启动前该知道的事情不能被吞掉。
+    await expect(freezeWritingSkillsSnapshot(session, 'en-US')).rejects.toThrow(/uninstalled-skill/)
+  })
+
+  it('freezes the selected compatible skill content for one workflow start', async () => {    invokeWithProjectSession.mockResolvedValue({
       success: true,
       content: JSON.stringify({ version: 1, bindings: { refinement: 'builtin:natural-prose-refinement' } }),
     })

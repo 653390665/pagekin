@@ -273,11 +273,23 @@ export async function freezeWritingSkill(
 export async function freezeWritingSkillsSnapshot(
   projectSession: ProjectSessionContext,
   writingLanguage: WritingLanguage,
+  /**
+   * 只冻结这些注入点的绑定（含前缀回退命中它们的键）。
+   *
+   * 设定页单字段生成不该被别处的坏绑定连坐：`freezeWritingSkillsSnapshot` 遇到
+   * 已卸载的 Skill 会抛错，若不限范围，一份残留的 `chapter-draft` 绑定就会让
+   * 「改世界观」这种毫无关系的字段也生成失败。工作流仍走全量（一次跑多步，
+   * 哪一步的绑定坏了本来就该在启动前拦下）。
+   */
+  onlyPurposes?: readonly string[],
 ): Promise<FrozenWritingSkillSnapshot> {
   await skillRegistry.loadAll()
   const { bindings } = await loadWritingSkillBindings(projectSession)
   const snapshot: Record<string, Partial<Record<WritingSkillKind, FrozenWritingSkill>>> = {}
   for (const purpose of WRITING_SKILL_PURPOSES) {
+    if (onlyPurposes && !onlyPurposes.some(target =>
+      // 方向要和 resolveWritingSkillSlot 一致：绑定键是前缀，命中的是真实 purpose。
+      purpose === target || target.startsWith(`${purpose}-`) || target.startsWith(`${purpose}:`))) continue
     const slot = bindings[purpose]
     if (!slot) continue
     const frozen: Partial<Record<WritingSkillKind, FrozenWritingSkill>> = {}

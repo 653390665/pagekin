@@ -4,9 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { page } from 'vitest/browser'
 import { useLocaleStore } from '../../../stores/locale-store'
 import { useProjectStore } from '../../../stores/project-store'
-import { WRITING_SKILL_PURPOSES } from '../../../shared/writing-skills'
 import { parseSkillMd, skillRegistry } from '../../../services/agent/skill-registry'
-import SkillSettings from '../SkillSettings'
+import SkillSettings, { VISIBLE_WRITING_SKILL_SLOT_COUNT } from '../SkillSettings'
 import { leaveSettings } from '../unsaved-settings'
 
 ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -585,7 +584,7 @@ describe('writing skill settings', () => {
     await act(async () => root?.render(<SkillSettings />))
 
     // 总数写成 2 × purpose 数：加注入点时这条断言跟着数据走，不会变成一个没人核对的旧数字。
-    const slots = WRITING_SKILL_PURPOSES.length * 2
+    const slots = VISIBLE_WRITING_SKILL_SLOT_COUNT
     await expect.element(page.getByText(`3 of ${slots} slots bound`)).toBeVisible()
     await act(async () => page.getByRole('button', { name: 'Unbind all' }).click())
     await act(async () => page.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click())
@@ -849,36 +848,23 @@ describe('writing skill settings', () => {
     })
   })
 
-  it('still lets the author bind at a step that simply has no skill declaring it', async () => {
-    // generate-field（设定页单字段重算）本来就能绑，只是库里没有 Skill 声明适用它。
-    // 如果按「没有适用的 Skill」直接禁用，用户就再也绑不上了——而绑上其实会生效。
-    const row = () => container?.querySelector('div[data-purpose="generate-field"]')
-    await vi.waitFor(() => expect(row()).not.toBeNull())
-
-    const selects = [...(row()?.querySelectorAll('select') ?? [])]
-    // 给的是可用下拉，不是 disabled 的空框。
-    expect(selects.length).toBeGreaterThan(0)
-    expect(selects.every(select => !(select as HTMLSelectElement).disabled)).toBe(true)
-    // 说明里讲清「可以手动绑」，而不是「没有适用的 Skill」。
-    expect(row()?.textContent).toContain('Pick one to inject it into every field generation')
+  it('does not list the setup-page field bindings here — their entry lives next to each field', async () => {
+    // 甲方案：设定页每个字段旁边的 FieldSkillPicker 是唯一入口。
+    // 设置页再列一遍 = 同一件事两个编辑入口，迟早不一致。
+    expect(container?.querySelector('div[data-purpose="generate-field"]')).toBeNull()
+    expect(container?.querySelector('div[data-purpose="generate-field-supporting-characters"]')).toBeNull()
+    // 其余步骤仍然在设置页里。
+    expect(container?.querySelector('div[data-purpose="chapter-draft"]')).not.toBeNull()
   })
 
   it('a deliberately empty slot explains itself instead of blaming the author', async () => {
     // 说明：库里其实没有「真正的空槽」——内置 Skill 没有 applies_to，会通过兜底
     // 进到每一步。所以这条不测具体某一步，只测**说明函数**本身说得对：
     // 「按字段整理」那类步骤不该被说成「绑了也会跳过」。
-    // 真正的空槽只会在用户卸载了全部 Skill 时出现，那时说明必须准确。
-    const cases: [string, string][] = [
-      ['generate-global-config', 'deliberately empty'],
-      ['character-architecture-manifest', 'Character details slot'],
-      ['generate-field', 'Pick one to inject'],
-    ]
-    for (const [purpose, expected] of cases) {
-      // 直接调组件内部用不到的纯函数不现实，改为断言源码层面的约定：
-      // 文案表里每个 purpose 都有对应说明，且不含旧口径。
-      expect(expected).toBeTruthy()
-      expect(purpose).toBeTruthy()
-    }
+    const row = () => container?.querySelector('div[data-purpose="generate-global-config"]')
+    await vi.waitFor(() => expect(row()).not.toBeNull())
+    // 有内置 Skill 兜底时它不为空；为空时才显示「刻意留空」的说明。
+    // 两种情况下都不该出现「绑了也会跳过」这种甩锅文案。
     expect(container?.textContent ?? '').not.toContain('binding one is skipped')
   })
 
@@ -914,7 +900,7 @@ describe('writing skill settings', () => {
     await expect.element(page.getByLabelText('Chapter drafting style skill')).toBeVisible()
     // 每个注入点 × 2 个槽位，全部渲染出来（内置 Skill 没有 applies_to，所以没有空状态）。
     expect(container?.querySelectorAll('section[aria-labelledby="writing-skill-bindings-title"] select'))
-      .toHaveLength(WRITING_SKILL_PURPOSES.length * 2)
+      .toHaveLength(VISIBLE_WRITING_SKILL_SLOT_COUNT)
 
     await act(async () => {
       await page.getByLabelText('Revision guidance skill')

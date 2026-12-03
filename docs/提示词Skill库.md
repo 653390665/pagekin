@@ -221,8 +221,9 @@ applies_to: [generate-plot-architecture]
 没有 Skill 时这条请求已经占 12.1KB，只剩约 20.2KB。ms-* 与 fire 那批 planning Skill
 动辄 20–52KB，绑上就 `PromptBudgetExhaustedError`——不是降级，是直接失败。
 
-当前 **131 条资产（122 份 Skill 全部声明）** 都有 `applies_to`——planning 阶段
-**已经不存在「全注入」的 Skill**。
+当前 **planning 阶段的 59 条资产全部有 `applies_to`**——这个阶段
+**已经不存在「全注入」的 Skill**。drafting / refinement / review 仍是按阶段兜底
+（28 / 9 / 2 条），因为那三段本来就一个阶段一个注入点，绑一份就只影响那一格。
 
 ## 四、散件归属：30 份「全注入」补上了声明
 
@@ -532,18 +533,38 @@ format: long          # long / short / universal
 
 ---
 
-## 九、角色卡撞 120 字上限：用现有字段绕过，不改代码
+## 九、角色卡撞 120 字上限：用自由文本字段承接，不改代码
 
-`长篇角色卡生成` 的模式一要求 11 栏详细档案（含他人评价、三层目标、关系细节）。
+`长篇角色卡生成` 的模式一要求十几栏详细档案（含他人评价、三层目标、关系细节）。
 Pagekin 的角色记录只有 7 个长文本字段，且**校验路径分两种**：
 
 | 路径 | 上限 | 位置 |
 |---|---|---|
 | 粘贴 / 导入角色卡 | **每字段 120 字**（超了截断） | `character-proposal-parser.ts` 的 `version 1` |
 | 架构生成（`character-architecture`） | 无硬校验 | `version 2`，只在 prompt 里写「约 120 字符」 |
-| **`protagonistProfile`（设定 → 主角）** | **无上限** | 自由文本，规划和写稿都作为作者事实注入 |
+| **`protagonistProfile`（设定 → 主角人设）** | **无上限** | 自由文本，规划和写稿都作为作者事实注入 |
+| **`supportingCharacters`（设定 → 配角与人设补充）** | **无上限** | 同上；角色卡档案的正式落点 |
 
-所以：**完整 11 栏档案写进「设定 → 主角」**，角色记录只放压缩后的 7 个字段。
+### 角色卡绑定在哪
+
+8 份角色卡（克苏鲁 ×2、宝可梦 ×4、小飞鸡长篇角色卡、fire角色定制）都声明：
+
+```
+applies_to: [generate-field-supporting-characters]
+```
+
+**不是** `character-architecture-details`。那一步只收 7 个短字段、每字段约 120 字，
+十几栏档案塞进去会被压坏；也不是整个 `generate-field`——那一格覆盖 9 个字段，
+把 10.6KB 的角色卡绑上去，生成「书名」那种短字段时也会注入，既浪费又干扰任务。
+
+绑定入口在**设定页「配角与人设补充」那一行下面**，不在设置页。
+设置页不列 `generate-field*` 两格，避免同一件事有两个编辑入口。
+
+> 这条链路有测试守着：`generateField` 必须先 `freezeWritingSkillsSnapshot` 再 `execute`。
+> 少了它，`callLLM` 的 `writingSkill: true` 读到的是空的 `context.writingSkills`，
+> Skill 会被静默忽略——界面上绑得好好的，生成结果却毫无变化。
+> 见 `src/__tests__/generate-field-skill-snapshot-wiring.test.ts`。
+
 两条角色卡 Skill 的开头都写了这段说明，避免你直接把档案粘进「导入角色卡」被截成 120 字。
 
 ---
@@ -623,7 +644,7 @@ planning Skill 必须写 `applies_to` 把自己从这两步里排除。
 
 ---
 
-## 十二、绑定粒度：16 个注入点，不是 4 个阶段
+## 十二、绑定粒度：19 个注入点，不是 4 个阶段
 
 绑定文件 **v3** 改成「一注入点一格」：
 
@@ -662,11 +683,20 @@ chapter-blueprint-directory:compact-single:chapter-2 → chapter-blueprint-direc
 
 ### 设置页怎么摆
 
-32 个下拉（16 注入点 × 方法/风格）平铺是没法用的。默认只显示**声明了 `applies_to` 且
-覆盖当前注入点**的候选，「其他」折叠起来点开才看。已绑定的那份即使不适用也始终可见，
-否则解不了绑。
+设置页列 17 个注入点（19 个减 2），每格方法/风格两个下拉，共 34 个。
+平铺是没法用的：默认只显示**声明了 `applies_to` 且覆盖当前注入点**的候选，
+「其他」折叠起来点开才看。已绑定的那份即使不适用也始终可见，否则解不了绑。
 
-一个注入点如果一份适用候选都没有，直接显示「没有适用的 Skill」并禁用，而不是给两个空下拉。
+**有两格不在设置页**：`generate-field` 和 `generate-field-supporting-characters`。
+它们的生成入口是设定页每个字段的「AI 生成」，对应的绑定入口就放在那个字段下面
+（「选一份 Skill…」）。设置页里那一行写着「重算单个字段」，作者根本看不出它对应
+界面上的哪个输入框——放两个入口，迟早会不一致。设置页的「共 N 格」计数也不含这两格。
+
+一个注入点如果一份适用候选都没有，分两种情形：
+
+- **本来就该空**（全局配置、角色清单、导入反推）：直接说明原因，不给空下拉。
+- **能绑但没人声明**（`import-inference` 等）：给可用的下拉，否则看到「没有适用的 Skill」
+  就再也绑不上——而绑上其实会生效。
 
 ### 输出形状桥接：让 12 份章纲从「不可用」变「可用」
 

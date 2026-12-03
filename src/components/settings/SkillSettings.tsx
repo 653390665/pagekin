@@ -77,6 +77,22 @@ const PURPOSE_COPY: Record<WritingSkillPurpose, readonly [string, string]> = {
  */
 export const WRITING_SKILL_SLOT_COUNT = WRITING_SKILL_PURPOSES.length * 2
 
+/**
+ * 绑定入口不在这张设置页上的注入点。
+ *
+ * `generate-field-*` 那几格是设定页每个字段的「AI 生成」，入口放在字段本人旁边
+ * （`FieldSkillPicker`）。设置页不列它们，计数也不算它们。
+ * 测试与组件共用这一份，避免两边各写一个数字。
+ */
+export const BINDING_UI_LIVES_ELSEWHERE: ReadonlySet<WritingSkillPurpose> = new Set<WritingSkillPurpose>([
+  'generate-field',
+  'generate-field-supporting-characters',
+])
+
+/** 这张设置页上真正渲染的槽位数（注入点 × 2，排除入口不在这里的）。 */
+export const VISIBLE_WRITING_SKILL_SLOT_COUNT =
+  (WRITING_SKILL_PURPOSES.length - BINDING_UI_LIVES_ELSEWHERE.size) * 2
+
 const KIND_COPY: Record<WritingSkillKind, readonly [string, string]> = {
   guidance: ['方法', 'method'],
   style: ['风格', 'style'],
@@ -801,9 +817,16 @@ export default function SkillSettings() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [skills, skillQuery, text, writingLanguage, bindings])
 
-  /** 当前项目已绑定的格数（注入点 × 2 个槽位）。 */
-  const boundCount = WRITING_SKILL_PURPOSES.reduce((sum, purpose) =>
+  /**
+   * 当前项目已绑定的格数（注入点 × 2 个槽位）。
+   *
+   * 排除「入口不在这里」的那两格：它们的绑定在设定页每个字段旁边，
+   * 算进「共 N 格」会让分子分母都含一个设置页上看不到的格子。
+   */
+  const visiblePurposes = WRITING_SKILL_PURPOSES.filter(purpose => !BINDING_UI_LIVES_ELSEWHERE.has(purpose))
+  const boundCount = visiblePurposes.reduce((sum, purpose) =>
     sum + (['guidance', 'style'] as const).filter(kind => bindings[purpose]?.[kind]).length, 0)
+  const slotTotal = visiblePurposes.length * 2
 
   const allExpanded = libraryGroups.length > 0
     && libraryGroups.every(group => !collapsedGroups.includes(group.label))
@@ -1070,7 +1093,7 @@ export default function SkillSettings() {
         {projectSession && boundCount > 0 && (
           <div className="flex flex-wrap items-center gap-2 rounded-lg bg-[var(--color-hover)] px-3 py-2">
             <span className="text-xs text-[var(--color-text-secondary)]">
-              {text(`当前绑了 ${boundCount} 格（共 ${WRITING_SKILL_SLOT_COUNT} 格）`, `${boundCount} of ${WRITING_SKILL_SLOT_COUNT} slots bound`)}
+              {text(`当前绑了 ${boundCount} 格（共 ${slotTotal} 格）`, `${boundCount} of ${slotTotal} slots bound`)}
             </span>
             <span className="flex-1" />
             <Button
@@ -1107,7 +1130,9 @@ export default function SkillSettings() {
           {WRITING_SKILL_STAGES.map(stage => (
             <div key={stage} className="space-y-2">
               <div className="text-xs font-semibold text-[var(--color-text)]">{stageCopy(text, stage)}</div>
-              {writingSkillPurposesOfStage(stage).map(purpose => {
+              {writingSkillPurposesOfStage(stage)
+                .filter(purpose => !BINDING_UI_LIVES_ELSEWHERE.has(purpose))
+                .map(purpose => {
                 const guidance = groupsForSlot(purpose, 'guidance')
                 const style = groupsForSlot(purpose, 'style')
                 // 方法档和风格档都没有适用候选：两个空下拉只会让人以为「还没装够 Skill」。

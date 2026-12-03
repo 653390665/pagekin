@@ -70,3 +70,21 @@ const SHEET_COPY: Record<AiSourceField, Omit<SheetField, 'id'>> = {
 
 /** 顺序与 AI 来源标记的字段表一致。 */
 export const SHEET_FIELDS: readonly SheetField[] = AI_SOURCE_FIELDS.map(id => ({ id, ...SHEET_COPY[id] }))
+
+/**
+ * 设定页每个字段「AI 生成」时真实发出去的 purpose。
+ *
+ * 它同时是 Skill 的绑定键：作者在这一格绑了哪份 Skill，点这个字段的
+ * 「AI 生成」时就用哪份。放在这里而不是各处硬拼字符串，是因为界面要显示
+ * 「这一步用了哪份」，后端要按同一个键取绑定——两边必须一致。
+ *
+ * 例外：`referenceWorks` 没有 AI 生成（作者自己填参考作品），所以不在表里。
+ */
+export const SHEET_FIELD_PURPOSE: Readonly<Partial<Record<SheetField['id'], string>>> = {
+  protagonistProfile: 'generate-field-protagonist-profile',
+  supportingCharacters: 'generate-field-supporting-characters',
+  worldSetting: 'generate-field-world-setting',
+  goldenFinger: 'generate-field-golden-finger',
+  writingStyle: 'generate-field-writing-style',
+  globalGuidance: 'generate-field-global-guidance',
+}

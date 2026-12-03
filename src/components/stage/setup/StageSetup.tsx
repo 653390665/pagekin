@@ -10,6 +10,8 @@ import {
 } from '../../../shared/narrative-thread'
 import { resolveWritingLanguage, type WritingLanguage } from '../../../shared/writing-language'
 import { aiSourceOf, configText, type AiSources } from '../../../shared/novel-config-ai-sources'
+import { SHEET_FIELD_PURPOSE } from './setup-fields'
+import { FieldSkillPicker } from './FieldSkillPicker'
 import { sameProjectPathKey } from '../../../shared/project-session-context'
 import type { GeneratableField } from '../../../services/workflows/commands/generate-field.command'
 import { useEditorStore } from '../../../stores/editor-store'
@@ -159,6 +161,14 @@ function SheetRow({ field, config, aiSources, form, aiReason }: { field: SheetFi
         <textarea id={controlId} className="stage-setup-row-input" rows={1} value={configText(config[field.id])}
           placeholder={text(...field.placeholder)} aria-describedby={descId} onChange={event => form.update(field.id, event.target.value)} />
         <p id={descId} className="stage-setup-row-desc">{text(...field.desc)}</p>
+        {/*
+          * 这一步「AI 生成」时用哪份 Skill。
+          *
+          * 放在字段本人而不是设置页：设置页那 38 个下拉里，
+          * 「重算单个字段」看不出它对应界面上哪个输入框。
+          * 这里的绑定是唯一的入口（设置页不再显示 generate-field 那两行）。
+          */}
+        {SHEET_FIELD_PURPOSE[field.id] && <FieldSkillPicker purpose={SHEET_FIELD_PURPOSE[field.id]} />}
         {field.aiField && <GenerateError field={field.aiField} label={name} form={form} />}
       </div>
       <div className="stage-setup-row-act">

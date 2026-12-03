@@ -7,6 +7,7 @@ import { useWorkflowStore } from '../../stores/workflow-store'
 import { currentInterfaceLocale, useLocaleStore } from '../../stores/locale-store'
 import type { NovelConfig, ProjectData } from '../../shared/ipc-channels'
 import { resolveWritingLanguage } from '../../shared/writing-language'
+import { freezeWritingSkillsSnapshot } from '../../services/agent/writing-skill-bindings'
 import type { GeneratableField } from '../../services/workflows/commands/generate-field.command'
 import { randomUUID } from '../../utils/id'
 import {
@@ -132,6 +133,19 @@ export function useNovelConfigForm(projectKey: string) {
       const { GenerateFieldCommand } = await import('../../services/workflows/commands/generate-field.command')
       if (!isProjectSessionCurrent(projectSession)) return
       const cmd = new GenerateFieldCommand(fieldKey)
+      // 这一步绑的 Skill 必须随 context 一起冻结进来。
+      // `callLLM` 的 `writingSkill: true` 读的是 `context.writingSkills`，
+      // 少了它，作者在字段旁选的那份 Skill 会被静默忽略——绑了等于没绑。
+      //
+      // 只冻结这一格（`generate-field-<field>`，同时接受 `generate-field` 前缀回退），
+      // 免得别的字段残留的坏绑定把这次生成也拖下水。
+      const purpose = `generate-field-${fieldKey.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}`
+      const writingSkills = await freezeWritingSkillsSnapshot(
+        projectSession,
+        resolveWritingLanguage(currentProject?.novelConfig.writingLanguage),
+        [purpose],
+      )
+      if (!isProjectSessionCurrent(projectSession)) return
       await cmd.execute({
         step: { id: '', commandId: '', name: '', params: {} },
         context: {
@@ -141,6 +155,7 @@ export function useNovelConfigForm(projectKey: string) {
           writingLanguage: resolveWritingLanguage(currentProject?.novelConfig.writingLanguage),
           uiLocale: useLocaleStore.getState().locale,
           interfaceLocale: currentInterfaceLocale(),
+          writingSkills,
           data: {},
           cancelled: false,
         },
