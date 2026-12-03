@@ -390,7 +390,7 @@ describe('writing skill settings', () => {
     // 库卡片的警示句说的是「字段数对不上」，不是「分析报告」。
     // 卡片和下拉是两处独立渲染，只说对一处仍然会让作者困惑。
     const text = container!.textContent ?? ''
-    expect(text).toContain('11-section dossier')
+    expect(text).toContain('dossier of a dozen-plus sections')
     expect(text, '角色卡不该被说成分析报告').not.toContain('Produces an analysis report')
   })
 
@@ -667,7 +667,7 @@ describe('writing skill settings', () => {
 
     await vi.waitFor(() => {
       const text = container?.textContent ?? ''
-      expect(text).toContain('11-section dossier')
+      expect(text).toContain('dossier of a dozen-plus sections')
     })
     const text = container?.textContent ?? ''
     // 互斥那条被更严重的一条盖住了，不再堆在卡片上。

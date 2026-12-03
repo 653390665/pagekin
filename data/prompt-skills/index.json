@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T08:27:09.236Z",
+  "generatedAt": "2026-12-03T08:41:38.030Z",
   "source": "data/prompt-assets",
   "assets": [
     {
@@ -673,11 +673,11 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 22336,
+      "skillBytes": 22335,
       "line": "xfj-long",
       "splitBytes": {
-        "main": 17802,
-        "minor": 16807
+        "main": 17801,
+        "minor": 16806
       },
       "variants": [
         "asset-xfj-setting-cast-mode-main",
@@ -1096,7 +1096,7 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 11806,
+      "skillBytes": 11943,
       "line": "ms-pokemon",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1123,7 +1123,7 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 6590,
+      "skillBytes": 6727,
       "line": "ms-pokemon",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1165,7 +1165,7 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 6171,
+      "skillBytes": 6308,
       "line": "ms-pokemon",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1212,7 +1212,7 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 9350,
+      "skillBytes": 9487,
       "line": "ms-pokemon",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1265,7 +1265,7 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 17908,
+      "skillBytes": 18045,
       "line": "ms-cthulhu",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1356,7 +1356,7 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 13766,
+      "skillBytes": 13903,
       "line": "ms-cthulhu",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1608,11 +1608,11 @@
       "appliesTo": [
         "character-architecture-details"
       ],
-      "skillBytes": 14861,
+      "skillBytes": 14860,
       "line": "fire-en",
       "splitBytes": {
-        "main": 14853,
-        "minor": 13675
+        "main": 14852,
+        "minor": 13674
       },
       "variants": [
         "asset-xfj-setting-cast-1ed94f-mode-main",
@@ -1794,7 +1794,7 @@
       "label": "主角 / 重要配角详档",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 17802,
+      "bytes": 17801,
       "appliesTo": [
         "character-architecture-details"
       ]
@@ -1806,7 +1806,7 @@
       "label": "次要配角批量",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 16807,
+      "bytes": 16806,
       "appliesTo": [
         "character-architecture-details"
       ]
@@ -1938,7 +1938,7 @@
       "label": "主角 / 重要配角详档",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 14853,
+      "bytes": 14852,
       "appliesTo": [
         "character-architecture-details"
       ]
@@ -1950,7 +1950,7 @@
       "label": "次要配角批量",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 13675,
+      "bytes": 13674,
       "appliesTo": [
         "character-architecture-details"
       ]
@@ -2077,7 +2077,7 @@
       "note": "这三个「应用模式」是**单章内部的爽点写法**，任选其一融入同一章，不是任务开关。"
     }
   },
-  "castMapping": "> **这份档案怎么进 Pagekin**\n> Pagekin 的角色记录只有 7 个长文本字段：外貌、性格、背景、能力、动机、弧光、备注，\n> 生成时每个字段的合同约 120 字。11 栏里剩下的「他人评价 / 关系细节 / 三层目标」放不进这些字段。\n> **不要挤。** 完整 11 栏档案写进下面两个自由文本字段之一（都无长度上限，\n> 规划和写稿时作为作者事实注入）：\n>   - 主角卡 → 「设定 → 主角人设」（字段 `protagonistProfile`）\n>   - 配角 / 系统 / 通用信息卡 → 「设定 → 配角与人设补充」（字段 `supportingCharacters`）\n> 角色记录里只放压缩后的 7 个字段。\n> 「粘贴 / 导入角色卡」那条路径会把每字段截到 120 字，所以长档案走上面两个字段，不要走粘贴导入。\n",
+  "castMapping": "> **这份档案怎么进 Pagekin**\n> Pagekin 的角色记录只有 7 个长文本字段：外貌、性格、背景、能力、动机、弧光、备注，\n> 生成时每个字段的合同约 120 字。模板里剩下的「他评 / 关系细节 / 价值观 / 语言风格」放不进这些字段。\n> **不要挤。** 完整档案写进下面两个自由文本字段之一（都无长度上限，\n> 规划和写稿时作为作者事实注入）：\n>   - 主角卡 → 「设定 → 主角人设」（字段 `protagonistProfile`）\n>   - 配角 / 系统 / 通用信息卡 → 「设定 → 配角与人设补充」（字段 `supportingCharacters`）\n> 角色记录里只放压缩后的 7 个字段。\n> 「粘贴 / 导入角色卡」那条路径会把每字段截到 120 字，所以长档案走上面两个字段，不要走粘贴导入。\n",
   "styleSkills": [
     {
       "skillId": "style-deslop-restrained",
@@ -2128,7 +2128,7 @@
     "styleSkills": 4,
     "files": 122,
     "sourceBytes": 924648,
-    "skillBytes": 1315704,
+    "skillBytes": 1316520,
     "strippedProtocolBytes": 7213,
     "strippedRefusalBytes": 1686,
     "refusalSentences": 31,
