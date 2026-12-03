@@ -55,6 +55,7 @@ export function configFieldsFromCore(core: ProjectCoreData): Partial<NovelConfig
     coreOutline: core.coreOutline,
     worldSetting: core.worldSetting,
     protagonistProfile: core.protagonistProfile,
+    supportingCharacters: core.supportingCharacters,
   }
 }
 

@@ -242,8 +242,8 @@ describe('设定页', () => {
     const order = ['.stage-setup-basics', '.stage-setup-sheet', '.stage-setup-outline'].map(selector => host!.querySelector(selector)!)
     expect(order[0].compareDocumentPosition(order[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(order[1].compareDocumentPosition(order[2]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(sheetCount()).toBe('6 项 · 6 项未填')
-    expect(Object.values(sheetMarks())).toEqual(['未填', '未填', '未填', '未填', '未填', '未填'])
+    expect(sheetCount()).toBe('7 项 · 7 项未填')
+    expect(Object.values(sheetMarks())).toEqual(['未填', '未填', '未填', '未填', '未填', '未填', '未填'])
     expect(hint()).toBe('还差 3 项：核心大纲、类型、目标读者')
   })
 
@@ -349,7 +349,7 @@ describe('设定页', () => {
   it('设定细则的计数是读屏会播报的状态', async () => {
     project({ coreOutline: '雾钟提前一刻响起。', writingStyle: '短句为主。', referenceWorks: '《白鲸》' })
     await mount()
-    expect([...document.querySelectorAll('[role="status"]')].map(node => node.textContent)).toContain('6 项 · 4 项未填')
+    expect([...document.querySelectorAll('[role="status"]')].map(node => node.textContent)).toContain('7 项 · 5 项未填')
   })
 
   it('另一个任务占着设定时 AI 补全不启动，扩写确认留着', async () => {
@@ -384,7 +384,7 @@ describe('设定页', () => {
     await mount()
     const basics = host!.querySelector('.stage-setup-basics')!
     expect([...basics.querySelectorAll('.stage-setup-field > .stage-setup-label')].map(label => label.textContent))
-      .toEqual(['类型 · 必填', '篇幅', '目标读者 · 必填', '叙事视角', '故事结构', '细分类型', '写作语言', '伏笔沉寂提醒'])
+      .toEqual(['书名', '类型 · 必填', '篇幅', '目标读者 · 必填', '叙事视角', '故事结构', '细分类型', '写作语言', '伏笔沉寂提醒'])
     expect(basics.querySelector('[data-mark]')).toBeNull()
     expect((field(/^叙事视角$/) as HTMLSelectElement).value).toBe('first_person')
     await choose(field(/^故事结构$/) as HTMLSelectElement, 'kishotenketsu')
@@ -399,20 +399,21 @@ describe('设定页', () => {
     const written = { protagonistProfile: '林岚，测绘师。', worldSetting: '旧港以潮汐计时。\n\n灯塔归港务局。', goldenFinger: '读潮位刻痕。' }
     project({ ...before, ...written, writingStyle: '短句。' }, recordAiSources(before, {}, written))
     await mount()
-    expect(sheetMarks()).toEqual({ 主角人设: 'AI 填写', 世界观: 'AI 扩写', 金手指: 'AI 填写', 文风: null, 全局写作要求: '未填', 参考作品: '未填' })
-    expect(sheetCount()).toBe('6 项 · 2 项未填 · 2 项 AI 填写 · 1 项 AI 扩写')
+    expect(sheetMarks()).toEqual({ 主角人设: 'AI 填写', 配角与人设补充: '未填', 世界观: 'AI 扩写', 金手指: 'AI 填写', 文风: null, 全局写作要求: '未填', 参考作品: '未填' })
+    expect(sheetCount()).toBe('7 项 · 3 项未填 · 2 项 AI 填写 · 1 项 AI 扩写')
 
     await write(sheetRow('金手指').querySelector('textarea')!, '读潮位刻痕，误差一个朔望月。')
     expect(sheetMarks().金手指).toBeNull()
-    expect(sheetCount()).toBe('6 项 · 2 项未填 · 1 项 AI 填写 · 1 项 AI 扩写')
+    expect(sheetCount()).toBe('7 项 · 3 项未填 · 1 项 AI 填写 · 1 项 AI 扩写')
   })
 
   it('长内容的设定细则与核心大纲都随内容长高，不在框里滚动', async () => {
     const long = Array.from({ length: 14 }, (_, line) => `第 ${line + 1} 行：旧港的雾钟每晚报时，一天比一天早一刻。`).join('\n')
-    project({ coreOutline: long, protagonistProfile: long, worldSetting: long, goldenFinger: long, writingStyle: long, globalGuidance: long, referenceWorks: long })
+    project({ coreOutline: long, protagonistProfile: long, supportingCharacters: long, worldSetting: long, goldenFinger: long, writingStyle: long, globalGuidance: long, referenceWorks: long })
     await mount()
     const textareas = [...host!.querySelectorAll<HTMLTextAreaElement>('.stage-setup textarea')]
-    expect(textareas).toHaveLength(7)
+    // 7 项设定细则 + 核心大纲 + 作品简介
+    expect(textareas).toHaveLength(9)
     expect(textareas.filter(node => node.scrollHeight > node.clientHeight + 1).map(node => node.labels?.[0]?.textContent)).toEqual([])
   })
 
@@ -422,7 +423,7 @@ describe('设定页', () => {
     host!.style.width = '420px'
     const sheet = host!.querySelector<HTMLElement>('.stage-setup-sheet')!
     const widths = [...sheet.querySelectorAll<HTMLTextAreaElement>('.stage-setup-row-input')].map(node => node.getBoundingClientRect().width)
-    expect(widths).toHaveLength(6)
+    expect(widths).toHaveLength(7)
     expect(widths.filter(width => width < sheet.clientWidth * 0.6)).toEqual([])
   })
 

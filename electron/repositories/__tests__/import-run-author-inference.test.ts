@@ -39,7 +39,7 @@ function globalFacts(): ImportGlobalFactsRequest {
     core: {
       genre: '悬疑', subGenre: '本格', targetAudience: '成人', totalChapters: 3, wordsPerChapter: 2400,
       plotStructure: 'three_act', narrativePov: 'first_person', goldenFinger: '过目不忘', globalGuidance: '克制',
-      coreOutline: '侦探追查旧案', worldSetting: '民国上海', protagonistProfile: '沈默，前巡捕',
+      coreOutline: '侦探追查旧案', worldSetting: '民国上海', protagonistProfile: '沈默，前巡捕', supportingCharacters: '',
       premise: '旧案重启', worldbuilding: '租界与华界', synopsis: '三章查清真相',
     },
     characterEntries: [{

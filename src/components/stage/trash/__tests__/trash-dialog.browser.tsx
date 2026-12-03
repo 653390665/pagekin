@@ -45,7 +45,7 @@ function project(): ProjectData {
     id: 'trash', sessionLease: 'trash-lease', name: '灯塔', path: PROJECT_PATH,
     novelConfig: {
       genre: '悬疑', subGenre: '', targetAudience: '成人', totalChapters: 12, wordsPerChapter: 3000, plotStructure: 'three_act',
-      narrativePOV: 'third_limited', coreOutline: '灯塔', worldSetting: '', goldenFinger: '', protagonistProfile: '', globalGuidance: '',
+      narrativePOV: 'third_limited', coreOutline: '灯塔', worldSetting: '', goldenFinger: '', protagonistProfile: '', supportingCharacters: '', globalGuidance: '',
     },
     characterStates: '', createdAt: '', updatedAt: '',
   }

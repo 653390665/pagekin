@@ -35,6 +35,8 @@ export interface ProjectCoreRow {
     core_outline: string
     world_setting: string
     protagonist_profile: string
+    /** 配角与人设补充：自由文本，无长度上限，作为作者事实注入。 */
+    supporting_characters: string
     premise: string
     worldbuilding: string
     characters_arch: string
@@ -65,6 +67,8 @@ export interface ProjectCoreData {
     coreOutline: string
     worldSetting: string
     protagonistProfile: string
+    /** 配角卡/系统卡等完整档案的落点；不参与角色名单投影。 */
+    supportingCharacters: string
     premise: string
     worldbuilding: string
     charactersArch: string
@@ -121,6 +125,7 @@ function rowToData(row: ProjectCoreRow): ProjectCoreData {
         coreOutline: row.core_outline,
         worldSetting: row.world_setting,
         protagonistProfile: row.protagonist_profile,
+        supportingCharacters: row.supporting_characters ?? '',
         premise: row.premise,
         worldbuilding: row.worldbuilding,
         charactersArch: row.characters_arch,
@@ -195,6 +200,7 @@ export class ProjectCoreRepository {
             coreOutline: 'core_outline',
             worldSetting: 'world_setting',
             protagonistProfile: 'protagonist_profile',
+            supportingCharacters: 'supporting_characters',
             premise: 'premise',
             worldbuilding: 'worldbuilding',
             synopsis: 'synopsis',

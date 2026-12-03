@@ -400,6 +400,7 @@ describe('GenerateDraftCommand generation runtime boundary', () => {
     worldSetting?: string
     goldenFinger?: string
     protagonistProfile?: string
+    supportingCharacters?: string
     writingLanguage?: 'zh-CN' | 'en-US'
     uiLocale?: 'zh-CN' | 'en-US'
     interfaceLocale?: 'ja-JP'
@@ -596,6 +597,7 @@ describe('GenerateDraftCommand generation runtime boundary', () => {
           worldSetting: options.worldSetting,
           goldenFinger: options.goldenFinger,
           protagonistProfile: options.protagonistProfile,
+          supportingCharacters: options.supportingCharacters ?? '',
         },
       } as never,
     })
@@ -3292,6 +3294,8 @@ ${headingPrefix}第3章：潮门
       worldSetting: longField('WORLD'),
       goldenFinger: longField('ADVANTAGE'),
       protagonistProfile: longField('PROTAGONIST'),
+      // 配角卡同样只存在于配置里；把它加进来证明它会随作者事实进正文 prompt。
+      supportingCharacters: longField('SUPPORTING'),
     }
     const runtime = fakeOutcomes(
       outcome('初'.repeat(100), 'length', 1),
@@ -3311,7 +3315,7 @@ ${headingPrefix}第3章：潮门
     ))
     expect(requestPrompts).toHaveLength(3)
     for (const prompt of requestPrompts) {
-      for (const name of ['GUIDANCE', 'STYLE', 'OUTLINE', 'WORLD', 'ADVANTAGE', 'PROTAGONIST']) {
+      for (const name of ['GUIDANCE', 'STYLE', 'OUTLINE', 'WORLD', 'ADVANTAGE', 'PROTAGONIST', 'SUPPORTING']) {
         expect(prompt).toContain(`${name}_BEGIN`)
         expect(prompt).toContain(`${name}_PARTIAL_SHOULD_NOT_APPEAR`)
         expect(prompt).toContain(`${name}_AFTER_LIMIT`)

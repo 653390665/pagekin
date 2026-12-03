@@ -49,6 +49,7 @@ function project(writingLanguage: 'zh-CN' | 'en-US'): ProjectData {
       worldSetting: '',
       goldenFinger: '',
       protagonistProfile: '',
+      supportingCharacters: '',
       globalGuidance: '',
     },
     characterStates: '',

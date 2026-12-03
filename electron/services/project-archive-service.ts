@@ -591,9 +591,10 @@ function reviewV1Materials(context: Record<string, unknown>): void {
   const config = object(context.config, ['writingLanguage', 'creativeStrategy',
     'narrativeThreadDormantChapterThreshold', 'genre', 'subGenre', 'targetAudience', 'totalChapters',
     'wordsPerChapter', 'plotStructure', 'narrativePOV', 'coreOutline', 'worldSetting', 'goldenFinger',
-    'protagonistProfile', 'globalGuidance', 'writingStyle', 'referenceWorks'])
+    'protagonistProfile', 'supportingCharacters', 'globalGuidance', 'writingStyle', 'referenceWorks'])
   reviewTextFields(config, ['writingLanguage', 'creativeStrategy', 'genre', 'subGenre', 'targetAudience',
     'plotStructure', 'narrativePOV', 'coreOutline', 'worldSetting', 'goldenFinger', 'protagonistProfile',
+    'supportingCharacters',
     'globalGuidance', 'writingStyle', 'referenceWorks'])
   reviewIntegerFields(config, ['narrativeThreadDormantChapterThreshold', 'totalChapters', 'wordsPerChapter'])
   reviewTextFields(context, ['characterStates', 'worldbuilding'])

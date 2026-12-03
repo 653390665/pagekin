@@ -100,7 +100,7 @@ describe('Agent registered IPC, actual SQLite and intercepted provider boundary'
       name: 'Synthetic Agent IPC', createdAt: '', updatedAt: '', characterStates: '', novelConfig: {
         genre: 'Original genre', subGenre: '', targetAudience: '', totalChapters: 100, wordsPerChapter: 3000,
         plotStructure: 'three_act', narrativePOV: 'third_limited', coreOutline: 'A frozen author outline.',
-        worldSetting: '', goldenFinger: '', protagonistProfile: '', globalGuidance: 'Author guidance',
+        worldSetting: '', goldenFinger: '', protagonistProfile: '', supportingCharacters: '', globalGuidance: 'Author guidance',
       } } })
     const f = await action('start_workflow', { workflow, start_chapter: 11, chapter_count: 10, target_units: 1000 })
     await invoke('agent-generation:claim-tool', { ref: f.ref, confirmed: true })

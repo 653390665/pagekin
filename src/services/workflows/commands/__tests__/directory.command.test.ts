@@ -316,6 +316,7 @@ beforeEach(() => {
         worldSetting: '',
         goldenFinger: '',
         protagonistProfile: '',
+        supportingCharacters: '',
         globalGuidance: '',
       },
       characterStates: '',

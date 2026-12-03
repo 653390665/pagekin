@@ -127,7 +127,7 @@ function requireImportGlobalFactsReceipt(
   delete domainRequest.generationRunHandle
   const normalizedCore = { ...domainRequest.core }
   for (const field of ['genre', 'subGenre', 'targetAudience', 'goldenFinger', 'globalGuidance', 'coreOutline',
-    'worldSetting', 'protagonistProfile', 'premise', 'worldbuilding', 'synopsis'] as const) {
+    'worldSetting', 'protagonistProfile', 'supportingCharacters', 'premise', 'worldbuilding', 'synopsis'] as const) {
     normalizedCore[field] = normalizedCore[field].trim()
   }
   expected = { ...domainRequest, operationId: domainRequest.operationId.trim(), core: normalizedCore }
@@ -356,6 +356,7 @@ export class InferGlobalSettingsCommand extends BaseWorkflowCommand<void> {
       narrativePOV: frozen.core.narrativePov as NovelConfig['narrativePOV'],
       coreOutline: frozen.core.coreOutline, worldSetting: frozen.core.worldSetting,
       goldenFinger: frozen.core.goldenFinger, protagonistProfile: frozen.core.protagonistProfile,
+      supportingCharacters: frozen.core.supportingCharacters,
       globalGuidance: frozen.core.globalGuidance, writingStyle: frozen.core.writingStyle,
       referenceWorks: frozen.core.referenceWorks,
     } : projectSnapshot.novelConfig
@@ -585,6 +586,8 @@ export class InferGlobalSettingsCommand extends BaseWorkflowCommand<void> {
           coreOutline: novelConfig.coreOutline,
           worldSetting: novelConfig.worldSetting,
           protagonistProfile: novelConfig.protagonistProfile,
+          // 导入推演不生成配角卡；作者的原文如果带着它，就一并作为作者事实提交。
+          supportingCharacters: novelConfig.supportingCharacters ?? '',
           premise: inferResult.architectureFiles.premise,
           worldbuilding: inferResult.architectureFiles.worldbuilding,
           synopsis: inferResult.architectureFiles.synopsis,
@@ -637,6 +640,7 @@ export class InferGlobalSettingsCommand extends BaseWorkflowCommand<void> {
       coreOutline: commitReceipt.core.coreOutline,
       worldSetting: commitReceipt.core.worldSetting,
       protagonistProfile: commitReceipt.core.protagonistProfile,
+      supportingCharacters: commitReceipt.core.supportingCharacters,
     }
     const authoritativeNovelConfig = { ...baseConfig, ...savedFields }
     // 反推等待期间作者在设定页改过、还没保存的字段保持作者的值。

@@ -857,12 +857,14 @@ const BLUEPRINT_SHAPE_BRIDGED = [
 /**
  * 角色卡：**不桥接**，保留 advisory。
  *
- * 这 4 份要求 11 栏详细档案（姓名/性别/年龄/身份/级别/喜欢/不喜/优点/缺点/
+ * 这 6 份要求 11 栏详细档案（姓名/性别/年龄/身份/级别/喜欢/不喜/优点/缺点/
  * 当前状态/外貌…），而 `character-architecture-details` 只收 7 个字段。
  * 哪些合并、哪些丢弃是内容判断，机械映射会把档案压坏。
  *
- * 正确用法写进了 SKILL.md 开头的 CAST_MAPPING：完整档案放「设定 → 主角」
- * 那个自由文本字段（无长度上限），角色记录只放压缩后的 7 个字段。
+ * 正确用法：完整档案写进两个自由文本字段（无长度上限、作为作者事实注入）
+ *   - 主角卡 → 设定页「主角人设」（`protagonistProfile`）
+ *   - 配角 / 系统 / 通用信息卡 → 设定页「配角与人设补充」（`supportingCharacters`）
+ * 角色记录（7 个固定字段）里只放压缩后的摘要。
  */
 const CHARACTER_SHAPE_CONFLICT = [
   '沐殇专用宝可梦主角信息卡',
@@ -873,14 +875,22 @@ const CHARACTER_SHAPE_CONFLICT = [
   '沐殇专用克苏鲁配角信息卡',
 ]
 
+/** 这几张是主角卡，完整档案放 `protagonistProfile`；其余放 `supportingCharacters`。 */
+const PROTAGONIST_CARDS = new Set([
+  '沐殇专用宝可梦主角信息卡',
+  '沐殇专用克苏鲁主角及主角团核心成员信息卡',
+])
+
 // 只有角色卡还需要 advisory；章纲类已由输出桥接解决。
 for (const asset of CHARACTER_SHAPE_CONFLICT) {
+  const target = PROTAGONIST_CARDS.has(asset) ? 'protagonistProfile' : 'supportingCharacters'
+  const where = PROTAGONIST_CARDS.has(asset) ? '「设定 → 主角人设」' : '「设定 → 配角与人设补充」'
   ADVISORY[asset] = {
     kind: 'shape-conflict',
     reason: '这份提示词要 11 栏详细档案，而「角色详情」那一步只收 7 个固定字段'
       + '（外貌 / 性格 / 背景 / 能力 / 动机 / 弧光 / 备注），字段数对不上，'
-      + '机械映射会把档案压坏。用法：把完整档案写进「设定 → 主角」那个自由文本字段'
-      + '（无长度上限，规划和写稿时都会作为作者事实注入）；角色记录里只放压缩后的 7 个字段。',
+      + `机械映射会把档案压坏。用法：完整档案写进${where}（自由文本、无长度上限，`
+      + `写稿时作为作者事实注入，字段 \`${target}\`）；角色记录里只放压缩后的 7 个字段。`,
   }
 }
 
@@ -897,14 +907,17 @@ const badAppliesTo = Object.entries(APPLIES_TO).flatMap(([asset, points]) => {
     .map(point => `${asset}：applies_to 里的 ${point} 不是已知注入点`)
 })
 
-/** 角色卡那两条的接法：11 栏详细档案放哪。 */
+/** 角色卡这几份的接法：11 栏详细档案放哪。 */
 const CAST_MAPPING = [
   '> **这份档案怎么进 Pagekin**',
   '> Pagekin 的角色记录只有 7 个长文本字段：外貌、性格、背景、能力、动机、弧光、备注，',
   '> 生成时每个字段的合同约 120 字。11 栏里剩下的「他人评价 / 关系细节 / 三层目标」放不进这些字段。',
-  '> **不要挤。** 把完整 11 栏档案写进「设定 → 主角」（字段 `protagonistProfile`）——那是自由文本，',
-  '> 无长度上限，规划和写稿时都会作为作者事实注入；角色记录里只放压缩后的 7 个字段。',
-  '> 「粘贴 / 导入角色卡」那条路径会把每字段截到 120 字，所以长档案走「主角」，不要走粘贴导入。',
+  '> **不要挤。** 完整 11 栏档案写进下面两个自由文本字段之一（都无长度上限，',
+  '> 规划和写稿时作为作者事实注入）：',
+  '>   - 主角卡 → 「设定 → 主角人设」（字段 `protagonistProfile`）',
+  '>   - 配角 / 系统 / 通用信息卡 → 「设定 → 配角与人设补充」（字段 `supportingCharacters`）',
+  '> 角色记录里只放压缩后的 7 个字段。',
+  '> 「粘贴 / 导入角色卡」那条路径会把每字段截到 120 字，所以长档案走上面两个字段，不要走粘贴导入。',
   '',
 ].join('\n')
 

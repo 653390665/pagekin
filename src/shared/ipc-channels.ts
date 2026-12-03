@@ -694,6 +694,13 @@ export interface NovelConfig {
   worldSetting: string
   goldenFinger: string
   protagonistProfile: string
+  /**
+   * 配角、反派、系统等角色的完整档案。角色记录只有 7 个固定短字段，
+   * 装不下角色卡 Skill 要求的 11 栏档案；主角卡放进 protagonistProfile，
+   * 其余卡片需要这个同级的自由文本落点，写稿时作为作者事实注入。
+   * 旧作品没有这一项。
+   */
+  supportingCharacters: string
   globalGuidance: string
   writingStyle?: string
   referenceWorks?: string

@@ -21,7 +21,7 @@ const project: ProjectData = {
   novelConfig: {
     genre: '', subGenre: '', targetAudience: '', totalChapters: 4, wordsPerChapter: 2500,
     plotStructure: 'three_act', narrativePOV: 'third_limited', coreOutline: '', worldSetting: '',
-    goldenFinger: '', protagonistProfile: '', globalGuidance: '',
+    goldenFinger: '', protagonistProfile: '', supportingCharacters: '', globalGuidance: '',
   },
   characterStates: '',
   createdAt: '',

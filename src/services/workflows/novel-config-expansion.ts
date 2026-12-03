@@ -32,6 +32,8 @@ export const EXPANDABLE_NOVEL_CONFIG_FIELDS = [
   'worldSetting',
   'goldenFinger',
   'protagonistProfile',
+  // 作者可手填配角卡；AI 生成时保留原文，不被空值覆盖。
+  'supportingCharacters',
   'globalGuidance',
   'writingStyle',
   'referenceWorks',

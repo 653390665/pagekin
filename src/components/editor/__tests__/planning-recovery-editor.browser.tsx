@@ -24,7 +24,7 @@ const handle = { projectId: session.projectId, epoch: 'epoch-original', rootActi
 const project: ProjectData = {
   id: session.projectId, sessionLease: session.leaseId, name: 'Recovery', path: session.projectPath,
   novelConfig: { genre: '', subGenre: '', targetAudience: '', totalChapters: 3, wordsPerChapter: 2000,
-    plotStructure: 'three_act', narrativePOV: 'third_limited', coreOutline: '', worldSetting: '', goldenFinger: '', protagonistProfile: '', globalGuidance: '' },
+    plotStructure: 'three_act', narrativePOV: 'third_limited', coreOutline: '', worldSetting: '', goldenFinger: '', protagonistProfile: '', supportingCharacters: '', globalGuidance: '' },
   characterStates: '', createdAt: '', updatedAt: '',
 }
 const sourceExpected = { synopsis: '', premise: '原前提', charactersArch: '', worldbuilding: '', genre: '', totalChapters: 3,

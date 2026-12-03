@@ -14,7 +14,7 @@ const session = { projectId: 'hosted-project', leaseId: 'hosted-lease', projectP
 const project = { id: session.projectId, sessionLease: session.leaseId, path: session.projectPath, name: 'Synthetic',
   characterStates: '', createdAt: '', updatedAt: '', novelConfig: { writingLanguage: 'en-US' as const, genre: '', subGenre: '',
     targetAudience: '', totalChapters: 10, wordsPerChapter: 3000, plotStructure: 'three_act' as const, narrativePOV: 'third_limited' as const,
-    coreOutline: '', worldSetting: '', goldenFinger: '', protagonistProfile: '', globalGuidance: '' } }
+    coreOutline: '', worldSetting: '', goldenFinger: '', protagonistProfile: '', supportingCharacters: '', globalGuidance: '' } }
 const toolText = (name = 'hosted_probe', args: Record<string, unknown> = {}) => `<tool_call>${JSON.stringify({ name, arguments: args })}</tool_call>`
 let fixture: AgentHostFixture
 let registered: AgentTool[]

@@ -77,6 +77,7 @@ function project(): ProjectData {
       worldSetting: '',
       goldenFinger: '',
       protagonistProfile: '',
+      supportingCharacters: '',
       globalGuidance: '',
     },
     characterStates: '',

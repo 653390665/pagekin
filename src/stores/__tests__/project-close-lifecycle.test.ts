@@ -76,6 +76,7 @@ function project(key: 'A' | 'B' | 'C'): ProjectData {
       worldSetting: '',
       goldenFinger: '',
       protagonistProfile: '',
+      supportingCharacters: '',
       globalGuidance: '',
     },
     characterStates: '',

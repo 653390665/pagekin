@@ -305,7 +305,7 @@ it('旧项目复制导入后在当前版本上，角色导入时的状态补了�
   expect(await importLegacyProjectCopy({ sourceRoot: f.source, targetRoot: f.target, preflightOptions })).toMatchObject({ state: 'ready' })
   const db = new Database(path.join(f.target, '.ai-novel', 'project.db'), { readonly: true })
   try {
-    expect(db.pragma('user_version', { simple: true })).toBe(13)
+    expect(db.pragma('user_version', { simple: true })).toBe(14)
     expect(db.prepare('SELECT stable_fact_key,chapter_number,reason,revoked FROM consistency_exemptions ORDER BY stable_fact_key').all()).toEqual([
       { stable_fact_key: 'death:乙', chapter_number: null, reason: '假死', revoked: 1 },
       { stable_fact_key: 'scar:甲', chapter_number: null, reason: '旧伤', revoked: 0 },

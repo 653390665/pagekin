@@ -102,6 +102,7 @@ function validInference() {
       worldSetting: '现实社会。',
       goldenFinger: '无。',
       protagonistProfile: '敏感而倔强。',
+      supportingCharacters: '',
       globalGuidance: '保持克制叙事。',
     },
     architectureFiles: {
@@ -185,6 +186,7 @@ beforeEach(() => {
         worldSetting: '',
         goldenFinger: '',
         protagonistProfile: '',
+        supportingCharacters: '',
         globalGuidance: '',
       },
       characterStates: '',

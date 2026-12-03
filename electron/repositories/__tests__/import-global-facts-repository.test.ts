@@ -26,6 +26,7 @@ function request(overrides: Partial<ImportGlobalFactsRequest> = {}): ImportGloba
       goldenFinger: '无', globalGuidance: '克制', premise: '个人与社会冲突',
       coreOutline: '阿Q由自尊走向幻灭', worldSetting: '辛亥前后的江南乡村',
       protagonistProfile: '阿Q，贫困而善于精神胜利',
+      supportingCharacters: '',
       worldbuilding: '未庄', synopsis: '阿Q的命运',
     },
     characterEntries: [card('阿Q', 'protagonist'), card('吴妈', 'supporting')],
@@ -58,6 +59,7 @@ describe('ImportGlobalFactsRepository transaction seam', () => {
         genre: '现实', premise: '个人与社会冲突', synopsis: '阿Q的命运',
         coreOutline: '阿Q由自尊走向幻灭', worldSetting: '辛亥前后的江南乡村',
         protagonistProfile: '阿Q，贫困而善于精神胜利',
+        supportingCharacters: '',
       },
       characterProposal: { proposalBatchId: expect.stringMatching(/^cpb:[a-f0-9]{64}$/), sourceHash: expect.stringMatching(/^[a-f0-9]{64}$/) },
       proposalSource: request(),
@@ -66,6 +68,7 @@ describe('ImportGlobalFactsRepository transaction seam', () => {
       genre: '现实', premise: '个人与社会冲突',
       coreOutline: '阿Q由自尊走向幻灭', worldSetting: '辛亥前后的江南乡村',
       protagonistProfile: '阿Q，贫困而善于精神胜利',
+      supportingCharacters: '',
       charactersArch: '',
     })
     expect(CharacterRosterRepository.read()).toMatchObject({ revision: 0, status: 'empty' })

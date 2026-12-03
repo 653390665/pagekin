@@ -174,7 +174,7 @@ describe('generation public IPC with actual project authority and SQLite', () =>
     useProjectStore.setState({ currentProject: { id: session.projectId, path: session.projectPath,
       name: '合成小说', sessionLease: session.leaseId, characterStates: '', createdAt: '', updatedAt: '',
       novelConfig: { genre: '', subGenre: '', targetAudience: '', totalChapters: 1, wordsPerChapter: 2000,
-        plotStructure: 'three_act', narrativePOV: 'third_limited', coreOutline: '', worldSetting: '', goldenFinger: '', protagonistProfile: '', globalGuidance: '' } } })
+        plotStructure: 'three_act', narrativePOV: 'third_limited', coreOutline: '', worldSetting: '', goldenFinger: '', protagonistProfile: '', supportingCharacters: '', globalGuidance: '' } } })
     vi.stubGlobal('window', { aiNovelAPI: { invoke: (channel: string, ...args: unknown[]) => mocks.handlers.get(channel)!({ sender }, ...args) } })
     const fetch = stream()
     const source = { draftPath: 'ai-novel://draft/1', draftContent: '选择时的旧稿', chapterNumber: 1,
@@ -760,7 +760,7 @@ describe('chapter outline command through registered main IPC and formal CAS', (
     const guidance = `${'作者指导。'.repeat(40)}指导尾部：结尾必须归还借来的钥匙。`
     const config: NovelConfig = { genre: '悬疑', subGenre: '', targetAudience: '', totalChapters: chapters, wordsPerChapter: 2000,
       plotStructure: 'three_act', narrativePOV: 'third_limited', coreOutline: '配置硬事实：受害者始终活着。',
-      worldSetting: '配置背景：调查只在岛内开展。', goldenFinger: '', protagonistProfile: '', globalGuidance: guidance, writingLanguage: 'zh-CN' }
+      worldSetting: '配置背景：调查只在岛内开展。', goldenFinger: '', protagonistProfile: '', supportingCharacters: '', globalGuidance: guidance, writingLanguage: 'zh-CN' }
     getProjectDb()!.prepare('UPDATE project_core SET synopsis=?,premise=?,characters_arch=?,worldbuilding=?,genre=?,total_chapters=?,words_per_chapter=?,global_guidance=?')
       .run('旧正式大纲', premise, characters, world, config.genre, chapters, config.wordsPerChapter, guidance)
     const expected = ProjectCoreRepository.get()!

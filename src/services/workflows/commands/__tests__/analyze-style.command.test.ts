@@ -74,6 +74,7 @@ beforeEach(() => {
         worldSetting: '',
         goldenFinger: '',
         protagonistProfile: '',
+        supportingCharacters: '',
         globalGuidance: '',
         writingStyle: '',
       },

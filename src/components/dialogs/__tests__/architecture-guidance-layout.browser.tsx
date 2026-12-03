@@ -21,7 +21,7 @@ beforeEach(() => {
       novelConfig: {
         genre: '奇幻', subGenre: '', targetAudience: '', totalChapters: 20, wordsPerChapter: 5000,
         plotStructure: 'three_act', narrativePOV: 'third_limited', coreOutline: '完整的故事构想',
-        worldSetting: '', goldenFinger: '', protagonistProfile: '', globalGuidance: '',
+        worldSetting: '', goldenFinger: '', protagonistProfile: '', supportingCharacters: '', globalGuidance: '',
       },
     },
   })

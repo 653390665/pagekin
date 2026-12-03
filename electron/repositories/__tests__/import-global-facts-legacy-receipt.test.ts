@@ -26,6 +26,7 @@ function coreSnapshot(): ImportGlobalFactsCore {
     narrativePov: core.narrativePov as ImportGlobalFactsCore['narrativePov'],
     goldenFinger: core.goldenFinger, globalGuidance: core.globalGuidance, coreOutline: core.coreOutline,
     worldSetting: core.worldSetting, protagonistProfile: core.protagonistProfile,
+    supportingCharacters: core.supportingCharacters,
     premise: core.premise, worldbuilding: core.worldbuilding, synopsis: core.synopsis,
   }
 }

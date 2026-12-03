@@ -10,7 +10,7 @@ import {
 
 const TEXT_FIELDS: ImportFillField[] = [
   'genre', 'subGenre', 'targetAudience', 'goldenFinger', 'globalGuidance', 'coreOutline',
-  'worldSetting', 'protagonistProfile', 'premise', 'worldbuilding', 'synopsis', 'writingStyle',
+  'worldSetting', 'protagonistProfile', 'supportingCharacters', 'premise', 'worldbuilding', 'synopsis', 'writingStyle',
 ]
 const COUNT_FIELDS: ImportFillField[] = ['totalChapters', 'wordsPerChapter']
 const CHOICE_FIELDS: ImportFillField[] = ['plotStructure', 'narrativePov']
@@ -19,7 +19,7 @@ const inferred: ImportFillValues = {
   genre: '悬疑', subGenre: '本格', targetAudience: '成人', totalChapters: 5, wordsPerChapter: 2400,
   plotStructure: 'heros_journey', narrativePov: 'first_person', goldenFinger: '过目不忘',
   globalGuidance: '冷静克制', coreOutline: '侦探追查旧案', worldSetting: '民国上海',
-  protagonistProfile: '沈默，前巡捕', premise: '旧案重启', worldbuilding: '租界与华界',
+  protagonistProfile: '沈默，前巡捕', supportingCharacters: '反派：巡捕房探长，掩盖旧案。', premise: '旧案重启', worldbuilding: '租界与华界',
   synopsis: '五章查清真相', writingStyle: '短句，白描',
 }
 
@@ -47,7 +47,7 @@ describe('作者原稿反推的判空与补空计划', () => {
     const empty = {
       genre: '', subGenre: null, targetAudience: '  ', totalChapters: 0, wordsPerChapter: null,
       plotStructure: '', narrativePov: '', goldenFinger: '', globalGuidance: '', coreOutline: '',
-      worldSetting: '', protagonistProfile: '', premise: '', worldbuilding: '', synopsis: '', writingStyle: '',
+      worldSetting: '', protagonistProfile: '', supportingCharacters: '', premise: '', worldbuilding: '', synopsis: '', writingStyle: '',
     }
     const plan = planImportFill(IMPORT_FILL_FIELDS, empty, inferred)
     expect(plan.patch).toEqual(inferred)
@@ -58,13 +58,14 @@ describe('作者原稿反推的判空与补空计划', () => {
     const current = {
       genre: '悬疑', subGenre: '社会派', targetAudience: '', totalChapters: 100, wordsPerChapter: 3000,
       plotStructure: 'three_act', narrativePov: 'first_person', goldenFinger: '', globalGuidance: '',
-      coreOutline: '我写的大纲', worldSetting: '', protagonistProfile: '', premise: '', worldbuilding: '',
+      coreOutline: '我写的大纲', worldSetting: '', protagonistProfile: '', supportingCharacters: '', premise: '', worldbuilding: '',
       synopsis: '', writingStyle: '长句',
     }
     const plan = planImportFill(IMPORT_FILL_FIELDS, current, inferred)
     expect(plan.patch).toEqual({
       targetAudience: '成人', goldenFinger: '过目不忘', globalGuidance: '冷静克制', worldSetting: '民国上海',
-      protagonistProfile: '沈默，前巡捕', premise: '旧案重启', worldbuilding: '租界与华界', synopsis: '五章查清真相',
+      protagonistProfile: '沈默，前巡捕', supportingCharacters: '反派：巡捕房探长，掩盖旧案。',
+      premise: '旧案重启', worldbuilding: '租界与华界', synopsis: '五章查清真相',
     })
     expect(plan.suggestions).toEqual([
       { field: 'subGenre', current: '社会派', inferred: '本格' },

@@ -40,6 +40,7 @@ function project(path: string): ProjectData {
       worldSetting: '',
       goldenFinger: '',
       protagonistProfile: '',
+      supportingCharacters: '',
       globalGuidance: '',
     },
     characterStates: '',

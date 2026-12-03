@@ -20,7 +20,7 @@ const project: ProjectData = {
   novelConfig: {
     genre: '奇幻', subGenre: '', targetAudience: '通用', totalChapters: 1, wordsPerChapter: 1000,
     plotStructure: 'three_act', narrativePOV: 'third_limited', coreOutline: '', worldSetting: '',
-    goldenFinger: '', protagonistProfile: '', globalGuidance: '', writingLanguage: 'zh-CN',
+    goldenFinger: '', protagonistProfile: '', supportingCharacters: '', globalGuidance: '', writingLanguage: 'zh-CN',
   },
   characterStates: '',
   createdAt: '2026-01-01T00:00:00.000Z',

@@ -21,7 +21,7 @@ const project: ProjectData = {
   novelConfig: {
     genre: '奇幻', subGenre: '', targetAudience: '', totalChapters: 20, wordsPerChapter: 3000,
     plotStructure: 'three_act', narrativePOV: 'third_limited', coreOutline: '测试作者构想',
-    worldSetting: '', goldenFinger: '', protagonistProfile: '', globalGuidance: '', writingLanguage: 'en-US',
+    worldSetting: '', goldenFinger: '', protagonistProfile: '', supportingCharacters: '', globalGuidance: '', writingLanguage: 'en-US',
   }, characterStates: '', createdAt: '', updatedAt: '',
 }
 const originalProject = useProjectStore.getState()

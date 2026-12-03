@@ -4,7 +4,7 @@
  * 每项记 AI 写入时那段文字的指纹；读的时候指纹和当前内容对得上才算 AI 的。
  * 作者、Agent 提案或任何别的写入改了这一项，指纹就对不上，标记自然消失，不用每条写入路径各自去清。
  */
-export const AI_SOURCE_FIELDS = ['protagonistProfile', 'worldSetting', 'goldenFinger', 'writingStyle', 'globalGuidance', 'referenceWorks'] as const
+export const AI_SOURCE_FIELDS = ['protagonistProfile', 'supportingCharacters', 'worldSetting', 'goldenFinger', 'writingStyle', 'globalGuidance', 'referenceWorks'] as const
 export type AiSourceField = typeof AI_SOURCE_FIELDS[number]
 
 /** filled：整项由 AI 写；expanded：AI 在作者原文后面补写。 */

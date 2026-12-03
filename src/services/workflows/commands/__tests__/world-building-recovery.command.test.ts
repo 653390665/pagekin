@@ -34,6 +34,7 @@ const novelConfig: ArchitectureProjectSnapshot['novelConfig'] = {
   worldSetting: '记忆可以被固化、征税和走私。',
   goldenFinger: '主角能看见记忆实体的原始归属，但会付出代价。',
   protagonistProfile: '主角谨慎、善于测绘，坚持不牺牲无辜者。',
+  supportingCharacters: '',
   globalGuidance: '保持规则、资源和权力结构之间的因果闭环。',
 }
 const snapshot: ArchitectureProjectSnapshot = {

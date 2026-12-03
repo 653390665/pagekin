@@ -33,6 +33,7 @@ const FILL_RULES: Record<ImportFillField, { kind: FillKind; suggest: boolean }> 
   coreOutline: { kind: 'text', suggest: true },
   worldSetting: { kind: 'text', suggest: true },
   protagonistProfile: { kind: 'text', suggest: true },
+  supportingCharacters: { kind: 'text', suggest: true },
   premise: { kind: 'text', suggest: true },
   worldbuilding: { kind: 'text', suggest: true },
   synopsis: { kind: 'text', suggest: true },

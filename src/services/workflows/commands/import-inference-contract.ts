@@ -294,6 +294,8 @@ export function decodeImportInferenceJson(content: string, occurrences?: Readonl
       worldSetting: text(required(config, 'worldSetting', 'novelConfig'), 'novelConfig.worldSetting'),
       goldenFinger: text(required(config, 'goldenFinger', 'novelConfig'), 'novelConfig.goldenFinger'),
       protagonistProfile: text(required(config, 'protagonistProfile', 'novelConfig'), 'novelConfig.protagonistProfile'),
+      // 作者手填的配角卡不在反推合同里；原文有就原样带过来，没有就是空。
+      supportingCharacters: typeof config.supportingCharacters === 'string' ? config.supportingCharacters.trim() : '',
       globalGuidance: text(required(config, 'globalGuidance', 'novelConfig'), 'novelConfig.globalGuidance'),
     },
     architectureFiles: {

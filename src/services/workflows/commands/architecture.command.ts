@@ -575,6 +575,8 @@ function decodeCompleteNovelConfig(
     worldSetting: textFields.worldSetting,
     goldenFinger: textFields.goldenFinger,
     protagonistProfile: textFields.protagonistProfile,
+    // 配角卡由作者手填，不要求 AI 生成；这里只把可能出现的值原样带过来。
+    supportingCharacters: typeof value.supportingCharacters === 'string' ? value.supportingCharacters : '',
     globalGuidance: textFields.globalGuidance,
     writingStyle: textFields.writingStyle,
     ...(typeof value.referenceWorks === 'string' ? { referenceWorks: value.referenceWorks.trim() } : {}),
@@ -1025,6 +1027,9 @@ export class GenerateCharactersCommand extends BaseWorkflowCommand<string> {
       premise: premise_result,
       genre: modelFacts.genre,
       protagonistProfile: config.protagonistProfile || missingValue,
+      // 配角卡只存在配置里（角色记录 7 个短字段装不下 11 栏档案），
+      // 这里随上下文交给角色名单步骤，避免规划时看不见作者已定好的配角。
+      supportingCharacters: config.supportingCharacters || '',
       goldenFinger: config.goldenFinger || missingValue,
       worldSetting: config.worldSetting || missingValue,
       coreOutline: config.coreOutline || missingValue,

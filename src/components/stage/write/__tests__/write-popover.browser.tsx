@@ -120,7 +120,7 @@ function project(): ProjectData {
     novelConfig: {
       genre: '悬疑', subGenre: '', targetAudience: '成人', totalChapters: 24, wordsPerChapter: 2600,
       plotStructure: 'three_act', narrativePOV: 'third_limited', coreOutline: '雨夜列车', worldSetting: '',
-      goldenFinger: '', protagonistProfile: '', globalGuidance: '',
+      goldenFinger: '', protagonistProfile: '', supportingCharacters: '', globalGuidance: '',
     },
     characterStates: '',
     createdAt: '',

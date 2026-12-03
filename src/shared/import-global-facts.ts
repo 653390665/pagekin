@@ -14,6 +14,7 @@ export interface ImportGlobalFactsCore {
   coreOutline: string
   worldSetting: string
   protagonistProfile: string
+  supportingCharacters: string
   premise: string
   worldbuilding: string
   synopsis: string

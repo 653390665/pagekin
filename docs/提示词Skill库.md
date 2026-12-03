@@ -668,6 +668,42 @@ chapter-blueprint-directory:compact-single:chapter-2 → chapter-blueprint-direc
 
 一个注入点如果一份适用候选都没有，直接显示「没有适用的 Skill」并禁用，而不是给两个空下拉。
 
+### 输出形状桥接：让 12 份章纲从「不可用」变「可用」
+
+`chapter-blueprint-directory`（章纲）要求纯 JSON，而 12 份章纲/细纲 Skill 输出 Markdown 模板。
+以前标成 advisory「临时绑 → 复制 → 解绑」——但没人会真这么做，等于这 12 份废掉。
+
+关键观察：**方法论和输出形状是解耦的**。爽点密度、节奏、铁律那部分和 JSON 格式毫无冲突。
+
+所以注入时在 Skill 正文后追加一段：
+
+```
+【输出形状（优先级高于上面任何模板）】
+上面这份 Skill 自带一套输出模板。它的创作方法、节奏、爽点设计照常执行，
+但最终只输出下面这个 JSON，不要输出模板里的 Markdown 标题与分节。
+...
+- keyEvents：把「场景清单」「剧情点拆解」「爽点设计」合并成事件摘要
+- suspenseHook：模板里的「结尾钩子设计」
+```
+
+映射表在 `src/shared/output-shape-bridge.ts`，只对 `chapter-blueprint-directory` 生效。
+
+**实测结论**（`output-shape-quality-live.test.ts`，真实模型 12 次）：
+
+| 指标 | 不桥接 | 桥接 |
+|---|---|---|
+| 能被系统解析 | ✗ | ✓ |
+| 第三章有强悬念（Skill 硬性要求） | ✓ | ✓ |
+| 无占位符 | ✓ | ✓ |
+| 故事背景/人物/冲突都写进了正文 | ✓ | ✓ |
+
+**桥接没有牺牲方法论**：不桥接时内容其实很好，只是形状不对（`[{title, outline}]`，缺 7 个必需字段）。
+桥接把「写得好但形状错」变成了「写得好且形状对」。
+
+实测还抓出两个真实缺陷并修掉：`relationships` 曾返回 `{}` 而非数组、
+以及关系里出现 `characters` 之外的人名（`relationship_endpoint_not_in_characters`）。
+补上「必须是数组」「from/to 必须一字不差来自 characters」后连跑 12 次全通过。
+
 ---
 
 ## 十三、验证

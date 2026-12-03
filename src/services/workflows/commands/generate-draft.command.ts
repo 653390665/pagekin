@@ -694,8 +694,10 @@ export class GenerateDraftCommand extends BaseWorkflowCommand {
       'Building chapter context...',
     ))
 
-    const { coreOutline, worldSetting, goldenFinger, protagonistProfile } = novelConfig
-    const authoredConfigFacts = [coreOutline, worldSetting, goldenFinger, protagonistProfile]
+    const { coreOutline, worldSetting, goldenFinger, protagonistProfile, supportingCharacters } = novelConfig
+    // 配角卡与主角卡同为作者事实：角色记录只有 7 个短字段装不下 11 栏档案，
+    // 这些卡只存在于 config 里，不进正文 prompt 就等于没写。
+    const authoredConfigFacts = [coreOutline, worldSetting, goldenFinger, protagonistProfile, supportingCharacters]
       .filter((value): value is string => typeof value === 'string' && Boolean(value.trim()))
     const architecture = await this.readArchitecture(
       expectedProjectPath,
@@ -751,6 +753,8 @@ export class GenerateDraftCommand extends BaseWorkflowCommand {
       'worldSetting',
       'goldenFinger',
       'protagonistProfile',
+      // 与 protagonistProfile 同理：上述作者事实现已整段进入正文材料，避免在配置 JSON 里重复一份。
+      'supportingCharacters',
     ])
     const novelConfigFacts = Object.fromEntries(
       Object.entries(novelConfig).filter(([key]) => !promptOnlyConfigKeys.has(key)),

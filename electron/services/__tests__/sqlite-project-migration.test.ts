@@ -158,7 +158,7 @@ describe('real SQLite schema probe and WAL staging backup', () => {
         revision: kind === 'existing' ? 7 : 0,
         ...(kind === 'empty' ? {} : { legacyMarkdown: raw }),
       })
-      expect(target.prepare('SELECT rowid,* FROM project_core').get()).toEqual({ ...(originalCore as object), ai_sources: '{}', book_synopsis: '' })
+      expect(target.prepare('SELECT rowid,* FROM project_core').get()).toEqual({ ...(originalCore as object), ai_sources: '{}', book_synopsis: '', supporting_characters: '' })
       expect((target.prepare('SELECT name,seq FROM sqlite_sequence').all() as Array<{ name: string; seq: number }>)
         .map(row => ({ ...row, name: logicalTableName(row.name) })).sort((a, b) => a.name < b.name ? -1 : 1)).toEqual(sequences)
       expect(target.prepare('SELECT COUNT(*) FROM llm_calls').pluck().get()).toBe(0)
@@ -464,7 +464,7 @@ describe('打开作品不跑全书审修循环校验（#702）', () => {
   }
 
   it('打开时的校验对应 v12 的迁移校验去掉全书 M03；库版本升级时要重新核对 verifyOpenedSchema', () => {
-    expect(CURRENT_DESKTOP_SCHEMA_VERSION).toBe(13)
+    expect(CURRENT_DESKTOP_SCHEMA_VERSION).toBe(14)
   })
 
   it('有一条审修循环只过不了全书 M03 证明的作品照常打开，迁移通道的全书校验仍拒绝它', async () => {
@@ -534,9 +534,9 @@ describe('各调用方拿到的内容哈希（#702）', () => {
 
   const ones = (...tables: string[]) => Object.fromEntries(tables.map(table => [table, 1]))
   const CURRENT_BOOK = {
-    schemaVersion: 13,
-    fingerprint: '33cb4d9dff1cf52756f2f1f80ba315bd43bb96bc904113343f1239d5fb556786',
-    domain: { authorContentHash: '24216708f67cbfc34fdf037ebc10dd687a08516c16284bc915ab3a91af55d012',
+    schemaVersion: 14,
+    fingerprint: 'ff284ae7c2ae42c4269360170638e1e2078a8833f962f57b1c92bb561e2258db',
+    domain: { authorContentHash: '97907155922bac36b7129e84e20ac0aa19006eab2f1419c3de14e4f087a86f5e',
       tableCounts: ones('annotation_history', 'character_avatar_unresolved', 'character_identity_meta', 'character_roster_meta', 'consistency_exemptions', 'contents', 'continuity_projection_meta', 'drafts', 'project_core', 'text_metric_versions') },
     preIdentityDomain: { authorContentHash: '3576e040fc66e6de607720e5f1e5d27f0078e2f1fb650c9f518ff55573fca4b4',
       tableCounts: ones('character_roster_meta', 'consistency_exemptions', 'contents', 'continuity_projection_meta', 'drafts', 'project_core', 'text_metric_versions') },

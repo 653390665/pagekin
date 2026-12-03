@@ -15,7 +15,7 @@ const session = { projectId: 'project-a', leaseId: 'lease-a', projectPath: 'C:/s
 const project = { id: session.projectId, sessionLease: session.leaseId, path: session.projectPath, name: '合成项目',
   characterStates: '', createdAt: '', updatedAt: '', novelConfig: { writingLanguage: 'zh-CN' as const, genre: '奇幻', subGenre: '',
     targetAudience: '', totalChapters: 10, wordsPerChapter: 3000, plotStructure: 'three_act' as const, narrativePOV: 'third_limited' as const,
-    coreOutline: '', worldSetting: '', goldenFinger: '', protagonistProfile: '', globalGuidance: '' } }
+    coreOutline: '', worldSetting: '', goldenFinger: '', protagonistProfile: '', supportingCharacters: '', globalGuidance: '' } }
 let fixture: AgentHostFixture
 const lastMessage = () => useAgentStore.getState().getActiveConversation()?.messages.at(-1)
 const calls = (channel: string) => fixture.invoke.mock.calls.filter(call => call[0] === channel)

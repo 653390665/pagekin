@@ -88,6 +88,7 @@ function coreSnapshot(): ImportGlobalFactsCore {
     coreOutline: core.coreOutline,
     worldSetting: core.worldSetting,
     protagonistProfile: core.protagonistProfile,
+    supportingCharacters: core.supportingCharacters,
     premise: core.premise,
     worldbuilding: core.worldbuilding,
     synopsis: core.synopsis,
