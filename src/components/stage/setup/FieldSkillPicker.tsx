@@ -149,6 +149,43 @@ export function FieldSkillPicker({ purpose }: { purpose: string | undefined }) {
     ? (bound.writingSkill.metadata.displayName ?? bound.metadata.name)
     : null
 
+  /*
+   * 没有可选的、也没绑任何东西 → 整个不渲染。
+   *
+   * 以前这里总有一个「选一份 Skill…」，点开只有「不用（默认）」加一句
+   * 「这一步还没有专门为它写的 Skill」。11 个位置里 3 个是这种空下拉。
+   *
+   * 一个永远选不了东西的下拉，比没有下拉更糟：它让作者以为「这里缺东西」，
+   * 于是去找一份不存在的东西。没有就说没有，不占位置。
+   *
+   * 例外：已经绑了（但那份后来退役、被隐藏了）仍然渲染，否则作者没法解绑。
+   */
+  if (candidates.length === 0 && !bound) return null
+
+  /*
+   * 只有一个候选、还没绑 → 是个是/否开关，不是选择。
+   *
+   * 下拉里放「不用」+ 一个选项，让人误以为有很多可选。改成一个勾选框：
+   * 勾上就用它，取消就回到默认。语义和控件形状对上。
+   */
+  if (!bound && candidates.length === 1) {
+    const only = candidates[0]
+    const onlyName = only.writingSkill.metadata.displayName ?? only.metadata.name
+    return (
+      <div className="mt-1 text-[0.68rem] leading-4">
+        <label className="inline-flex items-center gap-1 text-[var(--color-text-muted)]">
+          <input
+            type="checkbox"
+            disabled={busy}
+            onChange={event => { void select(event.target.checked ? only.skillId : null) }}
+          />
+          {text(`用「${onlyName}」`, `Use “${onlyName}”`)}
+        </label>
+        {error && <p role="alert" className="mt-1 text-[var(--color-error-text)]">{error}</p>}
+      </div>
+    )
+  }
+
   return (
     <div className="mt-1 text-[0.68rem] leading-4">
       {label ? (

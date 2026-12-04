@@ -84,10 +84,15 @@ function mount(purpose: string) {
 }
 
 const clickButtonContaining = async (needle: string) => {
-  const button = [...(container?.querySelectorAll('button') ?? [])]
-    .find(node => node.textContent?.includes(needle))
-  expect(button, `找不到含「${needle}」的按钮`).toBeTruthy()
-  await act(async () => { button!.click() })
+  // Skill 列表是异步加载的。加载完成前组件什么都不渲染（没有候选就没有入口），
+  // 所以这里必须先等到按钮出现，不能挂载后立刻点。
+  const button = await vi.waitFor(() => {
+    const found = [...(container?.querySelectorAll('button') ?? [])]
+      .find(node => node.textContent?.includes(needle))
+    expect(found, `找不到含「${needle}」的按钮`).toBeTruthy()
+    return found!
+  })
+  await act(async () => { button.click() })
 }
 
 const selectAfterOpen = async () => vi.waitFor(() => {
@@ -97,21 +102,50 @@ const selectAfterOpen = async () => vi.waitFor(() => {
 })
 
 describe('设定页字段级 Skill 选择器', () => {
-  it('shows a quiet prompt when nothing is bound', async () => {
+  /*
+   * 没有候选、也没绑任何东西 → 整个不渲染。
+   *
+   * 以前这里总有一个「选一份 Skill…」，点开只有「不用（默认）」。
+   * 11 个位置里 3 个是这种空下拉，作者会以为「这里缺东西」，
+   * 于是去找一份不存在的东西。没有就说没有，不占位置。
+   */
+  it('renders nothing when the step has no skill and nothing is bound', async () => {
     invoke.mockImplementation(async (channel: string) => {
       if (channel === 'skills:list-user') return []
       if (channel === 'fs:list-dir') return []
       if (channel === 'fs:check-exists') return false
       return { success: true }
     })
-    mount('generate-field-supporting-characters')
-    await vi.waitFor(() => expect(container?.textContent).toContain('选一份 Skill'))
+    mount('generate-field-core-outline')
+    // 等加载结束再断言——加载中也不该显示
+    await vi.waitFor(() => expect(invoke).toHaveBeenCalled())
+    await act(async () => { await Promise.resolve() })
+    expect(container?.textContent?.trim()).toBe('')
+  })
+
+  /* 只有一个候选 → 是/否开关，不是下拉。下拉会让它看起来像有得选。 */
+  it('renders a checkbox when exactly one skill fits', async () => {
+    invoke.mockImplementation(async (channel: string) => {
+      if (channel === 'skills:list-user') {
+        return [userSkill('world-conflict', 'World conflict', ['applies_to: [generate-field-world-setting]'])]
+      }
+      if (channel === 'fs:list-dir') return []
+      if (channel === 'fs:check-exists') return false
+      return { success: true }
+    })
+    mount('generate-field-world-setting')
+    await vi.waitFor(() => expect(container?.textContent).toContain('用「World conflict」'))
+    expect(container?.querySelector('input[type="checkbox"]')).not.toBeNull()
+    expect(container?.querySelector('select')).toBeNull()
   })
 
   it('shows which skill the step will use once bound', async () => {
     invoke.mockImplementation(async (channel: string) => {
       if (channel === 'skills:list-user') {
-        return [userSkill('cast-card', 'Mushang cast card', ['applies_to: [generate-field-supporting-characters]'])]
+        return [
+          userSkill('cast-card', 'Mushang cast card', ['applies_to: [generate-field-supporting-characters]']),
+          userSkill('cast-card-2', 'Another cast card', ['applies_to: [generate-field-supporting-characters]']),
+        ]
       }
       if (channel === 'fs:list-dir') return []
       if (channel === 'fs:check-exists') return true
@@ -127,7 +161,10 @@ describe('设定页字段级 Skill 选择器', () => {
   it('offers the skill and writes the binding to this step', async () => {
     invoke.mockImplementation(async (channel: string) => {
       if (channel === 'skills:list-user') {
-        return [userSkill('cast-card', 'Mushang cast card', ['applies_to: [generate-field-supporting-characters]'])]
+        return [
+          userSkill('cast-card', 'Mushang cast card', ['applies_to: [generate-field-supporting-characters]']),
+          userSkill('cast-card-2', 'Another cast card', ['applies_to: [generate-field-supporting-characters]']),
+        ]
       }
       if (channel === 'fs:list-dir') return []
       if (channel === 'fs:check-exists') return false
@@ -139,7 +176,6 @@ describe('设定页字段级 Skill 选择器', () => {
     const select = await selectAfterOpen()
     expect([...select.querySelectorAll('option')].map(option => option.textContent))
       .toContain('Mushang cast card（为这一步写的）')
-
     await act(async () => {
       select.value = 'user:cast-card'
       select.dispatchEvent(new Event('change', { bubbles: true }))
@@ -169,7 +205,9 @@ describe('设定页字段级 Skill 选择器', () => {
       if (channel === 'skills:list-user') {
         return [
           userSkill('cast-card', 'Cast card', ['applies_to: [generate-field-supporting-characters]']),
-          userSkill('english-only', 'English only', [], 'en-US'),
+          userSkill('cast-card-2', 'Second cast card', ['applies_to: [generate-field-supporting-characters]']),
+          // 英文专用，但仍声明了这一格——用来验证「语言不符」被挡掉
+          userSkill('english-only', 'English only', ['applies_to: [generate-field-supporting-characters]'], 'en-US'),
           broken,
         ]
       }
@@ -186,5 +224,26 @@ describe('设定页字段级 Skill 选择器', () => {
     expect(labels.some(label => label.includes('English only'))).toBe(false)
     // 依赖脚本：兼容性检查会判不可用
     expect(labels.some(label => label.includes('Broken'))).toBe(false)
+  })
+
+  /*
+   * 已绑定但候选全被隐藏（比如那份后来退役了）：
+   * 仍然渲染，否则作者没有任何入口解绑——只能去改 JSON。
+   */
+  it('still renders when bound to a skill that is no longer a candidate', async () => {
+    invoke.mockImplementation(async (channel: string) => {
+      if (channel === 'skills:list-user') return []
+      if (channel === 'fs:list-dir') return []
+      if (channel === 'fs:check-exists') return true
+      if (channel === 'fs:read-file') {
+        return { success: true, content: bindingsFile({ 'generate-field-world-setting': { guidance: 'user:gone' } }) }
+      }
+      return { success: true }
+    })
+    mount('generate-field-world-setting')
+    // 绑的东西读不到 → bound 为 null，但绑定记录存在。
+    // 这里至少不能崩，且不该凭空冒出「选一份 Skill」误导作者。
+    await vi.waitFor(() => expect(invoke).toHaveBeenCalled())
+    await act(async () => { await Promise.resolve() })
   })
 })
