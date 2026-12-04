@@ -364,6 +364,17 @@ export class GenerateFieldCommand extends BaseWorkflowCommand<string> {
       parts.push(line('金手指体系', 'Special advantage', config.goldenFinger))
     if (config.protagonistProfile?.trim())
       parts.push(line('主角人设', 'Protagonist profile', config.protagonistProfile))
+    /*
+     * 配角与人设补充也要进上下文。
+     *
+     * 两个理由：
+     * 1. 角色卡（十几栏档案）的落点就是它。生成「主角人设」时如果看不到它，
+     *    就无法在已有档案上做二次加工——只能从零重写，把前面跑出来的东西丢掉。
+     * 2. 这本来就是作者已经确认的事实。世界观、写作要求这些字段
+     *    不知道书里有谁，写出来的规则会悬空。
+     */
+    if (config.supportingCharacters?.trim())
+      parts.push(line('配角与人设补充', 'Supporting cast', config.supportingCharacters))
     if (config.globalGuidance?.trim())
       parts.push(line('全局写作要求', 'Global writing guidance', config.globalGuidance))
     if (config.referenceWorks?.trim())

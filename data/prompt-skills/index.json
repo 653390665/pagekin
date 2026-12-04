@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T07:42:03.536Z",
+  "generatedAt": "2026-12-04T08:36:02.249Z",
   "source": "data/prompt-assets",
   "assets": [
     {
@@ -1170,7 +1170,7 @@
       "appliesTo": [
         "generate-field-supporting-characters"
       ],
-      "skillBytes": 11980,
+      "skillBytes": 11942,
       "line": "ms-pokemon",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1196,7 +1196,7 @@
       "kind": "guidance",
       "retired": true,
       "retiredReason": "13 节系统档案（价格/规则/能力树），非人物人设",
-      "skillBytes": 6480,
+      "skillBytes": 6442,
       "line": "ms-pokemon",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1238,7 +1238,7 @@
       "appliesTo": [
         "generate-field-supporting-characters"
       ],
-      "skillBytes": 6345,
+      "skillBytes": 6307,
       "line": "ms-pokemon",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1288,7 +1288,7 @@
       "appliesTo": [
         "generate-field-supporting-characters"
       ],
-      "skillBytes": 9524,
+      "skillBytes": 9499,
       "line": "ms-pokemon",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1341,7 +1341,7 @@
       "appliesTo": [
         "generate-field-supporting-characters"
       ],
-      "skillBytes": 18082,
+      "skillBytes": 18044,
       "line": "ms-cthulhu",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1435,7 +1435,7 @@
       "appliesTo": [
         "generate-field-supporting-characters"
       ],
-      "skillBytes": 13940,
+      "skillBytes": 13915,
       "line": "ms-cthulhu",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1944,7 +1944,7 @@
       "skillId": "protagonist-weakness-is-the-cost",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 4347,
+      "skillBytes": 5181,
       "appliesTo": [
         "generate-field-protagonist-profile"
       ]
@@ -2321,7 +2321,7 @@
     "styleSkills": 4,
     "files": 128,
     "sourceBytes": 924648,
-    "skillBytes": 1352461,
+    "skillBytes": 1353093,
     "strippedProtocolBytes": 7213,
     "strippedRefusalBytes": 1686,
     "refusalSentences": 31,

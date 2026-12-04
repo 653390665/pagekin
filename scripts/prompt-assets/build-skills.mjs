@@ -966,9 +966,8 @@ const BLUEPRINT_SHAPE_BRIDGED = [
  * 当前状态/外貌…），而 `character-architecture-details` 只收 7 个字段。
  * 哪些合并、哪些丢弃是内容判断，机械映射会把档案压坏。
  *
- * 正确用法：完整档案写进两个自由文本字段（无长度上限、作为作者事实注入）
- *   - 主角卡 → 设定页「主角人设」（`protagonistProfile`）
- *   - 配角 / 系统 / 通用信息卡 → 设定页「配角与人设补充」（`supportingCharacters`）
+ * 正确用法：在「设定 → 配角与人设补充」那一格绑定，完整档案直接落进该字段
+ * （自由文本、无长度上限，作为作者事实注入）。
  * 角色记录（7 个固定字段）里只放压缩后的摘要。
  */
 const CHARACTER_SHAPE_CONFLICT = [
@@ -980,33 +979,38 @@ const CHARACTER_SHAPE_CONFLICT = [
   '沐殇专用克苏鲁配角信息卡',
 ]
 
-/** 这几张是主角卡，完整档案放 `protagonistProfile`；其余放 `supportingCharacters`。 */
-const PROTAGONIST_CARDS = new Set([
-  '沐殇专用宝可梦主角信息卡',
-  '沐殇专用克苏鲁主角及主角团核心成员信息卡',
-])
-
 // 只有角色卡还需要 advisory；章纲类已由输出桥接解决。
 for (const asset of CHARACTER_SHAPE_CONFLICT) {
-  const target = PROTAGONIST_CARDS.has(asset) ? 'protagonistProfile' : 'supportingCharacters'
-  const where = PROTAGONIST_CARDS.has(asset) ? '「设定 → 主角人设」' : '「设定 → 配角与人设补充」'
   ADVISORY[asset] = {
     kind: 'shape-conflict',
     reason: '这份提示词产出十几栏的角色档案（基础信息 / 外貌 / 性格 / 能力 / 关系 / 价值观 /'
       + ' 过往经历 / 道德指南 / 语言风格 / 他人评价…），而「角色详情」那一步只收 7 个固定字段'
       + `（外貌 / 性格 / 背景 / 能力 / 动机 / 弧光 / 备注），每字段约 120 字，装不下。\n`
-      + `用法：在「架构」页绑定它跑一次，把生成的完整档案粘贴进${where}`
-      + `（自由文本、无长度上限，写稿时作为作者事实注入，字段 \`${target}\`）。`
+      + `用法：在「设定 → 配角与人设补充」那一格绑定它跑一次，完整档案直接落进该字段`
+      + `（自由文本、无长度上限，写稿时作为作者事实注入）。`
       + `角色记录里只放压缩后的 7 项。`,
   }
 }
 
-/** 角色卡的档案该落到哪个自由文本字段。写进 frontmatter，界面据此给准确提示。 */
+/**
+ * 角色卡的完整档案落在哪个自由文本字段。
+ *
+ * **全部落在 `supportingCharacters`**，包括主角卡。
+ *
+ * 原因：所有角色卡（含主角卡）声明的是 `generate-field-supporting-characters`，
+ * 也就是「设定 → 配角与人设补充」那一格。产物必然写进 `supportingCharacters`——
+ * 这是 `generate-field` 的固定行为，不会因为卡的名字而改变。
+ *
+ * 以前主角卡的 `dossier_field` 写成 `protagonistProfile`，那是个**假标签**：
+ * 界面会提示「档案会进主角人设」，实际却进了配角字段。
+ *
+ * 「主角人设」字段的定位变了：它不再是角色卡的落点，
+ * 而是**二次加工**的地方——用 `protagonist-weakness-is-the-cost` 那份方法档，
+ * 在已有档案上补显性目标 / 深层渴望 / 成长弧。
+ * 两步走的顺序见 docs/从0写到成稿-配置清单.md。
+ */
 const DOSSIER_FIELD = Object.fromEntries(
-  CHARACTER_SHAPE_CONFLICT.map(asset => [
-    asset,
-    PROTAGONIST_CARDS.has(asset) ? 'protagonistProfile' : 'supportingCharacters',
-  ]),
+  CHARACTER_SHAPE_CONFLICT.map(asset => [asset, 'supportingCharacters']),
 )
 
 /**

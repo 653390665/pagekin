@@ -19,7 +19,7 @@ updated: "2026-01-29T15:32:41.000Z"
 applies_to: [generate-field-supporting-characters]
 bind_recommendation: advisory
 advisory_reason: shape-conflict
-dossier_field: protagonistProfile
+dossier_field: supportingCharacters
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。
@@ -33,7 +33,7 @@ dossier_field: protagonistProfile
 
 > **这一条产出的结构与这一步要求的 JSON 合同对不上，绑上会解析失败**
 > 这份提示词产出十几栏的角色档案（基础信息 / 外貌 / 性格 / 能力 / 关系 / 价值观 / 过往经历 / 道德指南 / 语言风格 / 他人评价…），而「角色详情」那一步只收 7 个固定字段（外貌 / 性格 / 背景 / 能力 / 动机 / 弧光 / 备注），每字段约 120 字，装不下。
-用法：在「架构」页绑定它跑一次，把生成的完整档案粘贴进「设定 → 主角人设」（自由文本、无长度上限，写稿时作为作者事实注入，字段 `protagonistProfile`）。角色记录里只放压缩后的 7 项。
+用法：在「设定 → 配角与人设补充」那一格绑定它跑一次，完整档案直接落进该字段（自由文本、无长度上限，写稿时作为作者事实注入）。角色记录里只放压缩后的 7 项。
 
 # Role
 你是一个专业的宝可梦网文设定整理助手。你的任务是根据用户提供的【小说正文】，实时更新并维护主角的详细信息卡。
