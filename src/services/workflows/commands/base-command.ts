@@ -106,6 +106,19 @@ export function resolveWritingSkillSlot(
   return best
 }
 
+/**
+ * 这一次请求真正会注入的 guidance Skill 名字；没有就 undefined。
+ *
+ * 为什么单独开一个函数：字段生成要按「有没有方法档」决定让不让出内容清单，
+ * 而「会不会注入」的判据必须和 `injectWritingSkillIntoTask` 完全一致——
+ * 否则会出现「提示词以为要让位、实际什么都没注入」，字段直接变成半句话。
+ * 用 `appliesTo` 判一遍，和注入走同一条规则。
+ */
+export function boundGuidanceName(context: WorkflowContext, purpose: string): string | undefined {
+  const guidance = resolveWritingSkillSlot(context.writingSkills, purpose)?.slot.guidance
+  return guidance && appliesToPurpose(guidance, purpose) ? guidance.name : undefined
+}
+
 export function injectWritingSkillIntoTask(
   task: GenerationTask,
   context: WorkflowContext,

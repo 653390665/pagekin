@@ -18,7 +18,7 @@ step: 1
 series: "【风华出品】老福特脑洞生成器"
 updated: "2025-09-08T05:20:21.000Z"
 retired: true
-retired_reason: "一次产 100 个书名与开篇，非单份故事前提"
+retired_reason: "只产 100 条标题清单，没有本步要的四小节（Logline/冲突链/金手指/悬念）"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

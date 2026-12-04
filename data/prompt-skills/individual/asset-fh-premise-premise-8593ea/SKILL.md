@@ -16,7 +16,7 @@ skill_note: "你的任务是对我提供的指定小说进行一次性、端到�
 series: "【风华出品】一键融梗换心"
 updated: "2025-09-07T08:31:56.000Z"
 retired: true
-retired_reason: "输出全篇仿写正文，不是故事前提（正文能力另见 chapter-draft 系列）"
+retired_reason: "输出整篇仿写正文 + 拆解报告，不是故事前提（正文能力另见 chapter-draft 系列）"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

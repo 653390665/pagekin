@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T09:01:32.542Z",
+  "generatedAt": "2026-12-04T18:10:52.005Z",
   "source": "data/prompt-assets",
   "assets": [
     {
@@ -39,13 +39,14 @@
       "dir": "analysis",
       "output": "analysis",
       "sourceBytes": 3000,
-      "disposition": "retired",
+      "disposition": "bound",
       "skillId": "asset-fh-analysis-analysis",
       "stage": "planning",
       "kind": "guidance",
-      "retired": true,
-      "retiredReason": "一次产 3 个故事 + 拆解报告，非单份故事前提",
-      "skillBytes": 4543,
+      "appliesTo": [
+        "generate-core-seed"
+      ],
+      "skillBytes": 5133,
       "line": "fh-short-paid"
     },
     {
@@ -269,8 +270,8 @@
       "stage": "planning",
       "kind": "guidance",
       "retired": true,
-      "retiredReason": "一次产 100 个书名与开篇，非单份故事前提",
-      "skillBytes": 1826,
+      "retiredReason": "只产 100 条标题清单，没有本步要的四小节（Logline/冲突链/金手指/悬念）",
+      "skillBytes": 1866,
       "line": "fh-lof"
     },
     {
@@ -409,8 +410,8 @@
       "stage": "planning",
       "kind": "guidance",
       "retired": true,
-      "retiredReason": "一次产 5 个写作脑洞，非单份故事前提",
-      "skillBytes": 3826,
+      "retiredReason": "依赖上一步「例文拆书」的产物；单独注入时没有例文可拆，只能空转",
+      "skillBytes": 3868,
       "line": "fh-private"
     },
     {
@@ -492,8 +493,8 @@
       "stage": "planning",
       "kind": "guidance",
       "retired": true,
-      "retiredReason": "输出全篇仿写正文，不是故事前提（正文能力另见 chapter-draft 系列）",
-      "skillBytes": 7032
+      "retiredReason": "输出整篇仿写正文 + 拆解报告，不是故事前提（正文能力另见 chapter-draft 系列）",
+      "skillBytes": 7047
     },
     {
       "name": "【风华出品】一键润色降ai 1.0版本",
@@ -617,13 +618,14 @@
       "dir": "concept",
       "output": "premise",
       "sourceBytes": 4861,
-      "disposition": "retired",
+      "disposition": "bound",
       "skillId": "asset-xfj-premise-premise",
       "stage": "planning",
       "kind": "guidance",
-      "retired": true,
-      "retiredReason": "词条 + 详细脑洞，非单份故事前提",
-      "skillBytes": 6041,
+      "appliesTo": [
+        "generate-core-seed"
+      ],
+      "skillBytes": 6646,
       "line": "xfj-short"
     },
     {
@@ -661,13 +663,14 @@
         "head": "[提示词核心安全协议 v3.1]",
         "bytes": 816
       },
-      "disposition": "retired",
+      "disposition": "bound",
       "skillId": "asset-xfj-premise-premise-d412b7",
       "stage": "planning",
       "kind": "guidance",
-      "retired": true,
-      "retiredReason": "一次产 5 个脑洞供挑选，非单份故事前提",
-      "skillBytes": 6622,
+      "appliesTo": [
+        "generate-core-seed"
+      ],
+      "skillBytes": 7218,
       "line": "xfj-long"
     },
     {
@@ -865,8 +868,8 @@
       "stage": "planning",
       "kind": "guidance",
       "retired": true,
-      "retiredReason": "产出金手指结构规范，不是故事前提",
-      "skillBytes": 5684
+      "retiredReason": "只产金手指结构规范（名称/激活/成长/爽点），缺 Logline 与悬念骨架",
+      "skillBytes": 5726
     },
     {
       "name": "短篇直出",
@@ -1035,8 +1038,8 @@
       "stage": "planning",
       "kind": "guidance",
       "retired": true,
-      "retiredReason": "需人机多轮互动，单次注入无法完成",
-      "skillBytes": 9303
+      "retiredReason": "要求多轮人机问答逐题推进，单次注入无法完成",
+      "skillBytes": 9318
     },
     {
       "name": "猫头鹰—短篇拆书",
@@ -1515,13 +1518,14 @@
       "dir": "concept",
       "output": "premise",
       "sourceBytes": 3176,
-      "disposition": "retired",
+      "disposition": "bound",
       "skillId": "asset-tm-premise-premise",
       "stage": "planning",
       "kind": "guidance",
-      "retired": true,
-      "retiredReason": "一次产多个爆款脑洞，非单份故事前提",
-      "skillBytes": 4228
+      "appliesTo": [
+        "generate-core-seed"
+      ],
+      "skillBytes": 4827
     },
     {
       "name": "天马-通用章节大纲",
@@ -1591,13 +1595,14 @@
       "dir": "concept",
       "output": "premise",
       "sourceBytes": 5967,
-      "disposition": "retired",
+      "disposition": "bound",
       "skillId": "asset-xfj-premise-premise-09265c",
       "stage": "planning",
       "kind": "guidance",
-      "retired": true,
-      "retiredReason": "一次产 5 个英文创意，非单份故事前提",
-      "skillBytes": 7176,
+      "appliesTo": [
+        "generate-core-seed"
+      ],
+      "skillBytes": 7775,
       "line": "fire-en"
     },
     {
@@ -2302,10 +2307,10 @@
     "assets": 114,
     "entries": 120,
     "byDisposition": {
-      "bound": 81,
-      "retired": 13,
+      "bound": 86,
       "excluded": 5,
       "release": 10,
+      "retired": 8,
       "advisory": 8,
       "split": 1,
       "guarded": 2
@@ -2315,7 +2320,7 @@
     "styleSkills": 4,
     "files": 128,
     "sourceBytes": 924648,
-    "skillBytes": 1352263,
+    "skillBytes": 1355406,
     "strippedProtocolBytes": 7213,
     "strippedRefusalBytes": 1686,
     "refusalSentences": 31,
@@ -2412,7 +2417,7 @@
           "asset": "【小飞鸡】五个长篇脑洞任你挑~开书没灵感？用我！",
           "use": "开书前一次",
           "note": "从零生成 5 个男频长篇创意；也可跳过，直接自己定创意。",
-          "disposition": "retired",
+          "disposition": "bound",
           "slots": [
             "planning/guidance"
           ],
@@ -2595,7 +2600,7 @@
           "step": 1,
           "asset": "【小飞鸡】爆款短篇第一步，词条+详细脑洞生成",
           "use": "开书前一次",
-          "disposition": "retired",
+          "disposition": "bound",
           "slots": [
             "planning/guidance"
           ],
@@ -2705,7 +2710,7 @@
           "step": 1,
           "asset": "fire定制脑洞",
           "use": "开书前一次",
-          "disposition": "retired",
+          "disposition": "bound",
           "slots": [
             "planning/guidance"
           ],
@@ -3374,7 +3379,7 @@
           "step": 1,
           "asset": "【风华出品】短篇专属一键破解爆款小说并生成脑洞(第一步）",
           "use": "开书前一次",
-          "disposition": "retired",
+          "disposition": "bound",
           "slots": [
             "planning/guidance"
           ],
@@ -4354,6 +4359,14 @@
     "files": 128
   },
   "appliesTo": {
+    "【风华出品】短篇专属一键破解爆款小说并生成脑洞(第一步）": {
+      "points": [
+        "generate-core-seed"
+      ],
+      "skillIds": [
+        "asset-fh-analysis-analysis"
+      ]
+    },
     "【风华出品】短篇拆文仿写": {
       "points": [
         "chapter-draft"
@@ -4904,6 +4917,14 @@
         "asset-tm-outline-plan"
       ]
     },
+    "天马-脑洞生成-番茄爆款": {
+      "points": [
+        "generate-core-seed"
+      ],
+      "skillIds": [
+        "asset-tm-premise-premise"
+      ]
+    },
     "天马-番茄短篇-清澈版": {
       "points": [
         "chapter-draft"
@@ -5059,6 +5080,30 @@
       ],
       "skillIds": [
         "asset-xfj-polish-revise"
+      ]
+    },
+    "【小飞鸡】爆款短篇第一步，词条+详细脑洞生成": {
+      "points": [
+        "generate-core-seed"
+      ],
+      "skillIds": [
+        "asset-xfj-premise-premise"
+      ]
+    },
+    "fire定制脑洞": {
+      "points": [
+        "generate-core-seed"
+      ],
+      "skillIds": [
+        "asset-xfj-premise-premise-09265c"
+      ]
+    },
+    "【小飞鸡】五个长篇脑洞任你挑~开书没灵感？用我！": {
+      "points": [
+        "generate-core-seed"
+      ],
+      "skillIds": [
+        "asset-xfj-premise-premise-d412b7"
       ]
     },
     "【小飞鸡】爆款短篇第三步，直出知乎风短篇！五个书名+简介+导语+正文+金句": {

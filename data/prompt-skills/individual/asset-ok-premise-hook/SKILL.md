@@ -16,7 +16,7 @@ skill_note: "3零-番茄风【金手指】"
 series: "爆款-番茄风【金手指】"
 updated: "2026-04-12T04:21:35.000Z"
 retired: true
-retired_reason: "产出金手指结构规范，不是故事前提"
+retired_reason: "只产金手指结构规范（名称/激活/成长/爽点），缺 Logline 与悬念骨架"
 ---
 > **来源与优先级**
 > 以下内容来自一份独立购买的提示词包，原作者与 Pagekin 无关。

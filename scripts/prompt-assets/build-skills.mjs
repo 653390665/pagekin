@@ -902,14 +902,18 @@ const APPLIES_TO = {
 /**
  * 退役：产物形状与所有注入点都不匹配，绑上只会把该步合同带偏。
  *
- * 判断依据是正文「输出要求」原文，不是名字。以下三类共 13 份：
+ * 判断依据是正文「输出要求」原文，不是名字。
  *
- * **脑洞类 10 份** —— 正文要求「一次产出 3/5/100 个」或「词条 + 详细脑洞」，
- *   而 `generate-core-seed` 的模板要的是 300–500 字、四小节
- *   （Logline / 核心冲突 / 差异化卖点 / 三阶段）。实测注入了
- *   「老福特脑洞生成器」：输出从 856 字变成 843 字，结构还守得住，
- *   但**没有证据比基线更好**；而其中 6 份是「一次产多个」，那是与该步单份合同硬冲突的。
- *   它们是「作者找灵感时手动用一次」的工具，不是流水线注入物。
+ * **脑洞类 5 份** —— 它们确实「一次产多个」，但**这一条不再是退役理由**：
+ *   `generate-core-seed` 的模板本来就是两步式（先给 5 个机制不同的方向，再挑一个
+ *   展开成四小节，见 `builtin-prompt-templates.ts` 的 `premise`）。先发散、再收口，
+ *   和这类 Skill 的方法同向。所以「一次产多个」改成**可用**，见
+ *   `BRAINSTORM_CORE_SEED`。
+ *
+ *   留在这里的 5 份是**形状另有问题**的，与「产多个」无关：
+ *   - 只产标题清单 / 只产金手指规范 / 产整篇仿写正文 —— 缺本步要的四小节；
+ *   - 要求多轮人机问答 —— 单次注入完不成；
+ *   - 依赖上一份 Skill 的产物（例文拆书）—— 单独注入时输入是空的。
  *
  * **角色类 2 份** —— `lwl-生成角色` 输出 `characters[]` JSON 数组（只起名），
  *   `lwl-生成新角色` 输出带 type 的 JSON 数组；而 `character-architecture-details`
@@ -922,21 +926,39 @@ const APPLIES_TO = {
  * 想用的人可以在设置页「全部展开」里找到并手动绑一次。
  */
 const RETIRED = {
-  '【风华出品】短篇专属一键破解爆款小说并生成脑洞(第一步）': '一次产 3 个故事 + 拆解报告，非单份故事前提',
-  '【风华出品】私有化流程2': '一次产 5 个写作脑洞，非单份故事前提',
-  '【风华出品】老福特脑洞生成器(第一步）': '一次产 100 个书名与开篇，非单份故事前提',
-  '【风华出品】一键融梗换心': '输出全篇仿写正文，不是故事前提（正文能力另见 chapter-draft 系列）',
-  '猫头鹰-短篇故事脑洞生成（需人机互动,小白勿用）': '需人机多轮互动，单次注入无法完成',
-  '爆款-番茄风【金手指】': '产出金手指结构规范，不是故事前提',
-  '天马-脑洞生成-番茄爆款': '一次产多个爆款脑洞，非单份故事前提',
-  '【小飞鸡】爆款短篇第一步，词条+详细脑洞生成': '词条 + 详细脑洞，非单份故事前提',
-  fire定制脑洞: '一次产 5 个英文创意，非单份故事前提',
-  '【小飞鸡】五个长篇脑洞任你挑~开书没灵感？用我！': '一次产 5 个脑洞供挑选，非单份故事前提',
+  '【风华出品】老福特脑洞生成器(第一步）': '只产 100 条标题清单，没有本步要的四小节（Logline/冲突链/金手指/悬念）',
+  '【风华出品】一键融梗换心': '输出整篇仿写正文 + 拆解报告，不是故事前提（正文能力另见 chapter-draft 系列）',
+  '猫头鹰-短篇故事脑洞生成（需人机互动,小白勿用）': '要求多轮人机问答逐题推进，单次注入无法完成',
+  '爆款-番茄风【金手指】': '只产金手指结构规范（名称/激活/成长/爽点），缺 Logline 与悬念骨架',
+  '【风华出品】私有化流程2': '依赖上一步「例文拆书」的产物；单独注入时没有例文可拆，只能空转',
   'lwl-生成角色': '输出 characters[] JSON 数组（只含名字），非逐角色 7 短字段',
   'lwl-生成新角色': '输出带 type 的 JSON 数组，非逐角色 7 短字段',
   沐殇专用宝可梦系统信息卡: '13 节系统档案（价格/规则/能力树），非人物人设',
 }
 
+/**
+ * 脑洞类里**形状能落进两步式**的那几份：解除退役，声明 `generate-core-seed`。
+ *
+ * 为什么解除：`generate-core-seed` 的模板本来就是「先给 5 个方向，再挑一个展开」，
+ * 和这批 Skill 的「先铺开多个候选」同向。以前把它们退役，是把「一次产多个」
+ * 误当成与「单份合同」冲突——模板改两步式之后，这个判断不再成立。
+ *
+ * 为什么不是全部脑洞类：只产标题清单、只产金手指规范、产整篇正文、
+ * 要求多轮问答、依赖上一步产物的，仍缺本步要的东西，继续留在 RETIRED。
+ *
+ * 诚实说明：实测（同输入/同温度，deepseek-v4.1-flash）注入这几份与不注入相比，
+ * 结构都守住 4/4 小节，字数与机制多样性**没有可测优势**。所以这里解决的是
+ * 「作者能不能选到自己惯用的那套脑洞方法」，不是「质量一定更高」。
+ * 不为此再加一层输出桥接：模板本身已经把「先发散、再收口」说清了，
+ * 再叠一段说明只会和模板抢话（实测加桥接与不加，输出无差别）。
+ */
+const BRAINSTORM_CORE_SEED = [
+  '【小飞鸡】五个长篇脑洞任你挑~开书没灵感？用我！',
+  '【小飞鸡】爆款短篇第一步，词条+详细脑洞生成',
+  '天马-脑洞生成-番茄爆款',
+  'fire定制脑洞',
+  '【风华出品】短篇专属一键破解爆款小说并生成脑洞(第一步）',
+]
 /**
  * 输出形状与注入点合同不一致的 Skill —— 分为两类处理。
  *
@@ -1097,6 +1119,23 @@ const badAppliesTo = Object.entries(APPLIES_TO).flatMap(([asset, points]) => {
   return points
     .filter(point => !(point in INJECTION_POINTS))
     .map(point => `${asset}：applies_to 里的 ${point} 不是已知注入点`)
+})
+
+/*
+ * 脑洞名单与另外两张表必须一致，否则解除退役是假的。
+ *
+ * 这里守三件事，每件都能让「界面能选」悄悄失效：
+ *   1. 名单里的资产真实存在（拼错 → 那份 Skill 仍退役，作者看不到）；
+ *   2. 它们**不在** RETIRED 里（否则 applies_to 会被置空，界面照样过滤掉）；
+ *   3. 它们**在** APPLIES_TO 里声明了 generate-core-seed（没有声明就绑不上这一步）。
+ */
+const brainstormProblems = BRAINSTORM_CORE_SEED.flatMap(asset => {
+  if (!assetIndex.has(asset)) return [`${asset}：BRAINSTORM_CORE_SEED 指向不存在的资产`]
+  if (RETIRED[asset]) return [`${asset}：既在 BRAINSTORM_CORE_SEED 又在 RETIRED，解除退役不会生效`]
+  if (!APPLIES_TO[asset]?.includes('generate-core-seed')) {
+    return [`${asset}：解除退役了，但 APPLIES_TO 没声明 generate-core-seed，界面仍选不到`]
+  }
+  return []
 })
 
 /** 角色卡这几份的接法：十几栏的详细档案放哪。 */
@@ -1423,9 +1462,33 @@ for (const [name, info] of orderedAssets) {
   const lineId = LINE_OF.get(name)
   const line = lineId ? LINES_BY_ID.get(lineId) : null
   const advisory = ADVISORY[name]
-  // 退役的不带 applies_to：既然「不列入任何步骤」，就不能同时声明它在某一步生效。
-  // 两者并存会让界面文案自相矛盾（既说退役，又显示「只在 X 生效」）。
+  /*
+   * 退役的不带 applies_to：既然「不列入任何步骤」，就不能同时声明它在某一步生效。
+   * 两者并存会让界面文案自相矛盾（既说退役，又显示「只在 X 生效」）。
+   *
+   * 脑洞那类例外：`RETIRED` 只留形状确实对不上的，能落进两步式的改由
+   * `BRAINSTORM_CORE_SEED` 解除退役并声明 `generate-core-seed`——它们不是退役，
+   * 只是以前被误判成「一次产多个 = 不可用」。
+   */
   const appliesTo = RETIRED[name] ? undefined : APPLIES_TO[name]
+  /*
+   * 脑洞类在开头点明「发散照做，但本步只展开一个」。
+   *
+   * 为什么必须写在**文件里**而不是靠注入时补一段：模板本身就是两步式
+   * （先 5 个方向、再挑一个展开），这句话只是把模板的要求提前到 Skill 跟前，
+   * 让作者绑上时就知道「它产多个不会把这一步带偏」。
+   * 实测注入这几份与不注入，四小节结构都守得住——这句说明是给作者看的定心丸，
+   * 不是靠它改输出形状（改形状的是模板，不是 Skill）。
+   */
+  const brainstormNote = BRAINSTORM_CORE_SEED.includes(name)
+    ? [
+      '> **这一步是两步式：先发散，再收口**',
+      '> 「故事前提」先要 5 个机制不同的方向，再挑一个展开成四小节。',
+      '> 这份 Skill 擅长一次给多个候选，正好对上「先发散」那一半；',
+      '> **最终只展开一个**，其余方向每个压成一行即可——不必把每份候选都写成完整方案。',
+      '',
+    ].join('\n') + '\n'
+    : ''
   const appliesToNote = appliesTo
     ? [
       '> **只在特定注入点生效**',
@@ -1440,6 +1503,7 @@ for (const [name, info] of orderedAssets) {
       ? ['> **这份文件里有两套口径**', `> ${guard.modes}。`, `> ${guard.note}`, ''].join('\n') + '\n'
       : '',
     CAST_ASSETS.has(name) ? CAST_MAPPING : '',
+    brainstormNote,
     appliesToNote,
     advisory
       ? [`> **${ADVISORY_KINDS[advisory.kind].headline}**`, `> ${advisory.reason}`, ''].join('\n') + '\n'
@@ -2150,6 +2214,11 @@ if (badAppliesTo.length) {
   lines.push('')
   lines.push('!! applies_to 有错（写错注入点会让 Skill 静默失效）')
   badAppliesTo.forEach(p => lines.push('  ' + p))
+}
+if (brainstormProblems.length) {
+  lines.push('')
+  lines.push('!! 脑洞 Skill 解除退役没生效（界面里仍选不到「故事前提」）')
+  brainstormProblems.forEach(p => lines.push('  ' + p))
 }
 writeFileSync(path.join(OUT, 'build-report.txt'), lines.join('\n') + '\n', 'utf8')
 console.log(lines.join('\n'))

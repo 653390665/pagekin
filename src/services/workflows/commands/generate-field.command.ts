@@ -1,4 +1,4 @@
-import { BaseWorkflowCommand, CommandExecuteParams, type WorkflowGenerationRuntimeDependencies } from './base-command'
+import { BaseWorkflowCommand, CommandExecuteParams, boundGuidanceName, type WorkflowGenerationRuntimeDependencies } from './base-command'
 import { useProjectStore } from '../../../stores/project-store'
 import type { NovelConfig, ProjectData } from '../../../shared/ipc-channels'
 import {
@@ -127,6 +127,15 @@ export class GenerateFieldCommand extends BaseWorkflowCommand<string> {
 
     // 构建上下文摘要（已填写的字段作为参考）
     const contextSummary = this.buildContext(expectedInput, writingLanguage)
+    // 这一步的真实 purpose，注入和「要不要让出内容清单」都按它判，两处不能各写一份。
+    const purpose = `generate-field-${this.fieldKey.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}`
+    /*
+     * 绑了方法档就让出内容清单：Skill 对「写哪几栏」说得比代码细，
+     * 而代码这几句是硬性要求，模型只交付这几项就算完成任务。
+     * 判据与注入一致（base-command 的 boundGuidanceName 走同一套 appliesTo），
+     * 否则会出现「提示词以为要让位、实际什么都没注入」。
+     */
+    const guidanceSkillName = boundGuidanceName(context, purpose)
     // 构建针对性 prompt
     const template = await resolvePromptTemplate(
       'generate_novel_config_field',
@@ -137,17 +146,17 @@ export class GenerateFieldCommand extends BaseWorkflowCommand<string> {
     const prompt = renderPrompt(template, {
       existing_config: contextSummary,
       field_label: promptLanguageText(writingLanguage, labelPair[0], labelPair[1]),
-      field_requirements: this.fieldRequirements(config, writingLanguage),
+      field_requirements: this.fieldRequirements(config, writingLanguage, Boolean(guidanceSkillName)),
     }, writingLanguage)
     const systemPrompt = composePromptSystemRole(template, writingLanguage)
 
-    const requestFieldCompletion = async (requestPrompt: string, purpose: string): Promise<string> => {
+    const requestFieldCompletion = async (requestPrompt: string, requestPurpose: string): Promise<string> => {
       try {
         return await this.callLLM(
           requestPrompt,
           systemPrompt,
           callbacks,
-          { purpose, reasoningStage: 'planning', writingSkill: true },
+          { purpose: requestPurpose, reasoningStage: 'planning', writingSkill: true },
           context,
         )
       } catch (error) {
@@ -172,7 +181,7 @@ export class GenerateFieldCommand extends BaseWorkflowCommand<string> {
         throw new Error(safeMessage)
       }
     }
-    let result = await requestFieldCompletion(prompt, `generate-field-${this.fieldKey.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}`)
+    let result = await requestFieldCompletion(prompt, purpose)
     this.assertNotCancelled(context)
     let cleanResult = this.stripThinkingTags(result).trim()
 
@@ -406,47 +415,156 @@ export class GenerateFieldCommand extends BaseWorkflowCommand<string> {
       : promptLanguageText(writingLanguage, '（尚未填写任何配置）', '(No configuration has been provided yet.)')
   }
 
-  private fieldRequirements(config: NovelConfig, writingLanguage: WritingLanguage): string {
-    const fieldPrompts: Record<GeneratableField, readonly [string, string]> = {
-      coreOutline: ['不少于150字，包含主角开局困境、核心目标、主要冲突升级与最终危机，明确故事的差异化吸引力。', 'Write at least 150 words covering the protagonist’s opening predicament, core objective, escalating conflict, final crisis, and distinctive story appeal.'],
-      worldSetting: ['描述时代、地点、力量或制度规则、权力结构和稀缺资源；每项设定都应能制造具体冲突。', 'Describe the era, setting, governing rules or power system, power structure, and scarce resources. Every element should create concrete conflict.'],
-      goldenFinger: ['说明差异化优势的来源、机制、成长路径、限制与代价，使其与世界规则发生冲突而非成为万能能力。', 'Define the origin, mechanism, growth path, limits, and cost of the protagonist’s special advantage. It must interact with world rules rather than solve everything.'],
-      protagonistProfile: ['包含外在形象、真实个性、反差弱点、显性目标、深层渴望，以及清晰的成长弧起点和方向。', 'Include public persona, true personality, a contrasting weakness, visible goal, deeper desire, and a clear starting point and direction for the character arc.'],
-      supportingCharacters: ['为 2–4 位关键配角各写一段完整档案：身份、性格、与主角的关系、自己的目标与阻碍、在故事中的作用。只写配角，不要重复主角人设。', 'Write a full dossier for each of 2–4 key supporting characters: identity, personality, relationship to the protagonist, their own goals and obstacles, and their role in the story. Supporting characters only — do not repeat the protagonist.'],
-      globalGuidance: ['写 4–8 条跨章节长期有效的简短执行规则，总计不超过 600 字；禁止逐章列大纲、分配章节区间或复述核心大纲。', 'Write 4–8 short, stable, cross-chapter execution rules within 600 characters. Do not enumerate chapters, allocate chapter ranges, or restate the core outline.'],
-      writingStyle: [`提供不少于100字的可执行文风指南，涵盖节奏、场景切换、描写密度、对话、用词、情感基调和标志性手法，并适配${config.genre || '当前题材'}与${config.targetAudience || '目标受众'}。`, `Provide an actionable style guide of at least 100 words covering pacing, scene transitions, descriptive density, dialogue, diction, emotional tone, and signature techniques, suited to ${config.genre || 'the genre'} and ${config.targetAudience || 'the target audience'}.`],
-      bookTitle: [
-        `给 5 个可用的书名候选，每个独占一行，行首写序号。` +
-        `每个书名 2–20 个字符，不加书名号、不加引号、不加解释。` +
-        `不要输出任何分析、理由或推荐语，也不要复述故事梗概。` +
-        `题材为${config.genre || '未指定'}${config.subGenre ? `（${config.subGenre}）` : ''}，` +
-        `面向${config.targetAudience || '未指定受众'}；` +
-        `每个书名要能一句话看出核心冲突或反差，5 个之间不要只换同义词。`,
-        `Give 5 usable book title candidates, one per line, each starting with its index. ` +
-        `Each title is 2–20 characters, with no quotation marks, brackets, or explanation. ` +
-        `Output no analysis, rationale, or recommendation, and do not restate the synopsis. ` +
-        `Genre is ${config.genre || 'unspecified'}${config.subGenre ? ` (${config.subGenre})` : ''}, ` +
-        `audience is ${config.targetAudience || 'unspecified'}. ` +
-        `Each title must signal the core conflict or a contrast in one glance, and the five must not be synonyms of each other.`,
-      ],
-      bookSynopsis: [
-        `写一段 180–260 字、可以直接贴到发布页的作品简介。` +
-        `一句话一段，每段都要有具体的人、地点或动作，不要罗列设定名词。` +
-        `开头第一段就交代主角的处境和冲突，不要写“本书讲述了”“这是一个关于”。` +
-        `中间用一两段写清最抓人的场面或反差，让人看出这本书和同类作品哪里不同。` +
-        `结尾停在悬念上，不要交代结局，也不要把全书大纲复述一遍。` +
-        `不加书名号、不加小标题、不加 Markdown、不加“标签：”之类的前缀，只输出简介正文。` +
-        `适配${config.genre || '当前题材'}${config.subGenre ? `（${config.subGenre}）` : ''}，` +
-        `面向${config.targetAudience || '目标受众'}。`,
-        `Write a 180–260-word blurb that can be pasted straight into a store page. ` +
-        `One sentence per paragraph, each with a concrete person, place, or action rather than a list of setting nouns. ` +
-        `Open with the protagonist's situation and the conflict; never start with "This book tells the story of". ` +
-        `Use the middle to show the single most gripping scene or contrast, so a reader sees how this differs from its shelf neighbours. ` +
-        `Stop on an unresolved hook: do not state the ending, and do not retell the outline. ` +
-        `No title brackets, headings, Markdown, or "Tags:" prefixes; output only the blurb itself. ` +
-        `Suited to ${config.genre || 'the genre'}${config.subGenre ? ` (${config.subGenre})` : ''}, for ${config.targetAudience || 'the target audience'}.`,
-      ],
+  /**
+   * 字段要求分两半：`contract` 是本系统不可让的（落点、边界、可解析的输出形状），
+   * `contentGuide` 是内容清单（该写哪几栏）。
+   *
+   * 为什么要拆：作者绑了方法档（如「主角/重要配角详档」）时，Skill 正文对「写哪几栏」
+   * 说得比这里细得多——12 栏档案、数量按用户指定。而代码这几句是**硬性要求**，
+   * 模型只交付这 6 项 / 5 项就算完成任务，Skill 里剩下的栏位被整片丢掉。
+   * 所以绑了 Skill 时内容清单让位，只保留 contract；没绑时两半都用，保持兜底。
+   *
+   * `contractWithSkill` 只给两个角色字段用：它们的数量与详细度本来就在代码里写死
+   * （「2–4 位」「一段」），绑了 Skill 后要以 Skill 为准，不能再用「段」暗示可以写短。
+   */
+  private fieldRequirements(
+    config: NovelConfig,
+    writingLanguage: WritingLanguage,
+    guidanceSkillBound: boolean,
+  ): string {
+    interface FieldRequirement {
+      contract: readonly [string, string]
+      /** 绑了方法档时替代 contract 的写法：数量与详细度交给 Skill，只留落点。 */
+      contractWithSkill?: readonly [string, string]
+      /** 内容清单。绑了方法档就让给 Skill，不再重复。 */
+      contentGuide?: readonly [string, string]
     }
-    return promptLanguageText(writingLanguage, ...fieldPrompts[this.fieldKey])
+    const fieldPrompts: Record<GeneratableField, FieldRequirement> = {
+      coreOutline: {
+        contract: [
+          '这一格只放大纲本身：不要把世界观设定、角色档案、文风规矩一起写进来；已有配置是作者事实，不得改写。',
+          'This field holds the outline only: do not fold in world building, character dossiers, or style rules. Existing configuration is author fact and must not be rewritten.',
+        ],
+        contentGuide: [
+          '不少于150字，包含主角开局困境、核心目标、主要冲突升级与最终危机，明确故事的差异化吸引力。',
+          'Write at least 150 words covering the protagonist’s opening predicament, core objective, escalating conflict, final crisis, and distinctive story appeal.',
+        ],
+      },
+      worldSetting: {
+        contract: [
+          '这一格只放世界观设定条目；不要把剧情梗概或人物小传写成设定。',
+          'This field holds world-building facts only: do not turn plot summaries or character backstories into setting entries.',
+        ],
+        contentGuide: [
+          '描述时代、地点、力量或制度规则、权力结构和稀缺资源；每项设定都应能制造具体冲突。',
+          'Describe the era, setting, governing rules or power system, power structure, and scarce resources. Every element should create concrete conflict.',
+        ],
+      },
+      goldenFinger: {
+        contract: [
+          '这一格只放金手指本身（来源、机制、限制、代价）；不要复述世界观或人物档案。',
+          'This field holds the special advantage itself (origin, mechanism, limits, cost) only; do not restate the world setting or character dossiers.',
+        ],
+        contentGuide: [
+          '说明差异化优势的来源、机制、成长路径、限制与代价，使其与世界规则发生冲突而非成为万能能力。',
+          'Define the origin, mechanism, growth path, limits, and cost of the protagonist’s special advantage. It must interact with world rules rather than solve everything.',
+        ],
+      },
+      protagonistProfile: {
+        contract: [
+          '这一格只写主角本人；不要重复已有的配角档案，也不要把配角档案混进来。',
+          'This field covers the protagonist alone; do not repeat or merge in existing supporting-cast dossiers.',
+        ],
+        contractWithSkill: [
+          '这一格只写主角本人的完整详档，按 Skill 的输出模板逐栏写全；不要压缩成摘要，不要重复已有的配角档案。',
+          'Write the protagonist’s full dossier in this field, one template section per section as the Skill specifies; do not compress it into a summary, and do not repeat existing supporting-cast dossiers.',
+        ],
+        contentGuide: [
+          '包含外在形象、真实个性、反差弱点、显性目标、深层渴望，以及清晰的成长弧起点和方向。',
+          'Include public persona, true personality, a contrasting weakness, visible goal, deeper desire, and a clear starting point and direction for the character arc.',
+        ],
+      },
+      supportingCharacters: {
+        contract: [
+          '只写配角，不要重复主角人设。',
+          'Supporting characters only — do not repeat the protagonist.',
+        ],
+        // 绑了 Skill 就别说「2–4 位」「一段」：Skill 要的是整份栏位档案，说「段」等于允许写短。
+        contractWithSkill: [
+          '这一格只写配角，按 Skill 的输出模板逐栏写全，写几位、写多细都以 Skill 为准；不要用段落摘要代替档案，不要重复主角人设。',
+          'Write supporting characters only, one template section per section as the Skill specifies; how many and how detailed is the Skill’s call. Do not substitute paragraph summaries for dossiers, and do not repeat the protagonist.',
+        ],
+        contentGuide: [
+          '为 2–4 位关键配角各写一份完整档案：身份、性格、与主角的关系、自己的目标与阻碍、在故事中的作用。',
+          'Write a full dossier for each of 2–4 key supporting characters: identity, personality, relationship to the protagonist, their own goals and obstacles, and their role in the story.',
+        ],
+      },
+      globalGuidance: {
+        // 4–8 条 / 600 字由后面的硬校验兜底，绑不绑 Skill 都必须留在提示词里，否则模型不知道往哪对齐。
+        contract: [
+          '写 4–8 条规则，总计不超过 600 字；禁止逐章列大纲、分配章节区间或复述核心大纲。',
+          'Write 4–8 rules within 600 characters. Do not enumerate chapters, allocate chapter ranges, or restate the core outline.',
+        ],
+        contentGuide: [
+          '每条规则要跨章节长期有效、简短且可执行。',
+          'Every rule must be short, actionable, and remain valid across all chapters.',
+        ],
+      },
+      writingStyle: {
+        contract: [
+          '这一格只写在写作时可照做的文风规矩；不要复述剧情、世界观或角色档案。',
+          'This field holds executable prose rules only; do not restate plot, world building, or character dossiers.',
+        ],
+        contentGuide: [
+          `提供不少于100字的可执行文风指南，涵盖节奏、场景切换、描写密度、对话、用词、情感基调和标志性手法，并适配${config.genre || '当前题材'}与${config.targetAudience || '目标受众'}。`,
+          `Provide an actionable style guide of at least 100 words covering pacing, scene transitions, descriptive density, dialogue, diction, emotional tone, and signature techniques, suited to ${config.genre || 'the genre'} and ${config.targetAudience || 'the target audience'}.`,
+        ],
+      },
+      // 书名与简介的平台形状在下游会被解析 / 直接展示，属于系统合同，不能随 Skill 让位。
+      bookTitle: {
+        contract: [
+          `给 5 个可用的书名候选，每个独占一行，行首写序号。` +
+          `每个书名 2–20 个字符，不加书名号、不加引号、不加解释。` +
+          `不要输出任何分析、理由或推荐语，也不要复述故事梗概。`,
+          `Give 5 usable book title candidates, one per line, each starting with its index. ` +
+          `Each title is 2–20 characters, with no quotation marks, brackets, or explanation. ` +
+          `Output no analysis, rationale, or recommendation, and do not restate the synopsis.`,
+        ],
+        contentGuide: [
+          `题材为${config.genre || '未指定'}${config.subGenre ? `（${config.subGenre}）` : ''}，` +
+          `面向${config.targetAudience || '未指定受众'}；` +
+          `每个书名要能一句话看出核心冲突或反差，5 个之间不要只换同义词。`,
+          `Genre is ${config.genre || 'unspecified'}${config.subGenre ? ` (${config.subGenre})` : ''}, ` +
+          `audience is ${config.targetAudience || 'unspecified'}. ` +
+          `Each title must signal the core conflict or a contrast in one glance, and the five must not be synonyms of each other.`,
+        ],
+      },
+      bookSynopsis: {
+        contract: [
+          `写一段 180–260 字、可以直接贴到发布页的作品简介。` +
+          `一句话一段，不加书名号、不加小标题、不加 Markdown、不加“标签：”之类的前缀，只输出简介正文。` +
+          `结尾停在悬念上，不要交代结局，也不要把全书大纲复述一遍。`,
+          `Write a 180–260-word blurb that can be pasted straight into a store page. ` +
+          `One sentence per paragraph; no title brackets, headings, Markdown, or "Tags:" prefixes; output only the blurb itself. ` +
+          `Stop on an unresolved hook: do not state the ending, and do not retell the outline.`,
+        ],
+        contentGuide: [
+          `每段都要有具体的人、地点或动作，不要罗列设定名词。` +
+          `开头第一段就交代主角的处境和冲突，不要写“本书讲述了”“这是一个关于”。` +
+          `中间用一两段写清最抓人的场面或反差，让人看出这本书和同类作品哪里不同。` +
+          `适配${config.genre || '当前题材'}${config.subGenre ? `（${config.subGenre}）` : ''}，` +
+          `面向${config.targetAudience || '目标受众'}。`,
+          `Each paragraph needs a concrete person, place, or action rather than a list of setting nouns. ` +
+          `Open with the protagonist's situation and the conflict; never start with "This book tells the story of". ` +
+          `Use the middle to show the single most gripping scene or contrast, so a reader sees how this differs from its shelf neighbours. ` +
+          `Suited to ${config.genre || 'the genre'}${config.subGenre ? ` (${config.subGenre})` : ''}, for ${config.targetAudience || 'the target audience'}.`,
+        ],
+      },
+    }
+    const entry = fieldPrompts[this.fieldKey]
+    const contract = guidanceSkillBound && entry.contractWithSkill ? entry.contractWithSkill : entry.contract
+    const parts = [promptLanguageText(writingLanguage, ...contract)]
+    if (!guidanceSkillBound && entry.contentGuide) parts.push(promptLanguageText(writingLanguage, ...entry.contentGuide))
+    return parts.join('\n')
   }
 }
