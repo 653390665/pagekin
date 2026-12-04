@@ -108,6 +108,6 @@ describe('GenerateFieldCommand bookSynopsis', () => {
     expect(written).toBe('新简介：站台上只剩一盏灯。')
     // 拼接会产生两段互不相干的简介，所以这里必须是替换。
     expect(written).not.toContain('旧简介')
-    expect(callbacks.log).toHaveBeenCalledWith(expect.stringContaining('原有简介已被这次生成的替换'))
+    expect(callbacks.log).toHaveBeenCalledWith(expect.stringContaining('已用新生成的内容替换'))
   })
 })

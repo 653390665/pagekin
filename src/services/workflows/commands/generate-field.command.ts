@@ -225,17 +225,57 @@ export class GenerateFieldCommand extends BaseWorkflowCommand<string> {
     // updateNovelConfig 是同步操作，此处检查与修改之间不会让出事件循环。
     this.assertNotCancelled(context)
     const { updateNovelConfig, setAiSources, saveProject } = projectState
-    // 简介是一份成品文案：把作者原文和新生成的拼在一起会变成两段互不相干的简介，
-    // 所以这一项是替换而不是扩写。作者原文确实会被换掉，日志里说清楚。
-    const hadAuthorText = this.fieldKey === 'bookSynopsis' && configText(config[this.fieldKey]).trim() !== ''
-    const expandedResult = this.fieldKey === 'bookSynopsis'
+    /*
+     * 写回策略：成段叙述**替换**，可枚举条目**追加**。
+     *
+     * 为什么必须分开：
+     *   「世界观」是一段连贯叙述。作者先写了 10 段，再点一次 AI 生成，
+     *   追加会得到 20 段互不衔接的文字——读者一眼能看出是拼的。
+     *   以前只有「简介」享受替换，其余 8 个字段一律追加，于是
+     *   世界观、主角人设这些成段字段每生成一次就变长一倍。
+     *
+     *   「写作要求」是 4–8 条规则、「配角与人设补充」是多个角色档案、
+     *   「参考作品」是列表——这些替换会丢掉作者已确认的条目，所以追加。
+     */
+    const REPLACE_FIELDS = new Set<GeneratableField>([
+      // 一段连贯叙述：两段拼在一起就是两份稿子
+      'coreOutline',
+      'worldSetting',
+      'protagonistProfile',
+      'goldenFinger',
+      'writingStyle',
+      'bookSynopsis',
+    ])
+    const replaces = REPLACE_FIELDS.has(this.fieldKey)
+    const hadAuthorText = configText(config[this.fieldKey]).trim() !== ''
+    const expandedResult = replaces
       ? cleanResult
       : preserveAuthorText(config[this.fieldKey], cleanResult)
-    if (hadAuthorText) {
+
+    /*
+     * 合并后的结果要再过一次合同。
+     *
+     * 这个字段的硬校验（4–8 条 / ≤600 字）跑在上面，检验对象是 cleanResult
+     * ——也就是「这一次生成的内容」。但写回用的是 expandedResult，
+     * 追加模式下它是「旧 6 条 + 新 6 条」= 12 条，超限却没人检查。
+     *
+     * 所以这里补一道：合并后不合规就不写回，保留原文，让作者知道原因。
+     */
+    if (this.fieldKey === 'globalGuidance' && !isGeneratedGlobalGuidanceValid(expandedResult)) {
+      throw new Error(workflowUiText(
+        context,
+        `与已有的写作要求合并后超出合同（${GENERATED_GLOBAL_GUIDANCE_MIN_RULES}–${GENERATED_GLOBAL_GUIDANCE_MAX_RULES} 条，总计不超过 ${GENERATED_GLOBAL_GUIDANCE_MAX_CHARS} 字），结果未保存。`
+          + `请先精简已有的写作要求，或清空后再生成。`,
+        `Merged with the existing guidance it exceeds the contract (${GENERATED_GLOBAL_GUIDANCE_MIN_RULES}–${GENERATED_GLOBAL_GUIDANCE_MAX_RULES} rules, ${GENERATED_GLOBAL_GUIDANCE_MAX_CHARS} chars total), so it was not saved. `
+          + 'Trim the existing rules first, or clear the field and generate again.',
+      ))
+    }
+
+    if (hadAuthorText && replaces) {
       callbacks.log(workflowUiText(
         context,
-        '原有简介已被这次生成的替换。',
-        'The previous blurb was replaced by the generated one.',
+        `这一栏是一段完整叙述，已用新生成的内容替换（原文 ${configText(config[this.fieldKey]).length} 字）`,
+        `This field holds one continuous piece, so the previous text (${configText(config[this.fieldKey]).length} chars) was replaced.`,
       ))
     }
     const written: Partial<NovelConfig> = { [this.fieldKey as keyof NovelConfig]: expandedResult }

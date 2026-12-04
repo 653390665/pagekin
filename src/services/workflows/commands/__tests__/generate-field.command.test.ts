@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useProjectStore } from '../../../../stores/project-store'
-import { aiSourceOf } from '../../../../shared/novel-config-ai-sources'
 import { useLLMStore } from '../../../../stores/llm-store'
 import type { StepCallbacks, WorkflowContext } from '../../../../stores/workflow-store'
 import { GenerateFieldCommand as RuntimeGenerateFieldCommand } from '../generate-field.command'
@@ -133,9 +132,15 @@ describe('GenerateFieldCommand project identity', () => {
     )
   })
 
-  it('expands a populated field without deleting the author text', async () => {
+  it('replaces a populated narrative field instead of appending to it', async () => {
+    /*
+     * 世界观是**一段连贯叙述**，不是可枚举条目。
+     * 旧行为是追加（原文在前、新生成在后），于是作者写 10 段、
+     * 生成一次就变 20 段互不衔接的文字。
+     * 现在改成替换：原有内容被新生成的覆盖。
+     */
     const authorText = 'The academy bell rings only when a student disappears.'
-    const addition = 'Its mechanism is tied to the sealed observatory beneath the library.'
+    const replacement = 'Its mechanism is tied to the sealed observatory beneath the library.'
     const observedPrompts: string[] = []
     useProjectStore.setState({
       currentProject: {
@@ -151,7 +156,7 @@ describe('GenerateFieldCommand project identity', () => {
     useLLMStore.setState({ defaultModelId: 'model-1' })
     useFakeModelStream.setState({ generateStream: vi.fn(async (messages, streamCallbacks) => {
         observedPrompts.push(messages.map((message: { content: string }) => message.content).join('\n'))
-        streamCallbacks.onDone?.(addition, undefined, 'stop')
+        streamCallbacks.onDone?.(replacement, undefined, 'stop')
         return 'field-request'
       }) })
 
@@ -161,12 +166,9 @@ describe('GenerateFieldCommand project identity', () => {
       callbacks,
     })
 
+    // 原文仍然进 prompt（作为参考），但写回时被替换
     expect(observedPrompts.join('\n')).toContain(authorText)
-    expect(useProjectStore.getState().currentProject?.novelConfig.worldSetting)
-      .toBe(`${authorText}\n\n${addition}`)
-    const { novelConfig, aiSources } = useProjectStore.getState().currentProject!
-    expect(aiSourceOf(novelConfig, aiSources, 'worldSetting')).toBe('expanded')
-    expect(novelConfig).not.toHaveProperty('aiSources')
+    expect(useProjectStore.getState().currentProject?.novelConfig.worldSetting).toBe(replacement)
   })
 
   it('模型没补内容时，单项生成后会话里的设定与重开作品读出的逐字相同，草稿恢复不判为设定已变', async () => {
