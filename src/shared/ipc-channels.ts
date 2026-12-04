@@ -424,7 +424,25 @@ export interface ProjectChannels {
     }
   }
   'project:save': {
-    args: [projectId: string, data: Partial<ProjectData>, expectedProjectPath: string]
+    args: [
+      projectId: string,
+      data: Partial<ProjectData>,
+      expectedProjectPath: string,
+      /**
+       * 作者这次**主动清空**的字段。
+       *
+       * 为什么需要：`data.novelConfig` 里一个空字符串有两种含义——
+       *   ① 作者把这一栏删干净了（应该写空）
+       *   ② 渲染层这一栏本来就没读到内容（不该把库里的内容覆盖掉）
+       *
+       * 两者在 payload 上长得一模一样。历史上不分，于是任何一次
+       * 「store 里这栏为空」的保存都能把数据库里的正文抹掉，
+       * 而且事后查不出来。这里让调用方显式声明是哪一种。
+       *
+       * 不传 = 一个都不算主动清空 → 空值一律不覆盖已有的非空内容。
+       */
+      clearedFields?: readonly string[],
+    ]
     return: { success: boolean; error?: string }
   }
   'project:update-config': {

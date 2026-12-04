@@ -10,6 +10,7 @@ import type {
   NovelConfig,
 } from '../shared/ipc-channels'
 import type { AiSources } from '../shared/novel-config-ai-sources'
+import { configText } from '../shared/novel-config-ai-sources'
 import { LatestRequestGate } from '../shared/latest-request-gate'
 import { alertError } from '../components/ui/AlertDialog'
 import { showFinalizationRepairNotice } from '../components/finalization-repair-notice'
@@ -262,6 +263,28 @@ function readConfigDraftLedger() {
 
 function persistConfigDraftLedger(ledger: ReturnType<typeof readConfigDraftLedger>) {
   persistProjectEditorDraftLedger(useEditorStore.getState(), CONFIG_DRAFT_TAB, ledger)
+}
+
+/**
+ * 这次保存里，哪些字段是**作者主动清空**的。
+ *
+ * 主进程的 `project:save` 有一道空值防线：文本字段的空字符串不覆盖库里已有的
+ * 非空内容——因为 payload 上的空分不出「作者删干净了」和「渲染层没读到」。
+ * 没有这份声明，作者就永远清不掉一栏。
+ *
+ * 判据取自草稿账本：`base 非空 → draft 空`，也就是「原本有内容，
+ * 作者在界面上把它删成了空」。这正好是主动清空，而漂移不会留下这条记录——
+ * 漂移是「渲染层从来没读到过」，账本里连 base 都没有。
+ */
+function clearedConfigFields(projectPath: string, nextConfig: NovelConfig): string[] {
+  const draft = getProjectEditorDraft(readConfigDraftLedger(), projectPath)
+  const base = draft?.baseValue
+  if (!base) return []
+  return Object.keys(nextConfig).filter(key => {
+    const before = configText((base as unknown as Record<string, unknown>)[key]).trim()
+    const after = configText((nextConfig as unknown as Record<string, unknown>)[key]).trim()
+    return Boolean(before) && !after
+  })
 }
 
 /**
@@ -937,6 +960,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => ({
           plainData.id,
           plainData,
           project.path,
+          clearedConfigFields(project.path, plainData.novelConfig),
         ),
         15_000,
         'project:save',

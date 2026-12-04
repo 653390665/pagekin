@@ -47,6 +47,38 @@ const AUTHOR_CHOICE_FIELDS = [
   'narrativePOV',
 ] as const satisfies readonly (keyof NovelConfig)[]
 
+/**
+ * 写回策略：成段叙述**替换**，可枚举条目**追加**。
+ *
+ * 为什么必须分开：
+ *   「世界观」是一段连贯叙述。作者先写了 10 段，再点一次 AI 生成，
+ *   追加会得到 20 段互不衔接的文字——读者一眼能看出是拼的。
+ *   以前只有「简介」享受替换，其余 8 个字段一律追加，于是
+ *   世界观、主角人设这些成段字段每生成一次就变长一倍。
+ *
+ *   「写作要求」是 4–8 条规则、「配角与人设补充」是多个角色档案、
+ *   「参考作品」是列表——这些替换会丢掉作者已确认的条目，所以追加。
+ *
+ * 放在这个轻量模块（而不是命令文件）里，是因为界面也要读它：
+ * 点「AI 生成」前得先知道这一次会不会把整段原文换掉。
+ * 名单只有一份，界面和后端读同一份，不会出现「界面以为是追加、
+ * 后端其实在替换」这种两处各说一套的情况。
+ */
+export const REPLACE_FIELDS = new Set<keyof NovelConfig>([
+  // 一段连贯叙述：两段拼在一起就是两份稿子
+  'coreOutline',
+  'worldSetting',
+  'protagonistProfile',
+  'goldenFinger',
+  'writingStyle',
+  'bookSynopsis',
+])
+
+/** 这个字段点「AI 生成」时会不会整段替换掉作者已写的内容。 */
+export function generationReplacesField(field: keyof NovelConfig): boolean {
+  return REPLACE_FIELDS.has(field)
+}
+
 export function preserveAuthorText(existing: unknown, generated: unknown): string {
   const authorText = configText(existing).trim()
   const generatedText = configText(generated).trim()

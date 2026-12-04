@@ -843,6 +843,7 @@ export function registerProjectController(options: ProjectControllerOptions = {}
     data: Partial<ProjectData>,
     expectedProjectPath?: string,
     context?: ProjectSessionContext,
+    clearedFields?: readonly string[],
   ) => {
     try {
       if (!data.path) return { success: false, error: 'PROJECT_CONTEXT_REQUIRED' }
@@ -855,6 +856,25 @@ export function registerProjectController(options: ProjectControllerOptions = {}
         if (data.novelConfig.writingLanguage !== undefined) {
           coreUpdate.writingLanguage = resolveWritingLanguage(data.novelConfig.writingLanguage)
         }
+        /*
+         * 叙述字段的「空值防线」。
+         *
+         * 这些字段（世界观、大纲、人设……）是成段正文，一旦被空字符串覆盖，
+         * 作者看到的就是「我写了 1400 字，打开一看没了」。而 payload 上的
+         * 空字符串分不出两种含义：
+         *   ① 作者把这一栏删干净了
+         *   ② 渲染层压根没读到内容（会话漂移、读库失败、切项目）
+         *
+         * 判据放在这里而不是界面：界面有一处漏判就前功尽弃，而这里只需判一次。
+         * 只有调用方显式声明 `clearedFields` 里包含这个字段，才允许写成空；
+         * 否则空值跳过——库里原来的正文原样保留。
+         */
+        const cleared = new Set(clearedFields ?? [])
+        const guarded = (field: string, value: string | undefined) => {
+          if (value === undefined) return
+          if (value.trim() === '' && !cleared.has(field)) return
+          ;(coreUpdate as Record<string, unknown>)[field] = value
+        }
         Object.assign(coreUpdate, {
           genre: data.novelConfig.genre,
           subGenre: data.novelConfig.subGenre,
@@ -865,16 +885,16 @@ export function registerProjectController(options: ProjectControllerOptions = {}
           ...narrativeThreadSettingsCoreUpdate(data.novelConfig),
           plotStructure: data.novelConfig.plotStructure,
           narrativePov: data.novelConfig.narrativePOV,
-          goldenFinger: data.novelConfig.goldenFinger,
-          globalGuidance: data.novelConfig.globalGuidance,
-          coreOutline: data.novelConfig.coreOutline,
-          worldSetting: data.novelConfig.worldSetting,
-          protagonistProfile: data.novelConfig.protagonistProfile,
-          supportingCharacters: data.novelConfig.supportingCharacters ?? '',
-          writingStyle: data.novelConfig.writingStyle ?? '',
-          referenceWorks: data.novelConfig.referenceWorks ?? '',
-          bookSynopsis: data.novelConfig.bookSynopsis ?? '',
         })
+        guarded('goldenFinger', data.novelConfig.goldenFinger)
+        guarded('globalGuidance', data.novelConfig.globalGuidance)
+        guarded('coreOutline', data.novelConfig.coreOutline)
+        guarded('worldSetting', data.novelConfig.worldSetting)
+        guarded('protagonistProfile', data.novelConfig.protagonistProfile)
+        guarded('supportingCharacters', data.novelConfig.supportingCharacters)
+        guarded('writingStyle', data.novelConfig.writingStyle)
+        guarded('referenceWorks', data.novelConfig.referenceWorks)
+        guarded('bookSynopsis', data.novelConfig.bookSynopsis)
       }
 
       if (data.name) {

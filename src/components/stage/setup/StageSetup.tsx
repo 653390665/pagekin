@@ -13,6 +13,7 @@ import { aiSourceOf, configText, type AiSources } from '../../../shared/novel-co
 import { SHEET_FIELD_PURPOSE } from './setup-fields'
 import { FieldSkillPicker } from './FieldSkillPicker'
 import { sameProjectPathKey } from '../../../shared/project-session-context'
+import { generationReplacesField } from '../../../services/workflows/novel-config-expansion'
 import type { GeneratableField } from '../../../services/workflows/commands/generate-field.command'
 import { useEditorStore } from '../../../stores/editor-store'
 import { useLayoutStore } from '../../../stores/layout-store'
@@ -86,7 +87,7 @@ function DisabledReason({ id, reason }: { id: string; reason: string | null }) {
   return reason ? <span id={id} className="stage-visually-hidden">{reason}</span> : null
 }
 
-function AiButton({ field, label, form, disabledReason }: { field: GeneratableField; label: string; form: Form; disabledReason: string | null }) {
+function AiButton({ field, label, form, disabledReason, onRequest }: { field: GeneratableField; label: string; form: Form; disabledReason: string | null; onRequest: () => void }) {
   const text = useLocaleStore(s => s.text)
   const reasonId = useId()
   const busy = form.generatingField === field
@@ -100,7 +101,7 @@ function AiButton({ field, label, form, disabledReason }: { field: GeneratableFi
         disabled={reason !== null || busy}
         aria-describedby={reason ? reasonId : undefined}
         aria-label={text(`AI 生成「${label}」`, `Generate “${label}” with AI`)}
-        onClick={() => void form.generateField(field)}
+        onClick={onRequest}
       >
         {busy ? <LoaderCircle size={13} className="stage-update-spin" aria-hidden="true" /> : <Sparkles size={13} aria-hidden="true" />}
         {busy ? text('生成中…', 'Generating…') : text('AI 生成', 'Generate')}
@@ -145,7 +146,14 @@ function SheetMarkLabel({ mark }: { mark: SheetMark }) {
   )
 }
 
-function SheetRow({ field, config, aiSources, form, aiReason }: { field: SheetField; config: NovelConfig; aiSources: AiSources | undefined; form: Form; aiReason: string | null }) {
+function SheetRow({ field, config, aiSources, form, aiReason, onRequest }: {
+  field: SheetField
+  config: NovelConfig
+  aiSources: AiSources | undefined
+  form: Form
+  aiReason: string | null
+  onRequest: (field: GeneratableField, label: string) => void
+}) {
   const text = useLocaleStore(s => s.text)
   const controlId = useId()
   const descId = useId()
@@ -172,7 +180,7 @@ function SheetRow({ field, config, aiSources, form, aiReason }: { field: SheetFi
         {field.aiField && <GenerateError field={field.aiField} label={name} form={form} />}
       </div>
       <div className="stage-setup-row-act">
-        {field.aiField && <AiButton field={field.aiField} label={name} form={form} disabledReason={aiReason} />}
+        {field.aiField && <AiButton field={field.aiField} label={name} form={form} disabledReason={aiReason} onRequest={() => onRequest(field.aiField!, name)} />}
       </div>
     </div>
   )
@@ -203,6 +211,13 @@ function SetupSession({ projectKey }: { projectKey: string }) {
   const modelMissing = useModelMissing('planning')
   const filling = useWorkflowStore(s => s.activeRuns.some(run => run.type === 'config_generation' && sameProjectPathKey(run.projectPath, projectKey)))
   const [expandFields, setExpandFields] = useState<string[] | null>(null)
+  /**
+   * 替换确认：这一栏有作者内容、而这一次生成会整段替换它时，先问一句。
+   *
+   * 为什么必须有：替换是破坏性的，而追加（底部一键）反而有确认框。
+   * 越安全的操作越啰嗦、越危险的操作越沉默，是反的。
+   */
+  const [replaceConfirm, setReplaceConfirm] = useState<{ field: GeneratableField; label: string; chars: number } | null>(null)
   const [left, setLeft] = useState<ReadonlySet<SetupField>>(() => new Set())
   const baseId = useId()
   const hintId = useId()
@@ -255,6 +270,21 @@ function SetupSession({ projectKey }: { projectKey: string }) {
     if (fields.length > 0) setExpandFields(fields)
     else startFill()
   }
+  const requestGenerate = (field: GeneratableField, label: string) => {
+    // 书名落在 ProjectData.name，不在 NovelConfig 里，没有「替换这一栏」可言。
+    if (field === 'bookTitle') {
+      void form.generateField(field)
+      return
+    }
+    const current = configText(config[field]).trim()
+    // 只有「会替换 + 这一栏确实有内容」才需要问。空栏替换没有损失。
+    if (current && generationReplacesField(field)) {
+      setReplaceConfirm({ field, label, chars: current.length })
+      return
+    }
+    void form.generateField(field)
+  }
+
   const goNext = async () => {
     if (form.dirty) {
       const before = authorPlace()
@@ -304,7 +334,7 @@ function SetupSession({ projectKey }: { projectKey: string }) {
                   placeholder={text('如：雨夜列车', 'e.g. The Night Train')}
                   onChange={event => form.updateProjectName(event.target.value)}
                 />
-                <AiButton field="bookTitle" label={text('书名', 'Book title')} form={form} disabledReason={aiReason} />
+                <AiButton field="bookTitle" label={text('书名', 'Book title')} form={form} disabledReason={aiReason} onRequest={() => requestGenerate('bookTitle', text('书名', 'Book title'))} />
               </div>
               <GenerateError field="bookTitle" label={text('书名', 'Book title')} form={form} />
             </div>
@@ -380,13 +410,13 @@ function SetupSession({ projectKey }: { projectKey: string }) {
               <h2 id={`${baseId}-sheet`} className="stage-setup-sheet-title">{text('设定细则', 'Details')}</h2>
               <span className="stage-setup-sheet-count" role="status">{sheetCount}</span>
             </div>
-            {SHEET_FIELDS.map(field => <SheetRow key={field.id} field={field} config={config} aiSources={aiSources} form={form} aiReason={aiReason} />)}
+            {SHEET_FIELDS.map(field => <SheetRow key={field.id} field={field} config={config} aiSources={aiSources} form={form} aiReason={aiReason} onRequest={requestGenerate} />)}
           </section>
 
           <section className="stage-setup-outline" data-missing={isMissing('coreOutline') || undefined}>
             <div className="stage-setup-outline-head">
               <RequiredLabel htmlFor={baseId} name={text('核心大纲', 'Core outline')} missing={isMissing('coreOutline')} alert={alert('coreOutline')} />
-              <AiButton field="coreOutline" label={text('核心大纲', 'Core outline')} form={form} disabledReason={aiReason} />
+              <AiButton field="coreOutline" label={text('核心大纲', 'Core outline')} form={form} disabledReason={aiReason} onRequest={() => requestGenerate('coreOutline', text('核心大纲', 'Core outline'))} />
             </div>
             <textarea
               id={baseId}
@@ -410,7 +440,7 @@ function SetupSession({ projectKey }: { projectKey: string }) {
           <section className="stage-setup-outline stage-setup-blurb" aria-labelledby={`${baseId}-blurb`}>
             <div className="stage-setup-outline-head">
               <h2 id={`${baseId}-blurb`} className="stage-setup-label">{text('作品简介', 'Book blurb')}</h2>
-              <AiButton field="bookSynopsis" label={text('作品简介', 'Book blurb')} form={form} disabledReason={aiReason} />
+              <AiButton field="bookSynopsis" label={text('作品简介', 'Book blurb')} form={form} disabledReason={aiReason} onRequest={() => requestGenerate('bookSynopsis', text('作品简介', 'Book blurb'))} />
             </div>
             <textarea
               id={`${baseId}-blurb-input`}
@@ -470,6 +500,43 @@ function SetupSession({ projectKey }: { projectKey: string }) {
         <ul className="stage-setup-expand-list">
           {expandFields?.map(field => <li key={field}>{field}</li>)}
         </ul>
+      </InkDialog>
+
+      {/*
+        * 替换确认。
+        *
+        * 底部一键（追加，破坏性小）弹「扩写已有的设定？」，
+        * 而字段旁这一下是整段替换，原来什么都不问，只在运行日志里写一句。
+        * 越安全的操作越啰嗦、越危险的操作越沉默——这里把它反过来。
+        */}
+      <InkDialog
+        open={replaceConfirm !== null}
+        onOpenChange={next => { if (!next) setReplaceConfirm(null) }}
+        title={text(`替换「${replaceConfirm?.label ?? ''}」？`, `Replace “${replaceConfirm?.label ?? ''}”?`)}
+        description={text(
+          `这一栏已经有 ${replaceConfirm?.chars ?? 0} 字。生成结果会整段替换它，原文不会保留。`,
+          `This field already has ${replaceConfirm?.chars ?? 0} characters. The generated text replaces it entirely; your own text is not kept.`,
+        )}
+        footer={(
+          <>
+            <Button variant="secondary" onClick={() => setReplaceConfirm(null)}>{text('取消', 'Cancel')}</Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                const target = replaceConfirm
+                setReplaceConfirm(null)
+                if (target) void form.generateField(target.field)
+              }}
+            >
+              {text('替换并生成', 'Replace and generate')}
+            </Button>
+          </>
+        )}
+      >
+        <p>{text(
+          '想保留原文的话，先把它复制出去，或者改用页面底部的「AI 补全其余设定」（那个只补充、不替换）。',
+          'To keep your text, copy it out first, or use “Fill the rest with AI” at the bottom of the page — that one only adds, never replaces.',
+        )}</p>
       </InkDialog>
     </div>
   )

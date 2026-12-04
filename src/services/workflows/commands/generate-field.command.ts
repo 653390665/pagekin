@@ -18,6 +18,7 @@ import {
   GENERATED_GLOBAL_GUIDANCE_MAX_CHARS,
   GENERATED_GLOBAL_GUIDANCE_MAX_RULES,
   GENERATED_GLOBAL_GUIDANCE_MIN_RULES,
+  REPLACE_FIELDS,
   isGeneratedGlobalGuidanceValid,
   preserveAuthorText,
 } from '../novel-config-expansion'
@@ -225,27 +226,6 @@ export class GenerateFieldCommand extends BaseWorkflowCommand<string> {
     // updateNovelConfig 是同步操作，此处检查与修改之间不会让出事件循环。
     this.assertNotCancelled(context)
     const { updateNovelConfig, setAiSources, saveProject } = projectState
-    /*
-     * 写回策略：成段叙述**替换**，可枚举条目**追加**。
-     *
-     * 为什么必须分开：
-     *   「世界观」是一段连贯叙述。作者先写了 10 段，再点一次 AI 生成，
-     *   追加会得到 20 段互不衔接的文字——读者一眼能看出是拼的。
-     *   以前只有「简介」享受替换，其余 8 个字段一律追加，于是
-     *   世界观、主角人设这些成段字段每生成一次就变长一倍。
-     *
-     *   「写作要求」是 4–8 条规则、「配角与人设补充」是多个角色档案、
-     *   「参考作品」是列表——这些替换会丢掉作者已确认的条目，所以追加。
-     */
-    const REPLACE_FIELDS = new Set<GeneratableField>([
-      // 一段连贯叙述：两段拼在一起就是两份稿子
-      'coreOutline',
-      'worldSetting',
-      'protagonistProfile',
-      'goldenFinger',
-      'writingStyle',
-      'bookSynopsis',
-    ])
     const replaces = REPLACE_FIELDS.has(this.fieldKey)
     const hadAuthorText = configText(config[this.fieldKey]).trim() !== ''
     const expandedResult = replaces
