@@ -136,6 +136,19 @@ export function injectWritingSkillIntoTask(
     blocks.push({
       sectionName: 'writing-skill',
       displayName: guidance.name,
+      /*
+       * 优先级声明：Skill 只补充方法，合同优先。
+       *
+       * 试过在这里点名「字数 / 条数 / 字段数」，实测**没有可测效果**——
+       * 6 轮 A/B，产出字数中位数差 2 字，两组区间完全重叠。
+       *
+       * 原因查清了：库里 Skill 里的数字多半是**流程说明**（"一次生成 2300 字，
+       * 并附带标题"）或**下限**（"不得少于 2300 字"），它们和章节篇幅合同
+       * 本来就不冲突；模型读得懂语境，不会拿流程说明当篇幅要求。
+       *
+       * 真正会冲突的只有「严格控制在 N–M 字之间」这一类（全库 1 份）。
+       * 为一句话覆盖 46 份 Skill 的全部数字，代价大于收益，所以保持通用措辞。
+       */
       text: zh
         ? `【补充写作 Skill：${guidance.name}】\n以下内容只能补充创作方法；作者事实、项目写作语言和后续输出合同始终优先。\n${guidance.content}`
         : `[Supplemental writing skill: ${guidance.name}]\nThis guidance may improve craft, but author facts, the project writing language, and the output contract below always take priority.\n${guidance.content}`,
