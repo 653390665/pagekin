@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T06:20:06.185Z",
+  "generatedAt": "2026-12-04T07:09:54.177Z",
   "source": "data/prompt-assets",
   "assets": [
     {
@@ -1908,6 +1908,20 @@
       ]
     },
     {
+      "name": "global-guidance-this-book-only",
+      "author": "自写方法档",
+      "dir": "authored",
+      "output": "method",
+      "disposition": "bound",
+      "skillId": "global-guidance-this-book-only",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 4101,
+      "appliesTo": [
+        "generate-field-global-guidance"
+      ]
+    },
+    {
       "name": "writing-style-executable-rules",
       "author": "自写方法档",
       "dir": "authored",
@@ -2250,9 +2264,9 @@
   ],
   "totals": {
     "assets": 114,
-    "entries": 116,
+    "entries": 117,
     "byDisposition": {
-      "bound": 77,
+      "bound": 78,
       "retired": 13,
       "excluded": 5,
       "release": 10,
@@ -2260,12 +2274,12 @@
       "split": 1,
       "guarded": 2
     },
-    "skills": 100,
+    "skills": 101,
     "variants": 20,
     "styleSkills": 4,
-    "files": 124,
+    "files": 125,
     "sourceBytes": 924648,
-    "skillBytes": 1335827,
+    "skillBytes": 1339928,
     "strippedProtocolBytes": 7213,
     "strippedRefusalBytes": 1686,
     "refusalSentences": 31,
@@ -4231,6 +4245,13 @@
       "kind": "guidance"
     },
     {
+      "skillId": "global-guidance-this-book-only",
+      "name": "global-guidance-this-book-only",
+      "author": "自写方法档",
+      "stage": "planning",
+      "kind": "guidance"
+    },
+    {
       "skillId": "writing-style-executable-rules",
       "name": "writing-style-executable-rules",
       "author": "自写方法档",
@@ -4269,8 +4290,8 @@
   "classification": {
     "inLines": 71,
     "parents": 7,
-    "loose": 46,
-    "files": 124
+    "loose": 47,
+    "files": 125
   },
   "appliesTo": {
     "【小飞鸡】长篇超宏大世界观": {
@@ -4993,6 +5014,14 @@
       ],
       "skillIds": [
         "global-config-causal-chain"
+      ]
+    },
+    "global-guidance-this-book-only": {
+      "points": [
+        "generate-field-global-guidance"
+      ],
+      "skillIds": [
+        "global-guidance-this-book-only"
       ]
     },
     "writing-style-executable-rules": {
