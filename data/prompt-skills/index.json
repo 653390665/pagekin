@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T17:16:33.593Z",
+  "generatedAt": "2026-12-04T05:52:03.454Z",
   "source": "data/prompt-assets",
   "assets": [
     {
@@ -1891,6 +1891,21 @@
         "refine-from-review"
       ],
       "skillBytes": 2746
+    },
+    {
+      "name": "global-config-causal-chain",
+      "author": "自写方法档",
+      "dir": "authored",
+      "output": "method",
+      "disposition": "bound",
+      "skillId": "global-config-causal-chain",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 5141,
+      "appliesTo": [
+        "generate-global-config",
+        "generate-global-config-replacement"
+      ]
     }
   ],
   "variants": [
@@ -2221,9 +2236,9 @@
   ],
   "totals": {
     "assets": 114,
-    "entries": 114,
+    "entries": 115,
     "byDisposition": {
-      "bound": 75,
+      "bound": 76,
       "retired": 13,
       "excluded": 5,
       "release": 10,
@@ -2231,12 +2246,12 @@
       "split": 1,
       "guarded": 2
     },
-    "skills": 98,
+    "skills": 99,
     "variants": 20,
     "styleSkills": 4,
-    "files": 122,
+    "files": 123,
     "sourceBytes": 924648,
-    "skillBytes": 1326647,
+    "skillBytes": 1331788,
     "strippedProtocolBytes": 7213,
     "strippedRefusalBytes": 1686,
     "refusalSentences": 31,
@@ -4185,6 +4200,13 @@
       "kind": "guidance"
     },
     {
+      "skillId": "global-config-causal-chain",
+      "name": "global-config-causal-chain",
+      "author": "自写方法档",
+      "stage": "planning",
+      "kind": "guidance"
+    },
+    {
       "skillId": "style-deslop-restrained",
       "name": "去AI味·克制",
       "author": "自写",
@@ -4216,8 +4238,8 @@
   "classification": {
     "inLines": 71,
     "parents": 7,
-    "loose": 44,
-    "files": 122
+    "loose": 45,
+    "files": 123
   },
   "appliesTo": {
     "【小飞鸡】长篇超宏大世界观": {
@@ -4931,6 +4953,15 @@
       ],
       "skillIds": [
         "asset-xfj-polish-revise"
+      ]
+    },
+    "global-config-causal-chain": {
+      "points": [
+        "generate-global-config",
+        "generate-global-config-replacement"
+      ],
+      "skillIds": [
+        "global-config-causal-chain"
       ]
     }
   }

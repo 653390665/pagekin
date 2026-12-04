@@ -1,5 +1,5 @@
-资产 114 条 → 条目 114 条
-  一条一份 Skill          98
+资产 114 条 → 条目 115 条
+  一条一份 Skill          99
   拆出的互斥分支 / 语体   20
   建议临时绑             8
     ├ 分析报告型          3
@@ -7,11 +7,11 @@
   含两套口径（见开头）    2
   由字段生成承担          10
   明确排除                5
-SKILL.md 共 122 个，1296KB
+SKILL.md 共 123 个，1301KB
 原文 903KB；切掉安全协议块 7.0KB、拒绝回答句 31 句/1.6KB，切掉超限文件的输出模板 15.0KB
 
 按阶段（一格一个，共 8 格）：
-  planning    guidance  59  style  0  互斥分支 14
+  planning    guidance  60  style  0  互斥分支 14
   drafting    guidance  28  style  7  互斥分支  0
   refinement  guidance   9  style  0  互斥分支  0
   review      guidance   2  style  0  互斥分支  0

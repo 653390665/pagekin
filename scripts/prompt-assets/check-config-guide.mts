@@ -92,7 +92,9 @@ const candidatesOf = point => {
   return count
 }
 const EMPTY = [
-  'generate-global-config', 'generate-global-config-replacement', 'generate-global-guidance-replacement',
+  // generate-global-config 已有自写方法档（global-config-causal-chain），
+  // 不再算空注入点。它的 -replacement 共用同一份声明，也不空。
+  'generate-global-guidance-replacement',
   'character-architecture-manifest', 'import-inference', 'import-chapter-blueprints', 'generate-field',
 ]
 for (const point of EMPTY) {

@@ -1589,20 +1589,21 @@ for (const [name, info] of orderedAssets) {
   if (rec) rec.variants = variantIds
 }
 
-// ── 自写风格档：data/style-skills → individual ──────────────────────────────
+// ── 自写 Skill：data/style-skills → individual ───────────────────────────────
 //
-// 这 4 份是手写的语体档（不看原始提示词包的原文，只借它的工程模式），
-// 存在 `data/style-skills/` 里，以前不进 index.json，装盘脚本也看不到：
-// 只能手动拷进应用数据根。现在把它们并进同一套产物与账本。
+// 这里原来只放 4 份手写语体档（`kind: style`）。
+// 现在也放自写的方法档（`kind: guidance`，例如「全局设定按因果链推导」）——
+// 它们同样不是从某条资产拆出来的，走同一条并入路径。
 //
-// 它们不是「从某条资产拆出来」的，所以没有 source_asset 之外的来源信息；
-// 保留原样内容，只在 frontmatter 末尾补四轴标签。
+// 区分方式：frontmatter 的 `kind`。缺省按 style（保持原有 4 份的行为不变）。
+// 方法档额外要求 `applies_to`：没有它，一份方法档会在同阶段所有注入点上全注入，
+// 正是这次改造要消灭的那种形态。
 {
-  const STYLE_SKILLS = 'data/style-skills'
-  if (existsSync(STYLE_SKILLS)) {
-    for (const entry of readdirSync(STYLE_SKILLS, { withFileTypes: true })) {
+  const AUTHORED_SKILLS = 'data/style-skills'
+  if (existsSync(AUTHORED_SKILLS)) {
+    for (const entry of readdirSync(AUTHORED_SKILLS, { withFileTypes: true })) {
       if (!entry.isDirectory()) continue
-      const source = path.join(STYLE_SKILLS, entry.name, 'SKILL.md')
+      const source = path.join(AUTHORED_SKILLS, entry.name, 'SKILL.md')
       if (!existsSync(source)) continue
       const raw = readFileSync(source, 'utf8')
       const head = (raw.match(/^---\n([\s\S]*?)\n---/) ?? [])[1] ?? ''
@@ -1620,6 +1621,22 @@ for (const [name, info] of orderedAssets) {
         continue
       }
       usedIds.add(name)
+
+      const kind = pick('kind') === 'guidance' ? 'guidance' : 'style'
+      const appliesToRaw = pick('applies_to')
+      const appliesTo = appliesToRaw
+        ? appliesToRaw.replace(/^\[|\]$/g, '').split(',').map(s => s.trim().replace(/^"|"$/g, '')).filter(Boolean)
+        : []
+
+      // 方法档必须声明注入点：否则会在同阶段每个注入点全注入。
+      if (kind === 'guidance' && appliesTo.length === 0) {
+        problems.push(`${entry.name}：自写方法档必须写 applies_to（否则会在同阶段所有注入点全注入）`)
+        continue
+      }
+      for (const point of appliesTo) {
+        if (!(point in INJECTION_POINTS)) problems.push(`${entry.name}：applies_to 指向不存在的注入点 ${point}`)
+      }
+
       // 标签表：语体档本身就是一个「风格」，所以 styles 直接取它对应的档位。
       const STYLE_TAGS = {
         'style-tomato-serial': ['tomato'],
@@ -1631,37 +1648,72 @@ for (const [name, info] of orderedAssets) {
       const text = front({
         name,
         displayName: pick('display_name') || name,
-        description: pick('description') || `Writing style: ${name}`,
-        stage: pick('stage') || 'drafting',
-        kind: 'style',
+        description: pick('description') || `Writing skill: ${name}`,
+        stage: pick('stage') || (kind === 'style' ? 'drafting' : 'planning'),
+        kind,
         language: pick('language') || 'zh-CN',
         extra: [
-          'source_asset: "（自写风格档）"',
-          'author: "自写风格档"',
+          `source_asset: ${JSON.stringify(kind === 'style' ? '（自写风格档）' : '（自写方法档）')}`,
+          `author: ${JSON.stringify(kind === 'style' ? '自写风格档' : '自写方法档')}`,
           'line: "(散件)"',
-          'line_label: "散件（不属于任何产品线）"',
-          'format: universal',
-          'usage: "起草阶段语体档：与其他风格档二选一"',
-          `usage_note: ${JSON.stringify(name === 'style-tomato-serial' ? '番茄/飞卢连载语体'
-            : name === 'style-zhihu-paid-short' ? '知乎盐选付费短篇语体'
-              : name === 'style-plain-colloquial' ? '平实口语：日常与过渡章'
-                : '去 AI 味·克制：抑制模型腔与陈词')}`,
-        ],
+          // 风格档保持原来的标签与用法说明——它们在正文风格槽里用，
+          // 不是方法档，不该被归到「自写 · 方法档」。
+          ...(kind === 'style'
+            ? [
+              'line_label: "散件（不属于任何产品线）"',
+              'usage: "起草阶段语体档：与其他风格档二选一"',
+              `usage_note: ${JSON.stringify(
+                name === 'style-tomato-serial' ? '番茄/飞卢连载语体'
+                  : name === 'style-zhihu-paid-short' ? '知乎盐选付费短篇语体'
+                    : name === 'style-plain-colloquial' ? '平实口语：日常与过渡章'
+                      : '去 AI 味·克制：抑制模型腔与陈词',
+              )}`,
+            ]
+            : ['line_label: "自写 · 方法档"']),
+          pick('format') ? `format: ${pick('format')}` : 'format: universal',
+          ...(appliesTo.length ? [`applies_to: [${appliesTo.join(', ')}]`] : []),
+          ...(pick('usage') ? [`usage: ${JSON.stringify(pick('usage'))}`] : []),
+          ...(pick('skill_note') ? [`skill_note: ${JSON.stringify(pick('skill_note'))}`] : []),
+          ...(pick('usage_note') ? [`usage_note: ${JSON.stringify(pick('usage_note'))}`] : []),
+        ].sort((left, right) => {
+          // 字段顺序固定：同一份文件不该因遍历顺序变化产生无意义的 diff。
+          const ORDER = ['source_asset', 'author', 'line', 'line_label', 'format', 'applies_to', 'usage', 'usage_note', 'skill_note']
+          const rank = (line) => {
+            const i = ORDER.indexOf(line.split(':')[0])
+            return i < 0 ? ORDER.length : i
+          }
+          return rank(left) - rank(right)
+        }),
       }) + HEADER + '\n' + body.trim() + '\n'
       const dir = path.join(OUT, 'individual', name)
       mkdirSync(dir, { recursive: true })
       writeFileSync(path.join(dir, 'SKILL.md'), text, 'utf8')
       const bytes = Buffer.byteLength(text)
 
-      manifest.styleSkills ??= []
-      manifest.styleSkills.push({
-        skillId: name,
-        name: pick('display_name') || name,
-        source: `data/style-skills/${entry.name}`,
-        stage: pick('stage') || 'drafting',
-        kind: 'style',
-        skillBytes: bytes,
-      })
+      if (kind === 'guidance') {
+        manifest.assets.push({
+          name,
+          author: '自写方法档',
+          dir: 'authored',
+          output: 'method',
+          disposition: 'bound',
+          skillId: name,
+          stage: pick('stage') || 'planning',
+          kind: 'guidance',
+          skillBytes: bytes,
+          ...(appliesTo.length ? { appliesTo } : {}),
+        })
+      } else {
+        manifest.styleSkills ??= []
+        manifest.styleSkills.push({
+          skillId: name,
+          name: pick('display_name') || name,
+          source: `data/style-skills/${entry.name}`,
+          stage: pick('stage') || 'drafting',
+          kind: 'style',
+          skillBytes: bytes,
+        })
+      }
       if (bytes > MAX_BYTES) problems.push(`${name} ${(bytes / 1024).toFixed(1)}KB 超过 64KiB`)
     }
   }
@@ -1937,7 +1989,15 @@ manifest.appliesTo = Object.fromEntries(
         points,
         skillIds: [...(entry?.skillId ? [entry.skillId] : []), ...(entry?.variants ?? [])],
       }]
-    }),
+    })
+    // 自写方法档的 applies_to 写在它们自己的 SKILL.md 里，不在 APPLIES_TO 表里。
+    // 但账本是对外的唯一事实来源（校验脚本、文档核对都读它），
+    // 所以这里要把它们一并并进来，否则「文件里有声明、账本里没有」。
+    .concat(
+      (manifest.assets ?? [])
+        .filter(a => a.appliesTo?.length && !(a.name in APPLIES_TO))
+        .map(a => [a.name, { points: a.appliesTo, skillIds: [a.skillId].filter(Boolean) }]),
+    ),
 )
 
 writeFileSync(path.join(OUT, 'index.json'), JSON.stringify(manifest, null, 2), 'utf8')
