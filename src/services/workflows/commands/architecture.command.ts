@@ -7,6 +7,7 @@ import type { MainGenerationRunHandle } from '../../generation/generation-runtim
 import type { ArchitecturePlanningIntent, GenerationRecoveryContext } from '../../../shared/generation-owner-contract'
 import { PLOT_OUTLINE_PROTOCOL, plotOutlinePurpose, plotOutlineRequestContract, plotOutlineSourceInvalidText, joinPlotOutlineEntries, renderPlotOutlineRange, type PlotOutlineProgress } from '../../../shared/plot-outline-contract'
 import { CANONICAL_PROJECT_DIRECTORY } from '../../../shared/project-format'
+import { backfillArchitectureToConfig, type ArchitectureBackfillResult } from '../architecture-backfill'
 import { assertCheckpointDbMirrorCurrent, MIN_SYNOPSIS_PARTIAL_PERSIST_CHARS, renderSynopsisDbText, synopsisFactsFingerprint, type SynopsisCheckpoint } from '../../../shared/plot-outline-checkpoint'
 import {
   BaseWorkflowCommand,
@@ -655,7 +656,7 @@ async function writeArchToDb(
   projectSession: ProjectSessionContext,
   context: CommandExecuteParams['context'],
   generationRunHandle?: MainGenerationRunHandle,
-): Promise<void> {
+): Promise<ArchitectureBackfillResult> {
   const cleanContent = stripThinkingTags(content)
   const result = generationRunHandle
     ? await ipc.invokeWithProjectSession(projectSession, 'db:project-core-commit-generated', { data: { [key]: cleanContent }, generationRunHandle }, expectedProjectPath)
@@ -663,6 +664,17 @@ async function writeArchToDb(
   if (!result.success) {
     throw workflowMainProcessError(context.interfaceLocale, result.error, '故事架构写入数据库失败', 'Failed to write story architecture to the database.')
   }
+
+  /*
+   * 顺带回填到「设定」页的对应空字段。
+   *
+   * 两个页面各存一份、互不同步，是这套结构最容易被误读的地方：
+   * 架构页生成完，设定页那几栏还是空的；而正文生成时两个字段都会读，
+   * 两边内容不同就会给模型两份矛盾的设定。
+   *
+   * 只填空缺：设定页那一栏已有作者内容时，一个字都不动。
+   */
+  const backfilled = await backfillArchitectureToConfig(projectSession, key, cleanContent)
 
   // 通知 UI 层实时刷新架构完成状态
   const { globalEventBus } = await import('../../../shared/event-bus')
@@ -672,6 +684,8 @@ async function writeArchToDb(
     projectSession,
     runId,
   })
+
+  return backfilled
 }
 
 // --- 独立命令类 ---
@@ -940,7 +954,7 @@ export class GenerateCoreSeedCommand extends BaseWorkflowCommand<string> {
     const heading = promptLanguageText(writingLanguage, '故事前提', 'Story Premise')
     const content = `# ${heading}\n\n${result}\n`
     this.assertNotCancelled(context)
-    await writeArchToDb(
+    const backfilledPremise = await writeArchToDb(
       'premise',
       content,
       expectedProjectPath,
@@ -949,6 +963,12 @@ export class GenerateCoreSeedCommand extends BaseWorkflowCommand<string> {
       context,
       this.requireGenerationExecution().mainOwned ? context.mainGenerationRunHandle : undefined,
     )
+    if (backfilledPremise.filled.length) {
+      callbacks.log(text(
+        `故事前提已同步到「设定 → 核心大纲」（原本为空）`,
+        'The premise was synced to Settings → Core outline (it was empty).',
+      ))
+    }
     this.assertNotCancelled(context)
 
     const partial = (context.data.partial as PartialArchData) || await loadPartialData(expectedProjectPath, projectSession)
@@ -1540,7 +1560,7 @@ export class GenerateWorldBuildingCommand extends BaseWorkflowCommand<string> {
       ))
     }
     const heading = promptLanguageText(writingLanguage, '世界观', 'Worldbuilding')
-    await writeArchToDb(
+    const backfilledWorld = await writeArchToDb(
       'worldbuilding',
       `# ${heading}\n\n${result}\n`,
       expectedProjectPath,
@@ -1549,6 +1569,12 @@ export class GenerateWorldBuildingCommand extends BaseWorkflowCommand<string> {
       context,
       this.requireGenerationExecution().mainOwned ? context.mainGenerationRunHandle : undefined,
     )
+    if (backfilledWorld.filled.length) {
+      callbacks.log(text(
+        `世界观已同步到「设定 → 世界观」（原本为空）`,
+        'Worldbuilding was synced to Settings → World setting (it was empty).',
+      ))
+    }
     this.assertNotCancelled(context)
 
     partial.world_building_result = result
