@@ -51,8 +51,16 @@ const SHEET_COPY: Record<AiSourceField, Omit<SheetField, 'id'>> = {
   supportingCharacters: { name: ['配角与人设补充', 'Supporting cast'], aiField: 'supportingCharacters',
     desc: ['配角、反派、系统等角色的完整档案。写稿时作为作者事实注入。', 'Full dossiers for supporting characters, antagonists, systems, etc. Injected as author facts when drafting.'],
     placeholder: ['配角的完整设定、反派动机、系统规则……', 'Supporting cast dossiers, antagonist motives, system rules…'] },
-  worldSetting: { name: ['世界观', 'World'], aiField: 'worldSetting',
-    desc: ['背景、时代与力量体系；某章必须写到的内容另起一行写【第N章必现】。', 'Background, era and power system. Put must-show details on their own line as 【第N章必现】.'],
+  /*
+   * 「骨架」这个名字是刻意的。
+   *
+   * 架构页那一节才叫「世界观」，它是完整版、正文用那份。
+   * 这一栏是作者拍板的前提：时代、地点、规则、稀缺资源。
+   * 两栏各自独立、互不覆盖——改骨架不会动完整版，重生成完整版也不会
+   * 把你写的骨架抄掉或覆盖。
+   */
+  worldSetting: { name: ['世界观 · 骨架', 'World · outline'], aiField: 'worldSetting',
+    desc: ['你定的时代、地点、规则与稀缺资源，架构页会据此展开完整版。这里只写骨架，不用写全。', 'The era, place, rules and scarce resources you decide; the Architecture page expands it. Outline only.'],
     placeholder: ['故事发生的背景、时代、社会结构……', 'Where and when the story happens, and how its world works…'] },
   goldenFinger: { name: ['金手指', 'Core hook'], aiField: 'goldenFinger',
     desc: ['主角与众不同的优势或故事的核心卖点。', 'The protagonist’s distinctive edge, or the story’s core hook.'],
@@ -63,9 +71,18 @@ const SHEET_COPY: Record<AiSourceField, Omit<SheetField, 'id'>> = {
   globalGuidance: { name: ['全局写作要求', 'Global guidance'], aiField: 'globalGuidance',
     desc: ['贯穿全书的规则：禁忌、节奏、必须遵守的写法。', 'Book-wide rules: what to avoid, pacing, house style.'],
     placeholder: ['全局的写作风格要求、禁忌事项、特殊规则……', 'Style requirements, restrictions, special rules…'] },
+  /*
+   * 参考作品只影响「怎么写」，不影响「写什么」。
+   *
+   * 它真正起作用的位置有两处：故事前提、角色图谱（架构第 1-2 步），
+   * 以及正文的「文风」一节（只借调性与节奏）。
+   *
+   * 原来的占位符写「参考《证道》的修炼体系」——那是在承诺世界观会照搬，
+   * 实际不会。模型即使认识这本书，也只是学一点行文感觉。
+   */
   referenceWorks: { name: ['参考作品', 'References'],
-    desc: ['参考哪些作品的风格、设定或机制。', 'Works whose style, setting or mechanics to draw on.'],
-    placeholder: ['如：参考《证道》的修炼体系', 'e.g. the magic system of a favourite series'] },
+    desc: ['只借调性与节奏，不影响世界观和情节。可留空。', 'Borrows tone and pacing only; does not change worldbuilding or plot. Optional.'],
+    placeholder: ['如：《证道》的叙事节奏', 'e.g. the pacing of a favourite series'] },
 }
 
 /** 顺序与 AI 来源标记的字段表一致。 */

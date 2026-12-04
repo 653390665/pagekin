@@ -39,7 +39,15 @@ const ARCH_STEP_ORDER: ArchStepKey[] = ['premise', 'characters', 'worldbuilding'
 export const ARCH_STEP_NAMES: Record<ArchStepKey, readonly [string, string]> = {
   premise: ['故事前提', 'Premise'],
   characters: ['角色名单', 'Cast'],
-  worldbuilding: ['世界观', 'World'],
+  /*
+   * 「完整版」是刻意的：设定页那栏叫「世界观 · 骨架」。
+   *
+   * 两栏不是重复，是两种粒度——
+   *   骨架   ：作者拍板的时代、地点、规则、稀缺资源
+   *   完整版 ：AI 据此展开的阶层断层、深层危机、规则细则，正文用这份
+   * 名字里带上粒度，作者才分得清哪个是输入、哪个是产物。
+   */
+  worldbuilding: ['世界观 · 完整版', 'World · full'],
   synopsis: ['情节大纲', 'Outline'],
 }
 

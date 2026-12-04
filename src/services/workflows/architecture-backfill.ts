@@ -1,102 +1,45 @@
-import type { ProjectSessionContext } from '../../shared/ipc-channels'
-import { ipc } from '../ipc-client'
-
 /**
- * 架构页生成完，把产物回填到「设定」页对应的**空**字段。
+ * 架构产物**不再回填**到设定页。
  *
- * 为什么需要这一步：两个页面各存一份，但没有任何同步。
+ * 为什么把这段逻辑废掉：
  *
- *   project_core 表里这些列是**刻意分开**的：
- *     core_outline        作者配置的核心大纲（独立于推演摘要）
- *     premise             故事前提（架构产物）
- *     world_setting       作者配置的世界设定（独立于架构世界观）
- *     worldbuilding       世界观（架构产物）
+ * 原来架构生成完，会做一次「只填空缺」的回填：
+ *   premise       → coreOutline
+ *   worldbuilding → worldSetting
  *
- *   分开的好处是作者手写的骨架不会被 AI 覆盖。
- *   坏处是：架构页生成完，设定页那几栏还是空的，作者以为没生效；
- *   而正文生成时两个字段都读——如果两边都有内容，模型会收到两份矛盾的设定。
+ * 「只填空缺」听起来安全，实际制造了一个查不清的状态：
  *
- * 所以这里做**只填空缺**的回填：
- *   - 设定页那一栏已有作者内容 → 一个字都不动
- *   - 设定页那一栏为空          → 把架构产物填进去
+ *   1. 作者空着设定页的世界观
+ *   2. 架构生成 → 写进 worldbuilding
+ *   3. 回填 → 把架构那份抄进 worldSetting
  *
- * "只有一个真来源"和"不覆盖作者手写"两个目标因此同时成立。
+ * 于是设定页那一栏「有内容」了，但那不是作者写的，是 AI 抄回来的。
+ * 界面上两栏长得一样，作者分不清哪句是自己拍的板、哪句是 AI 的展开。
+ * 想改骨架时，改的其实是 AI 的产物；想重新展开时，手里已经没有最初的骨架了。
+ *
+ * 更糟的是正文生成只认架构版（见 authored-config-facts.ts），
+ * 所以被回填进来的那份设定页副本永远用不上——它只是让作者误以为有效。
+ *
+ * 现在的分工：
+ *   设定页·世界观   = 骨架（作者拍板，架构的输入）
+ *   架构页·世界观   = 完整版（AI 展开，正文用这份）
+ *
+ * 两栏各自独立、互不覆盖。作者始终看得到「我要什么」和「得到了什么」。
+ *
+ * 保留导出是为了让调用方不必大改；它现在什么都不做，并如实报告结果。
  */
-
-/**
- * 架构产物 → 设定字段。
- *
- * 键是 `ProjectCoreData` 里的**驼峰字段名**（`db:project-core-get` 返回的就是它）。
- * 只映射确实同义的两组：
- *   premise       → coreOutline    都是"这本书讲什么"的浓缩
- *   worldbuilding → worldSetting   一字不差的重名
- *
- * 不映射 synopsis：它是分卷主线，而 coreOutline 是"开局困境 + 目标 + 危机"，
- * 粒度不同，强行回填会把作者写的短大纲替换成更长的版本。
- *
- * 不映射 charactersArch：它是一张名单（slotId/name/role/relations），
- * 而 protagonistProfile / supportingCharacters 是自由文本档案，形状不同。
- */
-const ARCH_TO_CONFIG: Readonly<Record<string, string | undefined>> = {
-  premise: 'coreOutline',
-  worldbuilding: 'worldSetting',
-}
 
 export interface ArchitectureBackfillResult {
-  /** 实际填进去的设定字段 */
+  /** 实际填进去的设定字段（现在恒为空） */
   filled: string[]
-  /** 因为已有作者内容而跳过的字段 */
+  /** 因为已有作者内容而跳过的字段（现在恒为空） */
   skipped: string[]
 }
 
-/**
- * 回填一个架构产物到设定页。
- *
- * 失败不抛错：产物已经写进架构那一列了，回填只是顺带，
- * 不该因为它让整次生成报失败。
- */
 export async function backfillArchitectureToConfig(
-  projectSession: ProjectSessionContext,
-  archKey: string,
-  content: string,
+  _projectSession: unknown,
+  _archKey: string,
+  _content: string,
 ): Promise<ArchitectureBackfillResult> {
-  const result: ArchitectureBackfillResult = { filled: [], skipped: [] }
-  const target = ARCH_TO_CONFIG[archKey]
-  if (!target) return result
-
-  const text = content.trim()
-  if (!text) return result
-
-  let current: unknown
-  try {
-    const read = await ipc.invokeWithProjectSession(
-      projectSession,
-      'db:project-core-get',
-      projectSession.projectPath,
-    )
-    // 这个通道直接返回数据对象，不像 update 那样包一层 { success }。
-    current = (read as unknown as Record<string, unknown> | undefined)?.[target]
-  } catch {
-    return result
-  }
-
-  const currentText = typeof current === 'string' ? current.trim() : ''
-  if (currentText) {
-    // 作者已经写过这一栏：不动。他的骨架比 AI 的长文更该保留。
-    result.skipped.push(target)
-    return result
-  }
-
-  try {
-    const updated = await ipc.invokeWithProjectSession(
-      projectSession,
-      'db:project-core-update',
-      { [target]: text },
-      projectSession.projectPath,
-    )
-    if (updated.success) result.filled.push(target)
-  } catch {
-    // 同上：回填失败不改变生成结果。
-  }
-  return result
+  return { filled: [], skipped: [] }
 }

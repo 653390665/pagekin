@@ -8,22 +8,32 @@ import { toast } from '../ui/Toast'
 import type { ProjectSessionContext } from '../../shared/ipc-channels'
 import { pluralEn } from '../../shared/plural-en'
 import { configText } from '../../shared/novel-config-ai-sources'
+import { SHEET_FIELDS } from '../stage/setup/setup-fields'
 
 type Text = (zh: string, en: string) => string
 
-/** 已有作者内容的长字段：AI 填充会保留原文并追加，开始前要让作者确认扩写。 */
+/**
+ * 已有作者内容的长字段：AI 填充会保留原文并追加，开始前要让作者确认扩写。
+ *
+ * 标签直接读设定页的字段表（SHEET_FIELDS），不在这里另抄一份。
+ * 原来这里手写了「世界观设定」，而设定页那一栏叫「世界观 · 骨架」——
+ * 同一个输入框在两个地方两个名字，作者会以为说的是两件事。
+ */
 export function configFieldsToExpand(config: Partial<NovelConfig> | undefined, text: Text): string[] {
-  const labels: [unknown, string][] = [
+  const sheetLabel = new Map(
+    SHEET_FIELDS.map(field => [field.id as string, text(...field.name)]),
+  )
+  const labelled: [unknown, string][] = [
     [config?.coreOutline, text('核心大纲', 'Core outline')],
-    [config?.worldSetting, text('世界观设定', 'World setting')],
-    [config?.goldenFinger, text('金手指体系', 'Special advantage')],
-    [config?.protagonistProfile, text('主角人设', 'Protagonist profile')],
-    [config?.globalGuidance, text('全局写作要求', 'Global writing guidance')],
-    [config?.writingStyle, text('文风', 'Writing style')],
-    [config?.referenceWorks, text('参考作品', 'Reference works')],
+    [config?.worldSetting, sheetLabel.get('worldSetting') ?? text('世界观', 'World')],
+    [config?.goldenFinger, sheetLabel.get('goldenFinger') ?? text('金手指', 'Core hook')],
+    [config?.protagonistProfile, sheetLabel.get('protagonistProfile') ?? text('主角人设', 'Protagonist')],
+    [config?.globalGuidance, sheetLabel.get('globalGuidance') ?? text('全局写作要求', 'Global guidance')],
+    [config?.writingStyle, sheetLabel.get('writingStyle') ?? text('文风', 'Writing style')],
+    [config?.referenceWorks, sheetLabel.get('referenceWorks') ?? text('参考作品', 'References')],
     [config?.subGenre, text('细分类型', 'Subgenre')],
   ]
-  return labels.filter(([value]) => configText(value).trim()).map(([, label]) => label)
+  return labelled.filter(([value]) => configText(value).trim()).map(([, label]) => label)
 }
 
 /**

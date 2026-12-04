@@ -349,7 +349,7 @@ describe('设定页', () => {
     expect(startWorkflow).not.toHaveBeenCalled()
     const dialog = document.querySelector('[role="dialog"]')!
     expect(dialog.querySelector('h2')?.textContent).toBe('扩写已有的设定？')
-    expect([...dialog.querySelectorAll('li')].map(item => item.textContent)).toEqual(['核心大纲', '世界观设定'])
+    expect([...dialog.querySelectorAll('li')].map(item => item.textContent)).toEqual(['核心大纲', '世界观 · 骨架'])
 
     await click(byName('继续扩写'))
     expect(startWorkflow).toHaveBeenCalledWith(expect.objectContaining({ type: 'config_generation', projectPath: PATH, projectSession: SESSION }))
@@ -417,7 +417,7 @@ describe('设定页', () => {
     const written = { protagonistProfile: '林岚，测绘师。', worldSetting: '旧港以潮汐计时。\n\n灯塔归港务局。', goldenFinger: '读潮位刻痕。' }
     project({ ...before, ...written, writingStyle: '短句。' }, recordAiSources(before, {}, written))
     await mount()
-    expect(sheetMarks()).toEqual({ 主角人设: 'AI 填写', 配角与人设补充: '未填', 世界观: 'AI 扩写', 金手指: 'AI 填写', 文风: null, 全局写作要求: '未填', 参考作品: '未填' })
+    expect(sheetMarks()).toEqual({ 主角人设: 'AI 填写', 配角与人设补充: '未填', '世界观 · 骨架': 'AI 扩写', 金手指: 'AI 填写', 文风: null, 全局写作要求: '未填', 参考作品: '未填' })
     expect(sheetCount()).toBe('7 项 · 3 项未填 · 2 项 AI 填写 · 1 项 AI 扩写')
 
     await write(sheetRow('金手指').querySelector('textarea')!, '读潮位刻痕，误差一个朔望月。')
@@ -448,12 +448,12 @@ describe('设定页', () => {
   it('某项设定读出的不是文本时，这一行显示为空、可以照常填写，整页不崩；视角不在选项里时留着原值', async () => {
     project({ worldSetting: 42 as never, genre: 7 as never, narrativePOV: 'second_person' as never, coreOutline: null as never })
     await mount()
-    expect(sheetMarks().世界观).toBe('未填')
+    expect(sheetMarks()['世界观 · 骨架']).toBe('未填')
     expect((field(/^叙事视角$/) as HTMLSelectElement).value).toBe('second_person')
     expect(requiredLabel('类型').textContent).toBe('类型 · 必填')
-    await write(sheetRow('世界观').querySelector('textarea')!, '旧港以潮汐计时。')
+    await write(sheetRow('世界观 · 骨架').querySelector('textarea')!, '旧港以潮汐计时。')
     expect(useProjectStore.getState().currentProject?.novelConfig.worldSetting).toBe('旧港以潮汐计时。')
-    expect(sheetMarks().世界观).toBeNull()
+    expect(sheetMarks()['世界观 · 骨架']).toBeNull()
   })
 
   it('伏笔沉寂提醒清空后重新输入：退格删掉 5 再输 7 得 7，不是 17；空着离开回到默认的 3 章', async () => {

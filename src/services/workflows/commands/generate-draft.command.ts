@@ -774,6 +774,9 @@ export class GenerateDraftCommand extends BaseWorkflowCommand {
       'protagonistProfile',
       // 与 protagonistProfile 同理：上述作者事实现已整段进入正文材料，避免在配置 JSON 里重复一份。
       'supportingCharacters',
+      // 参考作品已并进「文风」一节（只借调性与节奏）。留在 JSON 里会变成
+      // 两条互相矛盾的指示：一边说「只借调性」，一边又把它当作者事实摆在事实源里。
+      'referenceWorks',
     ])
     const novelConfigFacts = Object.fromEntries(
       Object.entries(novelConfig).filter(([key]) => !promptOnlyConfigKeys.has(key)),
@@ -818,11 +821,33 @@ export class GenerateDraftCommand extends BaseWorkflowCommand {
       knowledgeReferences = [{ text: unavailableContext, rendered: unavailableContext }]
     }
     const chapterLengthContract = chapterLengthContractText(writingLanguage, targetChars)
+    /*
+     * 参考作品并进「文风」这一节。
+     *
+     * 原来它在配置 JSON 里裸着一条 "referenceWorks": "《证道》"，
+     * 模型读不出这是「调性可以学它」还是「世界观必须照它」。而占位符又写着
+     * 「参考《证道》的修炼体系」，暗示修炼体系会进到这本书——实际不会。
+     *
+     * 这里把它显式写成一条风格指引，并限定边界：只借调性与节奏，
+     * 不搬它的设定和情节。放在文风后面，是因为它们管的是同一件事
+     * （怎么表达），而不是同一件事的两份拷贝。
+     */
+    const referenceWorks = novelConfig.referenceWorks?.trim() || ''
+    const styleWithReferences = [
+      writingStyle,
+      referenceWorks
+        ? promptLanguageText(
+          writingLanguage,
+          `【参考作品：${referenceWorks}】\n只借用它的调性与节奏（叙事密度、句子长短、情绪浓度）。不要搬用它的世界观设定、角色或情节，也不要写出它的原文。`,
+          `[Reference works: ${referenceWorks}]\nBorrow only its tone and pacing (narrative density, sentence length, emotional intensity). Do not import its worldbuilding, characters, or plot, and do not reproduce its text.`,
+        )
+        : '',
+    ].filter(Boolean).join('\n\n')
     const promptBuilder = new ChapterPromptBuilder(template, writingLanguage)
       // ---- 缓存命中区（跨章稳定，前缀对齐）----
       .withArchitecture(architecture)
       .withGlobalGuidance(mergedGuidance)
-      .withWritingStyle(writingStyle)
+      .withWritingStyle(styleWithReferences)
       .withNovelConfig(novelConfigFactsJson)
       .withWordNumber(targetChars)
       // ---- 章节公共区（首章与后续章都必须完整注入）----

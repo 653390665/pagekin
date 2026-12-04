@@ -672,16 +672,16 @@ describe('GenerateCharactersCommand structured roster seam', () => {
     const synopsisCommit = (invoke.mock.calls as unknown as Array<[string, { synopsis?: string }]> )
       .find(([channel]) => channel === 'db:project-core-synopsis-commit')?.[1]
     /*
-     * 每条架构产物除了写自己那一列，还会**回填**到设定页对应的空字段：
-     *   premise       → coreOutline
-     *   worldbuilding → worldSetting
-     * 回填只在该字段为空时发生（这个测试里 project-core-get 返回空）。
+     * 每条架构产物只写自己那一列，**不回填**到设定页。
+     *
+     * 以前这里会多出 coreOutline / worldSetting 两条：
+     * 设定页那栏为空时，把架构产物抄过去。
+     * 但正文只认架构版，被抄过去的那份永远用不上，
+     * 只是让人分不清哪句是自己拍的骨架、哪句是 AI 的展开。
      */
     expect(persistedUpdates).toEqual([
       { premise: `# Story Premise\n\n${modelOutput}` },
-      { coreOutline: `# Story Premise\n\n${modelOutput}` },
       { worldbuilding: `# Worldbuilding\n\n${modelOutput}` },
-      { worldSetting: `# Worldbuilding\n\n${modelOutput}` },
     ])
     expect(synopsisCommit).toEqual(expect.objectContaining({
       synopsis: `# Plot Outline\n\n${outlineOutput}`,
@@ -757,8 +757,8 @@ describe('GenerateCharactersCommand structured roster seam', () => {
     expect(partialFile.world_building_result).toContain(initial)
     expect(partialFile.world_building_result).toContain(second)
     expect(partialFile.world_building_result).toContain(final)
-    // 两次 update：一次写 worldbuilding 本身，一次回填 worldSetting（原本为空）。
-    expect(domainIpcChannels(invoke).filter(channel => channel === 'db:project-core-update')).toHaveLength(2)
+    // 只写 worldbuilding 自己那一列，不回填 worldSetting。
+    expect(domainIpcChannels(invoke).filter(channel => channel === 'db:project-core-update')).toHaveLength(1)
   })
 
   it('uses the frozen English UI locale for premise logs and an empty-result error', async () => {

@@ -3,20 +3,21 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 
 /**
- * 守「谁说了算」在界面上看得见。
+ * 守「世界观拆成两种粒度」这条分工。
  *
- * 背景：project_core 里两组列存着同一件事——
- *   world_setting 设定页·世界观      worldbuilding 架构页·世界观
- *   core_outline  设定页·核心大纲    premise       架构页·故事前提
+ *   project_core 里两组列：
+ *     world_setting  设定页·「世界观 · 骨架」  作者拍板，架构的输入
+ *     worldbuilding  架构页·「世界观 · 完整版」AI 展开，正文用这份
  *
- * 分开是刻意的，但取舍只活在代码里：界面上两栏长得一样、都能编辑，
- * 作者看不出哪个才是正文要用的那份。
+ * 它们不是重复，是「输入」和「产物」。三条规则要守住：
  *
- * 实际后果：作者在设定页写了 1433 字，架构页显示「待生成」，
- * 于是以为没写、再去生成；而正文以架构为准，那 1433 字被静默让位。
+ *   1. 骨架永远可编辑 —— 它是作者的东西，不能被 AI 的产物锁住
+ *   2. 架构展开过之后，界面上要说清完整版在哪、正文用哪份
+ *   3. 架构清空 → 提示消失（不能一直挂着一句过时的话）
  *
- * 这里守住：架构有内容 → 设定页那一栏只读、不给 AI 按钮、写明去哪改。
- * 架构清空 → 立刻恢复可编辑（不能让作者被永久锁在一个只读框里）。
+ * 反例是之前的做法：架构有内容就把设定页那栏 readOnly 锁上。
+ * 但框里显示的仍是设定页自己的值（可能是空的），作者看到的是
+ * 「一个空盒子，锁着，写着由架构页维护」——比不提示更困惑。
  */
 
 import StageSetup from '../StageSetup'
@@ -69,7 +70,6 @@ beforeEach(() => {
   host = document.createElement('div')
   document.body.append(host)
   invoke.mockReset()
-  // useArchitectureOwnership 读架构内容走 ipc.invoke → window.aiNovelAPI
   Object.defineProperty(window, 'aiNovelAPI', {
     configurable: true,
     value: { invoke, on: () => () => {}, once: () => {}, send: () => {} },
@@ -99,61 +99,78 @@ const sheetRow = (name: string) => [...host!.querySelectorAll('.stage-setup-row'
 const outlineArea = () => host!.querySelector<HTMLTextAreaElement>('.stage-setup-outline-input')!
 const aiButtonByName = (label: string) => [...document.querySelectorAll<HTMLButtonElement>('button')]
   .find(button => button.getAttribute('aria-label') === label)
+const archExpandedNote = (root: ParentNode) => root.querySelector('[data-arch-expanded]')?.textContent ?? ''
 
-describe('架构已有内容时，设定页那一栏交给架构页', () => {
-  it('世界观：架构有内容 → 只读、不给 AI 按钮、写明去哪改', async () => {
+describe('世界观：骨架与完整版各自独立', () => {
+  it('设定页那栏叫「世界观 · 骨架」', async () => {
+    project()
+    coreContents('', '')
+    await mount()
+    await vi.waitFor(() => expect(invoke).toHaveBeenCalled())
+    // 名字里带上粒度，作者才分得清哪个是输入
+    expect(host!.textContent).toContain('世界观 · 骨架')
+  })
+
+  it('架构已展开 → 骨架仍然可编辑，AI 生成按钮仍在', async () => {
     project()
     coreContents('', '旧港的潮汐决定谁能出港。'.repeat(20))
     await mount()
 
     const area = await vi.waitFor(() => {
-      const found = sheetRow('世界观').querySelector<HTMLTextAreaElement>('textarea')!
-      expect(found.readOnly).toBe(true)
+      const found = sheetRow('世界观 · 骨架').querySelector<HTMLTextAreaElement>('textarea')!
+      expect(archExpandedNote(sheetRow('世界观 · 骨架'))).toContain('完整版')
       return found
     })
-    expect(area.readOnly).toBe(true)
-    // AI 按钮不再出现——在这里点也不生效，留着只会误导
-    expect(aiButtonByName('AI 生成「世界观」')).toBeUndefined()
-    // 说明里要说清「去架构页改」
-    const desc = sheetRow('世界观').querySelector('.stage-setup-row-desc')!.textContent ?? ''
-    expect(desc).toContain('由架构页')
-    expect(desc).toContain('去架构页')
+    // 骨架是作者的东西，不能被 AI 的产物锁住
+    expect(area.readOnly).toBe(false)
+    // 想重新生成骨架时，按钮得在
+    expect(aiButtonByName('AI 生成「世界观 · 骨架」')).toBeDefined()
   })
 
-  it('核心大纲：架构有故事前提 → 同样变只读', async () => {
+  it('架构已展开 → 提示写明正文用哪份、改完要重跑架构', async () => {
     project()
-    coreContents('雾钟提前一刻响起，全城停摆。'.repeat(10), '')
+    coreContents('', '旧港的潮汐决定谁能出港。'.repeat(20))
     await mount()
 
-    await vi.waitFor(() => expect(outlineArea().readOnly).toBe(true))
-    expect(aiButtonByName('AI 生成「核心大纲」')).toBeUndefined()
-    expect(host!.querySelector('.stage-setup-outline-foot')!.textContent).toContain('故事前提')
+    await vi.waitFor(() => expect(archExpandedNote(sheetRow('世界观 · 骨架'))).toContain('完整版'))
+    const note = archExpandedNote(sheetRow('世界观 · 骨架'))
+    expect(note).toContain('正文')
+    expect(note).toContain('重新生成架构')
   })
 
-  it('架构清空 → 立刻恢复可编辑（不能把作者永久锁死）', async () => {
+  it('架构未展开 → 不显示那条提示（不能挂一句过时的话）', async () => {
     project()
     coreContents('', '')
     await mount()
 
     await vi.waitFor(() => expect(invoke).toHaveBeenCalled())
     await act(async () => { await Promise.resolve() })
-    expect(sheetRow('世界观').querySelector<HTMLTextAreaElement>('textarea')!.readOnly).toBe(false)
-    expect(aiButtonByName('AI 生成「世界观」')).toBeDefined()
-    expect(outlineArea().readOnly).toBe(false)
+    expect(archExpandedNote(sheetRow('世界观 · 骨架'))).toBe('')
+    expect(sheetRow('世界观 · 骨架').querySelector<HTMLTextAreaElement>('textarea')!.readOnly).toBe(false)
   })
 
-  it('只有世界观被接管时，核心大纲仍然可编辑', async () => {
+  it('核心大纲同样：架构展开过也能改，并提示重跑', async () => {
+    project()
+    coreContents('雾钟提前一刻响起，全城停摆。'.repeat(10), '')
+    await mount()
+
+    await vi.waitFor(() => expect(host!.querySelector('[data-arch-expanded]')).not.toBeNull())
+    expect(outlineArea().readOnly).toBe(false)
+    expect(aiButtonByName('AI 生成「核心大纲」')).toBeDefined()
+    expect(host!.textContent).toContain('重新生成架构')
+  })
+
+  it('只有世界观被展开时，核心大纲不受影响', async () => {
     project()
     coreContents('', '旧港的潮汐决定谁能出港。'.repeat(20))
     await mount()
 
-    await vi.waitFor(() => expect(sheetRow('世界观').querySelector<HTMLTextAreaElement>('textarea')!.readOnly).toBe(true))
-    // 两组是独立的，不能一处接管就全部锁上
-    expect(outlineArea().readOnly).toBe(false)
-    expect(aiButtonByName('AI 生成「核心大纲」')).toBeDefined()
+    await vi.waitFor(() => expect(archExpandedNote(sheetRow('世界观 · 骨架'))).toContain('完整版'))
+    // 两组独立，不能一处展开就两处都提示
+    expect(archExpandedNote(host!.querySelector('.stage-setup-outline')!)).toBe('')
   })
 
-  it('读不到架构内容时不锁（宁可可编辑，也不要把人锁在空框里）', async () => {
+  it('读不到架构内容时不提示、不锁（宁可当没展开）', async () => {
     project()
     invoke.mockImplementation(async (channel: string) => {
       if (channel === 'db:project-core-get') throw new Error('READ_FAILED')
@@ -166,6 +183,7 @@ describe('架构已有内容时，设定页那一栏交给架构页', () => {
 
     await vi.waitFor(() => expect(invoke).toHaveBeenCalled())
     await act(async () => { await Promise.resolve() })
-    expect(sheetRow('世界观').querySelector<HTMLTextAreaElement>('textarea')!.readOnly).toBe(false)
+    expect(sheetRow('世界观 · 骨架').querySelector<HTMLTextAreaElement>('textarea')!.readOnly).toBe(false)
+    expect(archExpandedNote(sheetRow('世界观 · 骨架'))).toBe('')
   })
 })

@@ -977,12 +977,20 @@ export class GenerateCoreSeedCommand extends BaseWorkflowCommand<string> {
       context,
       this.requireGenerationExecution().mainOwned ? context.mainGenerationRunHandle : undefined,
     )
-    if (backfilledPremise.filled.length) {
-      callbacks.log(text(
-        `故事前提已同步到「设定 → 核心大纲」（原本为空）`,
-        'The premise was synced to Settings → Core outline (it was empty).',
-      ))
-    }
+    /*
+     * 不再回填设定页。
+     *
+     * 「架构有内容就抄一份到设定页」这个旧行为，会让作者分不清
+     * 哪句是自己拍的骨架、哪句是 AI 的展开——而且正文只认架构版，
+     * 被抄过去的那份永远用不上，只是让人误以为有效。
+     *
+     * 现在如实说明：完整版在这里，正文用它；设定页那栏保持你自己的骨架。
+     */
+    void backfilledPremise
+    callbacks.log(text(
+      '故事前提已保存到架构页。正文生成以这份完整版为准；设定页的「核心大纲」仍是你的骨架，不会被覆盖。',
+      'The story premise is saved on the Architecture page. Drafting uses this full version; your Core outline on Settings stays as your own outline and is not overwritten.',
+    ))
     this.assertNotCancelled(context)
 
     const partial = (context.data.partial as PartialArchData) || await loadPartialData(expectedProjectPath, projectSession)
@@ -1583,12 +1591,11 @@ export class GenerateWorldBuildingCommand extends BaseWorkflowCommand<string> {
       context,
       this.requireGenerationExecution().mainOwned ? context.mainGenerationRunHandle : undefined,
     )
-    if (backfilledWorld.filled.length) {
-      callbacks.log(text(
-        `世界观已同步到「设定 → 世界观」（原本为空）`,
-        'Worldbuilding was synced to Settings → World setting (it was empty).',
-      ))
-    }
+    void backfilledWorld
+    callbacks.log(text(
+      '世界观完整版已保存到架构页。正文生成以这份为准；设定页的「世界观」仍是你的骨架，不会被覆盖。',
+      'The full worldbuilding is saved on the Architecture page. Drafting uses this version; your World on Settings stays as your own outline and is not overwritten.',
+    ))
     this.assertNotCancelled(context)
 
     partial.world_building_result = result

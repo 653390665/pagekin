@@ -205,6 +205,29 @@ export default function ArchitectureSection({ sectionKey, overview, badge, summa
             * 这里接的是同一个组件、同一套注入点。
             */}
           <FieldSkillPicker purpose={STAGE_INJECTION_POINT[`arch:${sectionKey}`]} />
+          {/*
+            * 这一节和设定页的关系，写在节里而不是文档里。
+            *
+            * worldbuilding 读的是设定页「世界观 · 骨架」当输入，产出的是
+            * 完整版；两栏互不覆盖。不说清的话，作者会以为两页写的是同一份，
+            * 或者以为改这边会同步过去。
+            */}
+          {sectionKey === 'worldbuilding' && (
+            <p className="arch-section-summary">
+              {text(
+                '以设定页「世界观 · 骨架」为输入展开完整版。正文用这份；骨架仍留在设定页，不会被覆盖。',
+                'Expands the “World · outline” from Settings into a full version. Drafting uses this; the outline stays in Settings and is not overwritten.',
+              )}
+            </p>
+          )}
+          {sectionKey === 'premise' && (
+            <p className="arch-section-summary">
+              {text(
+                '以设定页「核心大纲」和其余作者设定为输入，归纳成故事前提。',
+                'Distils the Core outline and other author settings from Settings into a story premise.',
+              )}
+            </p>
+          )}
         </div>
         <div className="arch-section-actions">
           {actions}

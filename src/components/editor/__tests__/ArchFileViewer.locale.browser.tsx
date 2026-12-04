@@ -75,7 +75,7 @@ describe('ArchFileViewer locale', () => {
   it.each([
     ['premise', '故事前提'],
     ['characters', '角色名单'],
-    ['worldbuilding', '世界观'],
+    ['worldbuilding', '世界观 · 完整版'],
     ['synopsis', '情节大纲'],
   ])('recognizes the actual core protocol %s and restores generation controls', async (key, label) => {
     useLocaleStore.setState({ locale: 'zh-CN' })
@@ -128,7 +128,7 @@ describe('ArchFileViewer locale', () => {
   })
 
   it('uses the same section names as the architecture page in English', async () => {
-    for (const [key, name] of [['worldbuilding', 'World'], ['synopsis', 'Outline']] as const) {
+    for (const [key, name] of [['worldbuilding', 'World · full'], ['synopsis', 'Outline']] as const) {
       await act(async () => root.render(
         <ArchFileViewer tabId={`arch-en-${key}`} filePath={`ai-novel://core/${key}`} projectKey={PROJECT_PATH} content="" savedContent="" />,
       ))

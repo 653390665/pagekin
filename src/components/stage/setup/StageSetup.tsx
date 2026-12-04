@@ -161,7 +161,6 @@ function SheetRow({ field, config, aiSources, form, aiReason, onRequest, ownersh
   const descId = useId()
   const name = text(...field.name)
   const mark = sheetMark(config, aiSources, field.id)
-  const owned = ownership.ownedByArchitecture
   return (
     <div className="stage-setup-row" data-empty={mark === 'empty' || undefined}>
       <div className="stage-setup-row-side">
@@ -169,6 +168,7 @@ function SheetRow({ field, config, aiSources, form, aiReason, onRequest, ownersh
         <SheetMarkLabel mark={mark} />
       </div>
       <div className="stage-setup-row-main">
+        {/* 骨架永远可编辑：它是作者拍板的东西，不能被 AI 的产物锁住。 */}
         <textarea
           id={controlId}
           className="stage-setup-row-input"
@@ -176,17 +176,26 @@ function SheetRow({ field, config, aiSources, form, aiReason, onRequest, ownersh
           value={configText(config[field.id])}
           placeholder={text(...field.placeholder)}
           aria-describedby={descId}
-          readOnly={owned}
           onChange={event => form.update(field.id, event.target.value)}
         />
-        <p id={descId} className="stage-setup-row-desc">
-          {owned
-            ? text(
-              `这一栏现在由架构页的「${name}」维护（那里已有 ${ownership.archChars} 字），正文以那份为准。要改请去架构页。`,
-              `This field is now maintained by “${name}” on the Architecture page (${ownership.archChars} characters there), which is what drafting uses. Edit it there.`,
-            )
-            : text(...field.desc)}
-        </p>
+        <p id={descId} className="stage-setup-row-desc">{text(...field.desc)}</p>
+        {/*
+          * 架构已经展开过时，只加一行说明 + 去向，不锁定、不覆盖。
+          *
+          * 以前这里是 readOnly 锁定，但框里显示的仍是设定页自己的值
+          * （可能是空的）——作者看到「一个空盒子，锁着，写着由架构页维护」，
+          * 比不提示更困惑，而且看不到自己写过的骨架。
+          *
+          * 现在骨架一直在、一直能改；提示只负责说清「完整版在哪」。
+          */}
+        {ownership.ownedByArchitecture && (
+          <p className="stage-setup-row-desc" data-arch-expanded>
+            {text(
+              `架构页已据此展开完整版（${ownership.archChars} 字），正文用的是那份。这里改的是骨架，改完建议重新生成架构。`,
+              `The Architecture page has already expanded a full version (${ownership.archChars} characters), which is what drafting uses. Edits here change the outline — regenerate architecture afterwards.`,
+            )}
+          </p>
+        )}
         {/*
           * 这一步「AI 生成」时用哪份 Skill。
           *
@@ -194,12 +203,11 @@ function SheetRow({ field, config, aiSources, form, aiReason, onRequest, ownersh
           * 「重算单个字段」看不出它对应界面上哪个输入框。
           * 这里的绑定是唯一的入口（设置页不再显示 generate-field 那两行）。
           */}
-        {/* 由架构页接管时不列 Skill：在这里绑了也不会生效，只会误导。 */}
-        {!owned && SHEET_FIELD_PURPOSE[field.id] && <FieldSkillPicker purpose={SHEET_FIELD_PURPOSE[field.id]} />}
+        {SHEET_FIELD_PURPOSE[field.id] && <FieldSkillPicker purpose={SHEET_FIELD_PURPOSE[field.id]} />}
         {field.aiField && <GenerateError field={field.aiField} label={name} form={form} />}
       </div>
       <div className="stage-setup-row-act">
-        {field.aiField && !owned && <AiButton field={field.aiField} label={name} form={form} disabledReason={aiReason} onRequest={() => onRequest(field.aiField!, name)} />}
+        {field.aiField && <AiButton field={field.aiField} label={name} form={form} disabledReason={aiReason} onRequest={() => onRequest(field.aiField!, name)} />}
       </div>
     </div>
   )
@@ -440,29 +448,31 @@ function SetupSession({ projectKey }: { projectKey: string }) {
             * 正文以 premise 为准，这一栏会被静默让位。
             * 有架构内容时改成只读镜像，并把「去哪改」写清楚。
             */}
-          <section className="stage-setup-outline" data-missing={(!outlineOwned && isMissing('coreOutline')) || undefined}>
+          <section className="stage-setup-outline" data-missing={isMissing('coreOutline') || undefined}>
             <div className="stage-setup-outline-head">
-              <RequiredLabel htmlFor={baseId} name={text('核心大纲', 'Core outline')} missing={!outlineOwned && isMissing('coreOutline')} alert={alert('coreOutline')} />
-              {!outlineOwned && <AiButton field="coreOutline" label={text('核心大纲', 'Core outline')} form={form} disabledReason={aiReason} onRequest={() => requestGenerate('coreOutline', text('核心大纲', 'Core outline'))} />}
+              <RequiredLabel htmlFor={baseId} name={text('核心大纲', 'Core outline')} missing={isMissing('coreOutline')} alert={alert('coreOutline')} />
+              <AiButton field="coreOutline" label={text('核心大纲', 'Core outline')} form={form} disabledReason={aiReason} onRequest={() => requestGenerate('coreOutline', text('核心大纲', 'Core outline'))} />
             </div>
             <textarea
               id={baseId}
               className="stage-setup-outline-input"
               value={outline}
               placeholder={text('谁，在哪里，想要什么，又被什么挡住了路。', 'Who, where, what they want, and what stands in the way.')}
-              readOnly={outlineOwned}
               onChange={event => form.update('coreOutline', event.target.value)}
               onBlur={() => leave('coreOutline')}
             />
             <div className="stage-setup-outline-foot">
-              <span>{outlineOwned
-                ? text(
-                  `这一栏现在由架构页的「故事前提」维护（那里已有 ${ownershipOf('coreOutline').archChars} 字），正文以那份为准。要改请去架构页。`,
-                  `This field is now maintained by “Story premise” on the Architecture page (${ownershipOf('coreOutline').archChars} characters there), which is what drafting uses. Edit it there.`,
-                )
-                : text('用一两句话说说这个故事，AI 按它补全其余设定。', 'Tell the story in a sentence or two; AI fills in the rest from it.')}</span>
+              <span>{text('用一两句话说说这个故事，AI 按它补全其余设定。', 'Tell the story in a sentence or two; AI fills in the rest from it.')}</span>
               <span className="pi-num-ui">{text(`${countDraftUnits(outline)} 字`, `${countDraftUnits(outline)} ${pluralEn(countDraftUnits(outline), 'word')}`)}</span>
             </div>
+            {outlineOwned && (
+              <p className="stage-setup-field-note" data-arch-expanded>
+                {text(
+                  `架构页的故事前提已据此展开（${ownershipOf('coreOutline').archChars} 字），正文用的是那份。这里改的是骨架，改完建议重新生成架构。`,
+                  `The story premise on the Architecture page was expanded from this (${ownershipOf('coreOutline').archChars} characters), and drafting uses that. Edits here change the outline — regenerate architecture afterwards.`,
+                )}
+              </p>
+            )}
             <GenerateError field="coreOutline" label={text('核心大纲', 'Core outline')} form={form} />
           </section>
 
