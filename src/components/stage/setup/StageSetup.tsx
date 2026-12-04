@@ -12,6 +12,7 @@ import { resolveWritingLanguage, type WritingLanguage } from '../../../shared/wr
 import { aiSourceOf, configText, type AiSources } from '../../../shared/novel-config-ai-sources'
 import { SHEET_FIELD_PURPOSE } from './setup-fields'
 import { FieldSkillPicker } from './FieldSkillPicker'
+import { useArchitectureOwnership, type ArchitectureOwnership } from './use-architecture-ownership'
 import { sameProjectPathKey } from '../../../shared/project-session-context'
 import { generationReplacesField } from '../../../services/workflows/novel-config-expansion'
 import type { GeneratableField } from '../../../services/workflows/commands/generate-field.command'
@@ -146,19 +147,21 @@ function SheetMarkLabel({ mark }: { mark: SheetMark }) {
   )
 }
 
-function SheetRow({ field, config, aiSources, form, aiReason, onRequest }: {
+function SheetRow({ field, config, aiSources, form, aiReason, onRequest, ownership }: {
   field: SheetField
   config: NovelConfig
   aiSources: AiSources | undefined
   form: Form
   aiReason: string | null
   onRequest: (field: GeneratableField, label: string) => void
+  ownership: ArchitectureOwnership
 }) {
   const text = useLocaleStore(s => s.text)
   const controlId = useId()
   const descId = useId()
   const name = text(...field.name)
   const mark = sheetMark(config, aiSources, field.id)
+  const owned = ownership.ownedByArchitecture
   return (
     <div className="stage-setup-row" data-empty={mark === 'empty' || undefined}>
       <div className="stage-setup-row-side">
@@ -166,9 +169,24 @@ function SheetRow({ field, config, aiSources, form, aiReason, onRequest }: {
         <SheetMarkLabel mark={mark} />
       </div>
       <div className="stage-setup-row-main">
-        <textarea id={controlId} className="stage-setup-row-input" rows={1} value={configText(config[field.id])}
-          placeholder={text(...field.placeholder)} aria-describedby={descId} onChange={event => form.update(field.id, event.target.value)} />
-        <p id={descId} className="stage-setup-row-desc">{text(...field.desc)}</p>
+        <textarea
+          id={controlId}
+          className="stage-setup-row-input"
+          rows={1}
+          value={configText(config[field.id])}
+          placeholder={text(...field.placeholder)}
+          aria-describedby={descId}
+          readOnly={owned}
+          onChange={event => form.update(field.id, event.target.value)}
+        />
+        <p id={descId} className="stage-setup-row-desc">
+          {owned
+            ? text(
+              `这一栏现在由架构页的「${name}」维护（那里已有 ${ownership.archChars} 字），正文以那份为准。要改请去架构页。`,
+              `This field is now maintained by “${name}” on the Architecture page (${ownership.archChars} characters there), which is what drafting uses. Edit it there.`,
+            )
+            : text(...field.desc)}
+        </p>
         {/*
           * 这一步「AI 生成」时用哪份 Skill。
           *
@@ -176,11 +194,12 @@ function SheetRow({ field, config, aiSources, form, aiReason, onRequest }: {
           * 「重算单个字段」看不出它对应界面上哪个输入框。
           * 这里的绑定是唯一的入口（设置页不再显示 generate-field 那两行）。
           */}
-        {SHEET_FIELD_PURPOSE[field.id] && <FieldSkillPicker purpose={SHEET_FIELD_PURPOSE[field.id]} />}
+        {/* 由架构页接管时不列 Skill：在这里绑了也不会生效，只会误导。 */}
+        {!owned && SHEET_FIELD_PURPOSE[field.id] && <FieldSkillPicker purpose={SHEET_FIELD_PURPOSE[field.id]} />}
         {field.aiField && <GenerateError field={field.aiField} label={name} form={form} />}
       </div>
       <div className="stage-setup-row-act">
-        {field.aiField && <AiButton field={field.aiField} label={name} form={form} disabledReason={aiReason} onRequest={() => onRequest(field.aiField!, name)} />}
+        {field.aiField && !owned && <AiButton field={field.aiField} label={name} form={form} disabledReason={aiReason} onRequest={() => onRequest(field.aiField!, name)} />}
       </div>
     </div>
   )
@@ -223,6 +242,8 @@ function SetupSession({ projectKey }: { projectKey: string }) {
   const hintId = useId()
   const lengthId = useId()
   const fillReasonId = useId()
+  // Hook 必须在 `if (!config)` 之前调用，否则违反 Hooks 顺序。
+  const ownershipOf = useArchitectureOwnership(projectKey)
 
   const { config } = form
   if (!config) {
@@ -248,6 +269,7 @@ function SetupSession({ projectKey }: { projectKey: string }) {
       : text(`还差 ${missing.length} 项：${missing.map(field => REQUIRED_NAMES[field][0]).join('、')}`,
         `${missing.length} left: ${missing.map(field => REQUIRED_NAMES[field][1]).join(', ')}`)
   const outline = configText(config.coreOutline)
+  const outlineOwned = ownershipOf('coreOutline').ownedByArchitecture
   const aiReason = modelMissing ? text('先在设置里添加 AI 模型', 'Add an AI model in Settings first') : null
   const fillReason = aiReason ?? (outline.trim() ? null : text('先写核心大纲，AI 按它补全其余设定', 'Write the core outline first; AI fills in the rest from it'))
   const marks = SHEET_FIELDS.map(field => sheetMark(config, aiSources, field.id))
@@ -410,24 +432,35 @@ function SetupSession({ projectKey }: { projectKey: string }) {
               <h2 id={`${baseId}-sheet`} className="stage-setup-sheet-title">{text('设定细则', 'Details')}</h2>
               <span className="stage-setup-sheet-count" role="status">{sheetCount}</span>
             </div>
-            {SHEET_FIELDS.map(field => <SheetRow key={field.id} field={field} config={config} aiSources={aiSources} form={form} aiReason={aiReason} onRequest={requestGenerate} />)}
+            {SHEET_FIELDS.map(field => <SheetRow key={field.id} field={field} config={config} aiSources={aiSources} form={form} aiReason={aiReason} onRequest={requestGenerate} ownership={ownershipOf(field.id)} />)}
           </section>
 
-          <section className="stage-setup-outline" data-missing={isMissing('coreOutline') || undefined}>
+          {/*
+            * 核心大纲同样有「架构页有一份」的问题：架构总结出故事前提后，
+            * 正文以 premise 为准，这一栏会被静默让位。
+            * 有架构内容时改成只读镜像，并把「去哪改」写清楚。
+            */}
+          <section className="stage-setup-outline" data-missing={(!outlineOwned && isMissing('coreOutline')) || undefined}>
             <div className="stage-setup-outline-head">
-              <RequiredLabel htmlFor={baseId} name={text('核心大纲', 'Core outline')} missing={isMissing('coreOutline')} alert={alert('coreOutline')} />
-              <AiButton field="coreOutline" label={text('核心大纲', 'Core outline')} form={form} disabledReason={aiReason} onRequest={() => requestGenerate('coreOutline', text('核心大纲', 'Core outline'))} />
+              <RequiredLabel htmlFor={baseId} name={text('核心大纲', 'Core outline')} missing={!outlineOwned && isMissing('coreOutline')} alert={alert('coreOutline')} />
+              {!outlineOwned && <AiButton field="coreOutline" label={text('核心大纲', 'Core outline')} form={form} disabledReason={aiReason} onRequest={() => requestGenerate('coreOutline', text('核心大纲', 'Core outline'))} />}
             </div>
             <textarea
               id={baseId}
               className="stage-setup-outline-input"
               value={outline}
               placeholder={text('谁，在哪里，想要什么，又被什么挡住了路。', 'Who, where, what they want, and what stands in the way.')}
+              readOnly={outlineOwned}
               onChange={event => form.update('coreOutline', event.target.value)}
               onBlur={() => leave('coreOutline')}
             />
             <div className="stage-setup-outline-foot">
-              <span>{text('用一两句话说说这个故事，AI 按它补全其余设定。', 'Tell the story in a sentence or two; AI fills in the rest from it.')}</span>
+              <span>{outlineOwned
+                ? text(
+                  `这一栏现在由架构页的「故事前提」维护（那里已有 ${ownershipOf('coreOutline').archChars} 字），正文以那份为准。要改请去架构页。`,
+                  `This field is now maintained by “Story premise” on the Architecture page (${ownershipOf('coreOutline').archChars} characters there), which is what drafting uses. Edit it there.`,
+                )
+                : text('用一两句话说说这个故事，AI 按它补全其余设定。', 'Tell the story in a sentence or two; AI fills in the rest from it.')}</span>
               <span className="pi-num-ui">{text(`${countDraftUnits(outline)} 字`, `${countDraftUnits(outline)} ${pluralEn(countDraftUnits(outline), 'word')}`)}</span>
             </div>
             <GenerateError field="coreOutline" label={text('核心大纲', 'Core outline')} form={form} />

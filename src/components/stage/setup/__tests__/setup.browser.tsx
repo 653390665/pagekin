@@ -81,8 +81,21 @@ async function click(element: HTMLElement | undefined) {
   await act(async () => element!.click())
 }
 
-async function choose(select: HTMLSelectElement, value: string) {
-  await act(async () => {
+/**
+ * 替换确认：成段叙述字段已有内容时，点「AI 生成」会先弹这个。
+ * 确认按钮的文案是「替换并生成」。
+ */
+async function confirmReplace() {
+  const button = await vi.waitFor(() => {
+    const found = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')]
+      .find(node => node.textContent?.includes('替换并生成'))
+    expect(found, '找不到「替换并生成」按钮').toBeTruthy()
+    return found!
+  })
+  await act(async () => { button.click() })
+}
+
+async function choose(select: HTMLSelectElement, value: string) {  await act(async () => {
     select.value = value
     select.dispatchEvent(new Event('change', { bubbles: true }))
   })
@@ -313,6 +326,11 @@ describe('设定页', () => {
     project({ coreOutline: '雾钟提前一刻响起。' })
     await mount()
     await click(byName('AI 生成「核心大纲」'))
+    /*
+     * 核心大纲是「成段叙述」，有内容时点生成会整段替换，所以先弹确认。
+     * 这是有意的：以前这一下什么都不问就把原文换掉了。
+     */
+    await confirmReplace()
     await expect.poll(alertText).toBe('「核心大纲」没有生成：桌面接口 aiNovelAPI 未就绪，请重新启动应用。原来的内容没有改动。')
     expect(host!.querySelector('.stage-setup-outline [role="alert"]')).not.toBeNull()
     expect((field(/^核心大纲/) as HTMLTextAreaElement).value).toBe('雾钟提前一刻响起。')
