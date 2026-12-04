@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T07:20:02.854Z",
+  "generatedAt": "2026-12-04T07:31:01.065Z",
   "source": "data/prompt-assets",
   "assets": [
     {
@@ -1922,6 +1922,20 @@
       ]
     },
     {
+      "name": "golden-finger-no-upgrade",
+      "author": "自写方法档",
+      "dir": "authored",
+      "output": "method",
+      "disposition": "bound",
+      "skillId": "golden-finger-no-upgrade",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 3803,
+      "appliesTo": [
+        "generate-field-golden-finger"
+      ]
+    },
+    {
       "name": "world-setting-conflict-generator",
       "author": "自写方法档",
       "dir": "authored",
@@ -2278,9 +2292,9 @@
   ],
   "totals": {
     "assets": 114,
-    "entries": 118,
+    "entries": 119,
     "byDisposition": {
-      "bound": 79,
+      "bound": 80,
       "retired": 13,
       "excluded": 5,
       "release": 10,
@@ -2288,12 +2302,12 @@
       "split": 1,
       "guarded": 2
     },
-    "skills": 102,
+    "skills": 103,
     "variants": 20,
     "styleSkills": 4,
-    "files": 126,
+    "files": 127,
     "sourceBytes": 924648,
-    "skillBytes": 1344311,
+    "skillBytes": 1348114,
     "strippedProtocolBytes": 7213,
     "strippedRefusalBytes": 1686,
     "refusalSentences": 31,
@@ -4266,6 +4280,13 @@
       "kind": "guidance"
     },
     {
+      "skillId": "golden-finger-no-upgrade",
+      "name": "golden-finger-no-upgrade",
+      "author": "自写方法档",
+      "stage": "planning",
+      "kind": "guidance"
+    },
+    {
       "skillId": "world-setting-conflict-generator",
       "name": "world-setting-conflict-generator",
       "author": "自写方法档",
@@ -4311,8 +4332,8 @@
   "classification": {
     "inLines": 71,
     "parents": 7,
-    "loose": 48,
-    "files": 126
+    "loose": 49,
+    "files": 127
   },
   "appliesTo": {
     "【小飞鸡】长篇超宏大世界观": {
@@ -5043,6 +5064,14 @@
       ],
       "skillIds": [
         "global-guidance-this-book-only"
+      ]
+    },
+    "golden-finger-no-upgrade": {
+      "points": [
+        "generate-field-golden-finger"
+      ],
+      "skillIds": [
+        "golden-finger-no-upgrade"
       ]
     },
     "world-setting-conflict-generator": {
