@@ -171,7 +171,8 @@ describe('真实文件：超大规划 Skill 绑上之后 character-architecture 
 
     // 这条从「体积刚好装得下」升级成「不该再有全注入的规划 Skill」：
     // 体积余量是巧合，声明才是约束。原先漏网的「短篇拆文仿写」已改归 drafting。
-    // 现在 13 份形状对不上的已标 retired，另有 98 份声明了 applies_to。
+    // 形状对不上的一律标 retired，其余都声明了 applies_to；两个数量都会随资产增减，
+    // 所以这里不写死数字——写死了每加一份 Skill 就要回来改一次注释。
     expect(unguarded.map(entry => entry.id)).toEqual([])
   })
 

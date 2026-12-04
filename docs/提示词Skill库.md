@@ -233,6 +233,11 @@ applies_to: [generate-plot-architecture]
 | 归到 | 份数 | 例子 |
 |---|---|---|
 | `generate-core-seed`（脑洞/创意） | 8 | 老福特脑洞生成器、天马-脑洞生成、番茄风金手指 |
+
+> 上面这 8 份的归属没变，但**能不能用是另一回事**：其中 5 份已解除退役
+> （小飞鸡两个脑洞、天马脑洞生成、fire 定制脑洞、风华短篇破解脑洞——`applies_to`
+> 生效，界面能选）；老福特脑洞生成器 / 番茄风金手指 / 猫头鹰脑洞仍退役，
+> 因为它们缺本步要的四小节，或要求多轮问答。见 `Skill适用性改造说明.md`。
 | `generate-world-building`（世界观） | 2 | 风华世界观生成器、lwl-世界观生成 |
 | `character-architecture-details`（角色） | 2 | lwl-生成角色、lwl-生成新角色 |
 | `generate-plot-architecture`（大纲） | 14 | 天马三个大纲版本、风华四个老福特大纲、卷纲/15章纲 |

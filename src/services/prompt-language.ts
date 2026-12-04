@@ -207,7 +207,17 @@ Make the result concrete, causally useful, and consistent with the supplied fact
 - Project-wide writing guidance: {{global_guidance}}
 
 [Deliverable]
-Produce a structured 300–500 word premise with exactly these Markdown sections:
+Work in two stages.
+
+[Stage 1: give 5 premise candidates with genuinely different mechanisms]
+One line each, formatted as:
+N. [one-line concept] — the differentiating mechanism (15 words max)
+The five must be **genuinely different in mechanism**, not rhetorical variants of one idea.
+Example of the right granularity (do not copy): saving others harms the protagonist / transferring disaster onto someone else / spending renewable body parts / those saved forget the protagonist / profiting from the reverse.
+
+[Stage 2: pick the strongest one and expand it into exactly these Markdown sections]
+Selection criteria: strongest mechanism conflict, best able to sustain {{number_of_chapters}} chapters, tightest fit with the protagonist.
+State in one sentence why you chose it, then expand:
 
 ## Logline
 State the protagonist, inciting event, necessary action, and consequence of failure in one sentence.
@@ -222,11 +232,12 @@ Define how it is obtained, how it works, how it interacts with the world rules, 
 State the immediate visible threat and the deeper hidden truth or long-term mystery.
 
 [Requirements]
-1. Make the central advantage a specific plot engine, not a vague power.
-2. Express the protagonist's concrete desire or obsession.
-3. Include both a visible opponent and a deeper crisis.
-4. Follow the project-wide writing guidance.
-5. Use only the requested Markdown headings and content; add no explanation.
+1. The five candidates must differ in mechanism; if two could be swapped without changing the story, you have not thought of five.
+2. Make the central advantage a specific plot engine, not a vague power.
+3. Express the protagonist's concrete desire or obsession.
+4. Include both a visible opponent and a deeper crisis.
+5. Follow the project-wide writing guidance.
+6. Use only the requested Markdown headings and content; add no explanation.
 
 [Reference works]
 {{reference_works}}`,
