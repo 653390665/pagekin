@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T07:31:01.065Z",
+  "generatedAt": "2026-12-04T07:42:03.536Z",
   "source": "data/prompt-assets",
   "assets": [
     {
@@ -1936,6 +1936,20 @@
       ]
     },
     {
+      "name": "protagonist-weakness-is-the-cost",
+      "author": "自写方法档",
+      "dir": "authored",
+      "output": "method",
+      "disposition": "bound",
+      "skillId": "protagonist-weakness-is-the-cost",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 4347,
+      "appliesTo": [
+        "generate-field-protagonist-profile"
+      ]
+    },
+    {
       "name": "world-setting-conflict-generator",
       "author": "自写方法档",
       "dir": "authored",
@@ -2292,9 +2306,9 @@
   ],
   "totals": {
     "assets": 114,
-    "entries": 119,
+    "entries": 120,
     "byDisposition": {
-      "bound": 80,
+      "bound": 81,
       "retired": 13,
       "excluded": 5,
       "release": 10,
@@ -2302,12 +2316,12 @@
       "split": 1,
       "guarded": 2
     },
-    "skills": 103,
+    "skills": 104,
     "variants": 20,
     "styleSkills": 4,
-    "files": 127,
+    "files": 128,
     "sourceBytes": 924648,
-    "skillBytes": 1348114,
+    "skillBytes": 1352461,
     "strippedProtocolBytes": 7213,
     "strippedRefusalBytes": 1686,
     "refusalSentences": 31,
@@ -4287,6 +4301,13 @@
       "kind": "guidance"
     },
     {
+      "skillId": "protagonist-weakness-is-the-cost",
+      "name": "protagonist-weakness-is-the-cost",
+      "author": "自写方法档",
+      "stage": "planning",
+      "kind": "guidance"
+    },
+    {
       "skillId": "world-setting-conflict-generator",
       "name": "world-setting-conflict-generator",
       "author": "自写方法档",
@@ -4332,8 +4353,8 @@
   "classification": {
     "inLines": 71,
     "parents": 7,
-    "loose": 49,
-    "files": 127
+    "loose": 50,
+    "files": 128
   },
   "appliesTo": {
     "【小飞鸡】长篇超宏大世界观": {
@@ -5072,6 +5093,14 @@
       ],
       "skillIds": [
         "golden-finger-no-upgrade"
+      ]
+    },
+    "protagonist-weakness-is-the-cost": {
+      "points": [
+        "generate-field-protagonist-profile"
+      ],
+      "skillIds": [
+        "protagonist-weakness-is-the-cost"
       ]
     },
     "world-setting-conflict-generator": {
