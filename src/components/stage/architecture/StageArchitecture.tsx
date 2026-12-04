@@ -20,17 +20,21 @@ import ArchitectureSection from './ArchitectureSection'
 import { excerpt, mainAction, sectionBadge, SECTION_ORDER } from './architecture-sections'
 
 /** 角色名单一节的摘要。角色卡在打开作品后单独载入（角色多时要几百毫秒），载完之前只这一节写「正在读取」，其余三节照常可用。 */
-function useCastSummary(projectKey: string): { summary: string; loading: boolean } {
+function useCastSummary(projectKey: string): { summary: string; loading: boolean; count: number } {
   const text = useLocaleStore(s => s.text)
   const characters = useCharacterStore(s => s.characters)
   const loaded = useCharacterStore(s => s.dataProjectKey === projectKey && s.loadingProjectKey === null)
   const error = useCharacterStore(s => s.lastError)
-  if (!loaded) return { summary: text('正在读取角色名单…', 'Loading the cast…'), loading: true }
-  if (error) return { summary: text(`角色名单读取失败：${error}`, 'Could not load the cast.'), loading: false }
+  if (!loaded) return { summary: text('正在读取角色名单…', 'Loading the cast…'), loading: true, count: 0 }
+  if (error) return { summary: text(`角色名单读取失败：${error}`, 'Could not load the cast.'), loading: false, count: 0 }
   const names = characters.map(character => character.name).filter(Boolean)
-  if (names.length === 0) return { summary: text('还没有角色。可以让 AI 按设定生成，也可以在角色名单里自己添加。', 'No characters yet. Let AI create them from the setup, or add them in the cast.'), loading: false }
+  if (names.length === 0) return { summary: text('还没有角色。可以让 AI 按设定生成，也可以在角色名单里自己添加。', 'No characters yet. Let AI create them from the setup, or add them in the cast.'), loading: false, count: 0 }
   const shown = names.slice(0, 5).join(text('、', ', '))
-  return { summary: text(`${names.length} 位角色：${shown}${names.length > 5 ? '……' : ''}`, `${names.length} ${names.length === 1 ? 'character' : 'characters'}: ${shown}${names.length > 5 ? '…' : ''}`), loading: false }
+  return {
+    summary: text(`${names.length} 位角色：${shown}${names.length > 5 ? '……' : ''}`, `${names.length} ${names.length === 1 ? 'character' : 'characters'}: ${shown}${names.length > 5 ? '…' : ''}`),
+    loading: false,
+    count: names.length,
+  }
 }
 
 const openCast = (text: (zh: string, en: string) => string) => openBuiltinEditor('character-editor', text('角色名单', 'Cast'), 'character')
@@ -46,6 +50,8 @@ export default function StageArchitecture({ projectKey }: { projectKey: string }
   /** 页头计数与主按钮只数已确认的节（徽标「已确认」）：部分完成、不完整、待处理都不算。 */
   const filled = overview.loading ? null : SECTION_ORDER.filter(key => overview.confirmed[key]).length
   const cast = useCastSummary(projectKey)
+  /** 角色记录表里已有多少位（用于「名单生成了但还没采用」的提示） */
+  const castCount = cast.count
   /** 清空确认打开时冻结的会话：确认时作品已换就什么也不写。 */
   const [clearing, setClearing] = useState<{ key: ArchStepKey; session: ProjectSessionContext } | null>(null)
 
@@ -135,6 +141,7 @@ export default function StageArchitecture({ projectKey }: { projectKey: string }
               overview={overview}
               badge={badges[key]}
               summary={summary(key)}
+              rosterCount={castCount}
               onEdit={() => editSection(key)}
               onGenerate={() => overview.openGenerateDialog([key])}
               onClear={() => {

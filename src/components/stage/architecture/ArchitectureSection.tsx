@@ -16,6 +16,8 @@ interface SectionProps {
   overview: ArchitectureOverview
   badge: SectionBadge
   summary: string
+  /** 角色记录表里已有多少个角色（用来提示「名单生成了但还没采用」） */
+  rosterCount: number
   onEdit: () => void
   onGenerate: () => void
   onClear: () => void
@@ -145,11 +147,20 @@ function RosterNotice({ overview }: { overview: ArchitectureOverview }) {
   )
 }
 
-export default function ArchitectureSection({ sectionKey, overview, badge, summary, onEdit, onGenerate, onClear, onOpenCast, onReload }: SectionProps) {
+export default function ArchitectureSection({ sectionKey, overview, badge, summary, rosterCount, onEdit, onGenerate, onClear, onOpenCast, onReload }: SectionProps) {
   const text = useLocaleStore(s => s.text)
   const filled = Boolean(overview.archStatus[sectionKey])
   const cast = sectionKey === 'characters'
   const name = text(...ARCH_STEP_NAMES[sectionKey])
+  /*
+   * 角色名单已生成，但一个角色都还没采用。
+   *
+   * 「AI 生成此节」只把结构化名单写进 characters_arch，**不会**自动建角色卡；
+   * 建卡是工作流里单独一步「确认采用角色提议」，单节生成不走那条流程。
+   * 所以这里会出现一个静默的空档：名单看着填好了，角色记录却是空的，
+   * 正文生成时按章注入的角色卡自然也没有。
+   */
+  const rosterNotAdopted = cast && filled && rosterCount === 0
 
   const groups: MenuGroupSpec[] = [
     { id: 'section', items: [
@@ -205,6 +216,31 @@ export default function ArchitectureSection({ sectionKey, overview, badge, summa
       )}
       {sectionKey === 'synopsis' && <div className="arch-section-notes arch-notes-collapsible"><OutlineNotice overview={overview} onGenerate={onGenerate} /></div>}
       {cast && <div className="arch-section-notes arch-notes-collapsible"><RosterNotice overview={overview} /></div>}
+      {rosterNotAdopted && (
+        <div className="arch-section-notes">
+          <Notice
+            tone="warn"
+            title={text(
+              '角色名单已生成，但还没有采用到角色记录',
+              'The cast list is generated but no characters have been adopted yet',
+            )}
+            actions={(
+              <Button variant="secondary" size="sm" onClick={onOpenCast}>
+                <Users size={14} aria-hidden />
+                {text('查看并采用', 'Review and adopt')}
+              </Button>
+            )}
+          >
+            {text(
+              '「AI 生成此节」只产出名单骨架（谁和谁什么关系），不会自动建角色卡。'
+                + '正文生成时按章注入的是角色记录里的卡片——名单不采用，那部分就是空的。',
+              'Generating this section only produces the cast outline (who relates to whom); '
+                + 'it does not create character cards. Draft generation injects the cards from the cast records, '
+                + 'so nothing from the outline reaches the prose until you adopt it.',
+            )}
+          </Notice>
+        </div>
+      )}
     </section>
   )
 }
