@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T07:09:54.177Z",
+  "generatedAt": "2026-12-04T07:20:02.854Z",
   "source": "data/prompt-assets",
   "assets": [
     {
@@ -1922,6 +1922,20 @@
       ]
     },
     {
+      "name": "world-setting-conflict-generator",
+      "author": "自写方法档",
+      "dir": "authored",
+      "output": "method",
+      "disposition": "bound",
+      "skillId": "world-setting-conflict-generator",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 4383,
+      "appliesTo": [
+        "generate-field-world-setting"
+      ]
+    },
+    {
       "name": "writing-style-executable-rules",
       "author": "自写方法档",
       "dir": "authored",
@@ -2264,9 +2278,9 @@
   ],
   "totals": {
     "assets": 114,
-    "entries": 117,
+    "entries": 118,
     "byDisposition": {
-      "bound": 78,
+      "bound": 79,
       "retired": 13,
       "excluded": 5,
       "release": 10,
@@ -2274,12 +2288,12 @@
       "split": 1,
       "guarded": 2
     },
-    "skills": 101,
+    "skills": 102,
     "variants": 20,
     "styleSkills": 4,
-    "files": 125,
+    "files": 126,
     "sourceBytes": 924648,
-    "skillBytes": 1339928,
+    "skillBytes": 1344311,
     "strippedProtocolBytes": 7213,
     "strippedRefusalBytes": 1686,
     "refusalSentences": 31,
@@ -4252,6 +4266,13 @@
       "kind": "guidance"
     },
     {
+      "skillId": "world-setting-conflict-generator",
+      "name": "world-setting-conflict-generator",
+      "author": "自写方法档",
+      "stage": "planning",
+      "kind": "guidance"
+    },
+    {
       "skillId": "writing-style-executable-rules",
       "name": "writing-style-executable-rules",
       "author": "自写方法档",
@@ -4290,8 +4311,8 @@
   "classification": {
     "inLines": 71,
     "parents": 7,
-    "loose": 47,
-    "files": 125
+    "loose": 48,
+    "files": 126
   },
   "appliesTo": {
     "【小飞鸡】长篇超宏大世界观": {
@@ -5022,6 +5043,14 @@
       ],
       "skillIds": [
         "global-guidance-this-book-only"
+      ]
+    },
+    "world-setting-conflict-generator": {
+      "points": [
+        "generate-field-world-setting"
+      ],
+      "skillIds": [
+        "world-setting-conflict-generator"
       ]
     },
     "writing-style-executable-rules": {
