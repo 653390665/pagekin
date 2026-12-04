@@ -60,6 +60,24 @@ export const WRITING_SKILL_PURPOSES = [
    * 但只有明确绑在这一格上的才保证只影响这一个字段。
    */
   'generate-field-supporting-characters',
+  /**
+   * 设定页每个字段的重算，各占一格。
+   *
+   * 为什么必须细分：`generate-field` 一格覆盖 9 个字段，但「文风」要的是
+   * 「把规矩写成人能照做的」（writing-style-executable-rules），
+   * 「写作要求」要的是「4–8 条只属于本书的禁令」——两份方法档完全不同。
+   * 共用粗粒度 `generate-field` 时，只能绑一份，另一个字段就得空着。
+   *
+   * 真实调用形式是连字符（`generate-field-writing-style`），
+   * 见 generate-field.command.ts 里 `generate-field-${kebab(fieldKey)}`。
+   * 注意别和 `FIELD_OPERATIONS` 的冒号形式（`generate-field:writing-style`）混淆——
+   * 那个是 operation 标签，不是注入点。
+   */
+  'generate-field-protagonist-profile',
+  'generate-field-world-setting',
+  'generate-field-golden-finger',
+  'generate-field-writing-style',
+  'generate-field-global-guidance',
 ] as const
 export type WritingSkillPurpose = typeof WRITING_SKILL_PURPOSES[number]
 
@@ -83,6 +101,11 @@ const PURPOSE_STAGE: Readonly<Record<WritingSkillPurpose, WritingSkillStage>> = 
   'planning-material-character-extraction': 'planning',
   'generate-field': 'planning',
   'generate-field-supporting-characters': 'planning',
+  'generate-field-protagonist-profile': 'planning',
+  'generate-field-world-setting': 'planning',
+  'generate-field-golden-finger': 'planning',
+  'generate-field-writing-style': 'planning',
+  'generate-field-global-guidance': 'planning',
 }
 
 /** 注入点属于哪个写作阶段。绑定文件 v1/v2 只有阶段，迁移时按它展开。 */

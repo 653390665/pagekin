@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T05:52:03.454Z",
+  "generatedAt": "2026-12-04T06:20:06.185Z",
   "source": "data/prompt-assets",
   "assets": [
     {
@@ -1906,6 +1906,20 @@
         "generate-global-config",
         "generate-global-config-replacement"
       ]
+    },
+    {
+      "name": "writing-style-executable-rules",
+      "author": "自写方法档",
+      "dir": "authored",
+      "output": "method",
+      "disposition": "bound",
+      "skillId": "writing-style-executable-rules",
+      "stage": "planning",
+      "kind": "guidance",
+      "skillBytes": 4039,
+      "appliesTo": [
+        "generate-field-writing-style"
+      ]
     }
   ],
   "variants": [
@@ -2236,9 +2250,9 @@
   ],
   "totals": {
     "assets": 114,
-    "entries": 115,
+    "entries": 116,
     "byDisposition": {
-      "bound": 76,
+      "bound": 77,
       "retired": 13,
       "excluded": 5,
       "release": 10,
@@ -2246,12 +2260,12 @@
       "split": 1,
       "guarded": 2
     },
-    "skills": 99,
+    "skills": 100,
     "variants": 20,
     "styleSkills": 4,
-    "files": 123,
+    "files": 124,
     "sourceBytes": 924648,
-    "skillBytes": 1331788,
+    "skillBytes": 1335827,
     "strippedProtocolBytes": 7213,
     "strippedRefusalBytes": 1686,
     "refusalSentences": 31,
@@ -3824,6 +3838,11 @@
     "chapter-blueprint-directory": "章节蓝图目录（含 :compact-single: 后缀）",
     "chapter-draft": "起草正文（含 -continuation / -condense / -short-outline 后缀）",
     "generate-field": "重算单个字段（generate-field:<field>，含 -replacement 后缀）",
+    "generate-field-protagonist-profile": "重算「主角人设」这一个字段",
+    "generate-field-world-setting": "重算「世界观」这一个字段",
+    "generate-field-golden-finger": "重算「金手指」这一个字段",
+    "generate-field-writing-style": "重算「文风」这一个字段",
+    "generate-field-global-guidance": "重算「全局写作要求」这一个字段",
     "generate-field-supporting-characters": "重算「配角与人设补充」这一个字段",
     "review-chapter": "审稿",
     "refine-draft": "修稿",
@@ -3845,6 +3864,11 @@
     "chapter-blueprint-directory": "planning",
     "chapter-draft": "drafting",
     "generate-field": "planning",
+    "generate-field-protagonist-profile": "planning",
+    "generate-field-world-setting": "planning",
+    "generate-field-golden-finger": "planning",
+    "generate-field-writing-style": "planning",
+    "generate-field-global-guidance": "planning",
     "generate-field-supporting-characters": "planning",
     "review-chapter": "review",
     "refine-draft": "refinement",
@@ -4207,6 +4231,13 @@
       "kind": "guidance"
     },
     {
+      "skillId": "writing-style-executable-rules",
+      "name": "writing-style-executable-rules",
+      "author": "自写方法档",
+      "stage": "planning",
+      "kind": "guidance"
+    },
+    {
       "skillId": "style-deslop-restrained",
       "name": "去AI味·克制",
       "author": "自写",
@@ -4238,8 +4269,8 @@
   "classification": {
     "inLines": 71,
     "parents": 7,
-    "loose": 45,
-    "files": 123
+    "loose": 46,
+    "files": 124
   },
   "appliesTo": {
     "【小飞鸡】长篇超宏大世界观": {
@@ -4962,6 +4993,14 @@
       ],
       "skillIds": [
         "global-config-causal-chain"
+      ]
+    },
+    "writing-style-executable-rules": {
+      "points": [
+        "generate-field-writing-style"
+      ],
+      "skillIds": [
+        "writing-style-executable-rules"
       ]
     }
   }

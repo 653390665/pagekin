@@ -68,6 +68,11 @@ const PURPOSE_COPY: Record<WritingSkillPurpose, readonly [string, string]> = {
   'planning-material-character-extraction': ['从资料提取角色', 'Extract characters from material'],
   'generate-field': ['重算单个字段', 'Recompute a single field'],
   'generate-field-supporting-characters': ['重算配角与人设补充', 'Recompute supporting cast'],
+  'generate-field-protagonist-profile': ['重算主角人设', 'Recompute protagonist profile'],
+  'generate-field-world-setting': ['重算世界观', 'Recompute world setting'],
+  'generate-field-golden-finger': ['重算金手指', 'Recompute core hook'],
+  'generate-field-writing-style': ['重算文风', 'Recompute writing style'],
+  'generate-field-global-guidance': ['重算全局写作要求', 'Recompute global guidance'],
 }
 
 /**
@@ -88,6 +93,11 @@ export const WRITING_SKILL_SLOT_COUNT = WRITING_SKILL_PURPOSES.length * 2
 export const BINDING_UI_LIVES_ELSEWHERE: ReadonlySet<WritingSkillPurpose> = new Set<WritingSkillPurpose>([
   'generate-field',
   'generate-field-supporting-characters',
+  'generate-field-protagonist-profile',
+  'generate-field-world-setting',
+  'generate-field-golden-finger',
+  'generate-field-writing-style',
+  'generate-field-global-guidance',
 ])
 
 /** 这张设置页上真正渲染的槽位数（注入点 × 2，排除入口不在这里的）。 */

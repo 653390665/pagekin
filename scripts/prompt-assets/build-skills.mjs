@@ -688,6 +688,14 @@ const INJECTION_POINTS = {
   // 编辑页「重算单个字段」：purpose 是 `generate-field:<field>`，8 个字段合成一格。
   // 缺省不绑，想用才显式绑——这些字段各有字数上限，塞大提示词装不下。
   'generate-field': '重算单个字段（generate-field:<field>，含 -replacement 后缀）',
+  // 设定页每个字段各占一格：文风要「可执行规矩」、写作要求要「只属于本书的禁令」，
+  // 两份方法档完全不同，共用一格时只能绑一份。
+  // 真实调用形式是连字符（generate-field-writing-style），不是 FIELD_OPERATIONS 的冒号形式。
+  'generate-field-protagonist-profile': '重算「主角人设」这一个字段',
+  'generate-field-world-setting': '重算「世界观」这一个字段',
+  'generate-field-golden-finger': '重算「金手指」这一个字段',
+  'generate-field-writing-style': '重算「文风」这一个字段',
+  'generate-field-global-guidance': '重算「全局写作要求」这一个字段',
   // 配角与人设补充：唯一一个无长度上限的自由文本字段，角色卡档案的落点。
   // 从 generate-field 里单独拆出来，免得 10.6KB 的角色卡注入到「书名」那种短字段。
   'generate-field-supporting-characters': '重算「配角与人设补充」这一个字段',
@@ -1921,6 +1929,13 @@ const INJECTION_POINT_STAGES = {
   'chapter-blueprint-directory': 'planning',
   'chapter-draft': 'drafting',
   'generate-field': 'planning',
+  // 最近几轮把「设定页每个字段」拆成独立注入点：「文风」要可执行规矩、
+  // 「写作要求」要只属于本书的禁令，两份方法档完全不同，不能共用一格。
+  'generate-field-protagonist-profile': 'planning',
+  'generate-field-world-setting': 'planning',
+  'generate-field-golden-finger': 'planning',
+  'generate-field-writing-style': 'planning',
+  'generate-field-global-guidance': 'planning',
   // 「配角与人设补充」单字段重算：角色卡档案的落点（唯一无长度上限的自由文本字段）。
   'generate-field-supporting-characters': 'planning',
   'review-chapter': 'review',
