@@ -82,11 +82,16 @@ const candidatesOf = point => {
     if (asset.retired) continue
     const ids = asset.skillId ? [asset.skillId] : []
     for (const variant of asset.variants ?? []) ids.push(variant)
+    /*
+     * 只认账本里明确写了这一点的资产。
+     *
+     * 以前这里有个「账本没有 → 回退成同 stage 全部注入点」的兜底，
+     * 那是为了模拟旧的兜底语义。现在不再兜底：没声明就是不在任何格生效
+     * （退役的和被拆分取代的都属于这一类），所以回退逻辑必须去掉，
+     * 否则会把「这一格没有候选」的结论算成有。
+     */
     const points = index.appliesTo[asset.name]?.points
-      ?? Object.entries(index.injectionPointStages ?? {})
-        .filter(([, stage]) => stage === asset.stage)
-        .map(([entry]) => entry)
-    if (!points.includes(point)) continue
+    if (!points?.includes(point)) continue
     count += ids.filter(id => installed.has(id)).length
   }
   return count
@@ -95,7 +100,9 @@ const EMPTY = [
   // generate-global-config 已有自写方法档（global-config-causal-chain），
   // 不再算空注入点。它的 -replacement 共用同一份声明，也不空。
   'generate-global-guidance-replacement',
-  'character-architecture-manifest', 'import-inference', 'import-chapter-blueprints', 'generate-field',
+  'character-architecture-manifest', 'import-inference', 'import-chapter-blueprints',
+  // generate-field 也不算空了：主角卡现在声明 generate-field-protagonist-profile，
+  // 而粗粒度 generate-field 按前缀能命中它（以及在它之下的其它字段格）。
 ]
 for (const point of EMPTY) {
   const count = candidatesOf(point)

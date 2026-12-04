@@ -28,8 +28,11 @@ describe('角色卡 → 主角人设的二次加工链路', () => {
       .toContain('config.supportingCharacters')
   })
 
-  it('角色卡的 dossier_field 全部指向 supportingCharacters（不再谎称进主角人设）', () => {
-    const cards: { name: string; field?: string }[] = []
+  it('角色卡的 dossier_field 与它绑定的那一格一致', () => {
+    // 落点必须跟着注入点走：主角卡绑主角人设 → protagonistProfile；
+    // 配角卡绑配角与人设补充 → supportingCharacters。
+    // 以前主角卡绑在配角格、dossier_field 却写 protagonistProfile，界面提示与实际落点不符。
+    const cards: { name: string; field?: string; appliesTo: string }[] = []
     for (const e of readdirSync(IND, { withFileTypes: true })) {
       if (!e.isDirectory()) continue
       const f = path.join(IND, e.name, 'SKILL.md')
@@ -38,12 +41,39 @@ describe('角色卡 → 主角人设的二次加工链路', () => {
       const g = (k: string) => (fm.match(new RegExp('^' + k + ':\\s*(.*)$', 'm')) ?? [])[1]?.trim()
       const field = g('dossier_field')
       if (!field) continue
-      cards.push({ name: g('display_name') ?? e.name, field })
+      cards.push({
+        name: g('display_name') ?? e.name,
+        field,
+        appliesTo: g('applies_to') ?? '',
+      })
     }
 
     expect(cards.length, '应该有一批角色卡').toBeGreaterThan(0)
-    const wrong = cards.filter(c => c.field !== 'supportingCharacters')
-    expect(wrong.map(c => `${c.name} → ${c.field}`), '这些卡的落点标错了').toEqual([])
+    const wrong = cards.filter(c => {
+      const isHero = c.appliesTo.includes('generate-field-protagonist-profile')
+      return isHero ? c.field !== 'protagonistProfile' : c.field !== 'supportingCharacters'
+    })
+    expect(wrong.map(c => `${c.name} → ${c.field}（绑在 ${c.appliesTo}）`), '落点与注入点不一致').toEqual([])
+  })
+
+  it('主角人设格里同时有主角卡和方法档', () => {
+    const hits: string[] = []
+    for (const e of readdirSync(IND, { withFileTypes: true })) {
+      if (!e.isDirectory()) continue
+      const f = path.join(IND, e.name, 'SKILL.md')
+      if (!existsSync(f)) continue
+      const fm = readFileSync(f, 'utf8').split(/^---$/m)[1] ?? ''
+      const g = (k: string) => (fm.match(new RegExp('^' + k + ':\\s*(.*)$', 'm')) ?? [])[1]?.trim()
+      if (g('retired') === 'true' || g('superseded_by')) continue
+      if (g('kind') !== 'guidance') continue
+      if (!(g('applies_to') ?? '').includes('generate-field-protagonist-profile')) continue
+      hits.push(g('display_name') ?? e.name)
+    }
+
+    expect(hits, '主角人设格至少要有：主角卡 + 软肋方法档').toContain('主角的软肋要正好是能力的代价')
+    // 至少两张主角卡（宝可梦 / 克苏鲁）
+    expect(hits.filter(n => n.includes('主角')).length, `只有 ${hits.length} 个：${hits.join('、')}`)
+      .toBeGreaterThanOrEqual(2)
   })
 
   it('主角人设的方法档要求「补充而非重写」，且有输入时的分支', () => {

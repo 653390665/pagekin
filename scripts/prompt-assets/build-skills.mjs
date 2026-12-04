@@ -750,7 +750,11 @@ const APPLIES_TO = {
   '【小飞鸡】长篇超宏大世界观': ['generate-world-building'],
   // 角色卡只在「详情」那一步：清单那步只产 slotId/name/role/relations，不需要 11 栏模板；
   // 而且两步都自带 32 KiB 上限，16.6KB 的详档塞进清单那步会逼近上限。
-  '【小飞鸡】长篇角色卡生成（支持主角配角双模式）': ['generate-field-supporting-characters'],
+  //
+  // 双模式父本（小飞鸡长篇角色卡 / fire角色定制）不写 applies_to：
+  // 它已被拆成两条分支（主角详档 / 次要配角批量），`superseded_by` 让界面默认隐藏。
+  // 父本本身若还声明一格，就会出现「绑在配角格、落点却写主角人设」的矛盾——
+  // 分支的落点由 SPLIT_APPLIES_TO 决定，父本不该参与。
   '【小飞鸡】长篇通用大纲-万字版': ['generate-plot-architecture', 'plot-outline:chapter'],
   '【小飞鸡】长篇细纲_一次十章可循环，双模式使用_': ['chapter-blueprint-directory'],
   '【小飞鸡】长篇通用章纲_剧情点管够_': ['chapter-blueprint-directory'],
@@ -772,17 +776,20 @@ const APPLIES_TO = {
   沐殇定制章纲: ['chapter-blueprint-directory'],
   fire定制脑洞: ['generate-core-seed'],
   fire定制世界观: ['generate-world-building'],
-  fire角色定制: ['generate-field-supporting-characters'],
+  // fire角色定制 同样是被拆分的双模式父本，不声明注入点（见上一条注释）。
   fire定制大纲: ['generate-plot-architecture', 'plot-outline:chapter'],
   fire定制细纲: ['chapter-blueprint-directory'],
   fire定制章纲: ['chapter-blueprint-directory'],
   // 正文/润色本来就各占一格，不需要收窄；写在这里只是把「不设 applies_to」的理由记下来。
-  // 信息卡：产出的是十几栏完整档案，只在「配角与人设补充」这个自由文本字段里能整份放下。
+  // 信息卡：产出的是十几栏完整档案，只在自由文本字段里能整份放下。
   // 不能指向 character-architecture-details —— 那一步只收 7 个短字段（每字段约 120 字），
   // 装不下档案，会把内容压坏；也不能指向整个 generate-field，否则会注入到「书名」那类短字段。
-  沐殇专用克苏鲁主角及主角团核心成员信息卡: ['generate-field-supporting-characters'],
+  //
+  // 主角卡与配角卡分属两格：主角卡落「主角人设」，配角卡落「配角与人设补充」。
+  // 一格只绑得下一份，混在一起时作者得在十几份「XX配角信息卡」里找那两张主角卡。
+  沐殇专用克苏鲁主角及主角团核心成员信息卡: ['generate-field-protagonist-profile'],
   沐殇专用克苏鲁配角信息卡: ['generate-field-supporting-characters'],
-  沐殇专用宝可梦主角信息卡: ['generate-field-supporting-characters'],
+  沐殇专用宝可梦主角信息卡: ['generate-field-protagonist-profile'],
   沐殇专用宝可梦信息卡: ['generate-field-supporting-characters'],
   沐殇专用宝可梦系统信息卡: ['generate-field-supporting-characters'],
   沐殇专用宝可梦配角信息卡: ['generate-field-supporting-characters'],
@@ -960,14 +967,58 @@ const BLUEPRINT_SHAPE_BRIDGED = [
 ]
 
 /**
+ * 主角卡：能产出**主角**档案的那几张。
+ *
+ * 判断依据是正文的实际任务，不是名字：
+ *   - 宝可梦主角信息卡：「维护**主角**的详细信息卡」
+ *   - 克苏鲁主角及主角团：「维护**主角及主角团核心成员**」
+ *   - 小飞鸡 · 主角/重要配角详档：「按角色类型（主角 / 重要配角 / 次要配角）」
+ *   - fire · 主角/重要配角详档：同上
+ *
+ * 这四份改绑「设定 → 主角人设」，产物落进 `protagonistProfile`。
+ *
+ * 为什么不留在配角格：同一个下拉里既放主角卡又放配角卡，
+ * 作者要在一堆「XX配角信息卡」里找那两张主角卡，等于没有分类。
+ * 而「一格里只有能用的那几份」是这次改造一直在做的事。
+ *
+ * 双模式父本（小飞鸡长篇角色卡 / fire角色定制）不在这里——
+ * 它们的两个分支分属两格，见 SPLIT_APPLIES_TO。
+ */
+const PROTAGONIST_CARDS = new Set([
+  '沐殇专用宝可梦主角信息卡',
+  '沐殇专用克苏鲁主角及主角团核心成员信息卡',
+])
+
+/**
+ * 双模式父本拆分后，两个分支各自该绑在哪一格。
+ *
+ * 父本的 `applies_to` 会被原样复制给两个分支，但这两条分支服务不同对象：
+ *   mode-main（主角 / 重要配角详档）→ 「主角人设」
+ *   mode-minor（次要配角批量）      → 「配角与人设补充」
+ *
+ * 不分开的话，「次要配角批量」会出现在主角人设格里——
+ * 一个只产次要配角的卡给主角格，是明确的误配。
+ */
+const SPLIT_APPLIES_TO = {
+  '【小飞鸡】长篇角色卡生成（支持主角配角双模式）': {
+    main: ['generate-field-protagonist-profile'],
+    minor: ['generate-field-supporting-characters'],
+  },
+  fire角色定制: {
+    main: ['generate-field-protagonist-profile'],
+    minor: ['generate-field-supporting-characters'],
+  },
+}
+
+/**
  * 角色卡：**不桥接**，保留 advisory。
  *
  * 这 6 份要求 11 栏详细档案（姓名/性别/年龄/身份/级别/喜欢/不喜/优点/缺点/
  * 当前状态/外貌…），而 `character-architecture-details` 只收 7 个字段。
  * 哪些合并、哪些丢弃是内容判断，机械映射会把档案压坏。
  *
- * 正确用法：在「设定 → 配角与人设补充」那一格绑定，完整档案直接落进该字段
- * （自由文本、无长度上限，作为作者事实注入）。
+ * 落点：主角卡 → 「主角人设」；其余 → 「配角与人设补充」。
+ * 两处都是自由文本、无长度上限，作为作者事实注入。
  * 角色记录（7 个固定字段）里只放压缩后的摘要。
  */
 const CHARACTER_SHAPE_CONFLICT = [
@@ -981,12 +1032,14 @@ const CHARACTER_SHAPE_CONFLICT = [
 
 // 只有角色卡还需要 advisory；章纲类已由输出桥接解决。
 for (const asset of CHARACTER_SHAPE_CONFLICT) {
+  const isProtagonist = PROTAGONIST_CARDS.has(asset)
+  const where = isProtagonist ? '「设定 → 主角人设」' : '「设定 → 配角与人设补充」'
   ADVISORY[asset] = {
     kind: 'shape-conflict',
     reason: '这份提示词产出十几栏的角色档案（基础信息 / 外貌 / 性格 / 能力 / 关系 / 价值观 /'
       + ' 过往经历 / 道德指南 / 语言风格 / 他人评价…），而「角色详情」那一步只收 7 个固定字段'
       + `（外貌 / 性格 / 背景 / 能力 / 动机 / 弧光 / 备注），每字段约 120 字，装不下。\n`
-      + `用法：在「设定 → 配角与人设补充」那一格绑定它跑一次，完整档案直接落进该字段`
+      + `用法：在${where}那一格绑定它跑一次，完整档案直接落进该字段`
       + `（自由文本、无长度上限，写稿时作为作者事实注入）。`
       + `角色记录里只放压缩后的 7 项。`,
   }
@@ -995,22 +1048,22 @@ for (const asset of CHARACTER_SHAPE_CONFLICT) {
 /**
  * 角色卡的完整档案落在哪个自由文本字段。
  *
- * **全部落在 `supportingCharacters`**，包括主角卡。
+ * 落点 = 它绑在哪一格：
+ *   - 主角卡（PROTAGONIST_CARDS）→ 「主角人设」→ `protagonistProfile`
+ *   - 其余角色卡 → 「配角与人设补充」→ `supportingCharacters`
  *
- * 原因：所有角色卡（含主角卡）声明的是 `generate-field-supporting-characters`，
- * 也就是「设定 → 配角与人设补充」那一格。产物必然写进 `supportingCharacters`——
- * 这是 `generate-field` 的固定行为，不会因为卡的名字而改变。
+ * 这条规则以前是错的：主角卡绑在配角格，`dossier_field` 却写 `protagonistProfile`，
+ * 界面提示"档案会进主角人设"，实际进了配角字段。现在声明与落点一致。
  *
- * 以前主角卡的 `dossier_field` 写成 `protagonistProfile`，那是个**假标签**：
- * 界面会提示「档案会进主角人设」，实际却进了配角字段。
- *
- * 「主角人设」字段的定位变了：它不再是角色卡的落点，
- * 而是**二次加工**的地方——用 `protagonist-weakness-is-the-cost` 那份方法档，
- * 在已有档案上补显性目标 / 深层渴望 / 成长弧。
- * 两步走的顺序见 docs/从0写到成稿-配置清单.md。
+ * 主角人设格同时还有一份方法档（`protagonist-weakness-is-the-cost`），
+ * 用来跑完主角卡之后做二次加工——在已有的十几栏档案上补
+ * 显性目标 / 深层渴望 / 成长弧。两步走的顺序见 docs/从0写到成稿-配置清单.md。
  */
 const DOSSIER_FIELD = Object.fromEntries(
-  CHARACTER_SHAPE_CONFLICT.map(asset => [asset, 'supportingCharacters']),
+  CHARACTER_SHAPE_CONFLICT.map(asset => [
+    asset,
+    PROTAGONIST_CARDS.has(asset) ? 'protagonistProfile' : 'supportingCharacters',
+  ]),
 )
 
 /**
@@ -1482,6 +1535,17 @@ for (const [name, info] of orderedAssets) {
       const { text, removed } = cleanSplit(joined, mode)
       const vid = `${id}-${mode === 1 ? 'mode-main' : 'mode-minor'}`
       const label = mode === 1 ? split.m1 : split.m2
+      /*
+       * 分支自己的 applies_to 优先于父本。
+       *
+       * 双模式角色卡的两条分支服务不同对象：主角/重要配角 vs 次要配角。
+       * 直接继承父本的声明，会让「次要配角批量」出现在主角人设格里。
+       */
+      const splitPoints = SPLIT_APPLIES_TO[name]?.[mode === 1 ? 'main' : 'minor']
+      const modeAppliesTo = splitPoints ?? appliesTo
+      const modeWhere = splitPoints
+        ? splitPoints.map(point => `\`${point}\`（${INJECTION_POINTS[point] ?? '未知'}）`).join('、')
+        : ''
       const vBytes = writeSkill(vid, front({
         name: vid,
         displayName: `${name} · ${label}`,
@@ -1503,7 +1567,19 @@ for (const [name, info] of orderedAssets) {
           ...(STEP_BY_ASSET.get(name)?.note
             ? [`usage_note: ${JSON.stringify(`${label}：${STEP_BY_ASSET.get(name).note}`)}`]
             : []),
-          ...(appliesTo ? [`applies_to: [${appliesTo.join(', ')}]`] : []),
+          ...(modeAppliesTo ? [`applies_to: [${modeAppliesTo.join(', ')}]`] : []),
+          /*
+           * 分支的档案落点：**跟着它绑的那一格走**。
+           *
+           * 只有角色卡类才写这个字段（`CAST_ASSETS` 判定）。
+           * 判据用实际的 `modeAppliesTo` 而不是父本的 `DOSSIER_FIELD`——
+           * 父本已被拆成两条分支，它自己没有落点。
+           */
+          ...(CAST_ASSETS.has(name) && modeAppliesTo?.length
+            ? [`dossier_field: ${modeAppliesTo.includes('generate-field-protagonist-profile')
+              ? 'protagonistProfile'
+              : 'supportingCharacters'}`]
+            : []),
           // 旧版拆出的分支同样要被新版取代（回填时补 superseded_by）。
           ...(SUPERSEDED_BY_ASSET[name] ? ['superseded_kind: newer-version'] : []),
           `removed_other_mode_lines: ${removed}`,
@@ -1516,10 +1592,10 @@ for (const [name, info] of orderedAssets) {
         dropTemplates
           ? '> 原作者写给别的产品的输出模板与示例也已移出（见 frontmatter 的 dropped_sections），格式以 Pagekin 本次任务的合同为准。'
           : '> 这一份的输出模板就是交付物，已完整保留；写进哪里见下面那段说明。',
-        ...(appliesTo ? [
+        ...(modeAppliesTo ? [
           '',
           '> **只在特定注入点生效**',
-          `> 声明了 \`applies_to\`，只在 ${appliesTo.map(point => `\`${point}\`（${INJECTION_POINTS[point] ?? '未知'}）`).join('、')} 注入。`,
+          `> 声明了 \`applies_to\`，只在 ${modeWhere || modeAppliesTo.map(point => `\`${point}\`（${INJECTION_POINTS[point] ?? '未知'}）`).join('、')} 注入。`,
           '> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。',
         ] : []),
         '',
@@ -1530,7 +1606,7 @@ for (const [name, info] of orderedAssets) {
       manifest.variants.push({
         id: vid, of: name, mode: mode === 1 ? 'main' : 'minor',
         label, stage, kind, bytes: vBytes,
-        ...(appliesTo ? { appliesTo } : {}),
+        ...(modeAppliesTo ? { appliesTo: modeAppliesTo } : {}),
       })
       if (vBytes > MAX_BYTES) problems.push(`${vid} ${(vBytes / 1024).toFixed(1)}KB 超过 64KiB`)
     }
@@ -1996,28 +2072,43 @@ manifest.classification = {
 // 带 applies_to 的 Skill：只在列出的注入点注入。这份表决定「6 步挤一格」到底挤不挤。
 // 拆分过的资产父本自己也是一份可安装的 SKILL.md（内容是两个分支拼起来那一份的原件），
 // 所以父本和每个分支都要列进来，否则账本会漏掉「装了父本」这种真实情况。
-manifest.appliesTo = Object.fromEntries(
-  Object.entries(APPLIES_TO)
-    // 退役的没有 applies_to（构建时已剥掉），账本也不能再记它——
-    // 否则「账本说它在某几步生效」与「文件里没有这条声明」互相矛盾，
-    // 全链路测试会发现两边对不上。
-    .filter(([asset]) => !RETIRED[asset])
-    .map(([asset, points]) => {
-      const entry = manifest.assets.find(a => a.name === asset)
-      return [asset, {
-        points,
-        skillIds: [...(entry?.skillId ? [entry.skillId] : []), ...(entry?.variants ?? [])],
-      }]
-    })
-    // 自写方法档的 applies_to 写在它们自己的 SKILL.md 里，不在 APPLIES_TO 表里。
-    // 但账本是对外的唯一事实来源（校验脚本、文档核对都读它），
-    // 所以这里要把它们一并并进来，否则「文件里有声明、账本里没有」。
-    .concat(
-      (manifest.assets ?? [])
-        .filter(a => a.appliesTo?.length && !(a.name in APPLIES_TO))
-        .map(a => [a.name, { points: a.appliesTo, skillIds: [a.skillId].filter(Boolean) }]),
-    ),
-)
+/*
+ * 账本：以**文件里的实际声明**为准。
+ *
+ * 以前从 APPLIES_TO 表反向生成，再补两个特例（自写方法档、拆分分支）。
+ * 特例越补越多，账本和文件就越来越容易对不上——这次移除双模式父本的声明后，
+ * 分支的声明只存在于文件里，账本靠父本的 variants 就收不到了。
+ *
+ * 改成直接扫生成出来的 frontmatter：谁写了 applies_to，谁就进账本。
+ * 这样「账本 ≠ 文件」这类不一致从结构上就不可能发生。
+ */
+{
+  const declaredEntries = []
+  for (const entry of readdirSync(path.join(OUT, 'individual'), { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue
+    const file = path.join(OUT, 'individual', entry.name, 'SKILL.md')
+    if (!existsSync(file)) continue
+    const raw = readFileSync(file, 'utf8')
+    const fm = (raw.match(/^---\n([\s\S]*?)\n---/) ?? [])[1] ?? ''
+    const line = fm.match(/^applies_to:\s*\[(.*)\]$/m)
+    if (!line) continue
+    const points = line[1].split(',').map(s => s.trim()).filter(Boolean)
+    if (!points.length) continue
+    // 账本的键用「人类可读的名字」：资产名、或「父本名 · 分支标签」。
+    const nameLine = fm.match(/^name:\s*(.*)$/m)?.[1]?.trim() ?? entry.name
+    const displayName = fm.match(/^display_name:\s*(.*)$/m)?.[1]?.trim() ?? nameLine
+    declaredEntries.push([displayName, { points, skillIds: [nameLine] }])
+  }
+
+  // 同一资产的多条分支（同名 label）要合并成一个键，而不是互相覆盖。
+  const merged = new Map()
+  for (const [key, value] of declaredEntries) {
+    const existing = merged.get(key)
+    if (existing) existing.skillIds.push(...value.skillIds)
+    else merged.set(key, { points: value.points, skillIds: [...value.skillIds] })
+  }
+  manifest.appliesTo = Object.fromEntries(merged)
+}
 
 writeFileSync(path.join(OUT, 'index.json'), JSON.stringify(manifest, null, 2), 'utf8')
 

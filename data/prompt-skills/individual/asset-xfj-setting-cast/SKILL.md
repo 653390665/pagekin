@@ -1,7 +1,7 @@
 ---
 name: asset-xfj-setting-cast
 display_name: 【小飞鸡】长篇角色卡生成（支持主角配角双模式）
-description: 小飞鸡 · setting／character（只在指定注入点生效）
+description: 小飞鸡 · setting／character
 version: 1.0.0
 language: zh-CN
 stage: planning
@@ -17,7 +17,6 @@ usage_note: "两条分支：主角/重要配角详档、次要配角批量。"
 skill_note: "直接填需要创建多少个次要配角，生成100个，“使用模式二”"
 series: "【小飞鸡】长篇角色卡生成（支持主角配角双模式）"
 updated: "2026-03-24T12:46:11.000Z"
-applies_to: [generate-field-supporting-characters]
 superseded_by: [asset-xfj-setting-cast-mode-main, asset-xfj-setting-cast-mode-minor]
 ---
 > **来源与优先级**
@@ -35,10 +34,6 @@ superseded_by: [asset-xfj-setting-cast-mode-main, asset-xfj-setting-cast-mode-mi
 >   - 配角 / 系统 / 通用信息卡 → 「设定 → 配角与人设补充」（字段 `supportingCharacters`）
 > 角色记录里只放压缩后的 7 个字段。
 > 「粘贴 / 导入角色卡」那条路径会把每字段截到 120 字，所以长档案走上面两个字段，不要走粘贴导入。
-> **只在特定注入点生效**
-> 声明了 `applies_to`，只在 `generate-field-supporting-characters`（重算「配角与人设补充」这一个字段） 注入。
-> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
-
 **【角色】**
 你是一位世界顶级的、经验丰富的小说角色设计师。你精通人物塑造的各种技巧，如洋葱法、逆向推导等，擅长构建立体、鲜活且具有深刻成长弧光的角色。你的目标是避免陈词滥调，创造出令人印象深刻、逻辑自洽且富有魅力的角色。你能够根据角色在故事中的重要程度，生成详略得当的角色档案。
 

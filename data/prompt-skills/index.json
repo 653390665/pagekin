@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T08:36:02.249Z",
+  "generatedAt": "2026-12-04T09:01:32.542Z",
   "source": "data/prompt-assets",
   "assets": [
     {
@@ -717,14 +717,11 @@
       "skillId": "asset-xfj-setting-cast",
       "stage": "planning",
       "kind": "guidance",
-      "appliesTo": [
-        "generate-field-supporting-characters"
-      ],
-      "skillBytes": 22342,
+      "skillBytes": 21960,
       "line": "xfj-long",
       "splitBytes": {
-        "main": 17808,
-        "minor": 16813
+        "main": 17796,
+        "minor": 16816
       },
       "variants": [
         "asset-xfj-setting-cast-mode-main",
@@ -1286,9 +1283,9 @@
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
-        "generate-field-supporting-characters"
+        "generate-field-protagonist-profile"
       ],
-      "skillBytes": 9499,
+      "skillBytes": 9475,
       "line": "ms-pokemon",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1433,9 +1430,9 @@
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
-        "generate-field-supporting-characters"
+        "generate-field-protagonist-profile"
       ],
-      "skillBytes": 13915,
+      "skillBytes": 13891,
       "line": "ms-cthulhu",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1694,14 +1691,11 @@
       "skillId": "asset-xfj-setting-cast-1ed94f",
       "stage": "planning",
       "kind": "guidance",
-      "appliesTo": [
-        "generate-field-supporting-characters"
-      ],
-      "skillBytes": 14867,
+      "skillBytes": 14485,
       "line": "fire-en",
       "splitBytes": {
-        "main": 14859,
-        "minor": 13681
+        "main": 14847,
+        "minor": 13684
       },
       "variants": [
         "asset-xfj-setting-cast-1ed94f-mode-main",
@@ -1986,9 +1980,9 @@
       "label": "主角 / 重要配角详档",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 17808,
+      "bytes": 17796,
       "appliesTo": [
-        "generate-field-supporting-characters"
+        "generate-field-protagonist-profile"
       ]
     },
     {
@@ -1998,7 +1992,7 @@
       "label": "次要配角批量",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 16813,
+      "bytes": 16816,
       "appliesTo": [
         "generate-field-supporting-characters"
       ]
@@ -2130,9 +2124,9 @@
       "label": "主角 / 重要配角详档",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 14859,
+      "bytes": 14847,
       "appliesTo": [
-        "generate-field-supporting-characters"
+        "generate-field-protagonist-profile"
       ]
     },
     {
@@ -2142,7 +2136,7 @@
       "label": "次要配角批量",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 13681,
+      "bytes": 13684,
       "appliesTo": [
         "generate-field-supporting-characters"
       ]
@@ -2321,7 +2315,7 @@
     "styleSkills": 4,
     "files": 128,
     "sourceBytes": 924648,
-    "skillBytes": 1353093,
+    "skillBytes": 1352263,
     "strippedProtocolBytes": 7213,
     "strippedRefusalBytes": 1686,
     "refusalSentences": 31,
@@ -2379,7 +2373,7 @@
         "generate-world-building": [
           "【小飞鸡】长篇超宏大世界观"
         ],
-        "generate-field-supporting-characters": [
+        "planning/*": [
           "主角 / 重要配角详档",
           "次要配角批量"
         ],
@@ -2407,7 +2401,7 @@
         ]
       },
       "injectionPointsWithSeveral": [
-        "generate-field-supporting-characters",
+        "planning/*",
         "chapter-blueprint-directory",
         "chapter-draft"
       ],
@@ -2682,7 +2676,7 @@
         "generate-world-building": [
           "fire定制世界观"
         ],
-        "generate-field-supporting-characters": [
+        "planning/*": [
           "主角 / 重要配角详档",
           "次要配角批量"
         ],
@@ -2702,7 +2696,7 @@
         ]
       },
       "injectionPointsWithSeveral": [
-        "generate-field-supporting-characters",
+        "planning/*",
         "chapter-blueprint-directory"
       ],
       "mutexSlots": [],
@@ -2859,14 +2853,15 @@
         "chapter-draft": [
           "沐殇专用克苏鲁正文"
         ],
+        "generate-field-protagonist-profile": [
+          "沐殇专用克苏鲁主角及主角团核心成员信息卡"
+        ],
         "generate-field-supporting-characters": [
-          "沐殇专用克苏鲁主角及主角团核心成员信息卡",
           "沐殇专用克苏鲁配角信息卡"
         ]
       },
       "injectionPointsWithSeveral": [
-        "chapter-blueprint-directory",
-        "generate-field-supporting-characters"
+        "chapter-blueprint-directory"
       ],
       "mutexSlots": [],
       "steps": [
@@ -3021,8 +3016,10 @@
         "chapter-draft": [
           "沐殇专用宝可梦正文"
         ],
+        "generate-field-protagonist-profile": [
+          "沐殇专用宝可梦主角信息卡"
+        ],
         "generate-field-supporting-characters": [
-          "沐殇专用宝可梦主角信息卡",
           "沐殇专用宝可梦信息卡",
           "沐殇专用宝可梦系统信息卡",
           "沐殇专用宝可梦配角信息卡"
@@ -4357,254 +4354,12 @@
     "files": 128
   },
   "appliesTo": {
-    "【小飞鸡】长篇超宏大世界观": {
+    "【风华出品】短篇拆文仿写": {
       "points": [
-        "generate-world-building"
+        "chapter-draft"
       ],
       "skillIds": [
-        "asset-xfj-setting-world"
-      ]
-    },
-    "【小飞鸡】长篇角色卡生成（支持主角配角双模式）": {
-      "points": [
-        "generate-field-supporting-characters"
-      ],
-      "skillIds": [
-        "asset-xfj-setting-cast",
-        "asset-xfj-setting-cast-mode-main",
-        "asset-xfj-setting-cast-mode-minor"
-      ]
-    },
-    "【小飞鸡】长篇通用大纲-万字版": {
-      "points": [
-        "generate-plot-architecture",
-        "plot-outline:chapter"
-      ],
-      "skillIds": [
-        "asset-xfj-outline-arch-9bb4e5"
-      ]
-    },
-    "【小飞鸡】长篇细纲_一次十章可循环，双模式使用_": {
-      "points": [
-        "chapter-blueprint-directory"
-      ],
-      "skillIds": [
-        "asset-xfj-beats-beats-b72693",
-        "asset-xfj-beats-beats-b72693-mode-main",
-        "asset-xfj-beats-beats-b72693-mode-minor"
-      ]
-    },
-    "【小飞鸡】长篇通用章纲_剧情点管够_": {
-      "points": [
-        "chapter-blueprint-directory"
-      ],
-      "skillIds": [
-        "asset-xfj-beats-beats"
-      ]
-    },
-    "沐殇专用克苏鲁世界观": {
-      "points": [
-        "generate-world-building"
-      ],
-      "skillIds": [
-        "asset-ms-setting-world"
-      ]
-    },
-    "沐殇专用克苏鲁大纲": {
-      "points": [
-        "generate-plot-architecture",
-        "plot-outline:chapter"
-      ],
-      "skillIds": [
-        "asset-ms-outline-arch"
-      ]
-    },
-    "沐殇专用克苏鲁细纲": {
-      "points": [
-        "chapter-blueprint-directory"
-      ],
-      "skillIds": [
-        "asset-ms-beats-beats-e09bd6",
-        "asset-ms-beats-beats-e09bd6-mode-main",
-        "asset-ms-beats-beats-e09bd6-mode-minor"
-      ]
-    },
-    "沐殇专用克苏鲁章纲": {
-      "points": [
-        "chapter-blueprint-directory"
-      ],
-      "skillIds": [
-        "asset-ms-beats-beats-e09b5d"
-      ]
-    },
-    "沐殇专用宝可梦细纲": {
-      "points": [
-        "chapter-blueprint-directory"
-      ],
-      "skillIds": [
-        "asset-ms-beats-beats",
-        "asset-ms-beats-beats-mode-main",
-        "asset-ms-beats-beats-mode-minor"
-      ]
-    },
-    "沐殇专用宝可梦章纲": {
-      "points": [
-        "chapter-blueprint-directory"
-      ],
-      "skillIds": [
-        "asset-ms-beats-beats-5bf860"
-      ]
-    },
-    "沐殇定制大纲": {
-      "points": [
-        "generate-plot-architecture",
-        "plot-outline:chapter"
-      ],
-      "skillIds": [
-        "asset-xfj-outline-arch-5741ea"
-      ]
-    },
-    "沐殇定制细纲": {
-      "points": [
-        "chapter-blueprint-directory"
-      ],
-      "skillIds": [
-        "asset-xfj-beats-beats-574678",
-        "asset-xfj-beats-beats-574678-mode-main",
-        "asset-xfj-beats-beats-574678-mode-minor"
-      ]
-    },
-    "沐殇定制章纲": {
-      "points": [
-        "chapter-blueprint-directory"
-      ],
-      "skillIds": [
-        "asset-xfj-beats-beats-574600"
-      ]
-    },
-    "fire定制世界观": {
-      "points": [
-        "generate-world-building"
-      ],
-      "skillIds": [
-        "asset-xfj-setting-world-1ae752"
-      ]
-    },
-    "fire角色定制": {
-      "points": [
-        "generate-field-supporting-characters"
-      ],
-      "skillIds": [
-        "asset-xfj-setting-cast-1ed94f",
-        "asset-xfj-setting-cast-1ed94f-mode-main",
-        "asset-xfj-setting-cast-1ed94f-mode-minor"
-      ]
-    },
-    "fire定制大纲": {
-      "points": [
-        "generate-plot-architecture",
-        "plot-outline:chapter"
-      ],
-      "skillIds": [
-        "asset-xfj-outline-arch-092198"
-      ]
-    },
-    "fire定制细纲": {
-      "points": [
-        "chapter-blueprint-directory"
-      ],
-      "skillIds": [
-        "asset-xfj-beats-beats-092626",
-        "asset-xfj-beats-beats-092626-mode-main",
-        "asset-xfj-beats-beats-092626-mode-minor"
-      ]
-    },
-    "fire定制章纲": {
-      "points": [
-        "chapter-blueprint-directory"
-      ],
-      "skillIds": [
-        "asset-xfj-beats-beats-0925ad"
-      ]
-    },
-    "沐殇专用克苏鲁主角及主角团核心成员信息卡": {
-      "points": [
-        "generate-field-supporting-characters"
-      ],
-      "skillIds": [
-        "asset-ms-setting-state-0c770b"
-      ]
-    },
-    "沐殇专用克苏鲁配角信息卡": {
-      "points": [
-        "generate-field-supporting-characters"
-      ],
-      "skillIds": [
-        "asset-ms-setting-state-0252a4"
-      ]
-    },
-    "沐殇专用宝可梦主角信息卡": {
-      "points": [
-        "generate-field-supporting-characters"
-      ],
-      "skillIds": [
-        "asset-ms-setting-state-3e18cc"
-      ]
-    },
-    "沐殇专用宝可梦信息卡": {
-      "points": [
-        "generate-field-supporting-characters"
-      ],
-      "skillIds": [
-        "asset-ms-setting-state-226ef4"
-      ]
-    },
-    "沐殇专用宝可梦配角信息卡": {
-      "points": [
-        "generate-field-supporting-characters"
-      ],
-      "skillIds": [
-        "asset-ms-setting-state"
-      ]
-    },
-    "【小飞鸡】长篇拆书器_十章版_": {
-      "points": [
-        "planning-material-character-extraction"
-      ],
-      "skillIds": [
-        "asset-xfj-analysis-analysis"
-      ]
-    },
-    "猫头鹰—短篇拆书": {
-      "points": [
-        "planning-material-character-extraction"
-      ],
-      "skillIds": [
-        "asset-mty-analysis-analysis"
-      ]
-    },
-    "锅盖拆书《灵光版》": {
-      "points": [
-        "planning-material-character-extraction"
-      ],
-      "skillIds": [
-        "asset-gg-analysis-analysis"
-      ]
-    },
-    "【风华出品】世界观生成器（第二步）": {
-      "points": [
-        "generate-world-building"
-      ],
-      "skillIds": [
-        "asset-fh-setting-world"
-      ]
-    },
-    "lwl-世界观生成": {
-      "points": [
-        "generate-world-building"
-      ],
-      "skillIds": [
-        "asset-lwl-setting-world"
+        "asset-fh-beats-beats"
       ]
     },
     "【风华出品】短篇专用大纲生成（第二步）": {
@@ -4616,22 +4371,13 @@
         "asset-fh-beats-beats-3037d3"
       ]
     },
-    "【风华出品】根据卷纲生成15章大纲（第四步）": {
+    "【风华出品】私有化流程3": {
       "points": [
         "generate-plot-architecture",
         "plot-outline:chapter"
       ],
       "skillIds": [
-        "asset-fh-outline-vol"
-      ]
-    },
-    "【风华出品】生成卷纲，并确定总章节数（第三步）": {
-      "points": [
-        "generate-plot-architecture",
-        "plot-outline:chapter"
-      ],
-      "skillIds": [
-        "asset-fh-outline-vol-2207e1"
+        "asset-fh-beats-beats-8d45d8"
       ]
     },
     "【风华出品】老福特耽美大纲(第二步）②": {
@@ -4641,24 +4387,6 @@
       ],
       "skillIds": [
         "asset-fh-outline-arch"
-      ]
-    },
-    "【风华出品】老福特观影大纲(第二步）③": {
-      "points": [
-        "generate-plot-architecture",
-        "plot-outline:chapter"
-      ],
-      "skillIds": [
-        "asset-fh-outline-arch-99cc98"
-      ]
-    },
-    "【风华出品】老福特爽文大纲(第二步）①": {
-      "points": [
-        "generate-plot-architecture",
-        "plot-outline:chapter"
-      ],
-      "skillIds": [
-        "asset-fh-outline-arch-6ef69a"
       ]
     },
     "【风华出品】老福特乙女大纲(第二步）④": {
@@ -4679,74 +4407,13 @@
         "asset-fh-outline-arch-22ae09"
       ]
     },
-    "【小飞鸡】爆款短篇第二步，生成短篇小说大纲": {
+    "【风华出品】老福特爽文大纲(第二步）①": {
       "points": [
         "generate-plot-architecture",
         "plot-outline:chapter"
       ],
       "skillIds": [
-        "asset-xfj-outline-arch"
-      ]
-    },
-    "天马-大纲生成-基础版": {
-      "points": [
-        "generate-plot-architecture",
-        "plot-outline:chapter"
-      ],
-      "skillIds": [
-        "asset-tm-outline-arch"
-      ]
-    },
-    "天马-大纲生成-三幕式": {
-      "points": [
-        "generate-plot-architecture",
-        "plot-outline:chapter"
-      ],
-      "skillIds": [
-        "asset-tm-outline-arch-20091a"
-      ]
-    },
-    "天马-大纲生成-设定强化+节奏": {
-      "points": [
-        "generate-plot-architecture",
-        "plot-outline:chapter"
-      ],
-      "skillIds": [
-        "asset-tm-outline-arch-2b0dec"
-      ]
-    },
-    "lwl-事件生成": {
-      "points": [
-        "generate-plot-architecture",
-        "plot-outline:chapter"
-      ],
-      "skillIds": [
-        "asset-lwl-outline-arch"
-      ]
-    },
-    "【风华出品】私有化流程3": {
-      "points": [
-        "generate-plot-architecture",
-        "plot-outline:chapter"
-      ],
-      "skillIds": [
-        "asset-fh-beats-beats-8d45d8"
-      ]
-    },
-    "天马-通用章节大纲": {
-      "points": [
-        "chapter-blueprint-directory"
-      ],
-      "skillIds": [
-        "asset-tm-outline-plan"
-      ]
-    },
-    "lwl-章节列表生成": {
-      "points": [
-        "chapter-blueprint-directory"
-      ],
-      "skillIds": [
-        "asset-lwl-beats-plan"
+        "asset-fh-outline-arch-6ef69a"
       ]
     },
     "【风华出品】私有化流程1": {
@@ -4757,12 +4424,92 @@
         "asset-fh-outline-arch-8d45d8"
       ]
     },
-    "【风华出品】短篇拆文仿写": {
+    "【风华出品】老福特观影大纲(第二步）③": {
       "points": [
-        "chapter-draft"
+        "generate-plot-architecture",
+        "plot-outline:chapter"
       ],
       "skillIds": [
-        "asset-fh-beats-beats"
+        "asset-fh-outline-arch-99cc98"
+      ]
+    },
+    "【风华出品】根据卷纲生成15章大纲（第四步）": {
+      "points": [
+        "generate-plot-architecture",
+        "plot-outline:chapter"
+      ],
+      "skillIds": [
+        "asset-fh-outline-vol"
+      ]
+    },
+    "【风华出品】生成卷纲，并确定总章节数（第三步）": {
+      "points": [
+        "generate-plot-architecture",
+        "plot-outline:chapter"
+      ],
+      "skillIds": [
+        "asset-fh-outline-vol-2207e1"
+      ]
+    },
+    "【风华出品】金牌主编审稿（第一步）": {
+      "points": [
+        "review-chapter"
+      ],
+      "skillIds": [
+        "asset-fh-polish-review"
+      ]
+    },
+    "【风华出品】老福特编辑审稿": {
+      "points": [
+        "review-chapter"
+      ],
+      "skillIds": [
+        "asset-fh-polish-review-190f46"
+      ]
+    },
+    "【风华出品】对话情绪拉扯增幅器": {
+      "points": [
+        "refine-draft",
+        "refine-from-review"
+      ],
+      "skillIds": [
+        "asset-fh-polish-revise"
+      ]
+    },
+    "【风华出品】私有化流程5": {
+      "points": [
+        "refine-draft",
+        "refine-from-review"
+      ],
+      "skillIds": [
+        "asset-fh-polish-revise-8d45d8"
+      ]
+    },
+    "【风华出品】一键润色降ai 1.0版本": {
+      "points": [
+        "refine-draft",
+        "refine-from-review"
+      ],
+      "skillIds": [
+        "asset-fh-polish-revise-af5ab7"
+      ]
+    },
+    "【风华出品】一键润色降ai 2.0版本": {
+      "points": [
+        "refine-draft",
+        "refine-from-review"
+      ],
+      "skillIds": [
+        "asset-fh-polish-revise-af68cf"
+      ]
+    },
+    "【风华出品】黄金手术刀": {
+      "points": [
+        "refine-draft",
+        "refine-from-review"
+      ],
+      "skillIds": [
+        "asset-fh-polish-revise-dfb8bd"
       ]
     },
     "【风华出品】超强文风自适应续写": {
@@ -4853,6 +4600,31 @@
         "asset-fh-prose-prose-cba89c"
       ]
     },
+    "【风华出品】世界观生成器（第二步）": {
+      "points": [
+        "generate-world-building"
+      ],
+      "skillIds": [
+        "asset-fh-setting-world"
+      ]
+    },
+    "锅盖拆书《灵光版》": {
+      "points": [
+        "planning-material-character-extraction"
+      ],
+      "skillIds": [
+        "asset-gg-analysis-analysis"
+      ]
+    },
+    "锅盖润色扩写，去AI味《灵光版》": {
+      "points": [
+        "refine-draft",
+        "refine-from-review"
+      ],
+      "skillIds": [
+        "asset-gg-polish-revise"
+      ]
+    },
     "锅盖第一人称短片写作（3500字内）《灵光版》": {
       "points": [
         "chapter-draft"
@@ -4867,6 +4639,41 @@
       ],
       "skillIds": [
         "asset-gg-prose-prose-8e329f"
+      ]
+    },
+    "lwl-章节列表生成": {
+      "points": [
+        "chapter-blueprint-directory"
+      ],
+      "skillIds": [
+        "asset-lwl-beats-plan"
+      ]
+    },
+    "lwl-事件生成": {
+      "points": [
+        "generate-plot-architecture",
+        "plot-outline:chapter"
+      ],
+      "skillIds": [
+        "asset-lwl-outline-arch"
+      ]
+    },
+    "lwl-网络流行语和热门梗润色": {
+      "points": [
+        "refine-draft",
+        "refine-from-review"
+      ],
+      "skillIds": [
+        "asset-lwl-polish-revise"
+      ]
+    },
+    "lwl-AI润色指令": {
+      "points": [
+        "refine-draft",
+        "refine-from-review"
+      ],
+      "skillIds": [
+        "asset-lwl-polish-revise-c10042"
       ]
     },
     "lwl-爆款短篇仿写与黄金开篇": {
@@ -4901,6 +4708,87 @@
         "asset-lwl-prose-prose-fb2723"
       ]
     },
+    "lwl-世界观生成": {
+      "points": [
+        "generate-world-building"
+      ],
+      "skillIds": [
+        "asset-lwl-setting-world"
+      ]
+    },
+    "沐殇专用宝可梦细纲": {
+      "points": [
+        "chapter-blueprint-directory"
+      ],
+      "skillIds": [
+        "asset-ms-beats-beats"
+      ]
+    },
+    "沐殇专用宝可梦章纲": {
+      "points": [
+        "chapter-blueprint-directory"
+      ],
+      "skillIds": [
+        "asset-ms-beats-beats-5bf860"
+      ]
+    },
+    "沐殇专用克苏鲁章纲": {
+      "points": [
+        "chapter-blueprint-directory"
+      ],
+      "skillIds": [
+        "asset-ms-beats-beats-e09b5d"
+      ]
+    },
+    "沐殇专用克苏鲁细纲": {
+      "points": [
+        "chapter-blueprint-directory"
+      ],
+      "skillIds": [
+        "asset-ms-beats-beats-e09bd6"
+      ]
+    },
+    "沐殇专用克苏鲁细纲 · 开书（第 1–10 章）": {
+      "points": [
+        "chapter-blueprint-directory"
+      ],
+      "skillIds": [
+        "asset-ms-beats-beats-e09bd6-mode-main"
+      ]
+    },
+    "沐殇专用克苏鲁细纲 · 大纲驱动（第 11 章起）": {
+      "points": [
+        "chapter-blueprint-directory"
+      ],
+      "skillIds": [
+        "asset-ms-beats-beats-e09bd6-mode-minor"
+      ]
+    },
+    "沐殇专用宝可梦细纲 · 开书（第 1–10 章）": {
+      "points": [
+        "chapter-blueprint-directory"
+      ],
+      "skillIds": [
+        "asset-ms-beats-beats-mode-main"
+      ]
+    },
+    "沐殇专用宝可梦细纲 · 大纲驱动（第 11 章起）": {
+      "points": [
+        "chapter-blueprint-directory"
+      ],
+      "skillIds": [
+        "asset-ms-beats-beats-mode-minor"
+      ]
+    },
+    "沐殇专用克苏鲁大纲": {
+      "points": [
+        "generate-plot-architecture",
+        "plot-outline:chapter"
+      ],
+      "skillIds": [
+        "asset-ms-outline-arch"
+      ]
+    },
     "沐殇专用宝可梦正文": {
       "points": [
         "chapter-draft"
@@ -4917,6 +4805,62 @@
         "asset-ms-prose-prose-e09964"
       ]
     },
+    "沐殇专用宝可梦配角信息卡": {
+      "points": [
+        "generate-field-supporting-characters"
+      ],
+      "skillIds": [
+        "asset-ms-setting-state"
+      ]
+    },
+    "沐殇专用克苏鲁配角信息卡": {
+      "points": [
+        "generate-field-supporting-characters"
+      ],
+      "skillIds": [
+        "asset-ms-setting-state-0252a4"
+      ]
+    },
+    "沐殇专用克苏鲁主角及主角团核心成员信息卡": {
+      "points": [
+        "generate-field-protagonist-profile"
+      ],
+      "skillIds": [
+        "asset-ms-setting-state-0c770b"
+      ]
+    },
+    "沐殇专用宝可梦信息卡": {
+      "points": [
+        "generate-field-supporting-characters"
+      ],
+      "skillIds": [
+        "asset-ms-setting-state-226ef4"
+      ]
+    },
+    "沐殇专用宝可梦主角信息卡": {
+      "points": [
+        "generate-field-protagonist-profile"
+      ],
+      "skillIds": [
+        "asset-ms-setting-state-3e18cc"
+      ]
+    },
+    "沐殇专用克苏鲁世界观": {
+      "points": [
+        "generate-world-building"
+      ],
+      "skillIds": [
+        "asset-ms-setting-world"
+      ]
+    },
+    "猫头鹰—短篇拆书": {
+      "points": [
+        "planning-material-character-extraction"
+      ],
+      "skillIds": [
+        "asset-mty-analysis-analysis"
+      ]
+    },
     "一次一章-【续写】": {
       "points": [
         "chapter-draft"
@@ -4925,12 +4869,196 @@
         "asset-ok-prose-prose"
       ]
     },
+    "天马-大纲生成-基础版": {
+      "points": [
+        "generate-plot-architecture",
+        "plot-outline:chapter"
+      ],
+      "skillIds": [
+        "asset-tm-outline-arch"
+      ]
+    },
+    "天马-大纲生成-三幕式": {
+      "points": [
+        "generate-plot-architecture",
+        "plot-outline:chapter"
+      ],
+      "skillIds": [
+        "asset-tm-outline-arch-20091a"
+      ]
+    },
+    "天马-大纲生成-设定强化+节奏": {
+      "points": [
+        "generate-plot-architecture",
+        "plot-outline:chapter"
+      ],
+      "skillIds": [
+        "asset-tm-outline-arch-2b0dec"
+      ]
+    },
+    "天马-通用章节大纲": {
+      "points": [
+        "chapter-blueprint-directory"
+      ],
+      "skillIds": [
+        "asset-tm-outline-plan"
+      ]
+    },
     "天马-番茄短篇-清澈版": {
       "points": [
         "chapter-draft"
       ],
       "skillIds": [
         "asset-tm-prose-prose"
+      ]
+    },
+    "【小飞鸡】长篇拆书器_十章版_": {
+      "points": [
+        "planning-material-character-extraction"
+      ],
+      "skillIds": [
+        "asset-xfj-analysis-analysis"
+      ]
+    },
+    "【小飞鸡】长篇通用章纲_剧情点管够_": {
+      "points": [
+        "chapter-blueprint-directory"
+      ],
+      "skillIds": [
+        "asset-xfj-beats-beats"
+      ]
+    },
+    "fire定制章纲": {
+      "points": [
+        "chapter-blueprint-directory"
+      ],
+      "skillIds": [
+        "asset-xfj-beats-beats-0925ad"
+      ]
+    },
+    "fire定制细纲": {
+      "points": [
+        "chapter-blueprint-directory"
+      ],
+      "skillIds": [
+        "asset-xfj-beats-beats-092626"
+      ]
+    },
+    "fire定制细纲 · 开书（第 1–10 章）": {
+      "points": [
+        "chapter-blueprint-directory"
+      ],
+      "skillIds": [
+        "asset-xfj-beats-beats-092626-mode-main"
+      ]
+    },
+    "fire定制细纲 · 循环（第 11 章起）": {
+      "points": [
+        "chapter-blueprint-directory"
+      ],
+      "skillIds": [
+        "asset-xfj-beats-beats-092626-mode-minor"
+      ]
+    },
+    "沐殇定制章纲": {
+      "points": [
+        "chapter-blueprint-directory"
+      ],
+      "skillIds": [
+        "asset-xfj-beats-beats-574600"
+      ]
+    },
+    "沐殇定制细纲": {
+      "points": [
+        "chapter-blueprint-directory"
+      ],
+      "skillIds": [
+        "asset-xfj-beats-beats-574678"
+      ]
+    },
+    "沐殇定制细纲 · 开书（第 1–10 章）": {
+      "points": [
+        "chapter-blueprint-directory"
+      ],
+      "skillIds": [
+        "asset-xfj-beats-beats-574678-mode-main"
+      ]
+    },
+    "沐殇定制细纲 · 大纲驱动（第 11 章起）": {
+      "points": [
+        "chapter-blueprint-directory"
+      ],
+      "skillIds": [
+        "asset-xfj-beats-beats-574678-mode-minor"
+      ]
+    },
+    "【小飞鸡】长篇细纲_一次十章可循环，双模式使用_": {
+      "points": [
+        "chapter-blueprint-directory"
+      ],
+      "skillIds": [
+        "asset-xfj-beats-beats-b72693"
+      ]
+    },
+    "【小飞鸡】长篇细纲_一次十章可循环，双模式使用_ · 开书（第 1–10 章）": {
+      "points": [
+        "chapter-blueprint-directory"
+      ],
+      "skillIds": [
+        "asset-xfj-beats-beats-b72693-mode-main"
+      ]
+    },
+    "【小飞鸡】长篇细纲_一次十章可循环，双模式使用_ · 循环（第 11 章起）": {
+      "points": [
+        "chapter-blueprint-directory"
+      ],
+      "skillIds": [
+        "asset-xfj-beats-beats-b72693-mode-minor"
+      ]
+    },
+    "【小飞鸡】爆款短篇第二步，生成短篇小说大纲": {
+      "points": [
+        "generate-plot-architecture",
+        "plot-outline:chapter"
+      ],
+      "skillIds": [
+        "asset-xfj-outline-arch"
+      ]
+    },
+    "fire定制大纲": {
+      "points": [
+        "generate-plot-architecture",
+        "plot-outline:chapter"
+      ],
+      "skillIds": [
+        "asset-xfj-outline-arch-092198"
+      ]
+    },
+    "沐殇定制大纲": {
+      "points": [
+        "generate-plot-architecture",
+        "plot-outline:chapter"
+      ],
+      "skillIds": [
+        "asset-xfj-outline-arch-5741ea"
+      ]
+    },
+    "【小飞鸡】长篇通用大纲-万字版": {
+      "points": [
+        "generate-plot-architecture",
+        "plot-outline:chapter"
+      ],
+      "skillIds": [
+        "asset-xfj-outline-arch-9bb4e5"
+      ]
+    },
+    "【小飞鸡】正文去AI高频词+润色": {
+      "points": [
+        "refine-draft",
+        "refine-from-review"
+      ],
+      "skillIds": [
+        "asset-xfj-polish-revise"
       ]
     },
     "【小飞鸡】爆款短篇第三步，直出知乎风短篇！五个书名+简介+导语+正文+金句": {
@@ -4973,104 +5101,55 @@
         "asset-xfj-prose-prose-d96dfd"
       ]
     },
-    "【风华出品】金牌主编审稿（第一步）": {
+    "fire角色定制 · 主角 / 重要配角详档": {
       "points": [
-        "review-chapter"
+        "generate-field-protagonist-profile"
       ],
       "skillIds": [
-        "asset-fh-polish-review"
+        "asset-xfj-setting-cast-1ed94f-mode-main"
       ]
     },
-    "【风华出品】老福特编辑审稿": {
+    "fire角色定制 · 次要配角批量": {
       "points": [
-        "review-chapter"
+        "generate-field-supporting-characters"
       ],
       "skillIds": [
-        "asset-fh-polish-review-190f46"
+        "asset-xfj-setting-cast-1ed94f-mode-minor"
       ]
     },
-    "【风华出品】对话情绪拉扯增幅器": {
+    "【小飞鸡】长篇角色卡生成（支持主角配角双模式） · 主角 / 重要配角详档": {
       "points": [
-        "refine-draft",
-        "refine-from-review"
+        "generate-field-protagonist-profile"
       ],
       "skillIds": [
-        "asset-fh-polish-revise"
+        "asset-xfj-setting-cast-mode-main"
       ]
     },
-    "【风华出品】私有化流程5": {
+    "【小飞鸡】长篇角色卡生成（支持主角配角双模式） · 次要配角批量": {
       "points": [
-        "refine-draft",
-        "refine-from-review"
+        "generate-field-supporting-characters"
       ],
       "skillIds": [
-        "asset-fh-polish-revise-8d45d8"
+        "asset-xfj-setting-cast-mode-minor"
       ]
     },
-    "【风华出品】一键润色降ai 1.0版本": {
+    "【小飞鸡】长篇超宏大世界观": {
       "points": [
-        "refine-draft",
-        "refine-from-review"
+        "generate-world-building"
       ],
       "skillIds": [
-        "asset-fh-polish-revise-af5ab7"
+        "asset-xfj-setting-world"
       ]
     },
-    "【风华出品】一键润色降ai 2.0版本": {
+    "fire定制世界观": {
       "points": [
-        "refine-draft",
-        "refine-from-review"
+        "generate-world-building"
       ],
       "skillIds": [
-        "asset-fh-polish-revise-af68cf"
+        "asset-xfj-setting-world-1ae752"
       ]
     },
-    "【风华出品】黄金手术刀": {
-      "points": [
-        "refine-draft",
-        "refine-from-review"
-      ],
-      "skillIds": [
-        "asset-fh-polish-revise-dfb8bd"
-      ]
-    },
-    "锅盖润色扩写，去AI味《灵光版》": {
-      "points": [
-        "refine-draft",
-        "refine-from-review"
-      ],
-      "skillIds": [
-        "asset-gg-polish-revise"
-      ]
-    },
-    "lwl-网络流行语和热门梗润色": {
-      "points": [
-        "refine-draft",
-        "refine-from-review"
-      ],
-      "skillIds": [
-        "asset-lwl-polish-revise"
-      ]
-    },
-    "lwl-AI润色指令": {
-      "points": [
-        "refine-draft",
-        "refine-from-review"
-      ],
-      "skillIds": [
-        "asset-lwl-polish-revise-c10042"
-      ]
-    },
-    "【小飞鸡】正文去AI高频词+润色": {
-      "points": [
-        "refine-draft",
-        "refine-from-review"
-      ],
-      "skillIds": [
-        "asset-xfj-polish-revise"
-      ]
-    },
-    "global-config-causal-chain": {
+    "全局设定按因果链推导": {
       "points": [
         "generate-global-config",
         "generate-global-config-replacement"
@@ -5079,7 +5158,7 @@
         "global-config-causal-chain"
       ]
     },
-    "global-guidance-this-book-only": {
+    "写作要求只写这本书的规矩": {
       "points": [
         "generate-field-global-guidance"
       ],
@@ -5087,7 +5166,7 @@
         "global-guidance-this-book-only"
       ]
     },
-    "golden-finger-no-upgrade": {
+    "金手指不许变强，卖点不许独立": {
       "points": [
         "generate-field-golden-finger"
       ],
@@ -5095,7 +5174,7 @@
         "golden-finger-no-upgrade"
       ]
     },
-    "protagonist-weakness-is-the-cost": {
+    "主角的软肋要正好是能力的代价": {
       "points": [
         "generate-field-protagonist-profile"
       ],
@@ -5103,7 +5182,7 @@
         "protagonist-weakness-is-the-cost"
       ]
     },
-    "world-setting-conflict-generator": {
+    "世界观要能制造冲突": {
       "points": [
         "generate-field-world-setting"
       ],
@@ -5111,7 +5190,7 @@
         "world-setting-conflict-generator"
       ]
     },
-    "writing-style-executable-rules": {
+    "文风写成能照做的规矩": {
       "points": [
         "generate-field-writing-style"
       ],

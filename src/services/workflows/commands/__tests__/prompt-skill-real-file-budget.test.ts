@@ -161,9 +161,13 @@ describe('真实文件：超大规划 Skill 绑上之后 character-architecture 
       .map(id => ({ id, skill: planningSkill(id) }))
       // 退役的不在讨论范围：它们不写 applies_to 是**结论**（没有正确的注入点），
       // 不是漏网。这里要抓的是「本该能用、却靠兜底全注入」的那种。
+      //
+      // 被拆分取代的父本同理：它们已被 `superseded_by` 指向具体分支，
+      // 界面不列、也绑不上，不写声明是**结论**而不是漏网。
       .filter(({ skill }) => skill.metadata.stage === 'planning'
         && !skill.metadata.appliesTo
-        && !skill.metadata.retired)
+        && !skill.metadata.retired
+        && !skill.metadata.supersededBy)
 
     // 这条从「体积刚好装得下」升级成「不该再有全注入的规划 Skill」：
     // 体积余量是巧合，声明才是约束。原先漏网的「短篇拆文仿写」已改归 drafting。

@@ -1,7 +1,7 @@
 ---
 name: asset-xfj-setting-cast-1ed94f-mode-minor
 display_name: fire角色定制 · 次要配角批量
-description: 小飞鸡 · 只含「次要配角批量」这一条分支，与另一条互斥（只在指定注入点生效）
+description: 小飞鸡 · 只含「次要配角批量」这一条分支，与另一条互斥
 version: 1.0.0
 language: en-US
 stage: planning
@@ -16,6 +16,7 @@ line_label: "小飞鸡 · fire 英文长篇"
 usage: "开书前一次｜次要配角批量"
 usage_note: "次要配角批量：两条分支：主配详档、次配批量。"
 applies_to: [generate-field-supporting-characters]
+dossier_field: supportingCharacters
 removed_other_mode_lines: 0
 dropped_sections: []
 ---

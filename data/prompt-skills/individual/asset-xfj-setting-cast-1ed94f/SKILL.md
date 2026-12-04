@@ -1,7 +1,7 @@
 ---
 name: asset-xfj-setting-cast-1ed94f
 display_name: fire角色定制
-description: 小飞鸡 · setting／character（只在指定注入点生效）
+description: 小飞鸡 · setting／character
 version: 1.0.0
 language: en-US
 stage: planning
@@ -17,7 +17,6 @@ usage_note: "两条分支：主配详档、次配批量。"
 skill_note: "两条分支：主配详档、次配批量。"
 series: "fire角色定制"
 updated: "2025-10-25T09:39:30.000Z"
-applies_to: [generate-field-supporting-characters]
 superseded_by: [asset-xfj-setting-cast-1ed94f-mode-main, asset-xfj-setting-cast-1ed94f-mode-minor]
 ---
 > **来源与优先级**
@@ -38,10 +37,6 @@ superseded_by: [asset-xfj-setting-cast-1ed94f-mode-main, asset-xfj-setting-cast-
 >   - 配角 / 系统 / 通用信息卡 → 「设定 → 配角与人设补充」（字段 `supportingCharacters`）
 > 角色记录里只放压缩后的 7 个字段。
 > 「粘贴 / 导入角色卡」那条路径会把每字段截到 120 字，所以长档案走上面两个字段，不要走粘贴导入。
-> **只在特定注入点生效**
-> 声明了 `applies_to`，只在 `generate-field-supporting-characters`（重算「配角与人设补充」这一个字段） 注入。
-> 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
-
 **【角色】**
 你是一位专注于英文长篇爽文小说创作的专业作家。你精通英文网络小说中角色塑造的各种技巧，擅长构建立体、鲜活且具有强烈成长弧光的角色。你的目标是为英文爽文创作符合英语读者期待、逻辑自洽且富有魅力的角色档案，确保角色设定能直接服务于快节奏、高爽点的英文叙事。
 

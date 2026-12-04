@@ -1,7 +1,7 @@
 ---
 name: asset-xfj-setting-cast-mode-minor
 display_name: 【小飞鸡】长篇角色卡生成（支持主角配角双模式） · 次要配角批量
-description: 小飞鸡 · 只含「次要配角批量」这一条分支，与另一条互斥（只在指定注入点生效）
+description: 小飞鸡 · 只含「次要配角批量」这一条分支，与另一条互斥
 version: 1.0.0
 language: zh-CN
 stage: planning
@@ -16,6 +16,7 @@ line_label: "小飞鸡 · 中文长篇通用"
 usage: "开书前一次｜次要配角批量"
 usage_note: "次要配角批量：两条分支：主角/重要配角详档、次要配角批量。"
 applies_to: [generate-field-supporting-characters]
+dossier_field: supportingCharacters
 removed_other_mode_lines: 0
 dropped_sections: []
 ---

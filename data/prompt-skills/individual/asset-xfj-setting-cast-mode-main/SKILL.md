@@ -1,7 +1,7 @@
 ---
 name: asset-xfj-setting-cast-mode-main
 display_name: 【小飞鸡】长篇角色卡生成（支持主角配角双模式） · 主角 / 重要配角详档
-description: 小飞鸡 · 只含「主角 / 重要配角详档」这一条分支，与另一条互斥（只在指定注入点生效）
+description: 小飞鸡 · 只含「主角 / 重要配角详档」这一条分支，与另一条互斥
 version: 1.0.0
 language: zh-CN
 stage: planning
@@ -15,7 +15,8 @@ line: "xfj-long"
 line_label: "小飞鸡 · 中文长篇通用"
 usage: "开书前一次｜主角 / 重要配角详档"
 usage_note: "主角 / 重要配角详档：两条分支：主角/重要配角详档、次要配角批量。"
-applies_to: [generate-field-supporting-characters]
+applies_to: [generate-field-protagonist-profile]
+dossier_field: protagonistProfile
 removed_other_mode_lines: 0
 dropped_sections: []
 ---
@@ -30,7 +31,7 @@ dropped_sections: []
 > 这一份的输出模板就是交付物，已完整保留；写进哪里见下面那段说明。
 
 > **只在特定注入点生效**
-> 声明了 `applies_to`，只在 `generate-field-supporting-characters`（重算「配角与人设补充」这一个字段） 注入。
+> 声明了 `applies_to`，只在 `generate-field-protagonist-profile`（重算「主角人设」这一个字段） 注入。
 > 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 > **这份档案怎么进 Pagekin**
