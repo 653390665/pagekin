@@ -9,6 +9,7 @@ export { sanitizeDraftText } from '../../../shared/draft-visible-text'
 import { createWorkflowMainGenerationRuntime, type WorkflowMainGenerationRequest } from '../workflow-main-generation'
 import type { MainGenerationRunHandle } from '../../generation/generation-runtime'
 import { formatResourceUri } from '../../../shared/project-paths'
+import { selectAuthoredConfigFacts, type ConfigFactsSource } from '../authored-config-facts'
 import {
   BaseWorkflowCommand,
   injectWritingSkillIntoSession,
@@ -695,10 +696,28 @@ export class GenerateDraftCommand extends BaseWorkflowCommand {
     ))
 
     const { coreOutline, worldSetting, goldenFinger, protagonistProfile, supportingCharacters } = novelConfig
-    // 配角卡与主角卡同为作者事实：角色记录只有 7 个短字段装不下 11 栏档案，
-    // 这些卡只存在于 config 里，不进正文 prompt 就等于没写。
-    const authoredConfigFacts = [coreOutline, worldSetting, goldenFinger, protagonistProfile, supportingCharacters]
-      .filter((value): value is string => typeof value === 'string' && Boolean(value.trim()))
+    /*
+     * 架构已有对应内容时，设定页那两栏不再作为独立事实注入。
+     *
+     * `core_outline` / `world_setting` 与架构的 `premise` / `worldbuilding`
+     * 是两组独立的列，表结构刻意分开，让作者手写的骨架不被 AI 覆盖。
+     * 但正文生成时两边都会注入——原有的去重只剔除「整段完全相同」的段落，
+     * 而架构产物通常是设定页那几句的扩写版：
+     *
+     *   设定页：现代都市，异能在市井
+     *   架构页：# 世界观\n\n现代都市，异能隐于市井。存在靠排期…
+     *
+     * 整段不同 → 去重失效 → 模型收到两份同类但措辞不同的设定。
+     *
+     * 规则：**架构有内容时以架构为准**。判断在 readArchitecture 里做，
+     * 因为它同时握着架构正文和设定事实，一次读取就能定。
+     */
+    const authoredConfigFacts = await this.readAuthoredConfigFacts(
+      expectedProjectPath,
+      projectSession,
+      this.chapterInfo.chapterNumber,
+      { coreOutline, worldSetting, goldenFinger, protagonistProfile, supportingCharacters },
+    )
     const architecture = await this.readArchitecture(
       expectedProjectPath,
       projectSession,
@@ -1831,6 +1850,22 @@ ${params.candidate.text}`,
   }
 
   // --- 抽取自原文件的辅助方法 ---
+  /**
+   * 决定哪些设定页字段算「作者独立事实」。
+   *
+   * 判据在 `selectAuthoredConfigFacts` 里，与测试共用同一份实现：
+   * 架构已有对应内容时，设定页那一栏让位。
+   */
+  private async readAuthoredConfigFacts(
+    projectPath: string,
+    projectSession: ProjectSessionContext,
+    _chapterNumber: number,
+    config: ConfigFactsSource,
+  ): Promise<string[]> {
+    const core = await ipc.invokeWithProjectSession(projectSession, 'db:project-core-get', projectPath)
+    return selectAuthoredConfigFacts(core, config)
+  }
+
   private async readArchitecture(
     projectPath: string,
     projectSession: ProjectSessionContext,

@@ -463,7 +463,17 @@ describe('GenerateDraftCommand generation runtime boundary', () => {
       }
       if (channel === 'db:project-core-get') {
         return {
-          premise: options.premise ?? '故事前提',
+          /*
+           * 默认返回**空架构**，让设定页的字段全部作为作者事实注入。
+           *
+           * 这里不能默认给 premise 一个占位值：正文生成现在遵循「架构优先」——
+           * 架构有前提时，设定页的 coreOutline 会让位。
+           * 默认填了 premise，会让大多数测试里传的 coreOutline 凭空消失，
+           * 从而误判成「作者事实没注入」。
+           *
+           * 需要测架构内容的用例，显式传 premise / worldbuilding。
+           */
+          premise: options.premise ?? '',
           charactersArch: options.charactersArch ?? '',
           worldbuilding: options.worldbuilding ?? '',
           synopsis: options.synopsis ?? '',
