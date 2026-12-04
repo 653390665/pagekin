@@ -7,6 +7,7 @@ import type { MainGenerationRunHandle } from '../../generation/generation-runtim
 import type { ArchitecturePlanningIntent, GenerationRecoveryContext } from '../../../shared/generation-owner-contract'
 import { PLOT_OUTLINE_PROTOCOL, plotOutlinePurpose, plotOutlineRequestContract, plotOutlineSourceInvalidText, joinPlotOutlineEntries, renderPlotOutlineRange, type PlotOutlineProgress } from '../../../shared/plot-outline-contract'
 import { CANONICAL_PROJECT_DIRECTORY } from '../../../shared/project-format'
+import { coerceJsonArtifactToMarkdown } from '../../../shared/json-artifact-coercion'
 import { backfillArchitectureToConfig, type ArchitectureBackfillResult } from '../architecture-backfill'
 import { assertCheckpointDbMirrorCurrent, MIN_SYNOPSIS_PARTIAL_PERSIST_CHARS, renderSynopsisDbText, synopsisFactsFingerprint, type SynopsisCheckpoint } from '../../../shared/plot-outline-checkpoint'
 import {
@@ -657,7 +658,20 @@ async function writeArchToDb(
   context: CommandExecuteParams['context'],
   generationRunHandle?: MainGenerationRunHandle,
 ): Promise<ArchitectureBackfillResult> {
-  const cleanContent = stripThinkingTags(content)
+  /*
+   * 落盘前收口一次：有两份 Skill 强制要求 JSON 输出
+   * （lwl-事件生成、lwl-世界观生成、天马三幕式、天马设定强化），
+   * 而它们绑的这几节要的是**可见文本**。JSON 会原样存进
+   * synopsis / worldbuilding（都是 TEXT 列），再作为"世界观"注入正文，
+   * 模型最后看到的是一坨 JSON。
+   *
+   * 这里把「整个响应就是 JSON 数组」的情况转成 Markdown。
+   * 不改 Skill 原文、不改桥接方向、不改绑定位置。
+   */
+  const cleanContent = coerceJsonArtifactToMarkdown(
+    stripThinkingTags(content),
+    workflowWritingLanguage(context) as 'zh-CN' | 'en-US',
+  )
   const result = generationRunHandle
     ? await ipc.invokeWithProjectSession(projectSession, 'db:project-core-commit-generated', { data: { [key]: cleanContent }, generationRunHandle }, expectedProjectPath)
     : await ipc.invokeWithProjectSession(projectSession, 'db:project-core-update', { [key]: cleanContent }, expectedProjectPath)
