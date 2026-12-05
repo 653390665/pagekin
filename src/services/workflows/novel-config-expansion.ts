@@ -29,6 +29,20 @@ export function isGeneratedGlobalGuidanceValid(content: string): boolean {
 
 export const EXPANDABLE_NOVEL_CONFIG_FIELDS = [
   'coreOutline',
+  /*
+   * 世界观必须在名单里。
+   *
+   * `mergeExpandedNovelConfig` 是「先全取 AI 结果，再只对这份名单做 preserveAuthorText」。
+   * 不在名单里 = 直接取 AI 那一份 = 作者原文被整段替换。
+   *
+   * 而底部「AI 补全其余设定」的弹窗写着「AI 会保留原文，只在后面补充」，
+   * 并且把「世界观 · 骨架」明确列在名单里给作者看。
+   * 一旦这里漏掉它，界面就在承诺一件不会发生的事，而且是作者最担心那种：
+   * 写了 1400 字，点一下补全，原文没了。
+   *
+   * 它曾经被漏掉过（一次变体测试的备份覆盖失误），所以这里写清楚为什么不能少。
+   */
+  'worldSetting',
   'goldenFinger',
   'protagonistProfile',
   // 作者可手填配角卡；AI 生成时保留原文，不被空值覆盖。

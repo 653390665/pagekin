@@ -42,8 +42,23 @@ export function recordAiSources(before: AiSourceText, sources: AiSources | undef
     const value = textOf(after, field)
     const previous = aiSourceOf(before, sources, field)
     if (Object.hasOwn(written, field) && value.trim() && value !== textOf(before, field)) {
-      const authorTextBefore = textOf(before, field).trim() !== '' && previous !== 'filled'
-      next[field] = { kind: authorTextBefore ? 'expanded' : 'filled', hash: fingerprint(value) }
+      /*
+       * 「扩写」还是「填写」，要同时满足两件事：
+       *
+       *   1. 生成前这一栏的**作者**内容非空（不是上一轮 AI 写的）
+       *   2. 那段作者原文**确实还在结果里**
+       *
+       * 只看条件 1 会说谎：字段被整段替换（替换类字段本来就该替换；
+       * 名单漏配时也会）时原文已经没了，界面却还标「AI 扩写」，
+       * 等于告诉作者「你写的那段还在，只是后面多了内容」。
+       *
+       * 只看条件 2 也不够：AI 第一轮写「雾城」，第二轮写「雾城，常年下雨」，
+       * 后者包含前者——但前者不是作者写的，这不该算「扩写」。
+       */
+      const beforeText = textOf(before, field).trim()
+      const authorWroteIt = beforeText !== '' && previous !== 'filled'
+      const keptAuthorText = authorWroteIt && value.includes(beforeText)
+      next[field] = { kind: keptAuthorText ? 'expanded' : 'filled', hash: fingerprint(value) }
     } else if (previous) {
       next[field] = { kind: previous, hash: fingerprint(value) }
     }
