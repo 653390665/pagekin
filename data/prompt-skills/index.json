@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T18:10:52.005Z",
+  "generatedAt": "2026-12-05T04:34:42.494Z",
   "source": "data/prompt-assets",
   "assets": [
     {
@@ -1602,7 +1602,7 @@
       "appliesTo": [
         "generate-core-seed"
       ],
-      "skillBytes": 7775,
+      "skillBytes": 7998,
       "line": "fire-en"
     },
     {
@@ -2320,7 +2320,7 @@
     "styleSkills": 4,
     "files": 128,
     "sourceBytes": 924648,
-    "skillBytes": 1355406,
+    "skillBytes": 1355629,
     "strippedProtocolBytes": 7213,
     "strippedRefusalBytes": 1686,
     "refusalSentences": 31,

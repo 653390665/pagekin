@@ -3,7 +3,7 @@ name: asset-xfj-premise-premise-09265c
 display_name: fire定制脑洞
 description: 小飞鸡 · concept／premise（只在指定注入点生效）
 version: 1.0.0
-language: zh-CN
+language: en-US
 stage: planning
 kind: guidance
 source_asset: "fire定制脑洞"
@@ -24,6 +24,9 @@ applies_to: [generate-core-seed]
 > 本项目已确认的事实、人物、情节与写作语言，以及 Pagekin 的输出合同，**始终高于下面任何一段**。
 > 文中若出现具体字数、章节标题格式、Markdown 禁令，一律以本次任务的合同为准。
 
+> **写作语言：英文**
+> 这份提示词要求产出纯英文。它只在写作语言为英文的作品里可选；中文作品里会被语言门挡住——
+> 不是坏了，是它本来就不该用在那本书上。
 > **这一步是两步式：先发散，再收口**
 > 「故事前提」先要 5 个机制不同的方向，再挑一个展开成四小节。
 > 这份 Skill 擅长一次给多个候选，正好对上「先发散」那一半；
