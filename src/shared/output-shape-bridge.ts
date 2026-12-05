@@ -23,11 +23,33 @@ import type { WritingLanguage } from './writing-language'
  * 同一份 Skill 可能被绑在不同注入点上，各点的合同不同。把映射写在这里，
  * 界面和注入两边都能读，不必在 SKILL.md 里塞一份只对某一步有效的说明。
  */
+/**
+ * 桥接有三种，方向各不相同：
+ *
+ *   （缺省）     系统要 JSON、Skill 给 Markdown → 把模板内容映射进 JSON 字段
+ *   convergence  系统要「多候选里选一份」、Skill 给「N 份成品」→ 保留发散、收口成一份
+ *   continuity   上游已定过的事，Skill 模板却要求「再定义一遍」→ 允许加料，禁止改写
+ *
+ * 三者共用同一个入口 `outputShapeBridgeText`，所以放在一张表里按 `kind` 分派，
+ * 而不是拆成三套 —— 调用方不该为此多一次分支。
+ */
 export interface OutputShapeBridge {
+  /** 缺省视为 JSON 桥。 */
+  kind?: 'json' | 'convergence' | 'continuity'
   /** 该注入点要求的输出形状（给模型看的一句话）。 */
   contract: readonly [string, string]
-  /** 字段映射：目标字段 → 它该收 Skill 模板里的哪一块。 */
+  /** JSON 桥的字段映射：目标字段 → 它该收 Skill 模板里的哪一块。其余桥为空。 */
   mapping: readonly { field: string; from: readonly [string, string] }[]
+  /**
+   * 续接桥专属：上游已定、本步**不得改写**的东西。
+   * 实测证据：世界观 Skill 与大纲 Skill 各自都要求「定义金手指/力量体系」，
+   * 于是同一件事被独立采样两次，答案对不上（白香配方归谁，三个样本三个版本）。
+   */
+  inherited?: readonly { what: readonly [string, string]; from: readonly [string, string] }[]
+  /** 续接桥专属：本步明确禁止自己发明的东西。 */
+  forbidden?: readonly [string, string][]
+  /** 续接桥专属：本步输出的密度要求（防止把结构大纲写成小说正文）。 */
+  density?: readonly [string, string]
 }
 
 /**
@@ -90,7 +112,7 @@ export const OUTPUT_SHAPE_BRIDGES: Readonly<Record<string, OutputShapeBridge>> =
         field: 'relationships',
         from: [
           '本章确立或变化的人物关系。**必须是数组**，每个元素是 {"from":"角色A的全名","to":"角色B的全名","relation":"关系描述"}；'
-            + '用的是 from / to / relation 三个键（不是 type、不是 name、不是 source/target）。'
+            + '用的是 from / to / relation 三个键（不是 type、不是 name、不是 source / target）。'
             + '**from 和 to 必须一字不差地是 characters 数组里已有的名字**，不能出现 characters 之外的人，也不能自己指向自己。'
             + '本章没有关系变化时，输出空数组 []——必须是数组，不能是对象、不能省略',
           'Relationships established or changed this chapter. **Must be an array** of '
@@ -100,6 +122,112 @@ export const OUTPUT_SHAPE_BRIDGES: Readonly<Record<string, OutputShapeBridge>> =
             + 'When nothing changed this chapter, output an empty array [] — it must be an array, never an object, never omitted',
         ],
       },
+    ],
+  },
+
+  /*
+   * 世界观这一步：Skill 自带一份「标准世界观输出模板」，要求把力量体系
+   * 「极其详细」地填满，还要求「社会结构」「势力」「文化」各成小节。
+   *
+   * 实测（同一份前提、同一份 Skill，跑一轮）：
+   *   前提里主角是「漕运账房之子」，5 条核心事实全被保留；
+   *   但 Skill 版把主角改写成了「寿数中间商——低买高卖寿票」，
+   *   「账房」全文 0 次出现。同时自行发明了「炼气/筑基/金丹」三境，
+   *   而前提里根本没有修炼体系。
+   *
+   * 这不是 Skill 写坏了，是它的模板要求「填满力量体系」，
+   * 而模型只能靠题材套路去补。所以这里不禁止它加料，
+   * 只禁止它**改写上游已经定过的事**，并要求新增内容标明来源。
+   */
+  'generate-world-building': {
+    kind: 'continuity',
+    contract: [
+      '本步在世界观上继续展开，不改写故事前提里已定的主角、金手指与核心冲突',
+      'This step expands the world further; it does not rewrite the protagonist, the central advantage, or the core conflict already fixed in the premise',
+    ],
+    mapping: [],
+    inherited: [
+      {
+        what: ['主角的身份、出身、性格根基', 'the protagonist’s identity, origin, and core disposition'],
+        from: ['故事前提', 'the story premise'],
+      },
+      {
+        what: ['金手指的来源、机制、代价', 'the central advantage’s origin, mechanism, and cost'],
+        from: ['故事前提', 'the story premise'],
+      },
+      {
+        what: ['核心冲突与终极危机', 'the core conflict and the final crisis'],
+        from: ['故事前提', 'the story premise'],
+      },
+    ],
+    forbidden: [
+      [
+        '不要为了让「力量体系」这一节有内容，就给这个世界发明一套前提里没有的修炼等级（炼气/筑基/金丹、S 级能力、等级 1-100 之类）。前提没写修炼体系，这一节就写「这个世界的规则如何运作」，不是「境界如何划分」。',
+        'Do not invent a cultivation ladder the premise never established (Qi Refining / Foundation / Golden Core, S-rank powers, levels 1–100) just to fill a “power system” section. If the premise has no such system, describe how the world actually works instead of how it is ranked.',
+      ],
+      [
+        '不要把主角的职业或出身改写成更好用的版本（例如把「账房之子」换成「资源中间商」）。可以补充细节，但不能替换身份。',
+        'Do not replace the protagonist’s occupation or origin with a more convenient version (e.g. turning a clerk’s son into a resource broker). Add detail; do not substitute identity.',
+      ],
+    ],
+    density: [
+      '篇幅按世界观复杂度自然来，不必为了「详尽」把每一节都填满。模板里没有素材的小节可以合并或省略，不要用套路内容凑数。',
+      'Length should follow the world’s actual complexity. Sections the source material does not support may be merged or dropped rather than padded with genre boilerplate.',
+    ],
+  },
+
+  /*
+   * 情节大纲这一步：Skill 的模板要求「核心设定构建」（再定义一遍金手指、力量体系、
+   * 重要道具），而它拿到的输入里已经有 premise 和 worldbuilding。
+   *
+   * 实测最严重的两件事：
+   *
+   * 1. 重复定义。同一份输入跑三次，「白香配方归谁」出现三个版本
+   *    （世界观说「卫昭持有」、大纲说「沈青梧自制、卫昭不知道」）；
+   *    有一次大纲还凭空发明了「听召契」这个核心机制，世界观里完全不存在。
+   * 2. 形状坍塌。这份 Skill 是「章纲模板」（要求写「场景描述」「危机展现」
+   *    「结尾钩子」），绑在全書大纲这一步，模型会写成小说正文：
+   *    40 章的结构大纲被写成 5 章 9.3k 字的散文，8000 token 下缺 36 章，
+   *    整批校验不通过、不保存。
+   */
+  'generate-plot-architecture': {
+    kind: 'continuity',
+    contract: [
+      '本步只写全书的结构拐点，不重写世界观、金手指或力量体系',
+      'This step lays out the story’s structural turning points only; it does not redefine the world, the central advantage, or any power system',
+    ],
+    mapping: [],
+    inherited: [
+      {
+        what: ['世界观规则、稀缺资源、势力结构', 'world rules, scarce resources, and power structures'],
+        from: ['已生成的世界观', 'the generated worldbuilding'],
+      },
+      {
+        what: ['金手指的机制与代价', 'the central advantage’s mechanism and cost'],
+        from: ['故事前提', 'the story premise'],
+      },
+      {
+        what: ['角色的身份与关系', 'character identities and relationships'],
+        from: ['故事前提与角色图谱', 'the story premise and the character graph'],
+      },
+    ],
+    forbidden: [
+      [
+        '不要在「关键设定」一节里重新定义已有的金手指、力量体系或核心资源。那几项已经定好了，照用即可；需要补充时，只能补「它在剧情里怎么被用到」，不能改它的定义。',
+        'Do not redefine the existing central advantage, power system, or core resources in a “key settings” section. They are already fixed — reuse them. If you need to add something, add how the plot uses them, never a new definition.',
+      ],
+      [
+        '不要发明世界观里不存在的核心机制、组织或道具。实测里出现过「听召契」「顺风七号」这类凭空造出来的主线装置，它们在世界观里根本不存在，却撑起了后面好几章。',
+        'Do not invent core mechanisms, factions, or artifacts the worldbuilding never established. Inventing a device out of nowhere and letting it carry several chapters is a continuity failure, not a creative flourish.',
+      ],
+    ],
+    density: [
+      '本步要的是**结构大纲**：每一章给出「第N章 + 标题 + 这一章发生什么（一段话）」即可。'
+        + '**不要写成小说正文**——不要写环境描写、对话台词、心理独白；这些属于正文那一步。'
+        + 'Skill 模板里的「场景描述」「危机展现」「结尾钩子」用来决定「这一章发生什么」，不是让你现在就把它们写成散文。',
+      'This step produces a **structural outline**: for each chapter, “Chapter N + title + what happens (one paragraph)”. '
+        + '**Do not write prose** — no scene description, no dialogue, no interior monologue; those belong to the drafting step. '
+        + 'The template’s scene / crisis / hook sections inform *what happens*, not how it is narrated here.',
     ],
   },
 }
@@ -114,6 +242,7 @@ export function outputShapeBridgeText(point: string, writingLanguage: WritingLan
   const bridge = OUTPUT_SHAPE_BRIDGES[point]
   if (!bridge) return ''
   const zh = writingLanguage !== 'en-US'
+  if (bridge.kind === 'continuity') return continuityBridgeText(bridge, zh)
   const mapping = bridge.mapping
     .map(item => `- ${item.field}：${zh ? item.from[0] : item.from[1]}`)
     .join('\n')
@@ -169,5 +298,65 @@ export function outputShapeBridgeText(point: string, writingLanguage: WritingLan
       '- do not wrap the JSON in a Markdown fence, add comments, or write any explanation',
       '',
       'If the template lacks information for a field, fill it reasonably from the chapter content. Never leave blanks or placeholders.',
+    ].join('\n')
+}
+
+/**
+ * 续接桥：上游已经定过的事，这一步只能沿用，不能重定义。
+ *
+ * 为什么需要这一种（和 JSON 桥、收敛桥都不同）：
+ *
+ * 世界观 Skill 的模板要求「力量体系必须极其详细」，大纲 Skill 的模板要求
+ * 「核心设定构建：金手指（名称、获取方式、功能、成长机制）」。
+ * **两份模板都要求把金手指和力量体系再定义一遍**，而它们各自的输入里
+ * 已经有前提和世界观了。两次独立采样，答案自然对不上。
+ *
+ * 实测（三步全跑通，3 个样本）：
+ *   「白香配方归谁」——世界观说「卫昭持有」，大纲说「沈青梧自制、卫昭不知道」，
+ *   同一份大纲的后文又让卫昭交出配方。三个版本，没有两个对得上。
+ *   样本 1 里大纲还发明了「听召契」，世界观中根本不存在，却撑起 3 章主线。
+ *
+ * 所以这里不禁止 Skill 的方法，只划三条线：
+ *   1. 这些事以上游为准，不要重定义
+ *   2. 这些事不许凭空发明
+ *   3. 输出密度（防止把结构大纲写成小说正文）
+ */
+function continuityBridgeText(bridge: OutputShapeBridge, zh: boolean): string {
+  const inherited = (bridge.inherited ?? [])
+    .map(item => `- ${zh ? item.what[0] : item.what[1]}　→　以${zh ? item.from[0] : item.from[1]}为准`)
+    .join('\n')
+  const forbidden = (bridge.forbidden ?? [])
+    .map(item => `- ${zh ? item[0] : item[1]}`)
+    .join('\n')
+  const density = bridge.density ? (zh ? bridge.density[0] : bridge.density[1]) : ''
+
+  return zh
+    ? [
+      '【续接规则（优先级高于上面任何模板）】',
+      '上面这份 Skill 自带一套输出模板，其中有些小节要求你「再定义一遍」金手指、力量体系或关键资源。',
+      '**那些东西在本步之前就已经定好了。** 请把模板当作「该写哪些方面」的清单，而不是「重新发明这些东西」的许可。',
+      '',
+      '以下几件事以上游为准，不要重写、不要换一个说法重定义：',
+      inherited,
+      '',
+      '以下做法会破坏连贯性，不要做：',
+      forbidden,
+      '',
+      ...(density ? ['【输出密度】', density, ''] : []),
+      '判断标准很简单：如果你写的东西和上游给出的不一致，以上游为准；如果你需要补充上游没写的，可以补，但要和上游自洽。',
+    ].join('\n')
+    : [
+      '[Continuity rules — overrides any template above]',
+      'The skill above ships its own output template, and some of its sections ask you to define the central advantage, the power system, or key resources again.',
+      '**Those were already fixed before this step.** Treat the template as a checklist of aspects to cover, not as permission to reinvent them.',
+      '',
+      'These are settled upstream — do not rewrite or restate them as a new definition:',
+      inherited,
+      '',
+      'These will break continuity — do not do them:',
+      forbidden,
+      '',
+      ...(density ? ['[Output density]', density, ''] : []),
+      'The rule is simple: when what you write disagrees with upstream, upstream wins. You may add what upstream left open, but it must stay consistent with it.',
     ].join('\n')
 }

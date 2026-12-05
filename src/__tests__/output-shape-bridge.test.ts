@@ -31,9 +31,13 @@ describe('输出形状桥接', () => {
   })
 
   it('只对需要收口的注入点生效', () => {
-    // 正文、世界观、审稿这些步骤本来就产自由文本或各自的 JSON，
-    // 再加一份「输出形状」只会干扰。
-    for (const point of ['chapter-draft', 'generate-world-building', 'review-chapter', 'generate-core-seed']) {
+    // 正文、审稿这些步骤本来就产自由文本，再加一份「输出形状」只会干扰。
+    //
+    // 世界观与大纲已不在这个名单里：它们是**续接桥**（不是输出形状桥），
+    // 实测证明两份 Skill 都会要求「再定义一遍」金手指/力量体系，
+    // 而他们的输入里已经有上游产物，所以必须在注入时划清「以上游为准」。
+    // 见 continuity-bridge.test.ts。
+    for (const point of ['chapter-draft', 'review-chapter', 'generate-core-seed', 'refine-draft']) {
       expect(outputShapeBridgeText(point, 'zh-CN'), `${point} 不该有桥接`).toBe('')
     }
   })
