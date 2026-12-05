@@ -8,6 +8,7 @@ import { currentInterfaceLocale, useLocaleStore } from '../../../stores/locale-s
 import { useProjectStore } from '../../../stores/project-store'
 import { projectSessionContextFromProject } from '../../../shared/project-session-context'
 import { displayedErrorMessage } from '../../../i18n/app-errors'
+import { mutualRedefinitionNote, RIVAL_INJECTION_POINTS } from './stage-injection-points'
 
 /**
  * 设定页每个字段「AI 生成」时用哪份 Skill。
@@ -29,6 +30,8 @@ export interface FieldSkillBinding {
   select: (skillId: string | null) => Promise<void>
   busy: boolean
   error: string | null
+  /** 同链路上另几格已绑的方法档名（用来提示「两份都会重定义同一件事」） */
+  rivalNames: string[]
 }
 
 function useFieldSkillBinding(purpose: string | undefined): FieldSkillBinding {
@@ -109,6 +112,25 @@ function useFieldSkillBinding(purpose: string | undefined): FieldSkillBinding {
     [skills, boundId],
   )
 
+  /**
+   * 同链路上另几格绑了什么——只用来提示「两份都会重定义同一件事」。
+   *
+   * 只报**已经在另一格绑了**的情况，不预测「如果你也绑会怎样」：
+   * 提示多了会变成噪音，作者会学会无视它。
+   */
+  const rivalNames = useMemo(() => {
+    if (!purpose) return []
+    const rivals = RIVAL_INJECTION_POINTS[purpose] ?? []
+    return rivals
+      .map(rival => {
+        const id = bindings[rival]?.guidance
+        if (!id) return null
+        const skill = skills.find(s => s.skillId === id)
+        return skill ? (skill.writingSkill.metadata.displayName ?? skill.metadata.name) : null
+      })
+      .filter((name): name is string => Boolean(name))
+  }, [purpose, bindings, skills])
+
   const select = useCallback(async (skillId: string | null) => {
     if (!projectSession || !purpose || !isWritingSkillPurpose(purpose)) return
     setBusy(true)
@@ -131,14 +153,14 @@ function useFieldSkillBinding(purpose: string | undefined): FieldSkillBinding {
     }
   }, [projectSession, purpose])
 
-  return { bound, candidates, totalSkills: skills.length, select, busy, error }
+  return { bound, candidates, totalSkills: skills.length, select, busy, error, rivalNames }
 }
 
 /** 字段右上角那一行：「用哪份 Skill」，点开可换。 */
 export function FieldSkillPicker({ purpose }: { purpose: string | undefined }) {
   const text = useLocaleStore(state => state.text)
   const project = useProjectStore(state => state.currentProject)
-  const { bound, candidates, totalSkills, select, busy, error } = useFieldSkillBinding(purpose)
+  const { bound, candidates, totalSkills, select, busy, error, rivalNames } = useFieldSkillBinding(purpose)
   const [open, setOpen] = useState(false)
   const selectId = useId()
 
@@ -147,6 +169,18 @@ export function FieldSkillPicker({ purpose }: { purpose: string | undefined }) {
 
   const label = bound
     ? (bound.writingSkill.metadata.displayName ?? bound.metadata.name)
+    : null
+
+  /*
+   * 「同链路上另一格也绑了」的提示。
+   *
+   * 只在这种情况下出现：两边都真的绑了 —— 因为实测的冲突是「两份 Skill
+   * 各自重定义同一件事」，只绑一个时几乎不出问题。不预测、不劝阻，
+   * 只说清会发生什么，让作者自己决定。
+   */
+  const rivalNote = mutualRedefinitionNote(purpose, rivalNames, text)
+  const note = rivalNote
+    ? <p className="mt-1 text-[0.68rem] leading-4 text-[var(--color-warn-text,#a5641a)]" data-rival-skill>{rivalNote}</p>
     : null
 
   /*
@@ -182,6 +216,7 @@ export function FieldSkillPicker({ purpose }: { purpose: string | undefined }) {
           {text(`用「${onlyName}」`, `Use “${onlyName}”`)}
         </label>
         {error && <p role="alert" className="mt-1 text-[var(--color-error-text)]">{error}</p>}
+        {note}
       </div>
     )
   }
@@ -244,6 +279,7 @@ export function FieldSkillPicker({ purpose }: { purpose: string | undefined }) {
           {error && <p role="alert" className="mt-1 text-[var(--color-error-text)]">{error}</p>}
         </div>
       )}
+      {note}
     </div>
   )
 }
