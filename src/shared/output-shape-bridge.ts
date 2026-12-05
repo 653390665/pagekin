@@ -52,6 +52,48 @@ export interface OutputShapeBridge {
   density?: readonly [string, string]
 }
 
+/** 大纲续接规则：首轮整批与逐章续写共用。 */
+const PLOT_OUTLINE_CONTINUITY: OutputShapeBridge = {
+  kind: 'continuity',
+  contract: [
+    '本步只写全书的结构拐点，不重写世界观、金手指或力量体系',
+    'This step lays out the story’s structural turning points only; it does not redefine the world, the central advantage, or any power system',
+  ],
+  mapping: [],
+  inherited: [
+    {
+      what: ['世界观规则、稀缺资源、势力结构', 'world rules, scarce resources, and power structures'],
+      from: ['已生成的世界观', 'the generated worldbuilding'],
+    },
+    {
+      what: ['金手指的机制与代价', 'the central advantage’s mechanism and cost'],
+      from: ['故事前提', 'the story premise'],
+    },
+    {
+      what: ['角色的身份与关系', 'character identities and relationships'],
+      from: ['故事前提与角色图谱', 'the story premise and the character graph'],
+    },
+  ],
+  forbidden: [
+    [
+      '不要在「关键设定」一节里重新定义已有的金手指、力量体系或核心资源。那几项已经定好了，照用即可；需要补充时，只能补「它在剧情里怎么被用到」，不能改它的定义。',
+      'Do not redefine the existing central advantage, power system, or core resources in a “key settings” section. They are already fixed — reuse them. If you need to add something, add how the plot uses them, never a new definition.',
+    ],
+    [
+      '不要发明世界观里不存在的核心机制、组织或道具。实测里出现过「听召契」「顺风七号」这类凭空造出来的主线装置，它们在世界观里根本不存在，却撑起了后面好几章。',
+      'Do not invent core mechanisms, factions, or artifacts the worldbuilding never established. Inventing a device out of nowhere and letting it carry several chapters is a continuity failure, not a creative flourish.',
+    ],
+  ],
+  density: [
+    '本步要的是**结构大纲**：每一章给出「第N章 + 标题 + 这一章发生什么（一段话）」即可。'
+      + '**不要写成小说正文**——不要写环境描写、对话台词、心理独白；这些属于正文那一步。'
+      + 'Skill 模板里的「场景描述」「危机展现」「结尾钩子」用来决定「这一章发生什么」，不是让你现在就把它们写成散文。',
+    'This step produces a **structural outline**: for each chapter, “Chapter N + title + what happens (one paragraph)”. '
+      + '**Do not write prose** — no scene description, no dialogue, no interior monologue; those belong to the drafting step. '
+      + 'The template’s scene / crisis / hook sections inform *what happens*, not how it is narrated here.',
+  ],
+}
+
 /**
  * 只处理「系统要 JSON、Skill 给 Markdown」这一类。
  *
@@ -190,46 +232,54 @@ export const OUTPUT_SHAPE_BRIDGES: Readonly<Record<string, OutputShapeBridge>> =
    *    40 章的结构大纲被写成 5 章 9.3k 字的散文，8000 token 下缺 36 章，
    *    整批校验不通过、不保存。
    */
-  'generate-plot-architecture': {
-    kind: 'continuity',
-    contract: [
-      '本步只写全书的结构拐点，不重写世界观、金手指或力量体系',
-      'This step lays out the story’s structural turning points only; it does not redefine the world, the central advantage, or any power system',
-    ],
-    mapping: [],
-    inherited: [
-      {
-        what: ['世界观规则、稀缺资源、势力结构', 'world rules, scarce resources, and power structures'],
-        from: ['已生成的世界观', 'the generated worldbuilding'],
-      },
-      {
-        what: ['金手指的机制与代价', 'the central advantage’s mechanism and cost'],
-        from: ['故事前提', 'the story premise'],
-      },
-      {
-        what: ['角色的身份与关系', 'character identities and relationships'],
-        from: ['故事前提与角色图谱', 'the story premise and the character graph'],
-      },
-    ],
-    forbidden: [
-      [
-        '不要在「关键设定」一节里重新定义已有的金手指、力量体系或核心资源。那几项已经定好了，照用即可；需要补充时，只能补「它在剧情里怎么被用到」，不能改它的定义。',
-        'Do not redefine the existing central advantage, power system, or core resources in a “key settings” section. They are already fixed — reuse them. If you need to add something, add how the plot uses them, never a new definition.',
-      ],
-      [
-        '不要发明世界观里不存在的核心机制、组织或道具。实测里出现过「听召契」「顺风七号」这类凭空造出来的主线装置，它们在世界观里根本不存在，却撑起了后面好几章。',
-        'Do not invent core mechanisms, factions, or artifacts the worldbuilding never established. Inventing a device out of nowhere and letting it carry several chapters is a continuity failure, not a creative flourish.',
-      ],
-    ],
-    density: [
-      '本步要的是**结构大纲**：每一章给出「第N章 + 标题 + 这一章发生什么（一段话）」即可。'
-        + '**不要写成小说正文**——不要写环境描写、对话台词、心理独白；这些属于正文那一步。'
-        + 'Skill 模板里的「场景描述」「危机展现」「结尾钩子」用来决定「这一章发生什么」，不是让你现在就把它们写成散文。',
-      'This step produces a **structural outline**: for each chapter, “Chapter N + title + what happens (one paragraph)”. '
-        + '**Do not write prose** — no scene description, no dialogue, no interior monologue; those belong to the drafting step. '
-        + 'The template’s scene / crisis / hook sections inform *what happens*, not how it is narrated here.',
-    ],
-  },
+  'generate-plot-architecture': PLOT_OUTLINE_CONTINUITY,
+
+  /*
+   * 逐章续写用的是另一套 purpose：`plot-outline:chapter:<n>:normal|compact`
+   * （见 `plotOutlinePurpose`）。
+   *
+   * 这是**生产主路径**：架构页点了「生成情节大纲」之后，真正逐章发请求时
+   * 用的就是它，而不是 `generate-plot-architecture`。
+   *
+   * 原来桥接表里没有这个 key，而查表是精确匹配 —— 于是「不要写成小说正文」
+   * 「不要发明世界观里不存在的机制」这两条在最常用的那条路径上根本没注入，
+   * 界面却一直显示「已绑定」。这是典型的「看起来修了、实际没修」。
+   *
+   * 与上面共用同一份定义：两步的续接要求是同一件事，抄两份必然会走岔。
+   */
+  'plot-outline:chapter': PLOT_OUTLINE_CONTINUITY,
+}
+
+
+/**
+ * 按 purpose 查桥接，支持**前缀回退**。
+ *
+ * 为什么必须回退：同一段步骤在真实生产里会发出多种 purpose。
+ * 以「情节大纲」为例——
+ *
+ *   首轮整批：generate-plot-architecture
+ *   分批：    generate-plot-architecture-batch
+ *   续接：    generate-plot-architecture-resume
+ *   逐章：    plot-outline:chapter:1:normal    ← 生产主路径
+ *
+ * 而桥接表里只会写一个 key。原来是精确查表，于是 `plot-outline:chapter:1:normal`
+ * 谁都匹配不上，返回空串——上一轮加的「不要写成小说正文」「不要发明世界观里
+ * 不存在的机制」在**生产逐章路径上根本没注入**，界面却一直显示「已绑定」。
+ *
+ * 回退规则沿用注入侧同一套（`writingSkillPurposeMatches` 的方向）：
+ * purpose 以 key 开头（key 后跟 `-` 或 `:`）即算同一步。
+ * 这样新增一个 `xxx-batch` 后缀的 purpose 时，不需要回来补表。
+ */
+function bridgeFor(purpose: string): OutputShapeBridge | undefined {
+  const exact = OUTPUT_SHAPE_BRIDGES[purpose]
+  if (exact) return exact
+  // 取最长的前缀匹配：`plot-outline:chapter` 比 `plot-outline` 更具体。
+  let best: { key: string; bridge: OutputShapeBridge } | undefined
+  for (const [key, bridge] of Object.entries(OUTPUT_SHAPE_BRIDGES)) {
+    if (!(purpose.startsWith(`${key}-`) || purpose.startsWith(`${key}:`))) continue
+    if (!best || key.length > best.key.length) best = { key, bridge }
+  }
+  return best?.bridge
 }
 
 /**
@@ -239,7 +289,7 @@ export const OUTPUT_SHAPE_BRIDGES: Readonly<Record<string, OutputShapeBridge>> =
  * 反过来（先说 JSON 再给一套 Markdown 模板）模型会更倾向后者——它离得更近。
  */
 export function outputShapeBridgeText(point: string, writingLanguage: WritingLanguage): string {
-  const bridge = OUTPUT_SHAPE_BRIDGES[point]
+  const bridge = bridgeFor(point)
   if (!bridge) return ''
   const zh = writingLanguage !== 'en-US'
   if (bridge.kind === 'continuity') return continuityBridgeText(bridge, zh)

@@ -245,6 +245,17 @@ function SetupSession({ projectKey }: { projectKey: string }) {
    * 越安全的操作越啰嗦、越危险的操作越沉默，是反的。
    */
   const [replaceConfirm, setReplaceConfirm] = useState<{ field: GeneratableField; label: string; chars: number } | null>(null)
+  /**
+   * 追加确认：这一栏有内容、而这一次生成会**追加**到原文后面时，先说一句。
+   *
+   * 为什么追加也要说：替换至少会弹框，追加原来完全不提示。作者第二次点
+   * 「AI 生成」想「重写一批配角」，实际得到的是「旧档案 + 新档案」，
+   * 而界面什么都没说——他会以为生成失败了，或者以为模型只写了一半。
+   *
+   * 没有做成「替换 / 追加」二选一：那要改命令签名与写回逻辑，
+   * 风险大于收益。先把「会发生什么」说清楚，作者不满意可以手动清空再生成。
+   */
+  const [appendConfirm, setAppendConfirm] = useState<{ field: GeneratableField; label: string; chars: number } | null>(null)
   const [left, setLeft] = useState<ReadonlySet<SetupField>>(() => new Set())
   const baseId = useId()
   const hintId = useId()
@@ -310,6 +321,16 @@ function SetupSession({ projectKey }: { projectKey: string }) {
     // 只有「会替换 + 这一栏确实有内容」才需要问。空栏替换没有损失。
     if (current && generationReplacesField(field)) {
       setReplaceConfirm({ field, label, chars: current.length })
+      return
+    }
+    /*
+     * 追加语义也不能静默。
+     *
+     * 现在追加的只有几格（配角档案、写作要求、参考作品）。作者第二次点生成
+     * 想「换一批」，实际会叠加到原文后面；不提示的话他会以为生成失败。
+     */
+    if (current) {
+      setAppendConfirm({ field, label, chars: current.length })
       return
     }
     void form.generateField(field)
@@ -579,6 +600,46 @@ function SetupSession({ projectKey }: { projectKey: string }) {
         <p>{text(
           '想保留原文的话，先把它复制出去，或者改用页面底部的「AI 补全其余设定」（那个只补充、不替换）。',
           'To keep your text, copy it out first, or use “Fill the rest with AI” at the bottom of the page — that one only adds, never replaces.',
+        )}</p>
+      </InkDialog>
+
+      {/*
+        * 追加确认。
+        *
+        * 这一栏有内容、而这一次生成是**追加**（配角档案、写作要求、参考作品）。
+        * 追加原来完全不提示：作者第二次点「AI 生成」想换一批，实际得到
+        * 「旧档案 + 新档案」，界面什么都没说，他会以为生成失败或只写了一半。
+        *
+        * 不提供「替换」选项：那要改命令签名和写回逻辑，风险大于收益。
+        * 想彻底重写的人可以先把这一栏清空——文案里直接说这一点。
+        */}
+      <InkDialog
+        open={appendConfirm !== null}
+        onOpenChange={next => { if (!next) setAppendConfirm(null) }}
+        title={text(`追加到「${appendConfirm?.label ?? ''}」？`, `Append to “${appendConfirm?.label ?? ''}”?`)}
+        description={text(
+          `这一栏已经有 ${appendConfirm?.chars ?? 0} 字。AI 生成的内容会接在它后面，原文保留。`,
+          `This field already has ${appendConfirm?.chars ?? 0} characters. The generated text will be added after it; your existing text stays.`,
+        )}
+        footer={(
+          <>
+            <Button variant="secondary" onClick={() => setAppendConfirm(null)}>{text('取消', 'Cancel')}</Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                const target = appendConfirm
+                setAppendConfirm(null)
+                if (target) void form.generateField(target.field)
+              }}
+            >
+              {text('继续追加', 'Append')}
+            </Button>
+          </>
+        )}
+      >
+        <p>{text(
+          '想要「换掉原有内容」而不是叠加：先清空这一栏，再点 AI 生成。',
+          'To replace rather than stack: clear this field first, then generate.',
         )}</p>
       </InkDialog>
     </div>

@@ -680,15 +680,18 @@ async function writeArchToDb(
   }
 
   /*
-   * 顺带回填到「设定」页的对应空字段。
+   * 这里**不再回填**设定页，但仍留一次调用。
    *
-   * 两个页面各存一份、互不同步，是这套结构最容易被误读的地方：
-   * 架构页生成完，设定页那几栏还是空的；而正文生成时两个字段都会读，
-   * 两边内容不同就会给模型两份矛盾的设定。
+   * 旧的「只填空缺」回填会让作者分不清哪句是自己拍的骨架、哪句是 AI 抄回来的：
+   * 他空着设定页的世界观，架构生成后被抄进去，于是那一栏「有内容」了，
+   * 但正文只认架构版，被抄过去的副本永远用不上。
    *
-   * 只填空缺：设定页那一栏已有作者内容时，一个字都不动。
+   * backfillArchitectureToConfig 现在是显式空实现（返回恒为空）。
+   * 保留这次调用是为了不让调用方大改；返回值也确实是空的，别指望它有内容。
+   * 若将来要恢复回填，改的是那个函数，不是这里。
    */
   const backfilled = await backfillArchitectureToConfig(projectSession, key, cleanContent)
+  void backfilled
 
   // 通知 UI 层实时刷新架构完成状态
   const { globalEventBus } = await import('../../../shared/event-bus')
