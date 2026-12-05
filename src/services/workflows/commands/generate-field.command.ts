@@ -394,15 +394,27 @@ export class GenerateFieldCommand extends BaseWorkflowCommand<string> {
     if (config.protagonistProfile?.trim())
       parts.push(line('主角人设', 'Protagonist profile', config.protagonistProfile))
     /*
-     * 配角与人设补充也要进上下文。
+     * 配角与人设补充也要进上下文——但**生成配角这一步除外**。
      *
-     * 两个理由：
+     * 两个理由支持放进上下文：
      * 1. 角色卡（十几栏档案）的落点就是它。生成「主角人设」时如果看不到它，
      *    就无法在已有档案上做二次加工——只能从零重写，把前面跑出来的东西丢掉。
      * 2. 这本来就是作者已经确认的事实。世界观、写作要求这些字段
      *    不知道书里有谁，写出来的规则会悬空。
+     *
+     * 但「生成配角」这一格不能这么放：它既是上下文、又是写入目标。
+     * 旧档案一旦以「已有配置」的形式出现，模型会把它读成**已确认的事实**，
+     * 于是要么原样抄一遍交差，要么只补一两个凑数。
+     *
+     * 实测（同一份配角 Skill、同一份设定，各跑两轮）：
+     *   上下文里没有旧档案   → 6 人 / 5 人，全是新角色
+     *   以「已有配置」形式给出 → 5 人 / 2 人，且柳三娘、赵九 是原样重复
+     *   给出但标明「不要重复」 → 6 人 / 3 人，全是新角色
+     *
+     * 所以生成配角时改放到下面的「已存在」小节，并明确要求写新角色。
      */
-    if (config.supportingCharacters?.trim())
+    const supportingCharactersAsExisting = this.fieldKey === 'supportingCharacters'
+    if (config.supportingCharacters?.trim() && !supportingCharactersAsExisting)
       parts.push(line('配角与人设补充', 'Supporting cast', config.supportingCharacters))
     if (config.globalGuidance?.trim())
       parts.push(line('全局写作要求', 'Global writing guidance', config.globalGuidance))
@@ -410,9 +422,29 @@ export class GenerateFieldCommand extends BaseWorkflowCommand<string> {
       parts.push(line('参考作品', 'Reference works', config.referenceWorks))
     if (config.writingStyle?.trim())
       parts.push(line('文风描述', 'Writing style', config.writingStyle))
-    return parts.length > 0
+
+    const existing = parts.length > 0
       ? parts.join('\n')
       : promptLanguageText(writingLanguage, '（尚未填写任何配置）', '(No configuration has been provided yet.)')
+
+    if (!supportingCharactersAsExisting || !config.supportingCharacters?.trim()) return existing
+    /*
+     * 生成配角时的收尾：旧档案单独成一节，标题就说清楚它是「已存在」。
+     *
+     * 标题措辞很关键——实测里同一份内容，「已有配置」和「已经写好的配角、
+     * 请写新的」两种说法产出完全不同的结果。前者被当成要沿用的既有事实，
+     * 后者被当成要避开的清单。
+     */
+    return [
+      existing,
+      '',
+      promptLanguageText(
+        writingLanguage,
+        '【已经写好的配角（不要重复这些人，请写新的角色）】',
+        '[Supporting characters already written — do not repeat these; write new ones]',
+      ),
+      config.supportingCharacters,
+    ].join('\n')
   }
 
   /**
