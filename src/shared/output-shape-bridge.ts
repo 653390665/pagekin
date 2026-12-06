@@ -50,6 +50,8 @@ export interface OutputShapeBridge {
   forbidden?: readonly [string, string][]
   /** 续接桥专属：本步输出的密度要求（防止把结构大纲写成小说正文）。 */
   density?: readonly [string, string]
+  /** 续接桥专属：逐章请求的密度要求（一次只写一章时用这份，覆盖 `density`）。 */
+  densityPerChapter?: readonly [string, string]
 }
 
 /** 大纲续接规则：首轮整批与逐章续写共用。 */
@@ -89,6 +91,24 @@ const PLOT_OUTLINE_CONTINUITY: OutputShapeBridge = {
       + '**不要写成小说正文**——不要写环境描写、对话台词、心理独白；这些属于正文那一步。'
       + 'Skill 模板里的「场景描述」「危机展现」「结尾钩子」用来决定「这一章发生什么」，不是让你现在就把它们写成散文。',
     'This step produces a **structural outline**: for each chapter, “Chapter N + title + what happens (one paragraph)”. '
+      + '**Do not write prose** — no scene description, no dialogue, no interior monologue; those belong to the drafting step. '
+      + 'The template’s scene / crisis / hook sections inform *what happens*, not how it is narrated here.',
+  ],
+  /*
+   * 逐章路径：一次只写一章。
+   *
+   * 与上面的 `density` 唯一的区别是第一句——不是「每一章」，而是「只写这一章」。
+   * 逐章请求本身有 `plotOutlineRequestContract` 明确限定，但那份在桥接**后面**；
+   * 两条同时说清，模型才不会把「结构大纲」理解成「给这一批每一章都写一段」。
+   */
+  densityPerChapter: [
+    '**本次只写一章**：只写本次要求的那一章——用一个二级标题「## 第N章：标题」，'
+      + '标题下写一段非空的正文，说清这一章发生什么。不要写其他章，不要写章节列表或后续概览。'
+      + '**不要写成小说正文**——不要写环境描写、对话台词、心理独白；这些属于正文那一步。'
+      + 'Skill 模板里的「场景描述」「危机展现」「结尾钩子」用来决定「这一章发生什么」，不是让你现在就把它们写成散文。',
+    '**Write exactly one chapter this time** — a single level-two heading “## Chapter N: Title” '
+      + 'followed by one non-empty paragraph saying what happens in that chapter. '
+      + 'No other chapters, no chapter list, no later overview. '
       + '**Do not write prose** — no scene description, no dialogue, no interior monologue; those belong to the drafting step. '
       + 'The template’s scene / crisis / hook sections inform *what happens*, not how it is narrated here.',
   ],
@@ -292,7 +312,7 @@ export function outputShapeBridgeText(point: string, writingLanguage: WritingLan
   const bridge = bridgeFor(point)
   if (!bridge) return ''
   const zh = writingLanguage !== 'en-US'
-  if (bridge.kind === 'continuity') return continuityBridgeText(bridge, zh)
+  if (bridge.kind === 'continuity') return continuityBridgeText(bridge, zh, point)
   const mapping = bridge.mapping
     .map(item => `- ${item.field}：${zh ? item.from[0] : item.from[1]}`)
     .join('\n')
@@ -371,14 +391,31 @@ export function outputShapeBridgeText(point: string, writingLanguage: WritingLan
  *   2. 这些事不许凭空发明
  *   3. 输出密度（防止把结构大纲写成小说正文）
  */
-function continuityBridgeText(bridge: OutputShapeBridge, zh: boolean): string {
+function continuityBridgeText(bridge: OutputShapeBridge, zh: boolean, purpose: string): string {
   const inherited = (bridge.inherited ?? [])
     .map(item => `- ${zh ? item.what[0] : item.what[1]}　→　以${zh ? item.from[0] : item.from[1]}为准`)
     .join('\n')
   const forbidden = (bridge.forbidden ?? [])
     .map(item => `- ${zh ? item[0] : item[1]}`)
     .join('\n')
-  const density = bridge.density ? (zh ? bridge.density[0] : bridge.density[1]) : ''
+  /*
+   * 输出密度要按**这一次请求写几章**区分。
+   *
+   * 同一份桥接被两条路径共用：
+   *   首轮整批  generate-plot-architecture  → 一次要写多章
+   *   逐章续写  plot-outline:chapter:<n>:…  → 一次只写一章
+   *
+   * 原来只有一份「每一章给出…」的文案。逐章路径上它靠后面的
+   * `plotOutlineRequestContract`（「本次只写第 N 章」）压住才没出事
+   * ——实测两轮都没写出多章。但这属于「靠别的文案兜底」，
+   * 措辞一变就会露出来。
+   *
+   * 所以这里按 purpose 分派：逐章路径明确说「只写这一章」。
+   * 判定用 `plot-outline:chapter` 前缀——与注入侧同一套规则。
+   */
+  const perChapter = purpose.startsWith('plot-outline:chapter')
+  const densitySource = perChapter ? bridge.densityPerChapter : bridge.density
+  const density = densitySource ? (zh ? densitySource[0] : densitySource[1]) : ''
 
   return zh
     ? [
