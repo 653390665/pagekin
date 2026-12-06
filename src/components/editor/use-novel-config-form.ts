@@ -155,7 +155,7 @@ export function useNovelConfigForm(projectKey: string) {
           writingLanguage: resolveWritingLanguage(currentProject?.novelConfig.writingLanguage),
           uiLocale: useLocaleStore.getState().locale,
           interfaceLocale: currentInterfaceLocale(),
-          writingSkills,
+          writingSkills: writingSkillSnapshot,
           data: {},
           cancelled: false,
         },
