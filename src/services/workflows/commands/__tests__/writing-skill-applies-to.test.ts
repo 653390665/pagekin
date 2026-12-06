@@ -104,7 +104,7 @@ describe('applies_to：按注入点收窄', () => {
     } as unknown as WorkflowContext
     const injected = injectWritingSkillIntoTask(task('chapter-blueprint-directory'), ctx)
     expect(injected.skillName).toBeUndefined()
-    expect(injected.skipped).toEqual([{ name: '大纲', purpose: 'chapter-blueprint-directory' }])
+    expect(injected.skipped).toEqual([{ name: '大纲', purpose: 'chapter-blueprint-directory', reason: 'not-declared' }])
   })
 
   it('声明了但不在本操作 → 不注入并给出原因（绑定格仍在，只是按声明跳过）', () => {
@@ -113,7 +113,7 @@ describe('applies_to：按注入点收窄', () => {
     const ctx = context(frozen('大纲方法。', ['chapter-blueprint-directory']))
     const skipped = injectWritingSkillIntoTask(task('generate-plot-architecture'), ctx)
     expect(skipped.skillName).toBeUndefined()
-    expect(skipped.skipped).toEqual([{ name: '大纲', purpose: 'generate-plot-architecture' }])
+    expect(skipped.skipped).toEqual([{ name: '大纲', purpose: 'generate-plot-architecture', reason: 'not-declared' }])
     expect(skipped.task.promptBudget).toBeUndefined()
   })
 

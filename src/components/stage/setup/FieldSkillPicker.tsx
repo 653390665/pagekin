@@ -184,6 +184,23 @@ export function FieldSkillPicker({ purpose }: { purpose: string | undefined }) {
     : null
 
   /*
+   * 绑着的那份已退役。
+   *
+   * 界面上有两个地方会说不同的话：按钮写「用「X」」（看起来在生效），
+   * 下拉的默认值却是「不用（默认）」（因为退役件不在候选里）。
+   * 而实际行为是：它**不注入**了（注入侧已 fail-closed），
+   * 但如果没有这句说明，作者只会看到「我明明绑了，怎么没用」。
+   */
+  const retiredNotice = bound?.writingSkill.metadata.retired ? (
+    <p className="mt-1 text-[0.68rem] leading-4 text-[var(--color-warn-text,#a5641a)]" data-retired-skill>
+      {text(
+        '这份 Skill 已退役（产物形状与任何步骤都不匹配），现在不会注入。换一份，或取消绑定。',
+        'This skill is retired — its output shape matches no step, so it is no longer injected. Pick another one, or unbind it.',
+      )}
+    </p>
+  ) : null
+
+  /*
    * 没有可选的、也没绑任何东西 → 整个不渲染。
    *
    * 以前这里总有一个「选一份 Skill…」，点开只有「不用（默认）」加一句
@@ -217,6 +234,7 @@ export function FieldSkillPicker({ purpose }: { purpose: string | undefined }) {
         </label>
         {error && <p role="alert" className="mt-1 text-[var(--color-error-text)]">{error}</p>}
         {note}
+        {retiredNotice}
       </div>
     )
   }
@@ -280,6 +298,7 @@ export function FieldSkillPicker({ purpose }: { purpose: string | undefined }) {
         </div>
       )}
       {note}
+      {retiredNotice}
     </div>
   )
 }

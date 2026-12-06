@@ -127,7 +127,7 @@ describe('规划 Skill 与 character-architecture 的 32 KiB 上限', () => {
 
     const skipped = injectWritingSkillIntoTask(manifestTask(9_607), ctx)
     expect(skipped.skillName).toBeUndefined()
-    expect(skipped.skipped).toEqual([{ name: '长篇通用大纲-万字版', purpose: 'character-architecture-manifest' }])
+    expect(skipped.skipped).toEqual([{ name: '长篇通用大纲-万字版', purpose: 'character-architecture-manifest', reason: 'not-declared' }])
     expect(budgetOf(skipped.task).errorCode).toBe('OK')
   })
 

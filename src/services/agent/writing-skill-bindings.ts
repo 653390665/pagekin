@@ -52,6 +52,15 @@ export interface FrozenWritingSkill {
   readonly utf8Bytes: number
   /** 只在这些操作上注入；缺省 = 该注入点所有操作都注入。见 WritingSkillMetadata.appliesTo。 */
   readonly appliesTo?: readonly string[]
+  /**
+   * 这份 Skill 已退役（产物形状与任何注入点都不匹配，见 build 脚本的 retired_reason）。
+   *
+   * 冻结时带上它，是为了让注入侧能 fail-closed：退役件通常没有 `applies_to`，
+   * 而「没有声明 = 全注入」的默认规则会让它在**每一个注入点**都生效——
+   * 作者在界面上看不到它（候选已过滤），却仍然在被它影响。这属于
+   * 「以为停用了、实际还在生效」，比直接注入更糟。
+   */
+  readonly retired?: true
 }
 
 /** 每个注入点最多两份：method（guidance）+ style；键是 purpose。 */
@@ -238,7 +247,19 @@ export async function saveWritingSkillBinding(
 }
 
 function freezeSkill(
-  skill: { metadata: { displayName?: string; name: string; kind?: WritingSkillKind; appliesTo?: readonly string[] }; source: WritingSkillSource; content: string; localizedContent?: Partial<Record<WritingLanguage, string>> },
+  skill: {
+    metadata: {
+      displayName?: string
+      name: string
+      kind?: WritingSkillKind
+      appliesTo?: readonly string[]
+      /** 已退役：产物形状与任何注入点都不匹配，注入侧要 fail-closed。 */
+      retired?: boolean
+    }
+    source: WritingSkillSource
+    content: string
+    localizedContent?: Partial<Record<WritingLanguage, string>>
+  },
   skillId: string,
   stage: WritingSkillStage,
   kind: WritingSkillKind,
@@ -255,6 +276,7 @@ function freezeSkill(
     content,
     utf8Bytes: new TextEncoder().encode(content).byteLength,
     ...(skill.metadata.appliesTo ? { appliesTo: skill.metadata.appliesTo } : {}),
+    ...(skill.metadata.retired ? { retired: true as const } : {}),
   })
 }
 

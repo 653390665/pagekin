@@ -64,8 +64,14 @@ type WorkflowLLMOptions = {
 /**
  * 这条 Skill 是否应当注入到当前这次请求（`task.purpose`）。
  *
- * `applies_to` 缺省 = 该注入点所有操作都注入（旧 Skill 全部这样，行为不变）。
- * 声明了但本条不在列 → 不注入，并让调用方拿到原因，好在日志里说清楚。
+ * 三条规则，按顺序：
+ *   1. 已退役 → 一律不注入（fail-closed）
+ *   2. `applies_to` 缺省 = 该注入点所有操作都注入（旧 Skill 全部这样，行为不变）
+ *   3. 声明了但本条不在列 → 不注入，并让调用方拿到原因，好在日志里说清楚
+ *
+ * 第 1 条为什么必须在这里而不是只在界面：退役件通常没有 `applies_to`，
+ * 而规则 2 会让它在**每个注入点**都生效。作者在界面上看不到它（候选已过滤），
+ * 却在被它影响——「以为停用了、实际还在生效」比直接报错更糟。
  *
  * 匹配规则（purpose 常带后缀，必须按前缀认）：
  *   entry === purpose                              exact
@@ -78,8 +84,17 @@ function matchesInjectionPoint(entry: string, purpose: string): boolean {
 }
 
 function appliesToPurpose(skill: FrozenWritingSkill | undefined, purpose: string): boolean {
-  if (!skill?.appliesTo) return true
+  if (!skill) return false
+  if (skill.retired) return false
+  if (!skill.appliesTo) return true
   return skill.appliesTo.some(entry => matchesInjectionPoint(entry, purpose))
+}
+
+/** 不注入时的原因：退役与「声明不含本步」要分开说，否则日志会误导。 */
+function skipReasonOf(skill: FrozenWritingSkill, purpose: string): 'retired' | 'not-declared' | null {
+  if (skill.retired) return 'retired'
+  if (!skill.appliesTo) return null
+  return skill.appliesTo.some(entry => matchesInjectionPoint(entry, purpose)) ? null : 'not-declared'
 }
 
 /**
@@ -122,13 +137,22 @@ export function boundGuidanceName(context: WorkflowContext, purpose: string): st
 export function injectWritingSkillIntoTask(
   task: GenerationTask,
   context: WorkflowContext,
-): { task: GenerationTask; skillName?: string; styleName?: string; skipped?: { name: string; purpose: string }[] } {
+): {
+  task: GenerationTask
+  skillName?: string
+  styleName?: string
+  skipped?: { name: string; purpose: string; reason: 'retired' | 'not-declared' }[]
+} {
   const purpose = task.purpose
   const bound = resolveWritingSkillSlot(context.writingSkills, purpose)?.slot
   if (!bound?.guidance && !bound?.style) return { task }
   const skipped = [bound.guidance, bound.style]
-    .filter((skill): skill is FrozenWritingSkill => Boolean(skill) && !appliesToPurpose(skill, purpose))
-    .map(skill => ({ name: skill.name, purpose }))
+    .map(skill => {
+      if (!skill) return null
+      const reason = skipReasonOf(skill, purpose)
+      return reason ? { name: skill.name, purpose, reason } : null
+    })
+    .filter((entry): entry is { name: string; purpose: string; reason: 'retired' | 'not-declared' } => entry !== null)
   const guidance = appliesToPurpose(bound.guidance, purpose) ? bound.guidance : undefined
   const style = appliesToPurpose(bound.style, purpose) ? bound.style : undefined
   if (!guidance && !style) return { task, ...(skipped.length ? { skipped } : {}) }
@@ -677,13 +701,29 @@ export abstract class BaseWorkflowCommand<TResult = string> {
             `Using the workflow-start-frozen writing skill: ${parts} ${sizeNote}`,
           ))
         } else if (injection.skipped?.length) {
-          // 声明了 applies_to 但当前操作不在列：说清楚是「按声明跳过」，不是没绑。
-          const names = injection.skipped.map(entry => entry.name).join(' / ')
-          callbacks.log(workflowUiText(
-            execution.context,
-            `已跳过写作 Skill：${names}（声明的适用操作不含 ${baseTask.purpose}）`,
-            `Skipped writing skill ${names}: its applies_to does not include ${baseTask.purpose}`,
-          ))
+          /*
+           * 不注入的原因要分开说，否则日志会误导：
+           *   retired       → 这份已退役，不该再用（作者可能在旧版本绑过）
+           *   not-declared  → 声明了 applies_to，但当前操作不在列
+           */
+          const retired = injection.skipped.filter(entry => entry.reason === 'retired')
+          const notDeclared = injection.skipped.filter(entry => entry.reason === 'not-declared')
+          if (retired.length) {
+            const names = retired.map(entry => entry.name).join(' / ')
+            callbacks.log(workflowUiText(
+              execution.context,
+              `已跳过写作 Skill：${names}（已退役，产物形状与任何注入点都不匹配；请换一份或取消绑定）`,
+              `Skipped writing skill ${names}: it is retired — its output shape matches no injection point. Bind another, or unbind it.`,
+            ))
+          }
+          if (notDeclared.length) {
+            const names = notDeclared.map(entry => entry.name).join(' / ')
+            callbacks.log(workflowUiText(
+              execution.context,
+              `已跳过写作 Skill：${names}（声明的适用操作不含 ${baseTask.purpose}）`,
+              `Skipped writing skill ${names}: its applies_to does not include ${baseTask.purpose}`,
+            ))
+          }
         }
       }
       const outcome = await execution.session.complete(injection.task, { signal: execution.signal })
