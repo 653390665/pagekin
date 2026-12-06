@@ -659,19 +659,41 @@ async function writeArchToDb(
   generationRunHandle?: MainGenerationRunHandle,
 ): Promise<ArchitectureBackfillResult> {
   /*
-   * 落盘前收口一次：有两份 Skill 强制要求 JSON 输出
+   * 落盘前收口一次：有四份 Skill 强制要求 JSON 输出
    * （lwl-事件生成、lwl-世界观生成、天马三幕式、天马设定强化），
    * 而它们绑的这几节要的是**可见文本**。JSON 会原样存进
    * synopsis / worldbuilding（都是 TEXT 列），再作为"世界观"注入正文，
    * 模型最后看到的是一坨 JSON。
    *
-   * 这里把「整个响应就是 JSON 数组」的情况转成 Markdown。
-   * 不改 Skill 原文、不改桥接方向、不改绑定位置。
+   * ## 必须先把标题剥下来再转写
+   *
+   * 调用方传进来的 content 已经带了标题前缀：
+   *
+   *   `# 故事前提\n\n${result}\n`
+   *   `# 世界观\n\n${result}\n`
+   *
+   * 而 `coerceJsonArtifactToMarkdown` 只认「trim 之后以 `[` 开头」的整段文本
+   * （它刻意不做模糊匹配——正文里夹一个 JSON 片段是另一种问题）。
+   * 带着 `# 标题` 前缀永远匹配不上，转写从来没触发过。
+   *
+   * 所以这里先按「第一行是一级标题、其余是正文」拆开：
+   * 转写正文，标题原样保留在前面。转写函数返回原文时（不是 JSON），
+   * 拼回去和原来一字不差。
    */
-  const cleanContent = coerceJsonArtifactToMarkdown(
-    stripThinkingTags(content),
+  const stripped = stripThinkingTags(content)
+  const headingMatch = /^(#\s+[^\n]+)\n+([\s\S]*)$/.exec(stripped)
+  const heading = headingMatch ? headingMatch[1] : ''
+  const body = headingMatch ? headingMatch[2] : stripped
+  const coercedBody = coerceJsonArtifactToMarkdown(
+    body,
     workflowWritingLanguage(context) as 'zh-CN' | 'en-US',
   )
+  // 没有标题时正文就是全部，直接用转写结果（不能因为 heading 为空就跳过）
+  const cleanContent = !heading
+    ? coercedBody
+    : coercedBody !== body
+      ? `${heading}\n\n${coercedBody}`
+      : stripped
   const result = generationRunHandle
     ? await ipc.invokeWithProjectSession(projectSession, 'db:project-core-commit-generated', { data: { [key]: cleanContent }, generationRunHandle }, expectedProjectPath)
     : await ipc.invokeWithProjectSession(projectSession, 'db:project-core-update', { [key]: cleanContent }, expectedProjectPath)

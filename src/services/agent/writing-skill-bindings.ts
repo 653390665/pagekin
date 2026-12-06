@@ -246,15 +246,53 @@ export async function saveWritingSkillBinding(
   if (!result.success) throw new Error(result.error || 'Could not save writing skill bindings')
 }
 
-function freezeSkill(
+/**
+ * 把一份 Skill 冻结成快照。
+ *
+ * ## 两个 metadata 别搞混（这里曾经搞混过）
+ *
+ * `LoadedSkill` 上有两处元数据：
+ *
+ *   skill.metadata            SkillMetadata：name / displayName / description /
+ *                             whenToUse / version / allowedTools / userInvocable
+ *   skill.writingSkill.metadata  WritingSkillMetadata：kind / appliesTo / retired /
+ *                             stage / language / dossierField …
+ *
+ * 只有后者带 `appliesTo` 与 `retired`。
+ *
+ * 这里原来读的是 `skill.metadata.appliesTo`——永远是 `undefined`，
+ * 于是冻结出来的快照既没有 `appliesTo` 也没有 `retired`：
+ *
+ *   - `applies_to` 从加进类型那天起就没生效过：注入侧看到「没有声明」，
+ *     按默认规则在**所有注入点**都注入。界面按 `writingSkill.metadata.appliesTo`
+ *     正确过滤候选，于是「界面说只适用这一步、实际哪步都在用」。
+ *   - `retired` 同理：退役件仍会注入，而界面刚加的提示说「现在不会注入」——
+ *     界面在说谎。
+ *
+ * TypeScript 没报错，是因为这里用了结构化类型、两个字段都可选：
+ * 传一个没有它们的对象完全兼容。所以只能靠走真实冻结路径的测试来守。
+ */
+/**
+ * 把一份 Skill 冻结成快照（纯转换，不读绑定文件）。
+ *
+ * 导出是为了让测试能直接验证「LoadedSkill → FrozenWritingSkill」这一步
+ * 有没有把 `appliesTo` / `retired` 带过去——这两个字段曾经因为读错
+ * metadata 而永远丢失，且 TypeScript 不会报错。
+ */
+export function freezeSkill(
   skill: {
     metadata: {
       displayName?: string
       name: string
-      kind?: WritingSkillKind
-      appliesTo?: readonly string[]
-      /** 已退役：产物形状与任何注入点都不匹配，注入侧要 fail-closed。 */
-      retired?: boolean
+    }
+    /** 真字段在这里：`LoadedSkill.writingSkill.metadata` */
+    writingSkill: {
+      metadata: {
+        kind?: WritingSkillKind
+        appliesTo?: readonly string[]
+        /** 已退役：产物形状与任何注入点都不匹配，注入侧要 fail-closed。 */
+        retired?: boolean
+      }
     }
     source: WritingSkillSource
     content: string
@@ -275,8 +313,9 @@ function freezeSkill(
     writingLanguage,
     content,
     utf8Bytes: new TextEncoder().encode(content).byteLength,
-    ...(skill.metadata.appliesTo ? { appliesTo: skill.metadata.appliesTo } : {}),
-    ...(skill.metadata.retired ? { retired: true as const } : {}),
+    // 读 writingSkill.metadata，不是 metadata——见函数头注释。
+    ...(skill.writingSkill?.metadata?.appliesTo ? { appliesTo: skill.writingSkill.metadata.appliesTo } : {}),
+    ...(skill.writingSkill?.metadata?.retired ? { retired: true as const } : {}),
   })
 }
 
