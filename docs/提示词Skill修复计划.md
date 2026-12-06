@@ -267,7 +267,9 @@ function generationsRoot() {
 const TARGET_LANGUAGE = {
   fire定制世界观: 'en-US', fire角色定制: 'en-US', fire定制大纲: 'en-US',
   fire定制细纲: 'en-US', fire定制章纲: 'en-US', fire定制正文: 'en-US',
-  // fire定制脑洞：正文未要求纯英文，保持 zh-CN
+  // fire定制脑洞：正文【输出要求】明写「所有输出（标题、引爆点、梗概）
+  // 必须为地道流畅的英文」——原来误判成「只要求英文标题」，已改。
+  fire定制脑洞: 'en-US',
 }
 ```
 
@@ -275,7 +277,8 @@ const TARGET_LANGUAGE = {
 `> 写作语言：英文（中文项目里会被语言门挡住，这是有意的）`。
 
 **验收标准**
-- 10 份（8 线内 + 2 父本）`language: en-US`；`fire定制脑洞` 仍是 `zh-CN`
+- 11 份（7 线内 + 2 父本 + 脑洞 1 等）`language: en-US`；`fire定制脑洞` 也在其中
+  （它正文要求全英文输出，标 zh-CN 会让它出现在中文书里，产出英文创意）
 - 单测：`inspectWritingSkillMarkdown` 读回来 `metadata.language === 'en-US'`
 - 端到端：鞋造 `facts.language = 'en-US'` 的来源快照，绑 `fire定制正文` 能过；`'zh-CN'` 时抛 `GENERATION_SKILL_INCOMPATIBLE`
 - 前端：英文项目的下拉里出现这条线，中文项目里标「语言不匹配」

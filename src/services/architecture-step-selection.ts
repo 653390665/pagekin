@@ -33,7 +33,7 @@ export function judgeArchCore(
   }
 }
 
-const ARCH_STEP_ORDER: ArchStepKey[] = ['premise', 'characters', 'worldbuilding', 'synopsis']
+export const ARCH_STEP_ORDER: ArchStepKey[] = ['premise', 'characters', 'worldbuilding', 'synopsis']
 
 /** 架构四节的名字（中、英）。架构页、生成对话框、提交提示与单节文档标签共用这一张；名单页的图形视图叫「关系图谱」，不与名单混名。 */
 export const ARCH_STEP_NAMES: Record<ArchStepKey, readonly [string, string]> = {
@@ -61,7 +61,32 @@ export function createDefaultArchitectureSelection(
     if (!archStatus[step]) selected.add(step)
   }
 
+  /*
+   * 四节都已确认、又没有明确指定要哪一节时，默认全选。
+   *
+   * 这时只有从「更多 → AI 生成架构…」才打得开这个对话框（主按钮已变成
+   * 「下一步：章节蓝图」）。而原来的默认是「全不勾」——打开就看到
+   * 「已选 0 / 4」加一行「请至少勾选一节」，按钮禁用。
+   * 作者会以为「四节都做完之后不能重新生成了」。
+   *
+   * 默认全选的含义是明确的：进到这个对话框就是要重做，勾着的就是会被覆盖的。
+   * 右侧仍会逐节标「覆盖」，作者可以取消不想动的那些。
+   */
+  if (selected.size === 0 && initialSelectedSteps === undefined) {
+    for (const step of ARCH_STEP_ORDER) selected.add(step)
+  }
+
   if (initialSelectedSteps) {
+    /*
+     * 「AI 生成此节」指定了要哪一节：**在原有基础上追加**，不要 clear。
+     *
+     * 原有基础是「还没生成的节」。保留它有两个理由：
+     *   1. 点「生成世界观」时，前提和角色若还没生成，一并补上是合理的默认
+     *   2. 清空会让「只勾那一节」变成「其余全不勾」，与旧行为相反
+     *
+     * 已确认的节不会被自动补进来（它们不在基础集合里），
+     * 所以「不覆盖已生成内容」这条仍然成立。
+     */
     for (const step of initialSelectedSteps) {
       selected.add(step)
     }
