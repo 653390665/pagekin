@@ -140,7 +140,7 @@ export function useNovelConfigForm(projectKey: string) {
       // 只冻结这一格（`generate-field-<field>`，同时接受 `generate-field` 前缀回退），
       // 免得别的字段残留的坏绑定把这次生成也拖下水。
       const purpose = `generate-field-${fieldKey.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}`
-      const writingSkills = await freezeWritingSkillsSnapshot(
+      const writingSkillSnapshot = await freezeWritingSkillsSnapshot(
         projectSession,
         resolveWritingLanguage(currentProject?.novelConfig.writingLanguage),
         [purpose],
