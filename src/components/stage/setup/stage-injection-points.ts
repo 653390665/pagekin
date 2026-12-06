@@ -13,7 +13,22 @@ export const STAGE_INJECTION_POINT: Readonly<Record<string, string>> = {
   'arch:premise': 'generate-core-seed',
   'arch:characters': 'character-architecture-manifest',
   'arch:worldbuilding': 'generate-world-building',
-  'arch:synopsis': 'generate-plot-architecture',
+  /**
+   * 情节大纲那一格绑的是**生产实际走的注入点**。
+   *
+   * 原来写的是 `generate-plot-architecture`，但真实路径不是它：
+   * `executeWithinGeneration` 一进来发现是 mainOwned + 有 plotOutline，
+   * 就直接转 `executeChapterOutline`（architecture.command.ts:1695-1697），
+   * 那条路径发的是 `plotOutlinePurpose(n, mode)` = `plot-outline:chapter:<n>:normal`。
+   *
+   * 后果：作者在架构页绑了 Skill，界面显示「用「X」」，但逐章生成时
+   * `resolveWritingSkillSlot('plot-outline:chapter:1:normal')` 找不到这一格，
+   * 绑了等于没绑，且没有任何提示。
+   *
+   * 设置页仍同时列着「情节大纲」与「情节大纲续写」两格——那两格留给
+   * 需要分别绑定的高级用法；架构页这一格只指向生产真正用的那个。
+   */
+  'arch:synopsis': 'plot-outline:chapter',
 
   // 蓝图页（逐章规划）
   'blueprint:directory': 'chapter-blueprint-directory',
@@ -34,9 +49,12 @@ export const STAGE_INJECTION_POINT: Readonly<Record<string, string>> = {
  * 只绑一个时几乎不冲突，所以这里不是禁止，是提醒作者「同一件事只让一处定」。
  *
  * 键与值互相指向，两边都要登记：作者可能先绑世界观，也可能先绑大纲。
+ * 大纲侧同时登记 `plot-outline:chapter`（架构页实际用的）与
+ * `generate-plot-architecture`（设置页那一格），因为作者可能在任一处绑。
  */
 export const RIVAL_INJECTION_POINTS: Readonly<Record<string, readonly string[]>> = {
-  'generate-world-building': ['generate-plot-architecture'],
+  'generate-world-building': ['plot-outline:chapter', 'generate-plot-architecture'],
+  'plot-outline:chapter': ['generate-world-building'],
   'generate-plot-architecture': ['generate-world-building'],
 }
 

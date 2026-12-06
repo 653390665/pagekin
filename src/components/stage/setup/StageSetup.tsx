@@ -187,13 +187,24 @@ function SheetRow({ field, config, aiSources, form, aiReason, onRequest, ownersh
           * 比不提示更困惑，而且看不到自己写过的骨架。
           *
           * 现在骨架一直在、一直能改；提示只负责说清「完整版在哪」。
+          *
+          * 文案必须按**这一栏是否为空**分叉：
+          *   骨架非空 → 「已据此展开」，指代成立
+          *   骨架为空 → 不能说「据此」——空栏不可能展开出任何东西。
+          *     那种完整版来自更早写过、后来被删掉的骨架，或者来自「（未填写）」
+          *     占位生成的内容。说清这一点，作者才不会误以为自己的内容丢了。
           */}
         {ownership.ownedByArchitecture && (
           <p className="stage-setup-row-desc" data-arch-expanded>
-            {text(
-              `架构页已据此展开完整版（${ownership.archChars} 字），正文用的是那份。这里改的是骨架，改完建议重新生成架构。`,
-              `The Architecture page has already expanded a full version (${ownership.archChars} characters), which is what drafting uses. Edits here change the outline — regenerate architecture afterwards.`,
-            )}
+            {configText(config[field.id]).trim()
+              ? text(
+                `架构页已据此展开完整版（${ownership.archChars} 字），正文用的是那份。这里改的是骨架，改完建议重新生成架构。`,
+                `The Architecture page has already expanded a full version (${ownership.archChars} characters), which is what drafting uses. Edits here change the outline — regenerate architecture afterwards.`,
+              )
+              : text(
+                `架构页已有一份完整版（${ownership.archChars} 字），但它不是从这一栏展开的——这一栏现在是空的。正文用的是架构那份；想从自己的骨架重新展开，先在这里写下来再重新生成架构。`,
+                `The Architecture page already holds a full version (${ownership.archChars} characters), but it was not expanded from this field — this field is empty now. Drafting uses the Architecture version; to rebuild from your own outline, write it here first and regenerate architecture.`,
+              )}
           </p>
         )}
         {/*
@@ -483,23 +494,45 @@ function SetupSession({ projectKey }: { projectKey: string }) {
               onBlur={() => leave('coreOutline')}
             />
             <div className="stage-setup-outline-foot">
-              <span>{text('用一两句话说说这个故事，AI 按它补全其余设定。', 'Tell the story in a sentence or two; AI fills in the rest from it.')}</span>
+              <span>{outlineOwned && !outline.trim()
+                /*
+                 * 架构已有故事前提、而这一栏是空的：不能再劝「写下核心大纲就能继续」。
+                 * 那会让作者以为被这一个空框卡住了——其实架构页那份已经在用了。
+                 */
+                ? text('架构页已有故事前提，正文用的是那份；这一栏是空的。想换成自己的说法，写在这里再重新生成架构。', 'A premise already exists on the Architecture page and drafting uses it; this field is empty. Write your own version here and regenerate architecture to replace it.')
+                : text('用一两句话说说这个故事，AI 按它补全其余设定。', 'Tell the story in a sentence or two; AI fills in the rest from it.')}</span>
               <span className="pi-num-ui">{text(`${countDraftUnits(outline)} 字`, `${countDraftUnits(outline)} ${pluralEn(countDraftUnits(outline), 'word')}`)}</span>
             </div>
             {outlineOwned && (
               <p className="stage-setup-field-note" data-arch-expanded>
-                {text(
-                  `架构页的故事前提已据此展开（${ownershipOf('coreOutline').archChars} 字），正文用的是那份。这里改的是骨架，改完建议重新生成架构。`,
-                  `The story premise on the Architecture page was expanded from this (${ownershipOf('coreOutline').archChars} characters), and drafting uses that. Edits here change the outline — regenerate architecture afterwards.`,
-                )}
+                {outline.trim()
+                  ? text(
+                    `架构页的故事前提已据此展开（${ownershipOf('coreOutline').archChars} 字），正文用的是那份。这里改的是骨架，改完建议重新生成架构。`,
+                    `The story premise on the Architecture page was expanded from this (${ownershipOf('coreOutline').archChars} characters), and drafting uses that. Edits here change the outline — regenerate architecture afterwards.`,
+                  )
+                  : text(
+                    `架构页已有一份故事前提（${ownershipOf('coreOutline').archChars} 字），但它不是从这一栏展开的——这一栏现在是空的。`,
+                    `The Architecture page already holds a premise (${ownershipOf('coreOutline').archChars} characters), but it was not expanded from this field — this field is empty now.`,
+                  )}
               </p>
             )}
             <GenerateError field="coreOutline" label={text('核心大纲', 'Core outline')} form={form} />
           </section>
 
           {/*
-            作品简介放在最后：它是发布环节的成品文案，不影响写作链路，
+            作品简介放在最后：它是给读者看的成品文案，不影响写作链路，
             也不进「设定细则」的 AI 来源标记（那一组是写作时要读进去的字段）。
+
+            ## 文案必须诚实（原来两句都在承诺不会发生的事）
+
+            1. 占位符原来写「留空的话 AI 会按上面的设定和大纲写一段」——
+               底部「AI 补全其余设定」的字段清单里没有 bookSynopsis，
+               生成合同也只要求 9 个字段。只有点它自己那个「AI 生成」才会写。
+            2. 脚注原来写「只在发布和书架里用」——生产代码里没有任何地方读它：
+               书架卡片显示类型/更新时间，概览摘要取正文摘录，导出用的是
+               core.synopsis 而不是简介；应用里也还没有「发布」功能。
+
+            现在只说「保存」这个事实，不再承诺去向。
           */}
           <section className="stage-setup-outline stage-setup-blurb" aria-labelledby={`${baseId}-blurb`}>
             <div className="stage-setup-outline-head">
@@ -512,15 +545,15 @@ function SetupSession({ projectKey }: { projectKey: string }) {
               aria-labelledby={`${baseId}-blurb`}
               value={configText(config.bookSynopsis)}
               placeholder={text(
-                '给读者看的简介，不是情节大纲。留空的话 AI 会按上面的设定和大纲写一段。',
-                'The blurb readers see, not a plot outline. Leave it blank and AI will draft one from the setup above.',
+                '给读者看的简介，不是情节大纲。留空不会自动生成；点右上角「AI 生成」才会写一段。',
+                'The blurb readers see, not a plot outline. Leaving it blank will not generate anything; only the “Generate” button above writes one.',
               )}
               onChange={event => form.update('bookSynopsis', event.target.value)}
             />
             <div className="stage-setup-outline-foot">
               <span>{text(
-                '只在发布和书架里用，不参与写作。生成会替换整段，不与原文合并。',
-                'Used on the store page and the shelf only, never in drafting. Generating replaces the whole blurb.',
+                '不参与写作，只保存下来供你自己查看。生成会替换整段，不与原文合并。',
+                'Never used in drafting; stored for your own reference. Generating replaces the whole blurb rather than appending.',
               )}</span>
               <span className="pi-num-ui">{text(`${countDraftUnits(configText(config.bookSynopsis))} 字`, `${countDraftUnits(configText(config.bookSynopsis))} ${pluralEn(countDraftUnits(configText(config.bookSynopsis)), 'word')}`)}</span>
             </div>
