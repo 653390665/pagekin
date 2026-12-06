@@ -24,20 +24,30 @@ import type { WritingLanguage } from './writing-language'
  * 界面和注入两边都能读，不必在 SKILL.md 里塞一份只对某一步有效的说明。
  */
 /**
- * 桥接有三种，方向各不相同：
+ * 桥接有两种，方向不同：
  *
- *   （缺省）     系统要 JSON、Skill 给 Markdown → 把模板内容映射进 JSON 字段
- *   convergence  系统要「多候选里选一份」、Skill 给「N 份成品」→ 保留发散、收口成一份
- *   continuity   上游已定过的事，Skill 模板却要求「再定义一遍」→ 允许加料，禁止改写
+ *   （缺省）    系统要 JSON、Skill 给 Markdown → 把模板内容映射进 JSON 字段
+ *   continuity  上游已定过的事，Skill 模板却要求「再定义一遍」→ 允许加料，禁止改写
  *
- * 三者共用同一个入口 `outputShapeBridgeText`，所以放在一张表里按 `kind` 分派，
- * 而不是拆成三套 —— 调用方不该为此多一次分支。
+ * 两者共用同一个入口 `outputShapeBridgeText`，所以放在一张表里按 `kind` 分派，
+ * 而不是拆成两套 —— 调用方不该为此多一次分支。
+ *
+ * 曾经还有一个 `convergence`（系统要多候选、Skill 给 N 份成品）。
+ * 实测后回滚了：`premise` 模板本来就是两步式，和那类 Skill 同向，
+ * 加桥接与不加输出无差别。所以类型里不再保留这个值——
+ * 留着一个没有分支处理的枚举，将来谁写了个 convergence 桥会静默落进 JSON 分支。
  */
 export interface OutputShapeBridge {
   /** 缺省视为 JSON 桥。 */
-  kind?: 'json' | 'convergence' | 'continuity'
-  /** 该注入点要求的输出形状（给模型看的一句话）。 */
-  contract: readonly [string, string]
+  kind?: 'json' | 'continuity'
+  /*
+   * 这里原来还有一个 `contract` 字段，写着「本步要求的输出形状（给模型看的一句话）」。
+   * 它从加进类型那天起就没被任何分支读过——JSON 分支把 blueprints 模板写死在
+   * 生成函数里，continuity 分支只用 inherited / forbidden / density。
+   *
+   * 而且它和 `forbidden` 表达的是同一件事（都说不许重写上游）。
+   * 两份描述同一件事，改一份漏一份是迟早的事。删掉。
+   */
   /** JSON 桥的字段映射：目标字段 → 它该收 Skill 模板里的哪一块。其余桥为空。 */
   mapping: readonly { field: string; from: readonly [string, string] }[]
   /**
@@ -57,10 +67,6 @@ export interface OutputShapeBridge {
 /** 大纲续接规则：首轮整批与逐章续写共用。 */
 const PLOT_OUTLINE_CONTINUITY: OutputShapeBridge = {
   kind: 'continuity',
-  contract: [
-    '本步只写全书的结构拐点，不重写世界观、金手指或力量体系',
-    'This step lays out the story’s structural turning points only; it does not redefine the world, the central advantage, or any power system',
-  ],
   mapping: [],
   inherited: [
     {
@@ -123,10 +129,6 @@ const PLOT_OUTLINE_CONTINUITY: OutputShapeBridge = {
  */
 export const OUTPUT_SHAPE_BRIDGES: Readonly<Record<string, OutputShapeBridge>> = {
   'chapter-blueprint-directory': {
-    contract: [
-      '本步必须输出纯 JSON：{"blueprints":[{chapterNumber,title,role,purpose,keyEvents,characters,relationships,suspenseHook}]}',
-      'This step must output pure JSON only: {"blueprints":[{chapterNumber,title,role,purpose,keyEvents,characters,relationships,suspenseHook}]}',
-    ],
     mapping: [
       {
         field: 'keyEvents',
@@ -203,10 +205,6 @@ export const OUTPUT_SHAPE_BRIDGES: Readonly<Record<string, OutputShapeBridge>> =
    */
   'generate-world-building': {
     kind: 'continuity',
-    contract: [
-      '本步在世界观上继续展开，不改写故事前提里已定的主角、金手指与核心冲突',
-      'This step expands the world further; it does not rewrite the protagonist, the central advantage, or the core conflict already fixed in the premise',
-    ],
     mapping: [],
     inherited: [
       {

@@ -20,10 +20,13 @@ import { useProjectStore } from '../../../stores/project-store'
  * 作者那 1433 字被静默让位——他会以为自己写的东西丢了。
  *
  * 这里把「谁说了算」变成界面上看得见的事实：架构已有内容时，
- * 设定页那一栏改成只读镜像，并写明去哪里改。
+ * 设定页那一栏**仍然可编辑**（它是作者拍的骨架，不能被 AI 的产物锁住），
+ * 只在下方加一行提示，说清完整版在哪、正文用哪份、改完要不要重跑。
  *
- * 注意只做「显示层」的收口，不删列、不迁移数据。架构那栏一旦清空，
- * 设定页这一栏立刻恢复可编辑。
+ * 曾经试过「改成只读镜像」——不行：框里显示的仍是设定页自己的值（可能是空的），
+ * 作者看到「一个空盒子，锁着，写着由架构页维护」，比不提示更困惑。
+ *
+ * 注意只做「显示层」的收口，不删列、不迁移数据。架构那栏一旦清空，提示就消失。
  */
 
 /** 设定页字段 → 拥有它的架构字段。只有这两组是同义的。 */
@@ -37,18 +40,15 @@ export interface ArchitectureOwnership {
   ownedByArchitecture: boolean
   /** 接管它的架构产物有多少字（给提示文案用） */
   archChars: number
-  /** 还没读完时不要急着下判断——读之前一律当作「不由架构维护」，避免闪一下只读 */
-  loading: boolean
 }
 
 export function useArchitectureOwnership(projectKey: string): (field: string) => ArchitectureOwnership {
   const project = useProjectStore(s => s.currentProject)
   const session = useMemo(() => projectSessionContextFromProject(project), [project])
   const [contents, setContents] = useState<{ premise: string; worldbuilding: string }>({ premise: '', worldbuilding: '' })
-  const [loading, setLoading] = useState(true)
 
   const read = useCallback(async (target: ProjectSessionContext | null) => {
-    if (!target) { setContents({ premise: '', worldbuilding: '' }); setLoading(false); return }
+    if (!target) { setContents({ premise: '', worldbuilding: '' }); return }
     try {
       const core = await ipc.invokeWithProjectSession(target, 'db:project-core-get', target.projectPath) as
         | { premise?: string | null; worldbuilding?: string | null }
@@ -58,11 +58,9 @@ export function useArchitectureOwnership(projectKey: string): (field: string) =>
         worldbuilding: (core?.worldbuilding ?? '').trim(),
       })
     } catch {
-      // 读不到就当作「不由架构维护」：宁可让设定的那一栏可编辑，
-      // 也不要把作者锁在一个读不出内容的只读框里。
+      // 读不到就当作「不由架构维护」：宁可不显示提示，
+      // 也不要凭一次失败的读给出错误结论。
       setContents({ premise: '', worldbuilding: '' })
-    } finally {
-      setLoading(false)
     }
   }, [])
 
@@ -70,8 +68,8 @@ export function useArchitectureOwnership(projectKey: string): (field: string) =>
 
   return useCallback((field: string) => {
     const archField = ARCH_OWNED_FIELDS[field]
-    if (!archField || loading) return { ownedByArchitecture: false, archChars: 0, loading }
+    if (!archField) return { ownedByArchitecture: false, archChars: 0 }
     const text = contents[archField]
-    return { ownedByArchitecture: Boolean(text), archChars: text.length, loading }
-  }, [contents, loading])
+    return { ownedByArchitecture: Boolean(text), archChars: text.length }
+  }, [contents])
 }

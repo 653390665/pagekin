@@ -32,7 +32,12 @@ export const STAGE_INJECTION_POINT: Readonly<Record<string, string>> = {
 
   // 蓝图页（逐章规划）
   'blueprint:directory': 'chapter-blueprint-directory',
-  'blueprint:plot-continuation': 'plot-outline:chapter',
+  /*
+   * 这里原来还有一行 `'blueprint:plot-continuation': 'plot-outline:chapter'`。
+   * 全仓库没有任何界面引用它（`StageBlueprint.tsx` 只用 `blueprint:directory`），
+   * 而它和 `arch:synopsis` 指向同一个键——同一件事两行映射，改一行漏一行。
+   * 删掉。
+   */
 }
 
 /**
