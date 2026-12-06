@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T04:34:42.494Z",
+  "generatedAt": "2026-12-06T16:00:52.910Z",
   "source": "data/prompt-assets",
   "assets": [
     {
@@ -3901,6 +3901,7 @@
     "generate-field-golden-finger": "重算「金手指」这一个字段",
     "generate-field-writing-style": "重算「文风」这一个字段",
     "generate-field-global-guidance": "重算「全局写作要求」这一个字段",
+    "generate-field-core-outline": "重算「核心大纲」这一个字段",
     "generate-field-supporting-characters": "重算「配角与人设补充」这一个字段",
     "review-chapter": "审稿",
     "refine-draft": "修稿",

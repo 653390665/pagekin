@@ -109,7 +109,18 @@ describe('设定页字段级 Skill 选择器', () => {
    * 11 个位置里 3 个是这种空下拉，作者会以为「这里缺东西」，
    * 于是去找一份不存在的东西。没有就说没有，不占位置。
    */
-  it('renders nothing when the step has no skill and nothing is bound', async () => {
+  /*
+   * 没有候选、也没绑任何东西。
+   *
+   * 这里分两种情况（模拟点击审查发现的缺口）：
+   *   库里有 Skill、但没有一份声明这一步 → 说一句「没有为这一步写的」。
+   *     否则整块消失，作者无法区分「本来就没有」和「我装漏了」。
+   *   库里一份都没有 → 什么都不说（那种情况该先去导入）。
+   *
+   * 真实注册表里总有 Skill（测试环境读到的是装盘那份），
+   * 所以 `totalSkills` 不为 0，走第一种。
+   */
+  it('库里装了 Skill 但没人为这一步写时，给一句说明而不是静默消失', async () => {
     invoke.mockImplementation(async (channel: string) => {
       if (channel === 'skills:list-user') return []
       if (channel === 'fs:list-dir') return []
@@ -117,10 +128,14 @@ describe('设定页字段级 Skill 选择器', () => {
       return { success: true }
     })
     mount('generate-field-core-outline')
-    // 等加载结束再断言——加载中也不该显示
     await vi.waitFor(() => expect(invoke).toHaveBeenCalled())
     await act(async () => { await Promise.resolve() })
-    expect(container?.textContent?.trim()).toBe('')
+
+    const note = container?.querySelector('[data-no-candidate]')
+    expect(note, '空候选时应该有一句说明').not.toBeNull()
+    expect(note!.textContent).toContain('没有专门为它写的 Skill')
+    // 但不能给一个选不了东西的下拉
+    expect(container?.querySelector('select')).toBeNull()
   })
 
   /* 只有一个候选 → 是/否开关，不是下拉。下拉会让它看起来像有得选。 */

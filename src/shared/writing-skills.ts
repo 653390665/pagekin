@@ -78,6 +78,18 @@ export const WRITING_SKILL_PURPOSES = [
   'generate-field-golden-finger',
   'generate-field-writing-style',
   'generate-field-global-guidance',
+  /**
+   * 「核心大纲」这一格的重算。
+   *
+   * 它原先没有独立键，只能靠粗粒度 `generate-field` 前缀命中——
+   * 而 `generate-field` 那一行已经从设置页下架（`BINDING_UI_LIVES_ELSEWHERE`），
+   * 于是核心大纲成了唯一一个**没有任何界面入口**的字段。
+   *
+   * 实测（模拟点击）确认：设定页核心大纲那一节没有 `FieldSkillPicker`，
+   * 强行挂上去也写不进去——因为 `isWritingSkillPurpose` 不认这个键。
+   * 补上它，核心大纲才能像其他 6 格一样配置方法档。
+   */
+  'generate-field-core-outline',
 ] as const
 export type WritingSkillPurpose = typeof WRITING_SKILL_PURPOSES[number]
 
@@ -106,6 +118,7 @@ const PURPOSE_STAGE: Readonly<Record<WritingSkillPurpose, WritingSkillStage>> = 
   'generate-field-golden-finger': 'planning',
   'generate-field-writing-style': 'planning',
   'generate-field-global-guidance': 'planning',
+  'generate-field-core-outline': 'planning',
 }
 
 /** 注入点属于哪个写作阶段。绑定文件 v1/v2 只有阶段，迁移时按它展开。 */

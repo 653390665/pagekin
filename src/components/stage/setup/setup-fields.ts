@@ -105,3 +105,12 @@ export const SHEET_FIELD_PURPOSE: Readonly<Partial<Record<SheetField['id'], stri
   writingStyle: 'generate-field-writing-style',
   globalGuidance: 'generate-field-global-guidance',
 }
+
+/**
+ * 不在 `SHEET_FIELDS` 里、但同样可以绑 Skill 的字段。
+ *
+ * 「核心大纲」是必填项、单独占一个 section（`StageSetup.tsx` 的
+ * `stage-setup-outline`），所以它不在 7 个细则字段里。但它有「AI 生成」按钮，
+ * 也就该有「用哪份 Skill」——否则它是唯一一个无法配置方法档的字段。
+ */
+export const OUTLINE_FIELD_PURPOSE = 'generate-field-core-outline'

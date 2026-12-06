@@ -33,7 +33,7 @@ import { InkDialog } from '../InkDialog'
 import ModelMissingNotice from '../ModelMissingNotice'
 import { commandLabel } from '../shortcut-keys'
 import { useModelMissing } from '../use-model-missing'
-import { ONE_MISSING_HINT, POV_OPTIONS, REQUIRED_NAMES, SHEET_FIELDS, STRUCTURE_OPTIONS, type SheetField } from './setup-fields'
+import { ONE_MISSING_HINT, OUTLINE_FIELD_PURPOSE, POV_OPTIONS, REQUIRED_NAMES, SHEET_FIELDS, STRUCTURE_OPTIONS, type SheetField } from './setup-fields'
 import { pluralEn } from '../../../shared/plural-en'
 
 type Form = ReturnType<typeof useNovelConfigForm>
@@ -517,6 +517,11 @@ function SetupSession({ projectKey }: { projectKey: string }) {
               </p>
             )}
             <GenerateError field="coreOutline" label={text('核心大纲', 'Core outline')} form={form} />
+            {/*
+              * 核心大纲也能绑 Skill——它是唯一一个「有 AI 生成按钮、
+              * 却没有任何配置入口」的字段（其余 6 格都有选择器）。
+              */}
+            <FieldSkillPicker purpose={OUTLINE_FIELD_PURPOSE} />
           </section>
 
           {/*

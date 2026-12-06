@@ -73,6 +73,7 @@ const PURPOSE_COPY: Record<WritingSkillPurpose, readonly [string, string]> = {
   'generate-field-golden-finger': ['重算金手指', 'Recompute core hook'],
   'generate-field-writing-style': ['重算文风', 'Recompute writing style'],
   'generate-field-global-guidance': ['重算全局写作要求', 'Recompute global guidance'],
+  'generate-field-core-outline': ['重算核心大纲', 'Recompute core outline'],
 }
 
 /**

@@ -120,6 +120,16 @@ function useFieldSkillBinding(purpose: string | undefined): FieldSkillBinding {
    */
   const rivalNames = useMemo(() => {
     if (!purpose) return []
+    /*
+     * 自己**没绑**时不提示。
+     *
+     * 提示说的是「两份都会重定义同一件事」——那是一个关于「两份」的事实陈述。
+     * 只绑了对面那一份时，这句陈述不成立，而且它劝阻的是一件还没发生的事。
+     *
+     * 原来漏了这个判断：`RIVAL_INJECTION_POINTS` 是对称登记的（作者可能先绑
+     * 世界观，也可能先绑大纲），于是没绑的那一格也会看到「两份都会……」。
+     */
+    if (!bindings[purpose]?.guidance) return []
     const rivals = RIVAL_INJECTION_POINTS[purpose] ?? []
     return rivals
       .map(rival => {
@@ -132,7 +142,23 @@ function useFieldSkillBinding(purpose: string | undefined): FieldSkillBinding {
   }, [purpose, bindings, skills])
 
   const select = useCallback(async (skillId: string | null) => {
-    if (!projectSession || !purpose || !isWritingSkillPurpose(purpose)) return
+    if (!projectSession || !purpose) return
+    /*
+     * 非法注入点不能静默 return。
+     *
+     * 核心大纲就是这个情况：`generate-field-core-outline` 不在
+     * `WRITING_SKILL_PURPOSES` 里，作者选了 Skill 会毫无反馈——
+     * 没有写文件、没有报错。这和仓库里反复修的那类「绑了等于没绑」同型。
+     *
+     * 这里给出可见的错误，比假装成功好。
+     */
+    if (!isWritingSkillPurpose(purpose)) {
+      setError(useLocaleStore.getState().text(
+        '这一格还没有对应的 Skill 注入点，绑定无法保存。请先把它加进写作 Skill 的注入点列表。',
+        'This field has no matching skill injection point yet, so the binding cannot be saved.',
+      ))
+      return
+    }
     setBusy(true)
     setError(null)
     try {
@@ -201,17 +227,32 @@ export function FieldSkillPicker({ purpose }: { purpose: string | undefined }) {
   ) : null
 
   /*
-   * 没有可选的、也没绑任何东西 → 整个不渲染。
+   * 没有可选的、也没绑任何东西 → 不渲染下拉。
    *
    * 以前这里总有一个「选一份 Skill…」，点开只有「不用（默认）」加一句
    * 「这一步还没有专门为它写的 Skill」。11 个位置里 3 个是这种空下拉。
+   * 一个永远选不了东西的下拉，比没有下拉更糟：它让作者以为「这里缺东西」。
    *
-   * 一个永远选不了东西的下拉，比没有下拉更糟：它让作者以为「这里缺东西」，
-   * 于是去找一份不存在的东西。没有就说没有，不占位置。
+   * 但**完全静默**也有代价：架构页「角色名单」真实数据里 0 份候选，
+   * 整块消失后作者无法区分「这一步本来就没有」和「我装漏了」。
    *
-   * 例外：已经绑了（但那份后来退役、被隐藏了）仍然渲染，否则作者没法解绑。
+   * 折中：
+   *   库里有 Skill、但没有一份声明这一步 → 说一句「没有为这一步写的」，
+   *     因为这说明作者装过东西，只是没装对的。
+   *   库里一份都没有 → 什么都不说（那种情况作者应该先去导入，
+   *     而设定页顶部本来就有导入提示）。
    */
-  if (candidates.length === 0 && !bound) return null
+  if (candidates.length === 0 && !bound) {
+    if (totalSkills === 0) return null
+    return (
+      <p className="mt-1 text-[0.68rem] leading-4 text-[var(--color-text-muted)]" data-no-candidate>
+        {text(
+          '这一步还没有专门为它写的 Skill。库里已有的都没有声明适用这一格，绑上去会被跳过。',
+          'No skill is written for this step yet. None of the installed skills declares it, so binding one would be skipped.',
+        )}
+      </p>
+    )
+  }
 
   /*
    * 只有一个候选、还没绑 → 是个是/否开关，不是选择。
@@ -271,10 +312,34 @@ export function FieldSkillPicker({ purpose }: { purpose: string | undefined }) {
             onChange={event => { void select(event.target.value || null) }}
           >
             <option value="">{text('不用（默认）', 'None (default)')}</option>
+            {/*
+              * 已绑定、但它不在候选里（退役 / 语言不符 / 被新版取代）。
+              *
+              * 不补这一项的话，`value` 找不到对应 option，浏览器会落到第一项——
+              * 于是按钮写「用「X」」、下拉却显示「不用（默认）」，两个控件各说一套。
+              *
+              * 补成禁用项：作者能看到「我绑的是这个」，也能理解「它现在不可选」。
+              * 想解绑就在下面正常选「不用（默认）」——那一项永远可用。
+              */}
+            {bound && !candidates.some(skill => skill.skillId === bound.skillId) && (
+              <option value={bound.skillId} disabled>
+                {bound.writingSkill.metadata.displayName ?? bound.metadata.name}
+                {text('（当前绑定，已不可用）', ' (currently bound, no longer available)')}
+              </option>
+            )}
             {candidates.map(skill => (
               <option key={skill.skillId} value={skill.skillId}>
                 {skill.writingSkill.metadata.displayName ?? skill.metadata.name}
-                {skill.writingSkill.metadata.appliesTo?.length ? text('（为这一步写的）', ' (made for this step)') : ''}
+                {/*
+                  * 「为这一步写的」只在**精确声明了本格**时才标。
+                  *
+                  * 原来只看 `appliesTo?.length`——一份只声明粗粒度
+                  * `generate-field` 的 Skill 会出现在每个字段格，而且都标
+                  * 「为这一步写的」。它确实会靠前缀注入，但不是为这一格写的。
+                  */}
+                {skill.writingSkill.metadata.appliesTo?.includes(purpose!)
+                  ? text('（为这一步写的）', ' (made for this step)')
+                  : ''}
               </option>
             ))}
           </select>

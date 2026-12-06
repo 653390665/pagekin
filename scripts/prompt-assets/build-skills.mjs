@@ -696,6 +696,10 @@ const INJECTION_POINTS = {
   'generate-field-golden-finger': '重算「金手指」这一个字段',
   'generate-field-writing-style': '重算「文风」这一个字段',
   'generate-field-global-guidance': '重算「全局写作要求」这一个字段',
+  // 核心大纲：唯一一个「有 AI 生成按钮、却没有任何界面入口」的字段。
+  // 它原来只能靠粗粒度 generate-field 前缀命中，而那一行已随甲方案从设置页下架，
+  // 于是新作者既看不到入口、也无法绑定。补这一格，让它和其他 6 格一样可配。
+  'generate-field-core-outline': '重算「核心大纲」这一个字段',
   // 配角与人设补充：唯一一个无长度上限的自由文本字段，角色卡档案的落点。
   // 从 generate-field 里单独拆出来，免得 10.6KB 的角色卡注入到「书名」那种短字段。
   'generate-field-supporting-characters': '重算「配角与人设补充」这一个字段',
