@@ -28,7 +28,7 @@ export interface GuardResult {
   /** 失败时的提示语（给用户看） */
   message?: string
   /** 用于跳转引导的目标动作标识 */
-  action?: 'open-config' | 'open-world-building' | 'open-blueprint'
+  action?: 'open-config' | 'open-world-building' | 'open-blueprint' | 'open-cast'
   /** 只是还没轮到（上一章还在整理），不是出错，界面不用错误样式。 */
   pending?: true
 }
@@ -140,8 +140,14 @@ export async function guardDirectoryGeneration(
   }
 
   // 检查角色卡是否存在（不变量 1 的反向约束）
-  const chars = await ipc.invokeWithProjectSession(projectSession, 'db:character-get-all', projectPath)
-  if (chars.length === 0) {
+  /*
+   * 判据和写稿同一套：用 roster 的 status，不是「表里有没有行」。
+   *
+   * 只数行数会漏掉「名单存在但需要修复」的情况——那种名单在写稿时会被判成
+   * 「资料来源未知」，一个角色都不注入。蓝图却照常生成，两边口径不一致。
+   */
+  const roster = await ipc.invokeWithProjectSession(projectSession, 'db:character-roster-read', projectPath)
+  if (roster.entries.length === 0) {
     return {
       ok: false,
       message: localize(
@@ -149,6 +155,17 @@ export async function guardDirectoryGeneration(
         '角色卡不存在。\n\n请先在架构里生成角色名单，或手动添加角色。',
         'No character cards exist.\n\nGenerate the cast in the architecture, or add characters manually.',
       ),
+    }
+  }
+  if (roster.status !== 'ready') {
+    return {
+      ok: false,
+      message: localize(
+        shown(),
+        '角色名单需要先修复，否则这一步会拿不到任何角色档案。\n\n请到「架构 → 角色名单」按提示修复后再继续。',
+        'The cast needs repair first, otherwise this step gets no character profiles at all.\n\nOpen Architecture → Cast and follow the repair prompt before continuing.',
+      ),
+      action: 'open-cast',
     }
   }
 
@@ -206,8 +223,21 @@ export async function guardChapterWriting(
   }
 
   // 检查角色卡是否存在（不变量 1 的反向约束：无角色卡则阻断写稿）
-  const chars = await ipc.invokeWithProjectSession(projectSession, 'db:character-get-all', projectPath)
-  if (chars.length === 0) {
+  /*
+   * 判据必须和**写稿读取时同一套**。
+   *
+   * 原来这里调 `db:character-get-all`（只看表里有没有行），
+   * 而写稿用 `db:character-roster-read` 的 status；只要不是 ready/empty，
+   * 写稿就返回「资料来源未知或待修复」并且**零角色事实**。
+   *
+   * 后果：旧项目升级后名单处于 legacy_repair_required，表里有行 → 守卫放行
+   * → 写稿静默拿到一句「未作为作者事实注入」→ 模型只按蓝图里的名字编人。
+   * 作者看到「生成成功」，但所有角色档案被丢弃，日志里只有一行不显眼的提示。
+   *
+   * 现在守卫用同一个来源：非 ready/empty 就阻断，并指向修复入口。
+   */
+  const roster = await ipc.invokeWithProjectSession(projectSession, 'db:character-roster-read', projectPath)
+  if (roster.status === 'empty' || roster.entries.length === 0) {
     return {
       ok: false,
       message: localize(
@@ -215,6 +245,21 @@ export async function guardChapterWriting(
         '角色卡不存在，AI 写稿要用角色状态。\n\n请先在架构里生成角色名单，或手动添加角色。',
         'No character cards exist, and AI drafting needs character state.\n\nGenerate the cast in the architecture, or add characters manually.',
       ),
+    }
+  }
+  if (roster.status !== 'ready') {
+    /*
+     * 名单存在但需要修复（legacy_repair_required / inconsistent）。
+     * 不让它静默降级成「无角色」——那会让作者以为写出来了、实际没有任何档案。
+     */
+    return {
+      ok: false,
+      message: localize(
+        shown(),
+        '角色名单需要先修复，否则这一章会在没有角色档案的情况下生成。\n\n请到「架构 → 角色名单」按提示修复后再写稿。',
+        'The cast needs repair first, otherwise this chapter would be drafted without any character profiles.\n\nOpen Architecture → Cast and follow the repair prompt before drafting.',
+      ),
+      action: 'open-cast',
     }
   }
 

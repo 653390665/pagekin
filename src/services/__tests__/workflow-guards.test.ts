@@ -83,7 +83,7 @@ describe('directory workflow guard', () => {
           synopsis: 's'.repeat(60),
         }
       }
-      if (channel === 'db:character-get-all') return []
+      if (channel === 'db:character-roster-read') return { status: 'empty', entries: [] }
       throw new Error(`Unexpected channel: ${channel}`)
     }) as never)
   })
@@ -94,7 +94,7 @@ describe('directory workflow guard', () => {
       message: expect.stringContaining('角色卡不存在'),
     })
     expect(vi.mocked(ipc.invokeWithProjectSession).mock.calls.map(([, channel]) => channel))
-      .toEqual(['db:project-core-get', 'db:character-get-all'])
+      .toEqual(['db:project-core-get', 'db:character-roster-read'])
   })
 
   it.each([
@@ -120,7 +120,7 @@ describe('directory workflow guard', () => {
       channel: string,
     ) => {
       if (channel === 'db:project-core-get') return core
-      if (channel === 'db:character-get-all') return []
+      if (channel === 'db:character-roster-read') return { status: 'empty', entries: [] }
       throw new Error(`Unexpected channel: ${channel}`)
     }) as never)
 
@@ -135,14 +135,14 @@ describe('directory workflow guard', () => {
     let finish!: (value: unknown) => void
     vi.mocked(ipc.invokeWithProjectSession).mockImplementation(((_session: ProjectSessionContext, channel: string) => {
       if (channel === 'db:project-core-get') return Promise.resolve({ premise: 'p'.repeat(60), charactersArch: '', worldbuilding: '', synopsis: 's'.repeat(60) })
-      if (channel === 'db:character-get-all') return new Promise(resolve => { finish = resolve })
+      if (channel === 'db:character-roster-read') return new Promise(resolve => { finish = resolve })
       throw new Error(`Unexpected channel: ${channel}`)
     }) as never)
 
     const pending = guardDirectoryGeneration(projectPath, projectSession)
     await vi.waitFor(() => expect(finish).toBeTypeOf('function'))
     useLocaleStore.setState({ locale: 'en-US' })
-    finish([{ id: 1 }])
+    finish({ status: 'ready', entries: [{ id: 1, name: '甲' }] })
     const result = await pending
 
     expect(result).toMatchObject({ ok: true, message: expect.stringContaining('Worldbuilding') })
@@ -250,7 +250,7 @@ describe('写第 3 章前第 2 章没准备好时，提示指向现在能点到�
     vi.mocked(ipc.invokeWithProjectSession).mockImplementation((async (_session: unknown, channel: unknown) => {
       switch (channel) {
         case 'db:blueprint-get-all': return [{ chapterNumber: 3 }]
-        case 'db:character-get-all': return [{ id: 1 }]
+        case 'db:character-roster-read': return { status: 'ready', entries: [{ id: 1, name: '甲' }] }
         case 'db:draft-get-finalized': return state === 'not-finalized' ? null : { id: 2 }
         case 'db:post-process-get-latest-run':
           return { id: 'run-2', sourceLabel: '', allCriticalPassed: false, createdAt: '', updatedAt: '' }

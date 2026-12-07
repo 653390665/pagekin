@@ -67,7 +67,7 @@ function stubWorkflowIpc(overrides: Partial<Record<string, unknown>> = {}): Retu
       const longEnough = '完整架构信息'.repeat(20)
       return Promise.resolve({ premise: longEnough, charactersArch: longEnough, worldbuilding: longEnough, synopsis: longEnough })
     }
-    if (channel === 'db:character-get-all') return Promise.resolve([{ name: '林舟' }])
+    if (channel === 'db:character-roster-read') return Promise.resolve({ status: 'ready', entries: [{ name: '林舟' }] })
     if (channel === 'db:blueprint-get-all') return Promise.resolve([{ chapterNumber: 1 }])
     if (channel === 'db:blueprint-get') {
       return Promise.resolve({
@@ -140,7 +140,7 @@ describe('Issue #90 AI assistant project actions', () => {
     {
       label: 'draft character roster',
       intent: { workflow: 'generate_draft', chapterNumber: 1 } as const,
-      prepare: () => stubWorkflowIpc({ 'db:character-get-all': [] }),
+      prepare: () => stubWorkflowIpc({ 'db:character-roster-read': { status: 'empty', entries: [] } }),
       expected: '角色卡',
     },
     {
@@ -175,7 +175,7 @@ describe('Issue #90 AI assistant project actions', () => {
   })
 
   it('returns no workflow artifact when a canonical guard rejects the Agent action', async () => {
-    stubWorkflowIpc({ 'db:character-get-all': [] })
+    stubWorkflowIpc({ 'db:character-roster-read': { status: 'empty', entries: [] } })
 
     const result = await startWorkflowTool.execute({ workflow: 'generate_draft', chapter_number: 1 }, createAgentExecutionContext())
 

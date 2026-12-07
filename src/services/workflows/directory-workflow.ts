@@ -1,5 +1,6 @@
 import type { DirectoryGenerationProgress } from '../../shared/generation-owner-contract'
 import { DEFAULT_PLANNING_TARGET_UNITS } from '../../shared/plot-outline-contract'
+import { selectAuthoredConfigFacts } from './authored-config-facts'
 import type { MainGenerationRunHandle } from '../generation/generation-runtime'
 import { workflowResourceKey, type WorkflowDefinition } from '../../stores/workflow-store'
 import { useProjectStore } from '../../stores/project-store'
@@ -98,6 +99,19 @@ export interface DirectoryWorkflowProjectSnapshot {
     wordsPerChapter?: number
     globalGuidance?: string
     genre?: string
+    /*
+     * 作者配置里另外几栏：蓝图也要看到它们。
+     *
+     * 原来快照只冻结 4 个字段，于是蓝图生成永远拿不到金手指、主角人设、
+     * 骨架、配角档案——而写稿会注入。蓝图为和正文实际设定对不上。
+     *
+     * 全部可选：旧运行（没有这些字段）续跑时行为不变。
+     */
+    coreOutline?: string
+    worldSetting?: string
+    goldenFinger?: string
+    protagonistProfile?: string
+    supportingCharacters?: string
   }>
 }
 
@@ -291,6 +305,12 @@ export function createDirectoryWorkflow(
       wordsPerChapter: projectAtStart.novelConfig.wordsPerChapter,
       globalGuidance: projectAtStart.novelConfig.globalGuidance,
       genre: projectAtStart.novelConfig.genre,
+      // 作者配置：蓝图也要看到，否则排出来的章与正文实际设定对不上
+      coreOutline: projectAtStart.novelConfig.coreOutline,
+      worldSetting: projectAtStart.novelConfig.worldSetting,
+      goldenFinger: projectAtStart.novelConfig.goldenFinger,
+      protagonistProfile: projectAtStart.novelConfig.protagonistProfile,
+      supportingCharacters: projectAtStart.novelConfig.supportingCharacters,
     },
   }
 
@@ -330,11 +350,48 @@ export function createDirectoryWorkflow(
             'Project core data has not been initialized.',
           ))
 
+          /*
+           * 蓝图也要看到作者配置——不只是架构产物。
+           *
+           * 原来只读 premise / charactersArch / worldbuilding / synopsis，
+           * 而写稿会额外注入 worldSetting、goldenFinger、protagonistProfile、
+           * supportingCharacters。结果是：
+           *
+           *   作者填了金手指「读心」，还没生成完整版世界观
+           *   → 蓝图只按故事前提排章
+           *   → 写稿时金手指才第一次进 prompt
+           *   → 蓝图为和正文实际设定对不上，作者以为是模型没按蓝图写
+           *
+           * 现在用和写稿同一套 `selectAuthoredConfigFacts` 做仲裁：
+           * 架构有内容的让位，架构没有的（金手指/人设）始终带上。
+           */
+          const authored = selectAuthoredConfigFacts(
+            {
+              premise: core.premise,
+              worldbuilding: core.worldbuilding,
+              rosterNames: core.charactersArch
+                ? [core.charactersArch]
+                : [],
+            },
+            {
+              coreOutline: projectSnapshot.novelConfig.coreOutline,
+              worldSetting: projectSnapshot.novelConfig.worldSetting,
+              goldenFinger: projectSnapshot.novelConfig.goldenFinger,
+              protagonistProfile: projectSnapshot.novelConfig.protagonistProfile,
+              supportingCharacters: projectSnapshot.novelConfig.supportingCharacters,
+            },
+          )
+
           const parts: string[] = []
           if (core.premise && core.premise.length > 50) parts.push(core.premise)
           if (core.charactersArch && core.charactersArch.length > 50) parts.push(core.charactersArch)
           if (core.worldbuilding && core.worldbuilding.length > 50) parts.push(core.worldbuilding)
           if (core.synopsis && core.synopsis.length > 50) parts.push(core.synopsis)
+          /*
+           * 作者配置补在后面。它们的门槛是「非空」而不是 `>50`——
+           * 金手指写着「读心」两个字也是关键事实，不该因为短就被丢。
+           */
+          parts.push(...authored.facts)
 
           if (parts.length === 0) throw new Error(text(
             '项目主要架构均未生成',
