@@ -260,7 +260,7 @@ export function FieldSkillPicker({ purpose }: { purpose: string | undefined }) {
    */
   const rivalNote = mutualRedefinitionNote(purpose, rivalNames, text)
   const note = rivalNote
-    ? <p className="mt-1 text-[0.68rem] leading-4 text-[var(--color-warn-text,#a5641a)]" data-rival-skill>{rivalNote}</p>
+    ? <p className="mt-1 text-[0.68rem] leading-4 text-[var(--warn)]" data-rival-skill>{rivalNote}</p>
     : null
 
   /*
@@ -272,7 +272,7 @@ export function FieldSkillPicker({ purpose }: { purpose: string | undefined }) {
    * 但如果没有这句说明，作者只会看到「我明明绑了，怎么没用」。
    */
   const retiredNotice = bound?.writingSkill.metadata.retired ? (
-    <p className="mt-1 text-[0.68rem] leading-4 text-[var(--color-warn-text,#a5641a)]" data-retired-skill>
+    <p className="mt-1 text-[0.68rem] leading-4 text-[var(--warn)]" data-retired-skill>
       {text(
         '这份 Skill 已退役（产物形状与任何步骤都不匹配），现在不会注入。换一份，或取消绑定。',
         'This skill is retired — its output shape matches no step, so it is no longer injected. Pick another one, or unbind it.',

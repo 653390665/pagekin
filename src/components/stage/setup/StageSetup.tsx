@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { ArrowRight, LoaderCircle, Sparkles } from 'lucide-react'
+import { ArrowRight, Lightbulb, LoaderCircle, Sparkles } from 'lucide-react'
 import type { NovelConfig } from '../../../shared/ipc-channels'
 import { countDraftUnits } from '../../../shared/draft-units'
 import {
@@ -132,6 +132,63 @@ function RequiredLabel({ htmlFor, id, name, missing, alert }: { htmlFor?: string
       {name}
       {missing && <span className="stage-setup-required-mark">{text(' · 必填', ' · required')}</span>}
     </label>
+  )
+}
+
+/**
+ * 「我还没想法」的候选面板。
+ *
+ * 三条设计约束：
+ *
+ * 1. **不自动填入核心大纲。** 作者此刻还没决定写什么，直接填会让他
+ *    以为「AI 已经替我定了」。给候选、让他挑。
+ * 2. **提供「用这个」而不是让他手抄。** 候选是多段文本，抄一遍没有意义。
+ * 3. **说明下一步。** 选定之后还要再点一次「AI 生成」，才会按它补全其余设定。
+ */
+function BrainstormPanel({ text: content, onUse, onDismiss }: {
+  text: string
+  onUse: (draft: string) => void
+  onDismiss: () => void
+}) {
+  const text = useLocaleStore(s => s.text)
+  /*
+   * 把候选拆成「方向块」。
+   *
+   * 模型输出的分隔符不固定（`1.` / `一、` / `###` / 空行），所以不猜结构，
+   * 只按空行切块；每块至少两行才认作一个方向，剩下的并回最后一块。
+   * 拆不出来就整段当一个方向——不为了好看去猜。
+   */
+  const blocks = content
+    .split(/\n{2,}/u)
+    .map(block => block.trim())
+    .filter(Boolean)
+  const directions = blocks.length >= 2 ? blocks : [content.trim()]
+
+  return (
+    <div className="stage-setup-brainstorm" data-brainstorm-panel>
+      <div className="stage-setup-brainstorm-head">
+        <Lightbulb size={14} aria-hidden />
+        <strong>{text('几个方向，挑一个', 'A few directions — pick one')}</strong>
+        <span className="flex-1" />
+        <Button variant="text" size="sm" onClick={onDismiss}>{text('关掉', 'Dismiss')}</Button>
+      </div>
+      <p className="stage-setup-brainstorm-hint">
+        {text(
+          '这些还不是大纲。选定一个会写进核心大纲；然后点「AI 生成」才会按它补全其余设定。',
+          'These are not an outline yet. Picking one writes it into the core outline; the rest of the setup is filled only when you generate again.',
+        )}
+      </p>
+      <ul className="stage-setup-brainstorm-list">
+        {directions.map((block, index) => (
+          <li key={index} className="stage-setup-brainstorm-item">
+            <pre className="stage-setup-brainstorm-text">{block}</pre>
+            <Button variant="secondary" size="sm" onClick={() => onUse(block)}>
+              {text('用这个', 'Use this')}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
@@ -498,8 +555,47 @@ function SetupSession({ projectKey }: { projectKey: string }) {
           <section className="stage-setup-outline" data-missing={isMissing('coreOutline') || undefined}>
             <div className="stage-setup-outline-head">
               <RequiredLabel htmlFor={baseId} name={text('核心大纲', 'Core outline')} missing={isMissing('coreOutline')} alert={alert('coreOutline')} />
+              {/*
+                * 「我还没想法」放在「AI 生成」**前面**，而且只在核心大纲还空着时出现。
+                *
+                * 这个顺序是刻意的，对应真实处境：
+                *   有想法  → 写下来，再用「AI 生成」按它补全其余设定
+                *   没想法  → 先要几个方向，挑一个，再写下来
+                *
+                * 链路顺序上，脑洞 Skill 绑在架构页「故事前提」（`generate-core-seed`），
+                * 而进入架构页要求核心大纲/人设/世界观至少一项非空
+                * （`guardArchitectureGeneration`）。于是「完全没想法」的作者
+                * 走不进链路，脑洞能力在他最需要的时候恰好不可用。
+                *
+                * 把它放回设定页第一格，起点才是对的。
+                */}
+              {!outline.trim() && (
+                <Button
+                  variant="text"
+                  size="sm"
+                  disabled={Boolean(aiReason) || form.generatingField !== null}
+                  title={aiReason ?? undefined}
+                  onClick={() => { void form.generateField('coreOutline', 'brainstorm') }}
+                  data-brainstorm
+                >
+                  <Lightbulb size={14} aria-hidden />
+                  {form.generatingField === 'coreOutline'
+                    ? text('正在想…', 'Thinking…')
+                    : text('我还没想法', 'No idea yet')}
+                </Button>
+              )}
               <AiButton field="coreOutline" label={text('核心大纲', 'Core outline')} form={form} disabledReason={aiReason} onRequest={() => requestGenerate('coreOutline', text('核心大纲', 'Core outline'))} />
             </div>
+            {form.brainstormResult?.field === 'coreOutline' && (
+              <BrainstormPanel
+                text={form.brainstormResult.text}
+                onUse={(draft) => {
+                  form.update('coreOutline', draft)
+                  form.clearBrainstorm()
+                }}
+                onDismiss={form.clearBrainstorm}
+              />
+            )}
             <textarea
               id={baseId}
               className="stage-setup-outline-input"

@@ -51,6 +51,28 @@ export type GeneratableField =
 
 type FieldGenerationInput = Pick<ProjectData, 'name' | 'novelConfig' | 'aiSources'>
 
+/**
+ * 这次字段生成想要什么。
+ *
+ * `fill`（默认）= 按作者已有的设定把这一格补出来。
+ * `brainstorm`  = 作者还没有想法，先给出几个可选方向。
+ *
+ * ## 为什么要区分
+ *
+ * 「核心大纲」这一格原来只有 `fill`：AI 按「已有配置」写。
+ * 而作者真正卡住的时刻是**还没有任何想法**——那时点「AI 生成」，
+ * 模型只能从类型和篇幅里编，编出来的东西既不基于作者意图，也不该被当成定稿。
+ *
+ * 更关键的是链路顺序：脑洞类 Skill 绑在架构页「故事前提」（`generate-core-seed`），
+ * 而进入架构页需要预设 `guardArchitectureGeneration` 通过，
+ * 那个守卫要求核心大纲 / 主角人设 / 世界观至少有一项非空。
+ * 于是「我完全没想法」的作者走不进链路，脑洞能力在他最需要时不可用。
+ *
+ * 把 `brainstorm` 放回设定页第一格，作者的起点才是对的：
+ * 不知道写什么 → 让 AI 给几个方向 → 选中一个 → 成为核心大纲 → 往上走。
+ */
+export type FieldGenerationIntent = 'fill' | 'brainstorm'
+
 const FIELD_OPERATIONS = {
   coreOutline: 'generate-field:core-outline',
   worldSetting: 'generate-field:world-setting',
@@ -82,6 +104,8 @@ export class GenerateFieldCommand extends BaseWorkflowCommand<string> {
   constructor(
     private fieldKey: GeneratableField,
     generationDependencies?: WorkflowGenerationRuntimeDependencies,
+    /** 缺省 `fill`：按已有设定补全这一格。 */
+    private readonly intent: FieldGenerationIntent = 'fill',
   ) {
     super(generationDependencies)
   }
@@ -146,7 +170,9 @@ export class GenerateFieldCommand extends BaseWorkflowCommand<string> {
     const prompt = renderPrompt(template, {
       existing_config: contextSummary,
       field_label: promptLanguageText(writingLanguage, labelPair[0], labelPair[1]),
-      field_requirements: this.fieldRequirements(config, writingLanguage, Boolean(guidanceSkillName)),
+      field_requirements: this.intent === 'brainstorm'
+        ? this.brainstormRequirements(writingLanguage)
+        : this.fieldRequirements(config, writingLanguage, Boolean(guidanceSkillName)),
     }, writingLanguage)
     const systemPrompt = composePromptSystemRole(template, writingLanguage)
 
@@ -459,6 +485,53 @@ export class GenerateFieldCommand extends BaseWorkflowCommand<string> {
    * `contractWithSkill` 只给两个角色字段用：它们的数量与详细度本来就在代码里写死
    * （「2–4 位」「一段」），绑了 Skill 后要以 Skill 为准，不能再用「段」暗示可以写短。
    */
+  /**
+   * 「我还没想法，给我几个方向」时使用的字段要求。
+   *
+   * 与 `fill` 的差别是**产物形状不同**：
+   *
+   *   fill       直接产出这一格的内容（一段 150 字以上的大纲）
+   *   brainstorm 产出 3–5 个**互不相同的方向**，每个方向自带一句话内核 + 两三句展开
+   *
+   * 为什么不允许它直接写成草稿：作者此刻还没有决定要写什么。
+   * 直接给一段成稿会让他以为「AI 已经替我定了」，而真正该发生的是
+   * 「我看到几个选项，挑一个再往下走」。
+   *
+   * 输出保持纯文本（这一步的 output 是 `visible-text`，不做 JSON 解析），
+   * 作者选中后手动粘贴进核心大纲——那里本来就有「AI 生成会替换」的确认流程。
+   */
+  private brainstormRequirements(writingLanguage: WritingLanguage): string {
+    return promptLanguageText(
+      writingLanguage,
+      [
+        '这一格现在是**起方向**，不是写定稿。作者还没有决定要写什么故事。',
+        '请给出 3–5 个**明显不同**的方向，每个方向包含：',
+        '1. 一句话内核（不超过 30 字，要能当书名的注脚）',
+        '2. 两三句展开：主角是谁、开局困境是什么、最核心的那个冲突',
+        '3. 一个「为什么它和另外几个不一样」的区分点',
+        '',
+        '要求：',
+        '- 方向之间要在**题材套路**或**冲突类型**上真的不同，不要只是换名字',
+        '- 结合已填的类型、目标读者与篇幅；空着的就自己判断并说明依据',
+        '- 不要写成完整大纲，不要写章节标题，不要分「第一幕第二幕」',
+        '- 末尾用一句话提示：选定一个后把它写进核心大纲，再点「AI 生成」按它补全其余设定',
+      ].join('\n'),
+      [
+        'This step generates **candidate directions**, not a finished outline. The author has not decided what story to write yet.',
+        'Offer 3–5 **clearly different** directions. For each:',
+        '1. A one-line core in under 30 words that could sit under the title.',
+        '2. Two or three sentences: who the protagonist is, the opening predicament, and the central conflict.',
+        '3. One distinguishing point explaining how it differs from the others.',
+        '',
+        'Rules:',
+        '- The directions must differ in genre convention or conflict type, not merely in names.',
+        '- Use the filled genre, audience, and length; where those are empty, decide and say why.',
+        '- Do not write a full outline, chapter titles, or act structure.',
+        '- End with one line: pick a direction, write it into the core outline, then generate again to fill the rest.',
+      ].join('\n'),
+    )
+  }
+
   private fieldRequirements(
     config: NovelConfig,
     writingLanguage: WritingLanguage,

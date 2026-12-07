@@ -1329,7 +1329,7 @@ export default function SkillSettings() {
                           * 只用 kind === 'guidance' 时显示一次，避免两行重复。
                           */}
                         {kind === 'guidance' && purpose === 'generate-plot-architecture' && (
-                          <p className="text-[0.68rem] leading-4 text-[var(--color-warn-text,#a5641a)]" data-legacy-purpose>
+                          <p className="text-[0.68rem] leading-4 text-[var(--warn)]" data-legacy-purpose>
                             {text(
                               '新书的情节大纲走下面那一格「情节大纲续写」。这一格只对旧版整批生成生效，绑在这里可能看不到变化。',
                               'New books generate the plot outline through “Plot outline continuation” below. This slot only applies to the legacy batch path, so binding here may appear to do nothing.',

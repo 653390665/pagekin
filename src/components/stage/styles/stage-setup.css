@@ -121,6 +121,64 @@
   color: var(--ink-3);
 }
 
+/* 「我还没想法」的候选面板：先给方向，不写进字段。 */
+.stage-setup-brainstorm {
+  margin-top: var(--s-3);
+  padding: var(--s-3);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.stage-setup-brainstorm-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--fs-12);
+  color: var(--ink-2);
+}
+
+.stage-setup-brainstorm-hint {
+  margin: var(--s-2) 0 0;
+  font-size: var(--fs-12);
+  color: var(--ink-3);
+}
+
+.stage-setup-brainstorm-list {
+  margin: var(--s-3) 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.stage-setup-brainstorm-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+  padding-top: var(--s-3);
+  border-top: 1px dashed var(--rule);
+}
+
+.stage-setup-brainstorm-item:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* 候选正文保留模型的分行，但不能撑破布局。 */
+.stage-setup-brainstorm-text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-family: inherit;
+  font-size: var(--fs-13);
+  line-height: 1.6;
+  color: var(--ink-2);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 .stage-shell .stage-setup-ai {
   color: var(--accent);
 }

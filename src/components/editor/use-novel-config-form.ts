@@ -8,7 +8,7 @@ import { currentInterfaceLocale, useLocaleStore } from '../../stores/locale-stor
 import type { NovelConfig, ProjectData } from '../../shared/ipc-channels'
 import { resolveWritingLanguage } from '../../shared/writing-language'
 import { freezeWritingSkillsSnapshot } from '../../services/agent/writing-skill-bindings'
-import type { GeneratableField } from '../../services/workflows/commands/generate-field.command'
+import type { GeneratableField, FieldGenerationIntent } from '../../services/workflows/commands/generate-field.command'
 import { randomUUID } from '../../utils/id'
 import {
   captureProjectSession,
@@ -50,6 +50,16 @@ export function useNovelConfigForm(projectKey: string) {
   const [generateSession, setGenerateSession] = useState<ReturnType<typeof captureProjectSession>>(null)
   const [generatingField, setGeneratingField] = useState<GeneratableField | null>(null)
   const [generateError, setGenerateError] = useState<{ field: GeneratableField; message: string } | null>(null)
+  /**
+   * 「我还没想法」的候选结果。
+   *
+   * 与 `generateError` 一样是这一格的临时状态，不落库：
+   * 候选是**选项**，不是已确认的内容。作者选定之后才写进核心大纲。
+   *
+   * 不直接写进字段的理由：那一刻作者还没决定写什么。自动填入会让他以为
+   * 「AI 已经替我定了」，而这一步真正该发生的是「我看到几个方向，挑一个」。
+   */
+  const [brainstormResult, setBrainstormResult] = useState<{ field: GeneratableField; text: string } | null>(null)
 
   const projectMatches = currentProject?.path === projectKey
   const config = projectMatches ? currentProject.novelConfig : null
@@ -118,7 +128,7 @@ export function useNovelConfigForm(projectKey: string) {
     setShowGenerateConfig(true)
   }
 
-  const generateField = async (fieldKey: GeneratableField) => {
+  const generateField = async (fieldKey: GeneratableField, intent: FieldGenerationIntent = 'fill') => {
     const projectSession = captureProjectSession(currentProject)
     if (!projectSession || !isProjectSessionPath(projectSession, projectKey)) return
     if (!routeModelId(`generate-field:${fieldKey}`)) {
@@ -129,10 +139,11 @@ export function useNovelConfigForm(projectKey: string) {
 
     setGeneratingField(fieldKey)
     setGenerateError(null)
+    if (intent === 'brainstorm') setBrainstormResult(null)
     try {
       const { GenerateFieldCommand } = await import('../../services/workflows/commands/generate-field.command')
       if (!isProjectSessionCurrent(projectSession)) return
-      const cmd = new GenerateFieldCommand(fieldKey)
+      const cmd = new GenerateFieldCommand(fieldKey, undefined, intent)
       // 这一步绑的 Skill 必须随 context 一起冻结进来。
       // `callLLM` 的 `writingSkill: true` 读的是 `context.writingSkills`，
       // 少了它，作者在字段旁选的那份 Skill 会被静默忽略——绑了等于没绑。
@@ -146,7 +157,7 @@ export function useNovelConfigForm(projectKey: string) {
         [purpose],
       )
       if (!isProjectSessionCurrent(projectSession)) return
-      await cmd.execute({
+      const produced = await cmd.execute({
         step: { id: '', commandId: '', name: '', params: {} },
         context: {
           runId: `config-field:${randomUUID()}`,
@@ -165,6 +176,15 @@ export function useNovelConfigForm(projectKey: string) {
           appendText: () => { },
         },
       })
+      /*
+       * 脑洞的产物是**候选**，不是这一格的内容。
+       *
+       * 直接落库会让作者以为「AI 已经替我定了要写什么」。
+       * 这里只放进预览，作者挑一个再决定要不要写进核心大纲。
+       */
+      if (intent === 'brainstorm' && isProjectSessionCurrent(projectSession) && produced.trim()) {
+        setBrainstormResult({ field: fieldKey, text: produced.trim() })
+      }
     } catch (e) {
       if (!isProjectSessionCurrent(projectSession)) return
       const draftChanged = e instanceof Error && e.message === 'GENERATION_AUTHOR_DRAFT_CHANGED'
@@ -216,6 +236,8 @@ export function useNovelConfigForm(projectKey: string) {
     generatingField,
     generateError,
     generateField,
+    brainstormResult,
+    clearBrainstorm: () => setBrainstormResult(null),
     openGenerateDialog,
     generateDialog,
     applyGeneratedTo,
