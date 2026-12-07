@@ -1,6 +1,7 @@
 import { parsePlanningTargetUnits, planningTargetInstruction, DEFAULT_PLANNING_ACTION_CHAPTERS } from '../../../shared/plot-outline-contract'
 import { adoptedRelationships, type CharacterProposalChoices } from '../../character-proposal-choices'
 import { decodeCharacterIdentityManifest, decodeCharacterDetails, validateCharacterDetail, type CharacterIdentitySlot, type CharacterDetailOutput } from '../../../shared/character-proposal-parser'
+import { extractAuthoredNames } from '../../../shared/authored-names'
 import type { CharacterProposalBatch } from '../../../shared/character-proposal'
 import { defaultCharacterProposalSelections, formatCharacterProposalPreview } from '../character-proposal-preview'
 import type { MainGenerationRunHandle } from '../../generation/generation-runtime'
@@ -1173,6 +1174,20 @@ export class GenerateCharactersCommand extends BaseWorkflowCommand<string> {
     }
 
     const missingValue = promptLanguageText(writingLanguage, '（未填写）', '(not provided)')
+    /*
+     * 作者在设定页写的人，先把名字摘出来。
+     *
+     * 主角/配角档案是一整段自由文本，人名混在外貌、性格、来历里。
+     * 模型面对它时经常漏掉配角、或把地名/栏目标题当成人名。
+     * 摘成结构化清单后，它只需要决定「这些人的叙事职能和关系」。
+     *
+     * 名字来自作者原话，不是模型生成——这正是「档案已经写好，
+     * 名单不要再重编一遍」的意思。
+     */
+    const authoredCastNames = [
+      ...extractAuthoredNames(config.protagonistProfile),
+      ...extractAuthoredNames(config.supportingCharacters),
+    ]
     const manifestContext = {
       premise: premise_result,
       genre: modelFacts.genre,
@@ -1186,6 +1201,16 @@ export class GenerateCharactersCommand extends BaseWorkflowCommand<string> {
       globalGuidance: config.globalGuidance || missingValue,
       stepGuidance: ((context.data.stepGuidance as Record<string, string>) || {}).characters || missingValue,
       referenceWorks: config.referenceWorks || missingValue,
+      /*
+       * 作者档案里点名的人。名字必须原样出现在清单里。
+       *
+       * 与 `existingCharacters` 的区别：
+       *   existingCharacters = 已经建好的角色卡（有 slotId 和关系）
+       *   authoredNames      = 作者刚写进设定页、还没成为角色的名字
+       *
+       * 两者都为空时不加这个键——空数组会让模型以为「作者没写任何人」。
+       */
+      ...(authoredCastNames.length > 0 ? { authoredNames: authoredCastNames } : {}),
       /*
        * 已有角色卡（名字 / 身份 / 关系）。
        *

@@ -74,9 +74,12 @@ keyItems 可为非空字符串或非空字符串数组；recentEvents 可为非�
 ${context}
 
 【身份清单合同】
-只输出 {"slots":[...]}，角色数量不少于 ${minimum}，不设上限；作者设定里点名的人物必须全部列入。每项必须含 slotId、name、role、narrativeDuty、relations；relations 每项含 targetSlotId、relation。slotId 与 targetSlotId 必须是 JSON 字符串；slotId/name 必须唯一，role 仅 protagonist/antagonist/supporting/minor，且至少一个 protagonist；关系只能引用本清单其他 slotId。${context.includes('existingCharacters')
-  ? '\nexistingCharacters 是已存在的角色：name 与 role 原样保留，只补缺的 relations 并新增还没有的人；不得改名、合并或删除。'
-  : ''}`,
+只输出 {"slots":[...]}，角色数量不少于 ${minimum}，不设上限；作者设定里点名的人物必须全部列入。每项必须含 slotId、name、role、narrativeDuty、relations；relations 每项含 targetSlotId、relation。slotId 与 targetSlotId 必须是 JSON 字符串；slotId/name 必须唯一，role 仅 protagonist/antagonist/supporting/minor，且至少一个 protagonist；关系只能引用本清单其他 slotId。${[
+    context.includes('authoredNames') ? 'authoredNames 里的名字来自作者档案，必须原样成为清单成员。' : '',
+    context.includes('existingCharacters')
+      ? '\nexistingCharacters 是已存在的角色：name 与 role 原样保留，只补缺的 relations 并新增还没有的人；不得改名、合并或删除。'
+      : '',
+  ].join('')}`,
     detailTask: input => `【角色详情上下文】
 ${input.context}
 
@@ -109,9 +112,12 @@ Do not output relationships, schemaVersion, a rendered character map, explanatio
 ${context}
 
 [Identity manifest contract]
-Output {"slots":[...]} only, with at least ${minimum} characters and no upper limit; include every character the author names in the settings. Every item must contain slotId, name, role, narrativeDuty, and relations; every relation must contain targetSlotId and relation. slotId and targetSlotId must be JSON strings; slotId and name must be unique. role must be protagonist, antagonist, supporting, or minor, with at least one protagonist. Relationships may reference only another slotId in this manifest.${context.includes('existingCharacters')
-  ? '\nexistingCharacters already exist: keep their name and role, only fill in missing relations and add people not yet listed; never rename, merge, or drop them.'
-  : ''}`,
+Output {"slots":[...]} only, with at least ${minimum} characters and no upper limit; include every character the author names in the settings. Every item must contain slotId, name, role, narrativeDuty, and relations; every relation must contain targetSlotId and relation. slotId and targetSlotId must be JSON strings; slotId and name must be unique. role must be protagonist, antagonist, supporting, or minor, with at least one protagonist. Relationships may reference only another slotId in this manifest.${[
+      context.includes('authoredNames') ? 'Every name in authoredNames comes from the author profile and must become a slot verbatim.' : '',
+      context.includes('existingCharacters')
+        ? '\nexistingCharacters already exist: keep their name and role, only fill in missing relations and add people not yet listed; never rename, merge, or drop them.'
+        : '',
+    ].join('')}`,
     detailTask: input => `[Character-detail context]
 ${input.context}
 
