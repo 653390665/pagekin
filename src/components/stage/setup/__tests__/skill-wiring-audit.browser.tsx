@@ -506,22 +506,34 @@ describe('B. 架构页四节的候选与绑定键', () => {
     expect(resolveWritingSkillSlot(snapshot, 'generate-plot-architecture')?.slot.guidance?.name).toBe('设置页大纲')
   })
 
-  it('（记录现状）「角色名单」一节没有可绑的候选时，整块选择器消失，也没有一句说明', async () => {
-    // 真实数据里没有任何一份 Skill 声明 character-architecture-manifest（扫 data/prompt-skills 得到 0）
+  it('「角色名单」一节没有专用候选时，不摆空下拉，但说清库里的通用 Skill 会在这一步注入', async () => {
+    // 真实数据里没有任何一份 Skill 声明 character-architecture-manifest（扫 data/prompt-skills 得到 0）。
     mockIpc({
       skills: sectionSkills.filter(s => !s.content.includes('character-architecture-manifest')),
     })
     await mountArchitecture()
 
-    const section = archSection('characters')!
     /*
-     * 没有候选、没绑东西 → 不该出现「选一份 Skill…」下拉（那会让人以为可选）。
-     * 但也不该完全静默（审计发现的缺口：作者无法区分「本来就没有」和「我装漏了」）。
+     * 每次重新查询：React 重渲染会替换节点，挂载时抓到的引用在加载完成后就失效了。
+     * 用旧引用去找 `[data-no-candidate]` 永远是 null。
      */
-    expect(pickerButton(section), '没有候选时不该出现可选入口').toBeUndefined()
-    const note = section.querySelector('[data-no-candidate]')
-    expect(note, '没有候选时应该有一句说明').toBeTruthy()
-    expect(note!.textContent).toContain('没有专门为它写的 Skill')
+    const sectionOf = () => archSection('characters')!
+    /*
+     * 没有**专用**候选时不该摆一个「选一份 Skill…」让人以为有专为这一步写的。
+     *
+     * 但也不能整块静默：内置那几份没有声明 `applies_to`，注入侧对「没声明」
+     * 的语义是每一步都注入——它们在这一步**真的会生效**。
+     * 所以给下拉，但只有「未声明步骤」那一组，并配一句说明。
+     *
+     * 先等库读完：读取期间显示的是「正在读取 Skill 库…」，
+     * 与「读完了、但没有专用候选」是两种不同的状态。
+     */
+    const note = await vi.waitFor(() => {
+      const found = sectionOf().querySelector('[data-no-candidate]')
+      expect(found, '没有专用候选时应该有一句说明').toBeTruthy()
+      return found!
+    })
+    expect(note.textContent).toContain('没有专门为它写的 Skill')
   })
 
   it('「情节大纲」选一份后，写进 writing-skills.json 的是 plot-outline:chapter，界面显示「用「X」」', async () => {

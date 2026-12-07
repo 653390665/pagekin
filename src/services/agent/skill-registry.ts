@@ -90,6 +90,8 @@ function isMissingProjectSkillDirectory(error: unknown): boolean {
 class SkillRegistryImpl {
   private skills: Map<string, LoadedSkill> = new Map()
   private loadTail: Promise<void> = Promise.resolve()
+  /** 同一时刻在途的那一次加载；`loadAllShared` 用它合并并发请求。 */
+  private sharedLoad: Promise<void> | null = null
 
   /** 注册一个 Skill */
   register(skill: LoadedSkill): void {
@@ -123,6 +125,9 @@ class SkillRegistryImpl {
   /** 清空 */
   clear(): void {
     this.skills.clear()
+    // 在途加载完成时会把 `staged` 整体赋给 `this.skills`；若不清掉这个引用，
+    // `clear()` 之后仍可能被那次加载「填回来」，而调用方以为已经清空了。
+    this.sharedLoad = null
   }
 
   /** 从主进程管理的用户 Skill 目录加载，渲染进程不接触 VELA_HOME 路径。 */
@@ -237,6 +242,32 @@ class SkillRegistryImpl {
     const load = this.loadTail.then(() => this.loadAllAtomic())
     this.loadTail = load.catch(() => undefined)
     return load
+  }
+
+  /**
+   * 与 `loadAll` 相同，但**同时发起**的调用共享一次加载。
+   *
+   * `loadAll` 本身就串行排队（`loadTail`），所以同一页上 4 个
+   * `FieldSkillPicker` 同时挂载时会依次跑 4 遍全量加载：
+   * 每遍都是一次「取回 121 份 Skill 全文」的 IPC 往返，外加反序列化与解析。
+   * 结果是先挂载的几格已经有内容、最后那一格还是空白——
+   * 作者看到「这一节没有 Skill 入口，另外三节有」，像是坏了一半。
+   *
+   * 这里只合并**同一时刻**的在途请求：先到的那次真正去读，
+   * 其余等它完成。挂载时间相隔较远（如切换页面、装完 Skill 再回来）
+   * 仍然各读一次，能看到新装的东西。
+   *
+   * 不改 `loadAll` 本身：需要「强制重读」的调用方（装/卸 Skill 之后）
+   * 仍应拿到一次真正的读取。
+   */
+  loadAllShared(): Promise<void> {
+    if (this.sharedLoad) return this.sharedLoad
+    const load = this.loadAll()
+    const tracked = load.finally(() => {
+      if (this.sharedLoad === tracked) this.sharedLoad = null
+    })
+    this.sharedLoad = tracked
+    return tracked
   }
 
   private async loadAllAtomic(): Promise<void> {

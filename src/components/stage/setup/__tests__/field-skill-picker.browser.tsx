@@ -3,6 +3,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { useLocaleStore } from '../../../../stores/locale-store'
 import { useProjectStore } from '../../../../stores/project-store'
+import { skillRegistry, parseSkillMd } from '../../../../services/agent/skill-registry'
 import { FieldSkillPicker } from '../FieldSkillPicker'
 
 /**
@@ -127,6 +128,23 @@ describe('设定页字段级 Skill 选择器', () => {
       if (channel === 'fs:check-exists') return false
       return { success: true }
     })
+    /*
+     * 必须把内置那 7 份也挡掉。
+     *
+     * 它们没有声明 `applies_to`，而注入侧对「没声明」的语义是**每一步都注入**。
+     * 所以它们是真候选，会出现在下拉里（单独一组）。这条测的是
+     * 「连通用候选都没有」那种情况——真实库里只有作者把内置也剔掉才会遇到。
+     */
+    vi.spyOn(skillRegistry, 'listAll').mockReturnValue([
+      parseSkillMd(
+        '---\nname: elsewhere\ndescription: Declares another step\nlanguage: bilingual\nstage: planning\nkind: guidance\napplies_to: [chapter-draft]\n---\nDraft only.',
+        'elsewhere',
+        'user',
+        'managed://skills/elsewhere',
+        'managed://skills/elsewhere/SKILL.md',
+      )!,
+    ])
+
     mount('generate-field-core-outline')
     await vi.waitFor(() => expect(invoke).toHaveBeenCalled())
     await act(async () => { await Promise.resolve() })
@@ -136,6 +154,45 @@ describe('设定页字段级 Skill 选择器', () => {
     expect(note!.textContent).toContain('没有专门为它写的 Skill')
     // 但不能给一个选不了东西的下拉
     expect(container?.querySelector('select')).toBeNull()
+  })
+
+  it('未声明步骤的通用 Skill 单独一组出现在下拉里，并说明它会在每一步注入', async () => {
+    /*
+     * 这一条记录的是「页面内与设置页同一套判据」这条决定。
+     *
+     * 7 份内置 Skill 没有声明 `applies_to`。注入侧对「没声明」的处理是
+     * **每一步都注入**，所以它们在这一格真的会生效。
+     *
+     * 旧文案说「库里已有的都没有声明适用这一格，绑上去会被跳过」——那是**假的**。
+     * 但直接把它们混进主列表又会让字段格变回「一份本格专用 + 七份内置」的搜索题。
+     * 折中：单独一组、名字里写清后果。
+     */
+    invoke.mockImplementation(async (channel: string) => {
+      if (channel === 'skills:list-user') return [
+        userSkill('world-only', 'World only', ['applies_to: [generate-field-world-setting]']),
+      ]
+      if (channel === 'fs:list-dir') return []
+      if (channel === 'fs:check-exists') return false
+      return { success: true }
+    })
+    const universal = parseSkillMd(
+      '---\nname: generic-craft\ndescription: General craft\nlanguage: bilingual\nstage: planning\nkind: guidance\n---\nGeneral.',
+      'generic-craft',
+      'user',
+      'managed://skills/generic-craft',
+      'managed://skills/generic-craft/SKILL.md',
+    )!
+    vi.spyOn(skillRegistry, 'listAll').mockReturnValue([universal])
+
+    mount('generate-field-core-outline')
+    await clickButtonContaining('选一份 Skill')
+    const select = await selectAfterOpen()
+
+    const groups = [...select.querySelectorAll('optgroup')].map(g => g.getAttribute('label') ?? '')
+    expect(groups.join(' '), '通用 Skill 应该单独一组并说明会在每一步注入').toContain('绑上会注入到每一步')
+    expect([...select.querySelectorAll('option')].map(o => o.textContent)).toContain('generic-craft')
+    // 具体措辞：文案说的是「为它写的」，不是「为这一格写的」。
+    expect(container?.textContent).toContain('没有专门为它写的 Skill')
   })
 
   /* 只有一个候选 → 是/否开关，不是下拉。下拉会让它看起来像有得选。 */
@@ -148,6 +205,18 @@ describe('设定页字段级 Skill 选择器', () => {
       if (channel === 'fs:check-exists') return false
       return { success: true }
     })
+    // 勾选框的前提是「没有别的可选」。内置那 7 份通用 Skill 会被算作可选，
+    // 所以这里也要挡掉，才能测到「只有一个精确匹配」这条分支。
+    vi.spyOn(skillRegistry, 'listAll').mockReturnValue([
+      parseSkillMd(
+        '---\nname: world-conflict\ndisplay_name: World conflict\ndescription: World conflict\nlanguage: bilingual\nstage: planning\nkind: guidance\napplies_to: [generate-field-world-setting]\n---\nWorld.',
+        'world-conflict',
+        'user',
+        'managed://skills/world-conflict',
+        'managed://skills/world-conflict/SKILL.md',
+      )!,
+    ])
+
     mount('generate-field-world-setting')
     await vi.waitFor(() => expect(container?.textContent).toContain('用「World conflict」'))
     expect(container?.querySelector('input[type="checkbox"]')).not.toBeNull()

@@ -4,6 +4,8 @@ import type { ProjectSessionContext } from '../../shared/ipc-channels'
 import { projectSessionContextFromProject } from '../../shared/project-session-context'
 import { SegmentedControl } from '../ui/SegmentedControl'
 import {
+  BINDING_UI_LIVES_ELSEWHERE,
+  EMPTY_SLOT_BINDABLE,
   MAX_WRITING_SKILL_BYTES,
   WRITING_SKILL_PURPOSES,
   WRITING_SKILL_STAGES,
@@ -94,19 +96,11 @@ export const WRITING_SKILL_SLOT_COUNT = WRITING_SKILL_PURPOSES.length * 2
 /**
  * 绑定入口不在这张设置页上的注入点。
  *
- * `generate-field-*` 那几格是设定页每个字段的「AI 生成」，入口放在字段本人旁边
- * （`FieldSkillPicker`）。设置页不列它们，计数也不算它们。
- * 测试与组件共用这一份，避免两边各写一个数字。
+ * 定义在 `shared/writing-skills.ts`：设定页/架构页/蓝图页的 `FieldSkillPicker`
+ * 也读同一份，否则会出现「设置页排除了、页面内照旧渲染」或反过来——
+ * 那正是「核心大纲」两处都能绑的成因。
  */
-export const BINDING_UI_LIVES_ELSEWHERE: ReadonlySet<WritingSkillPurpose> = new Set<WritingSkillPurpose>([
-  'generate-field',
-  'generate-field-supporting-characters',
-  'generate-field-protagonist-profile',
-  'generate-field-world-setting',
-  'generate-field-golden-finger',
-  'generate-field-writing-style',
-  'generate-field-global-guidance',
-])
+export { BINDING_UI_LIVES_ELSEWHERE }
 
 /** 这张设置页上真正渲染的槽位数（注入点 × 2，排除入口不在这里的）。 */
 export const VISIBLE_WRITING_SKILL_SLOT_COUNT =
@@ -133,19 +127,6 @@ function purposeCopy(text: (zhCN: string, enUS: string) => string, purpose: Writ
   const copy = PURPOSE_COPY[purpose]
   return text(copy[0], copy[1])
 }
-
-/**
- * 这些注入点**本来就能绑**，只是已装的 Skill 没声明适用。
- *
- * 把它们和「设计上就没有候选」的步骤（全局配置、角色清单）区别对待：
- * 后者摆一个 disabled 的框是对的，前者必须给可用的下拉，否则用户看到
- * 「没有适用的 Skill」就再也绑不上——而绑上其实会生效。
- */
-const EMPTY_SLOT_BINDABLE = new Set<WritingSkillPurpose>([
-  'generate-field',
-  'import-inference',
-  'import-chapter-blueprints',
-])
 
 /**
  * 一个注入点没有候选时，说清**为什么**。

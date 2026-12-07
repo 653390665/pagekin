@@ -121,6 +121,48 @@ const PURPOSE_STAGE: Readonly<Record<WritingSkillPurpose, WritingSkillStage>> = 
   'generate-field-core-outline': 'planning',
 }
 
+/**
+ * 绑定入口**不**在「设置 → 写作 Skills」的注入点。
+ *
+ * `generate-field-*` 那几格是设定页每个字段的「AI 生成」，入口放在字段本人旁边
+ * （`FieldSkillPicker`）。设置页不列它们，计数也不算它们。
+ *
+ * 判据是「有没有更近的界面位置」，不是「重不重要」：同一件事若两处都能绑，
+ * 作者会在 A 处绑完、到 B 处发现显示「不启用」，从而以为配置丢了。
+ * 所以每种能力只能有一个编辑入口，其余位置只显示当前值。
+ *
+ * 两个使用方（设置页的可见清单、页面内的选择器）都读这一份，
+ * 避免一边排除、一边照旧渲染。
+ */
+export const BINDING_UI_LIVES_ELSEWHERE: ReadonlySet<WritingSkillPurpose> = new Set<WritingSkillPurpose>([
+  'generate-field',
+  'generate-field-supporting-characters',
+  'generate-field-protagonist-profile',
+  'generate-field-world-setting',
+  'generate-field-golden-finger',
+  'generate-field-writing-style',
+  'generate-field-global-guidance',
+  // 核心大纲：设定页「核心大纲」那一节有 FieldSkillPicker。
+  // 这一格曾经漏登记——设定页和设置页同时列着它，两边都能改同一个键。
+  'generate-field-core-outline',
+])
+
+/**
+ * 这些注入点**本来就能绑**，只是已装的 Skill 可能没声明适用。
+ *
+ * 与「设计上就没有候选」的步骤（全局配置、角色清单）区别对待：
+ * 后者摆一个 disabled 的框是对的，前者必须给可用的下拉——否则作者看到
+ * 「没有适用的 Skill」就再也绑不上，而绑上其实会生效。
+ *
+ * 单字段重算与导入反推都是**分析/整理型任务**：作者自己写的 Skill 往往
+ * 不会声明这些冷门注入点，但它们绑上去确实会注入。
+ */
+export const EMPTY_SLOT_BINDABLE: ReadonlySet<WritingSkillPurpose> = new Set<WritingSkillPurpose>([
+  'generate-field',
+  'import-inference',
+  'import-chapter-blueprints',
+])
+
 /** 注入点属于哪个写作阶段。绑定文件 v1/v2 只有阶段，迁移时按它展开。 */
 export function writingSkillStageOfPurpose(purpose: WritingSkillPurpose): WritingSkillStage {
   return PURPOSE_STAGE[purpose]
