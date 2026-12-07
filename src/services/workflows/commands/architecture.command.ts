@@ -1109,6 +1109,69 @@ export class GenerateCharactersCommand extends BaseWorkflowCommand<string> {
 
     callbacks.log(text('生成角色名单...', 'Generating the cast...'))
 
+    /*
+     * 已有角色卡：重新生成名单时必须让模型看到，否则它从零编一批新人，
+     * 作者之前建好、改过、补过关系的卡就变成孤儿。
+     *
+     * 只取「名字 / 身份 / 关系」这三项——名单这一步要决定的正是这三件事。
+     * 完整档案（外貌/性格/能力/来历）属于「角色详情」那一步，放进来只会
+     * 挤占预算，而且会让模型以为要照抄整份档案。
+     *
+     * 读失败不阻断：没有角色卡是常态（第一次生成），
+     * 而读不出时按「没有」处理比直接报错合理。
+     */
+    const existingCast = await ipc
+      .invokeWithProjectSession(projectSession, 'db:character-roster-read', expectedProjectPath)
+      .catch(() => null)
+    const existingNames = existingCast?.status === 'ready' || existingCast?.status === 'empty'
+      ? existingCast.entries
+        .map((entry, index) => ({
+          /*
+           * 已有角色必须有**确定的 slotId**。
+           *
+           * 身份清单里的关系引用的是 `targetSlotId`，而角色卡里存的是人名。
+           * 只给名字的话，模型要么编一个 slotId，要么把关系全丢掉——
+           * 两种都会让已有角色的关系网断掉。
+           *
+           * 所以这里直接把 slotId 定好，模型只要沿用。
+           */
+          slotId: `slot-${index + 1}`,
+          name: entry.name,
+          role: entry.role,
+          /*
+           * 关系只带「对方是谁 + 什么关系」，与身份清单里的 relations 同一形状。
+           * 不带完整档案：那属于「角色详情」那一步，放进来会挤占预算、
+           * 还会让模型以为要照抄整份档案。
+           */
+          ...(entry.relationships?.length
+            ? {
+              relations: entry.relationships
+                .map(relation => {
+                  /*
+                   * 关系目标也要换成 slotId。找不到对应的人（对方已删除、
+                   * 或名字对不上）就丢掉这一条——留着一个人名当 targetSlotId
+                   * 会让整份清单校验失败。
+                   */
+                  const targetIndex = existingCast.entries.findIndex(
+                    candidate => candidate.name === relation.target,
+                  )
+                  return targetIndex < 0
+                    ? null
+                    : { targetSlotId: `slot-${targetIndex + 1}`, relation: relation.relation }
+                })
+                .filter((relation): relation is { targetSlotId: string; relation: string } => relation !== null),
+            }
+            : {}),
+        }))
+        .filter(entry => entry.name)
+      : []
+    if (existingNames.length > 0) {
+      callbacks.log(text(
+        `已有 ${existingNames.length} 位角色，名单会保留他们、只补缺口`,
+        `${existingNames.length} existing character${existingNames.length === 1 ? '' : 's'} will be kept; the cast only fills gaps`,
+      ))
+    }
+
     const missingValue = promptLanguageText(writingLanguage, '（未填写）', '(not provided)')
     const manifestContext = {
       premise: premise_result,
@@ -1123,6 +1186,13 @@ export class GenerateCharactersCommand extends BaseWorkflowCommand<string> {
       globalGuidance: config.globalGuidance || missingValue,
       stepGuidance: ((context.data.stepGuidance as Record<string, string>) || {}).characters || missingValue,
       referenceWorks: config.referenceWorks || missingValue,
+      /*
+       * 已有角色卡（名字 / 身份 / 关系）。
+       *
+       * 只在这份不为空时出现：第一次生成时这个键不存在，
+       * 模型不会看到「已有角色：（空）」这种会误导它去编的提示。
+       */
+      ...(existingNames.length > 0 ? { existingCharacters: existingNames } : {}),
     }
     const manifestContextJson = JSON.stringify(manifestContext)
     const templateVariables = {

@@ -386,7 +386,14 @@ export function createDirectoryWorkflow(
           if (core.premise && core.premise.length > 50) parts.push(core.premise)
           if (core.charactersArch && core.charactersArch.length > 50) parts.push(core.charactersArch)
           if (core.worldbuilding && core.worldbuilding.length > 50) parts.push(core.worldbuilding)
-          if (core.synopsis && core.synopsis.length > 50) parts.push(core.synopsis)
+          /*
+           * 情节大纲**单独传**，不并进 `architecture`。
+           *
+           * 它要按本次的章节范围裁剪（见 `GenerateDirectoryCommand`），
+           * 而范围在下一个步骤才算出。混在 `architecture` 这段拼接文本里
+           * 就没法单独切——切了就破坏了其它字段的结构。
+           */
+          if (core.synopsis && core.synopsis.length > 50) context.data.plotOutlineText = core.synopsis
           /*
            * 作者配置补在后面。它们的门槛是「非空」而不是 `>50`——
            * 金手指写着「读心」两个字也是关键事实，不该因为短就被丢。

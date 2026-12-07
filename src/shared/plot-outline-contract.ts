@@ -157,8 +157,42 @@ function headings(text: string): { from: number; to: number; index: number; end:
     end: match.index + match[0].length, grouped: !!(match[2] ?? match[4]) || /Chapters\s/iu.test(match[0]) }))
 }
 
-export function validPlotOutlineEntry(text: string, chapter: number): boolean {
-  if (/```|~~~|大纲批次进度|后续概览|Outline batch progress|Later overview/iu.test(text)) return false
+/**
+ * 从整本情节大纲里**只取出指定章节范围**的原文，不做任何重建。
+ *
+ * ## 为什么需要它
+ *
+ * 蓝图生成拿到的是整本 `synopsis`（100 章），而这一次只写第 3–7 章的蓝图。
+ * 模型在读 100 章大纲时，很难把注意力放在「第 5 章到底写了什么」上——
+ * 实测里它经常按整体印象排章，而不是按大纲该章那一段。
+ *
+ * 与 `renderPlotOutlineRange` 的区别：那个函数负责**重建**大纲
+ * （插入新生成的章节、重排标题、补覆盖说明），带确认前缀与格式校验。
+ * 这里只需要**读**——把范围外的内容剪掉，原文一个字都不改。
+ *
+ * ## 认不出来的情况
+ *
+ * 没有章节标题（作者写的是一整段散文）→ 原样返回。
+ * 宁可给整篇，也不要因为解析失败就把大纲丢掉。
+ */
+export function slicePlotOutlineRange(synopsis: string, range: PlotOutlineRange): string {
+  const entries = headings(synopsis)
+  if (!entries.length) return synopsis.trim()
+
+  const inside = entries.filter(entry =>
+    // 一个条目覆盖 from..to（「第 3–5 章」这种合并写法），
+    // 只要它和请求范围有交集就算在内。
+    entry.to >= range.from && entry.from <= range.to)
+  if (!inside.length) return synopsis.trim()
+
+  const first = inside[0]!
+  const last = inside[inside.length - 1]!
+  const lastIndex = entries.indexOf(last)
+  const stop = entries[lastIndex + 1]?.index ?? synopsis.length
+  return synopsis.slice(first.index, stop).trim()
+}
+
+export function validPlotOutlineEntry(text: string, chapter: number): boolean {  if (/```|~~~|大纲批次进度|后续概览|Outline batch progress|Later overview/iu.test(text)) return false
   if (!new RegExp(`^## (?:第${chapter}章|Chapter ${chapter})[:：][\\t ]*\\S[^\\r\\n]*\\r?\\n`, 'iu').test(text.trim())) return false
   const entries = headings(text)
   const heading = entries[0]

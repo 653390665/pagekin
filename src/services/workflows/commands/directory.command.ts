@@ -1,5 +1,5 @@
 import { displayedErrorMessage } from '../../../i18n/app-errors'
-import { parsePlanningTargetUnits, planningTargetInstruction, assertPlanningActionRange, DEFAULT_PLANNING_ACTION_CHAPTERS } from '../../../shared/plot-outline-contract'
+import { parsePlanningTargetUnits, planningTargetInstruction, assertPlanningActionRange, DEFAULT_PLANNING_ACTION_CHAPTERS, slicePlotOutlineRange } from '../../../shared/plot-outline-contract'
 import type { MainGenerationRunHandle } from '../../generation/generation-runtime'
 import {
   BaseWorkflowCommand,
@@ -248,6 +248,16 @@ export class GenerateDirectoryCommand extends BaseWorkflowCommand<ChapterBluepri
     const projectSession = requireWorkflowProjectSession(context)
     const writingLanguage = workflowWritingLanguage(context)
     const architecture = context.data.architecture as string
+    /*
+     * 本次要生成的范围算出来之后，才把情节大纲裁到那一截。
+     *
+     * 整本 100 章大纲一起进 prompt 时，模型很难把注意力放在「第 5 章
+     * 到底写了什么」上——实测里它常按整体印象排章，蓝图和正文于是对不上。
+     * 裁成第 3–7 章之后，这一批蓝图才有明确依据。
+     *
+     * 裁剪只读不改：范围外的原文一个字都不动，认不出结构的原样返回。
+     */
+    const plotOutline = (context.data.plotOutlineText as string | undefined) ?? ''
     const existingBlueprints = (context.data.existingBlueprints || []) as ChapterBlueprint[]
     const { expectedProjectPath, novelConfig } = this.projectSnapshot
     const modelFacts = localizeNovelConfigFacts(novelConfig, writingLanguage)
@@ -301,6 +311,18 @@ export class GenerateDirectoryCommand extends BaseWorkflowCommand<ChapterBluepri
     if (!template) throw new Error(workflowUiText(context, '章节蓝图模板丢失', 'The chapter blueprint template is missing.'))
 
     let activeRange = { startChapter, endChapter }
+    /**
+     * 这一批要用的情节大纲：**只取本批章节那几段**。
+     *
+     * 整本 100 章大纲一起进 prompt 时，模型很难把注意力放在
+     * 「第 5 章到底写了什么」上——实测里它常按整体印象排章，
+     * 蓝图与正文于是对不上。裁到本批范围后，每条蓝图才有明确依据。
+     *
+     * 没有章节结构（作者写的是整段散文）或范围对不上时原样返回：
+     * 宁可给整篇，也不因为解析失败把大纲丢掉。
+     */
+    const outlineForRange = (from: number, to: number) =>
+      plotOutline ? slicePlotOutlineRange(plotOutline, { from, to }) : ''
     const compactTaskFor = (
       item: number,
       validatedPrefix: readonly ChapterBlueprint[],
@@ -309,7 +331,8 @@ export class GenerateDirectoryCommand extends BaseWorkflowCommand<ChapterBluepri
       buildCompactBlueprintTask({
         chapterNumber: item,
         targetUnits,
-        architecture,
+        // 单章任务：只给它自己那一章的大纲。
+        architecture: [outlineForRange(item, item), architecture].filter(Boolean).join('\n\n---\n\n'),
         previous: [...existingBlueprints, ...validatedPrefix],
         totalChapters,
         wordsPerChapter,
@@ -346,7 +369,10 @@ export class GenerateDirectoryCommand extends BaseWorkflowCommand<ChapterBluepri
           ))
           .join('\n')
         const prompt = new DirectoryPromptBuilder(template, writingLanguage)
-          .withNovelArchitecture(architecture)
+          .withNovelArchitecture(
+            // 本批章节的大纲在前，其余架构（前提/角色/世界观/作者配置）在后。
+            [outlineForRange(batchStart, batchEnd), architecture].filter(Boolean).join('\n\n---\n\n'),
+          )
           .withChapterList(chapterList || promptLanguageText(writingLanguage, '（首批生成，尚无前置章节）', '(first batch; no preceding chapters)'))
           .withNumberOfChapters(totalChapters)
           .withN(batchStart)

@@ -1389,7 +1389,7 @@ describe('GenerateCharactersCommand structured roster seam', () => {
       .rejects.toThrow('角色身份清单必须至少包含一个主角')
 
     expect(generateStream).toHaveBeenCalledOnce()
-    expect(domainIpcChannels(invoke)).toEqual(['db:project-core-get'])
+    expect(domainIpcChannels(invoke)).toEqual(['db:project-core-get', 'db:character-roster-read'])
   })
 
   it('fails closed when the manifest stage returns the legacy entries envelope', async () => {
@@ -1418,7 +1418,7 @@ describe('GenerateCharactersCommand structured roster seam', () => {
 
     await expect(command.execute({ step: {}, context, callbacks })).rejects.toThrow('角色身份清单缺少 slots')
     expect(generateStream).toHaveBeenCalledOnce()
-    expect(domainIpcChannels(invoke)).toEqual(['db:project-core-get'])
+    expect(domainIpcChannels(invoke)).toEqual(['db:project-core-get', 'db:character-roster-read'])
   })
 
   it('rejects forged detail relationships so only the manifest can define committed edges', async () => {
@@ -1447,7 +1447,7 @@ describe('GenerateCharactersCommand structured roster seam', () => {
     })
 
     await expect(command.execute({ step: {}, context, callbacks })).rejects.toThrow('角色详情 slotId=slot-1 字段 relationships 不得出现')
-    expect(domainIpcChannels(invoke)).toEqual(['db:project-core-get'])
+    expect(domainIpcChannels(invoke)).toEqual(['db:project-core-get', 'db:character-roster-read'])
   })
 
   it('normalizes a decimal-string initial chapter and preserves the raw candidate without replacing author text', async () => {
@@ -1874,6 +1874,7 @@ describe('GenerateCharactersCommand structured roster seam', () => {
 
     expect(domainIpcChannels(invoke)).toEqual([
       'db:project-core-get',
+      'db:character-roster-read',
       'character-proposal:stage',
     ])
     expect(committedThenCancelledContext.data.characterProposalBatch).toBeDefined()
@@ -2176,7 +2177,7 @@ describe('GenerateCharactersCommand structured roster seam', () => {
     })
     expect(failure).not.toHaveProperty('receipt')
     expect(generateStream).toHaveBeenCalledOnce()
-    expect(domainIpcChannels(invoke)).toEqual(['db:project-core-get'])
+    expect(domainIpcChannels(invoke)).toEqual(['db:project-core-get', 'db:character-roster-read'])
   })
 
   it('repairs one syntactically invalid detail batch before staging the complete proposal', async () => {
@@ -2295,7 +2296,7 @@ describe('GenerateCharactersCommand structured roster seam', () => {
     expect(failure?.message).toContain('code=invalid_output reason=missing_item')
     expect(failure?.message).toContain('purpose=character-architecture-details finishReason=stop')
     expect(generateStream).toHaveBeenCalledTimes(2)
-    expect(domainIpcChannels(invoke)).toEqual(['db:project-core-get'])
+    expect(domainIpcChannels(invoke)).toEqual(['db:project-core-get', 'db:character-roster-read'])
   })
 
   it('trims complete AI character descriptions without deleting their ending before proposal staging', async () => {
@@ -2404,7 +2405,7 @@ describe('GenerateCharactersCommand structured roster seam', () => {
 
       await expect(command.execute({ step: {}, context, callbacks }))
         .rejects.toThrow('角色详情 slotId=slot-1 字段 age 必须是非空文本')
-      expect(domainIpcChannels(invoke)).toEqual(['db:project-core-get'])
+      expect(domainIpcChannels(invoke)).toEqual(['db:project-core-get', 'db:character-roster-read'])
     }
   })
 
@@ -2435,7 +2436,7 @@ describe('GenerateCharactersCommand structured roster seam', () => {
 
         await expect(command.execute({ step: {}, context, callbacks }))
           .rejects.toThrow(`角色详情 slotId=slot-1 字段 currentState.${field} 必须是非空文本`)
-        expect(domainIpcChannels(invoke)).toEqual(['db:project-core-get'])
+        expect(domainIpcChannels(invoke)).toEqual(['db:project-core-get', 'db:character-roster-read'])
       }
     }
   })
@@ -2463,7 +2464,7 @@ describe('GenerateCharactersCommand structured roster seam', () => {
     })
 
     await expect(command.execute({ step: {}, context, callbacks })).rejects.toThrow('角色详情 slotId=slot-1 字段 currentState 必填')
-    expect(domainIpcChannels(invoke)).toEqual(['db:project-core-get'])
+    expect(domainIpcChannels(invoke)).toEqual(['db:project-core-get', 'db:character-roster-read'])
   })
 
   it('fails with the registered code when the provider rejects the character details as too long', async () => {
@@ -2534,7 +2535,7 @@ describe('GenerateCharactersCommand structured roster seam', () => {
       expect.objectContaining({ purpose: 'character-architecture-details:structured-syntax-repair', finishReason: 'stop' }),
       expect.objectContaining({ purpose: 'character-architecture-details', finishReason: 'stop' }),
     ])
-    expect(domainIpcChannels(invoke)).toEqual(['db:project-core-get'])
+    expect(domainIpcChannels(invoke)).toEqual(['db:project-core-get', 'db:character-roster-read'])
   })
 
   it('does not commit a completed model response after the frozen project session has switched', async () => {
@@ -2581,7 +2582,7 @@ describe('GenerateCharactersCommand structured roster seam', () => {
     finishGeneration?.()
 
     await expect(execution).rejects.toThrow('当前项目已切换，架构生成已停止以避免写入错误项目')
-    expect(domainIpcChannels(invoke)).toEqual(['db:project-core-get'])
+    expect(domainIpcChannels(invoke)).toEqual(['db:project-core-get', 'db:character-roster-read'])
   })
 
   it('does not commit when cancellation wins before the roster commit boundary', async () => {
@@ -2629,6 +2630,6 @@ describe('GenerateCharactersCommand structured roster seam', () => {
     finishGeneration?.()
 
     await expect(execution).rejects.toThrow('工作流已取消')
-    expect(domainIpcChannels(invoke)).toEqual(['db:project-core-get'])
+    expect(domainIpcChannels(invoke)).toEqual(['db:project-core-get', 'db:character-roster-read'])
   })
 })
