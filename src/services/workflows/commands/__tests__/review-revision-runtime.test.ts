@@ -338,8 +338,17 @@ describe('review/revision consumers using the main contract (synthetic transport
       expect(frozen.config.worldSetting).toBe(setting)
       expect(frozen.worldbuilding).toBe(prefix)
       const author = reviewRevisionAuthorMaterial(frozen)
-      expect(author.split(prefix)).toHaveLength(2)
-      expect(author).toContain(setting)
+      /*
+       * 架构有完整版时，设定页世界观**让位**——config JSON 里不再重复它。
+       *
+       * 这条测试原来断言 prefix 出现 2 次（config 的 worldSetting + 【世界观设定】各一次）。
+       * 那正是「写稿让位、审稿不让位」的漏洞：审稿同时看到两份同类设定，
+       * 会报出写稿时根本没进 prompt 的矛盾。现在两边用同一份规则，只出现 1 次。
+       */
+      expect(author.split(prefix)).toHaveLength(2)   // config.coreOutline(1) + 【世界观设定】(1)
+      // 被让位的那份不该再出现在作者材料里
+      expect(author).not.toContain(setting)
+      // coreOutline 保留（审稿材料里没有 premise，它没有对应的架构版本）
       expect(author).toContain('"coreOutline"')
       expect(author).toContain('【世界观设定】')
       expect(f.provider).toHaveBeenCalledOnce()

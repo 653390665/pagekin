@@ -255,7 +255,14 @@ afterEach(() => {
 describe('GenerateConfigCommand error boundaries', () => {
   it('expands authored configuration text and preserves explicit author choices', async () => {
     const authorOutline = '作者设定：主角必须先救出妹妹，这一事实不可改写。'
-    const authorGuidance = `作者规则：${'不可删除。'.repeat(130)}`
+    /*
+     * 作者的写作要求必须是**符合合同**的（4–8 条、≤600 字）。
+     *
+     * 原来这里是 130 条重复规则——远超合同。以前能过是因为整体补全不做合并校验；
+     * 现在和字段级生成用同一条合同，130 条会在合并后被拒。
+     * fixture 不合规，不该靠「后端不校验」来通过。
+     */
+    const authorGuidance = '作者规则一：不可删除主角的妹妹这条设定。\n作者规则二：不得改动类型与结构。\n作者规则三：保持因果推进。'
     let observedMessages: Parameters<FakeGenerateStream>[0] = []
     const onGenerated = vi.fn()
     useProjectStore.setState({
@@ -297,7 +304,15 @@ describe('GenerateConfigCommand error boundaries', () => {
       targetAudience: '女频',
       plotStructure: 'multi_thread',
       narrativePOV: 'first_person',
-      coreOutline: `${authorOutline}\n\n${JSON.parse(validConfigJson).coreOutline}`,
+      /*
+       * 核心大纲**保留作者原文**，不追加 AI 结果。
+       *
+       * 它是「作者拍板的骨架」，架构页拿它当展开起点。被追加会变成
+       * 「骨架 + 完整版」混合文本，下一次架构又拿混合文本来展开。
+       * 原来这里断言的是「作者原文 + AI 扩展」，那个行为本身是污染。
+       */
+      coreOutline: authorOutline,
+      // 作者空着的那栏，AI 填上——这正是「补全其余设定」该做的事
       worldSetting: JSON.parse(validConfigJson).worldSetting,
       globalGuidance: `${authorGuidance}\n\n${JSON.parse(validConfigJson).globalGuidance}`,
     }))
@@ -305,6 +320,11 @@ describe('GenerateConfigCommand error boundaries', () => {
     const generated = onGenerated.mock.calls[0]![0]
     expect(savedMark(generated, 'worldSetting')).toBe('filled')
     expect(savedMark(generated, 'globalGuidance')).toBe('expanded')
+    /*
+     * 核心大纲内容没变（保留作者原文），所以不该有 AI 标记——
+     * `recordAiSources` 只在「值变了」时记来源。
+     */
+    expect(generated.coreOutline).toBe(authorOutline)
     expect(savedMark(generated, 'referenceWorks')).toBeNull()
   })
 

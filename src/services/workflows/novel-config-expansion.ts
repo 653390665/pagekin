@@ -105,8 +105,31 @@ export function mergeExpandedNovelConfig(
   existing: Partial<NovelConfig>,
   generated: Partial<NovelConfig>,
 ): Partial<NovelConfig> {
-  const merged: Partial<NovelConfig> = { ...generated }
+  /*
+   * 「骨架」和「核心大纲」不进补全。
+   *
+   * 它们是**作者的输入**，字段说明写「这里只写骨架，不用写全」，架构页拿它们
+   * 当展开的起点。一旦被追加 AI 的完整版，就变成「骨架 + 完整版」混合文本：
+   * 作者以为在维护输入，其实输入已被产物污染，下一次架构又拿混合文本去展开。
+   *
+   * 但**只在这两栏已有作者内容时才排除**：
+   *   - 作者写了 → 保护它，不追加
+   *   - 作者空着 → 让 AI 填，这正是「补全其余设定」该做的事
+   *
+   * 否则第一次生成配置时（作者全空），这两栏会一个值都拿不到。
+   */
+  const expansionExcluded = new Set<keyof NovelConfig>(
+    (['coreOutline', 'worldSetting'] as const).filter(field => {
+      const authorText = existing[field]
+      return typeof authorText === 'string' && authorText.trim() !== ''
+    }),
+  )
+  const generatedWithoutExcluded = { ...generated }
+  for (const field of expansionExcluded) delete generatedWithoutExcluded[field]
+
+  const merged: Partial<NovelConfig> = { ...generatedWithoutExcluded }
   for (const field of EXPANDABLE_NOVEL_CONFIG_FIELDS) {
+    if (expansionExcluded.has(field)) continue
     merged[field] = preserveAuthorText(existing[field], generated[field])
   }
   for (const field of AUTHOR_CHOICE_FIELDS) {
@@ -114,6 +137,11 @@ export function mergeExpandedNovelConfig(
     if (typeof authorChoice === 'string' && authorChoice.trim()) {
       Object.assign(merged, { [field]: authorChoice })
     }
+  }
+  // 被排除的两栏：作者原文原样保留，AI 结果不写入
+  for (const field of expansionExcluded) {
+    const authorText = existing[field]
+    if (typeof authorText === 'string') Object.assign(merged, { [field]: authorText })
   }
   return merged
 }

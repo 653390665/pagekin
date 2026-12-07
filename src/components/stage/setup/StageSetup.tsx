@@ -24,7 +24,7 @@ import { navigate } from '../../../stores/navigation/navigation-intents'
 import { missingSetup, type SetupField } from '../../../stores/navigation/stage-progress'
 import { useProjectStore } from '../../../stores/project-store'
 import { useWorkflowStore } from '../../../stores/workflow-store'
-import { configFieldsToExpand, startConfigGeneration } from '../../dialogs/config-generation'
+import { configFieldsSkippedByExpansion, configFieldsToExpand, startConfigGeneration } from '../../dialogs/config-generation'
 import { AUDIENCE_EN, GENRE_EN } from '../../editor/novel-config-labels'
 import { NOVEL_GENRES, novelConfigSessionKey, useNovelConfigForm } from '../../editor/use-novel-config-form'
 import { captureProjectSession } from '../../project-session-gate'
@@ -249,6 +249,8 @@ function SetupSession({ projectKey }: { projectKey: string }) {
   const modelMissing = useModelMissing('planning')
   const filling = useWorkflowStore(s => s.activeRuns.some(run => run.type === 'config_generation' && sameProjectPathKey(run.projectPath, projectKey)))
   const [expandFields, setExpandFields] = useState<string[] | null>(null)
+  /** 补全会**跳过**的字段（骨架/核心大纲）——有作者内容时用来说明「这两栏不会动」。 */
+  const [expandSkipped, setExpandSkipped] = useState<string[]>([])
   /**
    * 替换确认：这一栏有作者内容、而这一次生成会整段替换它时，先问一句。
    *
@@ -319,8 +321,21 @@ function SetupSession({ projectKey }: { projectKey: string }) {
   }
   const requestFill = () => {
     const fields = configFieldsToExpand(config, text)
-    if (fields.length > 0) setExpandFields(fields)
-    else startFill()
+    const skipped = configFieldsSkippedByExpansion(config, text)
+    /*
+     * 只要有「会被改动的」或「会被跳过的」，都应该先让作者知道。
+     *
+     * 原来的条件是 `fields.length > 0`。现在骨架和核心大纲不再进补全，
+     * 如果作者只写了这两栏，清单为空 → 直接开跑，什么都不说。
+     * 作者会看到「补全完成」，但那两栏纹丝不动，以为是 bug。
+     */
+    if (fields.length > 0 || skipped.length > 0) {
+      setExpandFields(fields)
+      setExpandSkipped(skipped)
+    } else {
+      setExpandSkipped([])
+      startFill()
+    }
   }
   const requestGenerate = (field: GeneratableField, label: string) => {
     // 书名落在 ProjectData.name，不在 NovelConfig 里，没有「替换这一栏」可言。
@@ -589,19 +604,38 @@ function SetupSession({ projectKey }: { projectKey: string }) {
 
       <InkDialog
         open={expandFields !== null}
-        onOpenChange={next => { if (!next) setExpandFields(null) }}
-        title={text('扩写已有的设定？', 'Expand what you have written?')}
-        description={text('下面这些已经有你写的内容。AI 会保留原文，只在后面补充：', 'These already have your writing. AI keeps it and only adds to it:')}
+        onOpenChange={next => { if (!next) { setExpandFields(null); setExpandSkipped([]) } }}
+        title={text('补全其余设定？', 'Fill in the rest?')}
+        description={expandFields && expandFields.length > 0
+          ? text('下面这些已经有你写的内容。AI 会保留原文，只在后面补充：', 'These already have your writing. AI keeps it and only adds to it:')
+          : text('你写好的那几栏不会被改动，AI 只补空着的部分：', 'What you have written stays as is; AI only fills the blanks:')}
         footer={(
           <>
-            <Button variant="secondary" onClick={() => setExpandFields(null)}>{text('取消', 'Cancel')}</Button>
-            <Button variant="primary" onClick={startFill}>{text('继续扩写', 'Expand')}</Button>
+            <Button variant="secondary" onClick={() => { setExpandFields(null); setExpandSkipped([]) }}>{text('取消', 'Cancel')}</Button>
+            <Button variant="primary" onClick={startFill}>{text('继续补全', 'Continue')}</Button>
           </>
         )}
       >
-        <ul className="stage-setup-expand-list">
-          {expandFields?.map(field => <li key={field}>{field}</li>)}
-        </ul>
+        {expandFields && expandFields.length > 0 && (
+          <ul className="stage-setup-expand-list">
+            {expandFields.map(field => <li key={field}>{field}</li>)}
+          </ul>
+        )}
+        {/*
+          * 「骨架」和「核心大纲」不会被补全。
+          *
+          * 它们是作者的输入（架构页拿它们当展开起点），被追加会变成
+          * 「骨架 + 完整版」混合文本。所以这里要说明——否则作者点了补全、
+          * 发现那两栏没变，会以为是 bug。
+          */}
+        {expandSkipped.length > 0 && (
+          <p className="mt-2 text-[0.72rem] leading-5 text-[var(--color-text-muted)]" data-expand-skipped>
+            {text(
+              `这几栏不会被补全：${expandSkipped.join('、')}。它们是架构展开的起点，保留你写的样子。想重写请用那一栏的「AI 生成」。`,
+              `${expandSkipped.join(', ')} will not be filled — they are the starting points architecture expands from, and are kept as you wrote them. Use that field's “Generate” button to rewrite one.`,
+            )}
+          </p>
+        )}
       </InkDialog>
 
       {/*

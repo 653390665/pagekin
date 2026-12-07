@@ -49,11 +49,22 @@ describe('两条写入路径的语义', () => {
     expect(AI).not.toContain(AUTHOR)
   })
 
-  it('原文非空：底部追加（原文保留在前，新内容接在后）', () => {
-    const merged = mergeExpandedNovelConfig({ worldSetting: AUTHOR }, { worldSetting: AI })
-    expect(merged.worldSetting).toContain(AUTHOR)
-    expect(merged.worldSetting).toContain(AI)
-    expect(merged.worldSetting!.indexOf(AUTHOR)).toBeLessThan(merged.worldSetting!.indexOf(AI))
+  it('原文非空：底部补全对**未排除**的字段追加（原文保留在前）', () => {
+    // 用 protagonistProfile：它不在排除名单里，走真正的追加语义
+    const merged = mergeExpandedNovelConfig({ protagonistProfile: AUTHOR }, { protagonistProfile: AI })
+    expect(merged.protagonistProfile).toContain(AUTHOR)
+    expect(merged.protagonistProfile).toContain(AI)
+    expect(merged.protagonistProfile!.indexOf(AUTHOR)).toBeLessThan(merged.protagonistProfile!.indexOf(AI))
+  })
+
+  it('骨架与核心大纲不走追加：补全不会污染它们', () => {
+    // 这两栏是作者的输入，被 AI 追加会变成「骨架 + 完整版」混合文本
+    const merged = mergeExpandedNovelConfig(
+      { worldSetting: AUTHOR, coreOutline: '作者的核心大纲' },
+      { worldSetting: AI, coreOutline: 'AI 的核心大纲' },
+    )
+    expect(merged.worldSetting).toBe(AUTHOR)
+    expect(merged.coreOutline).toBe('作者的核心大纲')
   })
 
   it('两份名单的差异只体现在「语义不同」的字段上，不是随手写的', () => {

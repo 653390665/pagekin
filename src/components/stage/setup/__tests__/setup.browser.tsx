@@ -348,20 +348,29 @@ describe('设定页', () => {
     const startWorkflow = useWorkflowStore.getState().startWorkflow
     expect(startWorkflow).not.toHaveBeenCalled()
     const dialog = document.querySelector('[role="dialog"]')!
-    expect(dialog.querySelector('h2')?.textContent).toBe('扩写已有的设定？')
-    expect([...dialog.querySelectorAll('li')].map(item => item.textContent)).toEqual(['核心大纲', '世界观 · 骨架'])
+    /*
+     * 骨架和核心大纲不再进补全（它们是架构展开的起点，被追加会变成混合文本），
+     * 但也不能静默——所以弹窗仍然出现，只是说清「这几栏不会被补全」。
+     */
+    expect(dialog.querySelector('h2')?.textContent).toBe('补全其余设定？')
+    expect([...dialog.querySelectorAll('li')]).toHaveLength(0)
+    const skippedNote = dialog.querySelector('[data-expand-skipped]')?.textContent ?? ''
+    expect(skippedNote).toContain('核心大纲')
+    expect(skippedNote).toContain('世界观 · 骨架')
+    expect(skippedNote).toContain('不会被补全')
 
-    await click(byName('继续扩写'))
+    await click(byName('继续补全'))
     expect(startWorkflow).toHaveBeenCalledWith(expect.objectContaining({ type: 'config_generation', projectPath: PATH, projectSession: SESSION }))
     expect(document.querySelector('[role="dialog"]')).toBeNull()
   })
 
-  it('某项设定读出的不是文本时 AI 补全照常走到扩写确认；文风、参考作品有作者内容也列进确认', async () => {
+  it('某项设定读出的不是文本时 AI 补全照常走到补全确认；文风、参考作品有作者内容也列进确认', async () => {
     project({ coreOutline: '雾钟提前一刻响起。', worldSetting: 42 as never, writingStyle: '短句为主。', referenceWorks: '《白鲸》' })
     await mount()
     await click(byName('AI 补全其余设定'))
     const dialog = document.querySelector('[role="dialog"]')!
-    expect([...dialog.querySelectorAll('li')].map(item => item.textContent)).toEqual(['核心大纲', '文风', '参考作品'])
+    // 骨架和核心大纲不在追加清单里；文风、参考作品仍在
+    expect([...dialog.querySelectorAll('li')].map(item => item.textContent)).toEqual(['文风', '参考作品'])
   })
 
   it('设定细则的计数是读屏会播报的状态', async () => {
@@ -370,14 +379,14 @@ describe('设定页', () => {
     expect([...document.querySelectorAll('[role="status"]')].map(node => node.textContent)).toContain('7 项 · 5 项未填')
   })
 
-  it('另一个任务占着设定时 AI 补全不启动，扩写确认留着', async () => {
+  it('另一个任务占着设定时 AI 补全不启动，补全确认留着', async () => {
     project({ coreOutline: '雾钟提前一刻响起。', worldSetting: '旧港以潮汐计时。' })
     useWorkflowStore.setState({ getResourceConflict: () => ({ title: '生成架构' }) } as never)
     await mount()
     await click(byName('AI 补全其余设定'))
-    await click(byName('继续扩写'))
+    await click(byName('继续补全'))
     expect(useWorkflowStore.getState().startWorkflow).not.toHaveBeenCalled()
-    expect(document.querySelector('[role="dialog"] h2')?.textContent).toBe('扩写已有的设定？')
+    expect(document.querySelector('[role="dialog"] h2')?.textContent).toBe('补全其余设定？')
   })
 
   it('没有核心大纲时 AI 补全不可用；没有模型时所有 AI 按钮不可用并给出添加模型的入口', async () => {

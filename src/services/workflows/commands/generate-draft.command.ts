@@ -9,7 +9,7 @@ export { sanitizeDraftText } from '../../../shared/draft-visible-text'
 import { createWorkflowMainGenerationRuntime, type WorkflowMainGenerationRequest } from '../workflow-main-generation'
 import type { MainGenerationRunHandle } from '../../generation/generation-runtime'
 import { formatResourceUri } from '../../../shared/project-paths'
-import { selectAuthoredConfigFacts, type ConfigFactsSource } from '../authored-config-facts'
+import { selectAuthoredConfigFacts, type AuthoredConfigFactsSource as ConfigFactsSource } from '../authored-config-facts'
 import {
   BaseWorkflowCommand,
   injectWritingSkillIntoSession,
@@ -57,6 +57,7 @@ import type { WritingLanguage } from '../../../shared/writing-language'
 import type { FinalizedContinuityProjection } from '../../../shared/finalized-continuity'
 import { chapterThreadTasks, parseChapterThreadTasks, type ChapterThreadTask } from '../../../shared/narrative-thread'
 import { activeNarrativeThreadBlock, listRelevantNarrativeThreads, readCharacterProfiles, threadScheduleNote } from '../chapter-context-readers'
+import { collectMustShowSources, mustShowForChapter } from '../../../shared/chapter-goal-review'
 import { promptLanguageText } from '../../prompt-language'
 import { countDraftUnits, draftTargetUnitRange } from '../../../shared/draft-units'
 import type { RecoveryChapterSource } from '../../../shared/recovery-candidate'
@@ -266,10 +267,26 @@ type WriterChapterInfo = Pick<ChapterInfo,
   | 'suspenseHook'
   | 'userGuidance'
   | 'threadTasks'
->
+> & {
+  /**
+   * 本章「【第N章必现】」的具体要求。
+   *
+   * 这些行本来就在作者文本里（世界观、前提、角色备注），会随材料一起进 prompt。
+   * 但混在三千字世界观中间，模型很容易漏。单独列出来当硬目标，
+   * 与蓝图 keyEvents、线索任务并列——它们是同一类东西：这一章必须写到的事。
+   *
+   * 来源由 `collectMustShowSources` 统一收集，和审稿用同一份，
+   * 避免「写稿没收到、审稿判没写」。
+   */
+  mustShow?: readonly string[]
+}
 
 /** Keep workflow metadata out of both initial and continuation writer prompts. */
-function toWriterChapterInfo(chapterInfo: ChapterInfo, threadTasks: readonly ChapterThreadTask[]): WriterChapterInfo {
+function toWriterChapterInfo(
+  chapterInfo: ChapterInfo,
+  threadTasks: readonly ChapterThreadTask[],
+  mustShow: readonly string[],
+): WriterChapterInfo {
   return {
     chapterNumber: chapterInfo.chapterNumber,
     title: chapterInfo.title,
@@ -280,6 +297,7 @@ function toWriterChapterInfo(chapterInfo: ChapterInfo, threadTasks: readonly Cha
     suspenseHook: chapterInfo.suspenseHook,
     userGuidance: chapterInfo.userGuidance,
     ...(threadTasks.length ? { threadTasks } : {}),
+    ...(mustShow.length ? { mustShow } : {}),
   }
 }
 
@@ -435,6 +453,18 @@ function chapterExecutionContractText(writingLanguage: WritingLanguage, chapterI
     { zhCN: '必需事件', enUS: 'Required events', value: chapterInfo.keyEvents },
     { zhCN: '章节钩子', enUS: 'Chapter hook', value: chapterInfo.suspenseHook },
     { zhCN: '作者本章指导', enUS: 'Author guidance for this chapter', value: chapterInfo.userGuidance },
+    /*
+     * 本章「【第N章必现】」。
+     *
+     * 这些行原本只存在于作者文本（世界观、前提、角色备注）里，随材料一起进 prompt，
+     * 混在几千字中间很容易被漏掉。列进「本章执行合同」当硬目标，
+     * 和必需事件同一级别——它们本来就是同一类东西：这一章不能少的事。
+     */
+    {
+      zhCN: '本章必现',
+      enUS: 'Must appear this chapter',
+      value: chapterInfo.mustShow?.length ? chapterInfo.mustShow.join('；') : undefined,
+    },
   ]
   const threadTasks = threadTaskLines(chapterInfo.threadTasks ?? [])
   const zhItems = [...executionItems.flatMap(item => item.value?.trim() ? [`- ${item.zhCN}: ${item.value}`] : []), ...threadTasks.zhCN].join('\n')
@@ -634,7 +664,37 @@ export class GenerateDraftCommand extends BaseWorkflowCommand {
     const threadTaskSelection = this.resumeHandle
       ? { tasks: (earlyRecovery ? recordedThreadTasks(earlyRecovery.authorInputs) : parseChapterThreadTasks(this.chapterInfo.threadTasks ?? [])) ?? [], leftOut: 0 }
       : chapterThreadTasks(threadsAtStart ?? [], this.chapterInfo.chapterNumber)
-    const writerChapterInfo = toWriterChapterInfo(this.chapterInfo, threadTaskSelection.tasks)
+    /*
+     * 本章「【第N章必现】」。
+     *
+     * 和审稿用同一个收集函数（`collectMustShowSources`），两边看到同一份。
+     * 这解决了一个死循环：作者按角色卡提示把必现写进世界观，
+     * 写稿链路收不到（骨架被架构版让位）、审稿却按它判「没写」。
+     *
+     * **恢复运行不读**：恢复要复用开跑时冻结的材料，多发一次 IPC 会让
+     * 「从原资料快照恢复，不发起新请求」这条保证失效。
+     * 收集失败也不阻断写稿——必现是硬目标，不是前置条件。
+     */
+    const mustShowSources = this.resumeHandle
+      ? null
+      : await ipc
+        .invokeWithProjectSession(projectSession, 'db:project-core-get', expectedProjectPath)
+        .catch(() => null)
+    const mustShow = mustShowSources
+      ? mustShowForChapter(
+        this.chapterInfo.chapterNumber,
+        collectMustShowSources({
+          worldbuilding: mustShowSources.worldbuilding,
+          worldSetting: mustShowSources.worldSetting,
+          premise: mustShowSources.premise,
+          protagonistProfile: novelConfig.protagonistProfile,
+          supportingCharacters: novelConfig.supportingCharacters,
+          // 角色卡备注在这里还没读（要等 characterMaterial），
+          // 但那份内容会随角色材料进 prompt；必现强调部分以自由文本为主。
+        }),
+      )
+      : []
+    const writerChapterInfo = toWriterChapterInfo(this.chapterInfo, threadTaskSelection.tasks, mustShow)
     if (threadTaskSelection.tasks.length > 0) {
       const { tasks, leftOut } = threadTaskSelection
       callbacks.log(uiText(
@@ -717,6 +777,14 @@ export class GenerateDraftCommand extends BaseWorkflowCommand {
       projectSession,
       this.chapterInfo.chapterNumber,
       { coreOutline, worldSetting, goldenFinger, protagonistProfile, supportingCharacters },
+      /*
+       * 角色卡里已有的全部人名。
+       *
+       * 用来判断设定页那两栏自由文本是在「补充卡里没有的人」还是「重复卡里已有的人」。
+       * 只传全部名单、不传「本章选中」——后者取决于蓝图有没有写对名字，
+       * 拿它做仲裁会因为一个拼写错误把作者写的人设整段丢掉。
+       */
+      characterMaterial.rosterNames ?? [],
     )
     const architecture = await this.readArchitecture(
       expectedProjectPath,
@@ -1878,17 +1946,25 @@ ${params.candidate.text}`,
   /**
    * 决定哪些设定页字段算「作者独立事实」。
    *
-   * 判据在 `selectAuthoredConfigFacts` 里，与测试共用同一份实现：
-   * 架构已有对应内容时，设定页那一栏让位。
+   * 判据在 `selectAuthoredConfigFacts` 里，写稿、审稿、修稿共用同一份实现：
+   *   - 架构已有对应内容 → 设定页那一栏让位
+   *   - 角色卡里已有这个人 → 自由文本让位（角色卡是结构化事实）
+   *
+   * 传 `rosterNames` 是为了第二条：不知道卡里有哪些人，就没法判断
+   * 自由文本是在补充还是在重复。
    */
   private async readAuthoredConfigFacts(
     projectPath: string,
     projectSession: ProjectSessionContext,
     _chapterNumber: number,
     config: ConfigFactsSource,
+    rosterNames: readonly string[],
   ): Promise<string[]> {
     const core = await ipc.invokeWithProjectSession(projectSession, 'db:project-core-get', projectPath)
-    return selectAuthoredConfigFacts(core, config)
+    return selectAuthoredConfigFacts(
+      { premise: core?.premise, worldbuilding: core?.worldbuilding, rosterNames },
+      config,
+    ).facts
   }
 
   private async readArchitecture(

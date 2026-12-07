@@ -46,6 +46,71 @@ export function freezeChapterGoals(chapterNumber: number, keyEvents: string | nu
   })
 }
 
+/**
+ * 从**所有作者可写的位置**收集「【第N章必现】」的候选来源。
+ *
+ * ## 为什么需要这个函数
+ *
+ * 这个标记机制原来只从两个地方扫描（`review-revision-context.ts`）：
+ *
+ *   core.worldSetting（设定页「世界观 · 骨架」）
+ *   characters.notes（角色卡备注）
+ *
+ * 而作者能写它的地方远不止这两处，且**写稿一个都不认**：
+ *
+ *   写进「世界观 · 完整版」→ 审稿不看（只扫骨架）
+ *   写进「故事前提」        → 审稿不看
+ *   写进「主角人设」        → 审稿不看
+ *   写进骨架                → 审稿看，但架构生成过完整版后，正文不再注入骨架 → 模型读不到
+ *
+ * 于是作者按角色卡的提示写完，得到的是「写稿没收到、审稿判没写」。
+ *
+ * 现在写稿和审稿都用这一个函数收集，两边看到的是同一份。
+ *
+ * ## 为什么收「所有位置」而不是「正文实际会读的那几处」
+ *
+ * 作者的意图是「这一章必须有这件事」，写在哪儿不该影响它生效。
+ * 收窄到「正文实际读的」会让作者按界面提示写在角色卡备注里却依然失效。
+ * 宁可在收集时宽一点，由 freezeChapterGoals 按章号精确匹配。
+ */
+export function collectMustShowSources(sources: {
+  /** 正文实际使用的世界观（完整版）。作者最可能写在这里。 */
+  worldbuilding?: string | null
+  /** 设定页的骨架。 */
+  worldSetting?: string | null
+  /** 故事前提。 */
+  premise?: string | null
+  /** 主角人设自由文本。 */
+  protagonistProfile?: string | null
+  /** 配角与人设补充自由文本。 */
+  supportingCharacters?: string | null
+  /** 角色卡备注。 */
+  characterNotes?: readonly (string | null | undefined)[]
+}): string[] {
+  return [
+    sources.worldbuilding,
+    sources.worldSetting,
+    sources.premise,
+    sources.protagonistProfile,
+    sources.supportingCharacters,
+    ...(sources.characterNotes ?? []),
+  ].filter((value): value is string => typeof value === 'string' && value.trim() !== '')
+}
+
+/**
+ * 从来源里取出**指定章**的必现要求（只要文本，不要 id）。
+ *
+ * 写稿用它把必现单独列成硬目标；审稿用 `freezeChapterGoals` 把同一份
+ * 冻成带 id 的检查项。两者读的是同一批行，只是用途不同。
+ */
+export function mustShowForChapter(chapterNumber: number, sources: readonly string[]): string[] {
+  const marker = /^\s*【第(\d+)章必现】\s*(\S(?:.*\S)?)\s*$/u
+  return sources.flatMap(source => source.split(/\r?\n/u).flatMap(line => {
+    const match = marker.exec(line)
+    return match && Number(match[1]) === chapterNumber ? [match[2]!] : []
+  }))
+}
+
 const THREAD_GOAL_ID = /^ch\d+:thread:(\d+)$/u
 export function isChapterThreadGoalId(id: string): boolean { return THREAD_GOAL_ID.test(id) }
 export function chapterThreadGoalPlanId(id: string): number | null {

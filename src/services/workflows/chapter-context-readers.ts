@@ -20,6 +20,15 @@ export interface CharacterProfilesRead {
   rosterRevision?: number
   /** 名册读不出或来源待修，text 只是一句说明。 */
   unavailable?: true
+  /**
+   * 名册里**全部**角色的名字（不只是本章选中的那几个）。
+   *
+   * 用途：判断设定页那两栏自由文本是不是在重复卡里已有的人。
+   * 只要自由文本提到的人都在这里，就该让位给卡；提到卡里没有的人，才保留。
+   * 不取「本章选中」是因为那取决于蓝图写没写对名字——用它做仲裁会因为一个
+   * 拼写错误把作者写的人设整段丢掉。
+   */
+  rosterNames: readonly string[]
 }
 
 async function readCharacterTimeline(
@@ -52,7 +61,11 @@ export async function readCharacterProfiles(
   relevantCharacterNames: readonly string[],
   recordedTimeline: CharacterTimelinePromptLines | undefined,
 ): Promise<CharacterProfilesRead> {
-  const unavailable = (text: string, rosterRevision?: number): CharacterProfilesRead => ({ text, timeline: {}, timelineUnits: 0, timelineUnavailable: false, rosterRevision, unavailable: true })
+  const unavailable = (text: string, rosterRevision?: number): CharacterProfilesRead => ({
+    text, timeline: {}, timelineUnits: 0, timelineUnavailable: false, rosterRevision, unavailable: true,
+    // 名册读不出时给空数组：仲裁拿不到名单，自由文本就保留（宁多不少）。
+    rosterNames: [],
+  })
   try {
     const roster = await ipc.invokeWithProjectSession(projectSession, 'db:character-roster-read', projectPath)
     if (roster.status !== 'ready' && roster.status !== 'empty') {
@@ -114,7 +127,12 @@ export async function readCharacterProfiles(
       }
       profiles.push(`${card.name} (${card.role || 'unknown'})${facts.length ? ` | ${facts.join(' | ')}` : ''}`)
     }
-    return { text: profiles.length > 0 ? profiles.join('\n') : '', timeline, timelineUnits, timelineUnavailable: read === null, rosterRevision: roster.revision }
+    return {
+      text: profiles.length > 0 ? profiles.join('\n') : '',
+      timeline, timelineUnits, timelineUnavailable: read === null, rosterRevision: roster.revision,
+      // 全部角色名（不只本章选中的），供「自由文本 vs 角色卡」仲裁用
+      rosterNames: roster.entries.map(entry => entry.name).filter(Boolean),
+    }
   } catch {
     return unavailable(promptLanguageText(
       writingLanguage,

@@ -892,6 +892,26 @@ export class GenerateConfigCommand extends BaseWorkflowCommand<string> {
       ))
     }
     const generatedConfig = mergeExpandedNovelConfig(existingConfig, parsed)
+    /*
+     * 合并后的写作要求要过合同——和字段级生成走同一条规则。
+     *
+     * 字段级生成会校验「旧规则 + 新规则」合并后的结果并拒绝超限；
+     * 而这里原来不校验：作者已有 3 条，AI 再给 8 条，合并成 11 条照写。
+     * 同一个 4–8 条合同，两个入口两种行为。
+     *
+     * 超限时不写回，保留原文，并说清原因——和字段级一致的提示口径。
+     */
+    if (
+      existingConfig.globalGuidance?.trim()
+      && !isGeneratedGlobalGuidanceValid(generatedConfig.globalGuidance ?? '')
+    ) {
+      throw new Error(text(
+        `与已有的写作要求合并后超出合同（${GENERATED_GLOBAL_GUIDANCE_MIN_RULES}–${GENERATED_GLOBAL_GUIDANCE_MAX_RULES} 条，总计不超过 ${GENERATED_GLOBAL_GUIDANCE_MAX_CHARS} 字），配置未应用。`
+          + `请先精简已有的写作要求，或清空后再补全。`,
+        `Merged with the existing guidance it exceeds the contract (${GENERATED_GLOBAL_GUIDANCE_MIN_RULES}–${GENERATED_GLOBAL_GUIDANCE_MAX_RULES} rules, ${GENERATED_GLOBAL_GUIDANCE_MAX_CHARS} chars total), so the configuration was not applied. `
+          + 'Trim the existing guidance first, or clear it and fill again.',
+      ))
+    }
     const aiSources = recordAiSources(existingConfig, expectedSources, generatedConfig)
     const mainOwned = this.requireGenerationExecution().mainOwned
     if (mainOwned) {

@@ -8,6 +8,7 @@ import type { FrozenChapterGoals } from './chapter-goal-review'
 import type { BlueprintForPreflight, ConsistencyFinding } from './consistency-preflight'
 import type { FinalizedContinuityProjection, FinalizedSourceIdentity } from './finalized-continuity'
 import type { HumanConfirmedReviewSnapshot } from './human-confirmed-review'
+import { selectAuthoredConfigFacts } from '../services/workflows/authored-config-facts'
 import type { ReviewCycleRecheckContext } from './review-cycle'
 import { renderHumanConfirmedReviewBrief } from './human-confirmed-review'
 import { writingLanguageText } from './writing-language'
@@ -107,12 +108,55 @@ export function reviewRevisionAiBrief(context: Pick<ReviewRevisionMaterials, 'co
 export function reviewRevisionAuthorMaterial(context: ReviewRevisionMaterials): string {
   const text = (zh: string, en: string) => writingLanguageText(context.writingLanguage, zh, en)
   const snapshot = context.confirmation?.snapshot
+  /*
+   * 作者配置里的两栏要不要保留，走**和正文同一份规则**。
+   *
+   * 原来这里把 config.coreOutline / config.worldSetting / worldbuilding
+   * 三者**全部**塞进材料，只做「前缀完全相同」的去重。
+   * 而正文用 `selectAuthoredConfigFacts`：架构有内容时设定页那栏让位。
+   *
+   * 两条链路口径相反，后果是一个死循环——
+   *   作者在设定页写「这个世界没有魔法」
+   *   架构完整版写「魔法是禁忌但有残留」
+   *   写稿只看到后者 → 按后者写
+   *   审稿同时看到两句 → 报「正文与作者设定矛盾」→ 要求改
+   *   改完下一章又被同一条打回
+   *
+   * 现在两边都调 `selectAuthoredConfigFacts`，审稿也知道「哪份让位」。
+   */
+  const arbitration = selectAuthoredConfigFacts(
+    /*
+     * 审稿材料里没有 premise（它只有 worldbuilding），所以只对世界观这一组仲裁。
+     * 核心大纲在审稿里没有对应的架构版本，保留原样。
+     */
+    { worldbuilding: context.worldbuilding },
+    { coreOutline: context.config.coreOutline, worldSetting: context.config.worldSetting },
+  )
+  /*
+   * 只让位 `worldSetting`。
+   *
+   * 不把 arbitration 整个搬过来，是因为这里还有一层**前缀去重**（`authorText`）：
+   * 当 worldSetting 以 worldbuilding 开头时，它本来就会被降级成
+   * 「与 worldbuilding 前缀相同，见原文」。那层去重是为「同一段文本被贴了两遍」
+   * 服务的，和「架构覆盖作者骨架」是两件事，混在一起会把 coreOutline 也误伤——
+   * 它常常正是 worldSetting 的前缀。
+   */
+  const yieldedFields = new Set(
+    arbitration.yielded.filter(entry => entry.field === 'worldSetting').map(entry => entry.field),
+  )
+
   // Keep each source label, but emit an identical text/prefix only at its longest source.
   // The frozen originals stay intact for recovery and source validation.
+  //
+  // 被让位的 worldSetting 不参与前缀比较：它仍留在 `context.config` 里（冻结原文不能改），
+  // 但既然不再注入，就不能继续当「最长来源」把 coreOutline 和 worldbuilding
+  // 降级成「与它前缀相同」——那会把两份真正要用的内容一起弄没。
   const sources: [string, string | undefined][] = [
-    ['config.worldSetting', context.config.worldSetting],
     ['config.coreOutline', context.config.coreOutline],
     ['worldbuilding', context.worldbuilding],
+    ...(yieldedFields.has('worldSetting')
+      ? []
+      : [['config.worldSetting', context.config.worldSetting] as [string, string | undefined]]),
   ]
   sources.sort((a, b) => (b[1]?.length ?? 0) - (a[1]?.length ?? 0))
   const authorText = (source: string, value: string | undefined) => {
@@ -124,9 +168,14 @@ export function reviewRevisionAuthorMaterial(context: ReviewRevisionMaterials): 
   }
   return [
     text('【作者确认项目配置｜约束而非已发生事实】', '[Author-confirmed project configuration | constraints, not established history]'),
-    JSON.stringify({ ...context.config, ...(context.operation === 'refine-draft' ? { writingStyle: undefined } : {}), globalGuidance: undefined,
-      coreOutline: authorText('config.coreOutline', context.config.coreOutline),
-      worldSetting: authorText('config.worldSetting', context.config.worldSetting) }, null, 2),
+    JSON.stringify({
+      ...context.config,
+      ...(context.operation === 'refine-draft' ? { writingStyle: undefined } : {}),
+      globalGuidance: undefined,
+      // 让位的那两栏不再重复出现在 config JSON 里——它们的内容在【世界观设定】那边
+      coreOutline: yieldedFields.has('coreOutline') ? undefined : authorText('config.coreOutline', context.config.coreOutline),
+      worldSetting: yieldedFields.has('worldSetting') ? undefined : authorText('config.worldSetting', context.config.worldSetting),
+    }, null, 2),
     text('【作者全局创作指导｜约束而非已发生事实】', '[Author global creative guidance | constraints, not established history]'),
     context.config.globalGuidance,
     text('【世界观设定】', '[Worldbuilding]'), authorText('worldbuilding', context.worldbuilding),

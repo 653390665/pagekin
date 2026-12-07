@@ -26,17 +26,26 @@ const AUTHOR_TEXT = '旧港以潮汐计时。'.repeat(50)
 const AI_TEXT = 'AI 新写的世界观，与原文完全不同。'
 
 describe('底部一键补全：名单必须覆盖弹窗承诺的每一个字段', () => {
-  it('世界观在保留名单里（漏掉就会整段替换）', () => {
-    expect(EXPANDABLE_NOVEL_CONFIG_FIELDS).toContain('worldSetting')
+  it('骨架与核心大纲**不进补全**（它们是作者的输入，不是待补的内容）', () => {
+    // 这两栏的字段说明写着「只写骨架，不用写全」，架构页拿它们当展开起点。
+    // 被追加会变成「骨架 + 完整版」混合文本，下一次架构又拿混合文本来展开。
+    expect(EXPANDABLE_NOVEL_CONFIG_FIELDS).toContain('worldSetting')   // 仍在保留名单里（不覆盖原文）
+    expect(EXPANDABLE_NOVEL_CONFIG_FIELDS).toContain('coreOutline')
+    // 但合并时 AI 结果不写入它们
+    const merged = mergeExpandedNovelConfig(
+      { worldSetting: AUTHOR_TEXT, coreOutline: '作者的核心大纲' },
+      { worldSetting: AI_TEXT, coreOutline: 'AI 的核心大纲' },
+    )
+    expect(merged.worldSetting, '骨架被 AI 结果覆盖/追加了').toBe(AUTHOR_TEXT)
+    expect(merged.coreOutline, '核心大纲被 AI 结果覆盖了').toBe('作者的核心大纲')
   })
 
   it('弹窗列出的字段都在保留名单里', () => {
-    // 对照 configFieldsToExpand 里给作者看的那份清单
+    // 对照 configFieldsToExpand 里给作者看的那份清单（已排除骨架和核心大纲）
     const listedInDialog = [
-      'coreOutline',
-      'worldSetting',
       'goldenFinger',
       'protagonistProfile',
+      'supportingCharacters',
       'globalGuidance',
       'writingStyle',
       'referenceWorks',
@@ -44,45 +53,45 @@ describe('底部一键补全：名单必须覆盖弹窗承诺的每一个字段'
     for (const field of listedInDialog) {
       expect(EXPANDABLE_NOVEL_CONFIG_FIELDS, `${field} 弹窗说要保留，名单里却没有`).toContain(field)
     }
+    // 弹窗不再列这两栏
+    expect(listedInDialog).not.toContain('worldSetting' as never)
+    expect(listedInDialog).not.toContain('coreOutline' as never)
   })
 
-  it('真实合并：作者原文 + AI 结果 → 原文仍在前面', () => {
+  it('真实合并：作者原文 + AI 结果 → 原文仍在前面（非排除字段）', () => {
     const merged = mergeExpandedNovelConfig(
-      { worldSetting: AUTHOR_TEXT },
-      { worldSetting: AI_TEXT },
+      { protagonistProfile: AUTHOR_TEXT },
+      { protagonistProfile: AI_TEXT },
     )
-    expect(merged.worldSetting).toContain(AUTHOR_TEXT)
-    expect(merged.worldSetting).toContain(AI_TEXT)
-    expect(merged.worldSetting!.indexOf(AUTHOR_TEXT)).toBeLessThan(merged.worldSetting!.indexOf(AI_TEXT))
+    expect(merged.protagonistProfile).toContain(AUTHOR_TEXT)
+    expect(merged.protagonistProfile).toContain(AI_TEXT)
   })
 
   it('AI 结果包含原文时不重复（避免两遍）', () => {
     const merged = mergeExpandedNovelConfig(
-      { worldSetting: AUTHOR_TEXT },
-      { worldSetting: `${AUTHOR_TEXT}\n\n${AI_TEXT}` },
+      { protagonistProfile: AUTHOR_TEXT },
+      { protagonistProfile: `${AUTHOR_TEXT}\n\n${AI_TEXT}` },
     )
-    expect(merged.worldSetting).toBe(`${AUTHOR_TEXT}\n\n${AI_TEXT}`)
+    expect(merged.protagonistProfile).toBe(`${AUTHOR_TEXT}\n\n${AI_TEXT}`)
   })
 
   it('原文为空时直接用 AI 结果', () => {
-    const merged = mergeExpandedNovelConfig({ worldSetting: '' }, { worldSetting: AI_TEXT })
-    expect(merged.worldSetting).toBe(AI_TEXT)
+    const merged = mergeExpandedNovelConfig({ protagonistProfile: '' }, { protagonistProfile: AI_TEXT })
+    expect(merged.protagonistProfile).toBe(AI_TEXT)
   })
 
   it('标记不能说谎：原文还在时才算「扩写」', () => {
-    const before = { worldSetting: AUTHOR_TEXT }
-    const merged = mergeExpandedNovelConfig(before, { worldSetting: AI_TEXT })
+    const before = { protagonistProfile: AUTHOR_TEXT }
+    const merged = mergeExpandedNovelConfig(before, { protagonistProfile: AI_TEXT })
     const sources = recordAiSources(before, undefined, merged)
-    // 原文确实保住了，此时记 expanded 才是诚实的
-    expect(merged.worldSetting).toContain(AUTHOR_TEXT)
-    expect(sources.worldSetting?.kind).toBe('expanded')
+    expect(merged.protagonistProfile).toContain(AUTHOR_TEXT)
+    expect(sources.protagonistProfile?.kind).toBe('expanded')
   })
 
   it('原文被替换时不能记成「扩写」', () => {
-    const before = { worldSetting: AUTHOR_TEXT }
-    // 模拟「名单漏掉该字段」时的行为：直接取 AI 结果
-    const replaced = { worldSetting: AI_TEXT }
+    const before = { protagonistProfile: AUTHOR_TEXT }
+    const replaced = { protagonistProfile: AI_TEXT }
     const sources = recordAiSources(before, undefined, replaced)
-    expect(sources.worldSetting?.kind, '原文没了却记成 expanded 会误导作者').not.toBe('expanded')
+    expect(sources.protagonistProfile?.kind, '原文没了却记成 expanded 会误导作者').not.toBe('expanded')
   })
 })

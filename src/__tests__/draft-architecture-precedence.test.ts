@@ -2,72 +2,123 @@ import { describe, expect, it } from 'vitest'
 import { selectAuthoredConfigFacts } from '../services/workflows/authored-config-facts'
 
 /**
- * 守「架构有内容时，设定页同名栏让位」这条规则。
+ * 守「谁说了算」这条规则——它是四条链路共用的一份实现。
  *
- * 背景：project_core 里两组列并存——
- *   core_outline / world_setting  作者配置的骨架
- *   premise / worldbuilding       架构产物
+ * 两组仲裁：
  *
- * 正文生成时两边都会注入，而架构通常是设定页的扩写版，
- * 整段不同所以原有去重（只剔除完全相同的段落）失效，
- * 模型会收到两份同类但措辞不同的设定。
+ *   架构 vs 作者配置
+ *     架构有 premise / worldbuilding → 设定页同名栏让位
  *
- * 规则：架构有内容 → 设定页那一栏不再作为独立事实。
+ *   角色卡 vs 作者自由文本
+ *     卡里已经有这个人 → 自由文本让位
+ *     卡里没有这个人 → 自由文本保留（它是唯一来源）
+ *
+ * 第二条是本轮新增。此前两个来源直接拼进同一个 prompt，模型自己挑一个，
+ * 同一项目换个模型就会选出不同版本。
  */
 
 const config = {
   coreOutline: '作者写的核心大纲',
   worldSetting: '作者写的世界观',
   goldenFinger: '金手指',
-  protagonistProfile: '主角档案',
-  supportingCharacters: '配角档案',
+  protagonistProfile: '秦照野，二十一岁，辽东青石镇打杂的孤儿',
+  supportingCharacters: '柳三娘，四十三岁，镇口酒肆的老板娘',
 }
 
 describe('架构优先：同名栏不再重复注入', () => {
-  it('架构为空时，设定页五栏全部注入', () => {
-    expect(selectAuthoredConfigFacts({}, config)).toEqual([
+  it('架构为空、卡里空 → 设定页五栏全部注入', () => {
+    const { facts } = selectAuthoredConfigFacts({}, config)
+    expect(facts).toEqual([
       '作者写的核心大纲',
       '作者写的世界观',
       '金手指',
-      '主角档案',
-      '配角档案',
+      '秦照野，二十一岁，辽东青石镇打杂的孤儿',
+      '柳三娘，四十三岁，镇口酒肆的老板娘',
     ])
   })
 
   it('架构有前提时，设定页核心大纲让位', () => {
-    const facts = selectAuthoredConfigFacts({ premise: '# 故事前提\n\nAI 写的前提' }, config)
+    const { facts, yielded } = selectAuthoredConfigFacts({ premise: '# 故事前提\n\nAI 写的前提' }, config)
     expect(facts).not.toContain('作者写的核心大纲')
-    // 世界观还没生成，仍然保留
     expect(facts).toContain('作者写的世界观')
+    // 让位要留痕：界面上要能回答「我这段为什么没进去」
+    expect(yielded.map(entry => entry.field)).toContain('coreOutline')
   })
 
   it('架构有世界观时，设定页世界观让位', () => {
-    const facts = selectAuthoredConfigFacts({ worldbuilding: '# 世界观\n\nAI 写的世界观' }, config)
+    const { facts } = selectAuthoredConfigFacts({ worldbuilding: '# 世界观\n\nAI 写的世界观' }, config)
     expect(facts).not.toContain('作者写的世界观')
     expect(facts).toContain('作者写的核心大纲')
   })
 
-  it('架构两节都有时，只留没有对应列的三项', () => {
-    expect(selectAuthoredConfigFacts({ premise: 'p', worldbuilding: 'w' }, config)).toEqual([
-      '金手指', '主角档案', '配角档案',
-    ])
-  })
-
-  it('金手指与角色档案始终保留（架构没有对应的列）', () => {
-    const facts = selectAuthoredConfigFacts({ premise: 'p', worldbuilding: 'w' }, config)
+  it('金手指始终保留（架构没有对应的列）', () => {
+    const { facts } = selectAuthoredConfigFacts({ premise: 'p', worldbuilding: 'w' }, config)
     expect(facts).toContain('金手指')
-    expect(facts).toContain('主角档案')
-    expect(facts).toContain('配角档案')
   })
 
   it('空白字符串不算有内容', () => {
-    const facts = selectAuthoredConfigFacts({ premise: '   ', worldbuilding: '' }, config)
+    const { facts } = selectAuthoredConfigFacts({ premise: '   ', worldbuilding: '' }, config)
     expect(facts).toContain('作者写的核心大纲')
     expect(facts).toContain('作者写的世界观')
   })
 
   it('core 读不到时退回设定页全部（不因为一次读取失败就丢作者事实）', () => {
-    expect(selectAuthoredConfigFacts(null, config)).toHaveLength(5)
-    expect(selectAuthoredConfigFacts(undefined, config)).toHaveLength(5)
+    expect(selectAuthoredConfigFacts(null, config).facts).toHaveLength(5)
+    expect(selectAuthoredConfigFacts(undefined, config).facts).toHaveLength(5)
+  })
+})
+
+describe('角色卡优先：卡里已有的人，自由文本让位', () => {
+  it('卡里有「秦照野」→ 主角人设让位', () => {
+    const { facts, yielded } = selectAuthoredConfigFacts(
+      { rosterNames: ['秦照野'] },
+      config,
+    )
+    expect(facts).not.toContain('秦照野，二十一岁，辽东青石镇打杂的孤儿')
+    expect(yielded.find(entry => entry.field === 'protagonistProfile')?.reason).toBe('architecture-wins')
+  })
+
+  it('卡里有「柳三娘」→ 配角档案让位', () => {
+    const { facts } = selectAuthoredConfigFacts(
+      { rosterNames: ['柳三娘'] },
+      config,
+    )
+    expect(facts).not.toContain('柳三娘，四十三岁，镇口酒肆的老板娘')
+  })
+
+  it('卡里没有这个人 → 自由文本保留（它是唯一来源）', () => {
+    const { facts } = selectAuthoredConfigFacts(
+      { rosterNames: ['赵九'] },
+      config,
+    )
+    // 主角和配角都不在卡里，两段都该保留
+    expect(facts).toContain('秦照野，二十一岁，辽东青石镇打杂的孤儿')
+    expect(facts).toContain('柳三娘，四十三岁，镇口酒肆的老板娘')
+  })
+
+  it('自由文本不提到任何人名时也保留（它说的不是卡里那个人）', () => {
+    const { facts } = selectAuthoredConfigFacts(
+      { rosterNames: ['秦照野'] },
+      { protagonistProfile: '一个沉默寡言、左手常年插在袖中的男人' },
+    )
+    expect(facts).toHaveLength(1)
+  })
+
+  it('卡里一个人都没有时，不误伤自由文本', () => {
+    const { facts } = selectAuthoredConfigFacts({ rosterNames: [] }, config)
+    expect(facts).toContain('秦照野，二十一岁，辽东青石镇打杂的孤儿')
+    expect(facts).toContain('柳三娘，四十三岁，镇口酒肆的老板娘')
+  })
+
+  it('两组仲裁互不干扰：架构让位世界观，卡让位主角', () => {
+    const { facts, yielded } = selectAuthoredConfigFacts(
+      { worldbuilding: 'w', rosterNames: ['秦照野'] },
+      config,
+    )
+    expect(facts).not.toContain('作者写的世界观')   // 架构赢
+    expect(facts).not.toContain('秦照野，二十一岁，辽东青石镇打杂的孤儿') // 卡赢
+    expect(facts).toContain('金手指')               // 无人竞争
+    expect(facts).toContain('柳三娘，四十三岁，镇口酒肆的老板娘') // 卡里没有，保留
+    expect(yielded).toHaveLength(2)
   })
 })
