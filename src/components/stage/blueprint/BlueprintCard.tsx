@@ -173,7 +173,14 @@ function Notes({ blueprint, id, onChange }: { blueprint: ChapterBlueprint; id: s
           {text('章节要点', 'Chapter notes')}{' '}
           <em>{blueprint.notesUpdatedAt
             ? text(`定稿后自动生成 · ${sqliteTime(blueprint.notesUpdatedAt).toLocaleDateString(locale)}`, `Generated after finalization · ${sqliteTime(blueprint.notesUpdatedAt).toLocaleDateString(locale)}`)
-            : text('定稿后自动生成，也可以先手写给 AI 参考', 'Generated after finalization; you can also write them first for reference')}</em>
+            /*
+             * 这里的要点**不进正文 prompt**——只用于一致性检查和 Agent 读取。
+             *
+             * 原来写「也可以先手写给 AI 参考」，那是假的：`generate-draft` 和
+             * `chapter-materials` 里 `notes` 命中数为 0。
+             * 作者手写一段以为会影响写稿，实际没有任何作用。
+             */
+            : text('定稿后自动生成；手写只用于一致性检查，不会进入正文提示词', 'Generated after finalization; handwritten notes feed continuity checks only, not the drafting prompt')}</em>
         </label>
         {hasNotes && (
           <Button variant="text" size="sm" aria-label={editingNotes ? text('完成编辑章节要点', 'Finish editing chapter notes') : text('编辑章节要点', 'Edit chapter notes')} onClick={toggle}>

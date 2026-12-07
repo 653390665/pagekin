@@ -39,7 +39,17 @@ export function applyBaselineTables(db: BetterSqlite3.Database): void {
       characters_arch TEXT DEFAULT '',            -- 人物群像网络
       synopsis TEXT DEFAULT '',                   -- 情节总大纲
       -- [系统缓存]
-      character_states TEXT DEFAULT '',           -- 全书角色动态快照
+      -- character_states：**已废弃，不要再用**。
+      --
+      -- 历史：早期用它存「全书角色动态快照」。现在角色状态改由
+      -- character_state_nodes（按章、带 provenance）维护，写稿和审稿都读那里。
+      --
+      -- 现状（已核实）：全仓库没有业务代码读或写它——ProjectCoreRepository.update
+      -- 仍接受这个字段，但只有测试调用 updateCharacterStates，没有任何界面入口。
+      --
+      -- 保留列不删：删列要写迁移、影响旧库兼容，而它现在无害。
+      -- 但**不要**往这里写新数据——写了不会生效，下一个人会以为状态坏了。
+      character_states TEXT DEFAULT '',           -- 已废弃：角色状态改由 character_state_nodes 维护
       plot_tree_snapshot TEXT NOT NULL DEFAULT '',-- 可重建的剧情树派生快照
       created_at TEXT DEFAULT (datetime('now')),
       updated_at TEXT DEFAULT (datetime('now'))
