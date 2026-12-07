@@ -56,6 +56,13 @@ const PURPOSE_COPY: Record<WritingSkillPurpose, readonly [string, string]> = {
   'character-architecture-manifest': ['角色清单', 'Character roster'],
   'character-architecture-details': ['角色详情', 'Character details'],
   'generate-world-building': ['世界观', 'World building'],
+  /*
+   * 这一格在生产里**不可达**——新书的「生成情节大纲」走 plot-outline:chapter
+   * （见 architecture.command.ts 的 mainOwned 分支）。
+   *
+   * 名字保持「情节大纲」不变（改名会连带改 aria-label，破坏既有测试与
+   * 作者的肌肉记忆），改在下面加一行 applicability 说明。
+   */
   'generate-plot-architecture': ['情节大纲', 'Plot outline'],
   'plot-outline:chapter': ['情节大纲续写', 'Plot outline continuation'],
   'chapter-blueprint-directory': ['章纲', 'Chapter blueprints'],
@@ -1333,6 +1340,21 @@ export default function SkillSettings() {
                     ) : (['guidance', 'style'] as const).map(kind => (
                       <div key={kind} className="space-y-1">
                         {renderBindingSelect(purpose, kind, kind === 'guidance' ? guidance : style)}
+                        {/*
+                          * 「情节大纲」这一格在生产里不可达——新书的生成走
+                          * plot-outline:chapter。不说清的话，作者绑完发现
+                          * 「大纲风格没变」，找不到原因。
+                          *
+                          * 只用 kind === 'guidance' 时显示一次，避免两行重复。
+                          */}
+                        {kind === 'guidance' && purpose === 'generate-plot-architecture' && (
+                          <p className="text-[0.68rem] leading-4 text-[var(--color-warn-text,#a5641a)]" data-legacy-purpose>
+                            {text(
+                              '新书的情节大纲走下面那一格「情节大纲续写」。这一格只对旧版整批生成生效，绑在这里可能看不到变化。',
+                              'New books generate the plot outline through “Plot outline continuation” below. This slot only applies to the legacy batch path, so binding here may appear to do nothing.',
+                            )}
+                          </p>
+                        )}
                       </div>
                     ))}
                     {/* 明明能绑、只是库里没声明适用的：给下拉，另配一句说明。 */}

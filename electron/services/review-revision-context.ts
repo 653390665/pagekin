@@ -165,9 +165,42 @@ export function captureReviewRevisionContext(db: Database.Database, request: Pre
         ? `${card.name} (${card.role || 'unknown'}) author state (time-bound to the annotated chapter, not permanent): ${JSON.stringify(fields)}`
         : `${card.name}（${card.role || '未知'}）作者状态（按标注章节理解，非永久约束）: ${JSON.stringify(fields)}`]
     })
+    /*
+     * 角色卡的**静态档案**也要给审稿看。
+     *
+     * 上面 `stateLines` 只有 6 个时间线状态字段（位置/境界/身体/心理/物品/近事），
+     * 而 `appearance` / `personality` / `abilities` / `background` / `motivation`
+     * 这些**不随时间变**的档案，审稿完全看不到。
+     *
+     * 后果：角色卡写「沈砚左眼失明」，正文写「他睁开双眼」——写稿知道这条
+     * （卡里有），审稿看不到，于是不报错。反过来审稿报出的「状态矛盾」
+     * 也可能与卡里的静态设定打架。
+     *
+     * 和写稿用同一批字段（`chapter-context-readers.ts` 的 facts 列表），
+     * 只是这里不带时间线（审稿自己有时点概念）。
+     */
+    const staticLines = authorCards.flatMap(card => {
+      const fields: [string, string | null][] = [
+        ['gender', card.gender],
+        ['age', card.age],
+        ['appearance', card.appearance],
+        ['personality', card.personality],
+        ['background', card.background],
+        ['abilities', card.abilities],
+        ['motivation', card.motivation],
+        ['arc', card.arc],
+        ['notes', card.notes],
+      ]
+      const present = Object.fromEntries(fields.filter(([, value]) => value && String(value).trim()))
+      if (!Object.keys(present).length) return []
+      return [core.writingLanguage === 'en-US'
+        ? `${card.name} (${card.role || 'unknown'}) profile (static facts, not time-bound): ${JSON.stringify(present)}`
+        : `${card.name}（${card.role || '未知'}）档案（静态事实，不随时间变）: ${JSON.stringify(present)}`]
+    })
+    const combinedLines = [...staticLines, ...stateLines]
     return { operation: request.operation, source, sourceHash: textHash(source.content), config,
       writingLanguage: core.writingLanguage, uiLocale: request.uiLocale, authorInputs: structuredClone(request.authorInputs),
-      characterStates: stateLines.join('\n') || (core.writingLanguage === 'en-US' ? '(none)' : '（暂无）'),
+      characterStates: combinedLines.join('\n') || (core.writingLanguage === 'en-US' ? '(none)' : '（暂无）'),
       worldbuilding: core.worldbuilding, history, blueprints, ...(predecessor ? { predecessor } : {}),
       /*
        * 必现目标的来源走共享函数。

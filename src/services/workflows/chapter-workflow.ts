@@ -1,4 +1,5 @@
 import { formatResourceUri } from '../../shared/project-paths'
+import type { WritingLanguage } from '../../shared/writing-language'
 import { canonicalResourceUri, parseResourceUri } from '../../shared/project-paths'
 import { workflowResourceKey, type WorkflowDefinition } from '../../stores/workflow-store'
 import type { DraftMeta } from '../draft-index'
@@ -62,6 +63,10 @@ export interface RefineOnlyParams {
   draftContent: string
   sourceDraft: FrozenDraftSourceIdentity
   userRefinePrompt?: string
+  /** 项目配置的全局写作要求；和项目 prompts 合并后注入，和写稿同一套。 */
+  globalGuidance?: string
+  /** 写作语言，决定项目 prompts 的标题用中文还是英文。 */
+  writingLanguage?: WritingLanguage
 }
 
 export interface RefineFromReviewParams {
@@ -302,6 +307,21 @@ export function createRefineOnlyWorkflow(
         ),
         executor: async (step, context, callbacks) => {
           const { RefineDraftCommand } = await import('./commands/refine-draft.command')
+          /*
+           * 修稿也要读项目专属指导。
+           *
+           * 原来这里只传 `userRefinePrompt`，`mergedGuidance` 缺省为空——
+           * 而写稿会把「全局写作要求 + .ai-novel/prompts/*.md」合并后注入。
+           * 结果：作者在项目 prompts 里写「全书禁用第一人称」，写稿遵守、
+           * 修稿不遵守，修完稿又出现第一人称。
+           */
+          const { readMergedGuidance } = await import('./project-prompts')
+          const projectPromptsGuidance = await readMergedGuidance(
+            frozenParams.projectPath,
+            context.projectSession ?? sourceProjectSession,
+            frozenParams.writingLanguage ?? 'zh-CN',
+            frozenParams.globalGuidance,
+          )
           const cmd = new RefineDraftCommand({
             draftPath: frozenParams.draftPath,
             draftContent: frozenParams.draftContent,
@@ -309,6 +329,7 @@ export function createRefineOnlyWorkflow(
             chapterNumber: frozenParams.chapterNumber,
             chapterInfo: { projectPath: frozenParams.projectPath, chapterNumber: frozenParams.chapterNumber, title: frozenParams.chapterTitle, role: '', purpose: '', characters: [], keyEvents: '' },
             userRefinePrompt: frozenParams.userRefinePrompt,
+            mergedGuidance: projectPromptsGuidance,
           })
           return cmd.execute({ step, context, callbacks })
         },

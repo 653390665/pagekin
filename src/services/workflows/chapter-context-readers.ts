@@ -1,4 +1,5 @@
 import { ipc } from '../ipc-client'
+import { characterRosterIdentityKey } from '../../shared/character-roster'
 import type { ProjectSessionContext } from '../../shared/ipc-channels'
 import type { WritingLanguage } from '../../shared/writing-language'
 import { promptLanguageText } from '../prompt-language'
@@ -77,9 +78,29 @@ export async function readCharacterProfiles(
     }
     const profiles: string[] = []
     const relevantNames = new Set(relevantCharacterNames.map(name => name.trim()).filter(Boolean))
+    /*
+     * 名字匹配要**归一化**——蓝图里的人物名来自模型自由输出，
+     * 多一个空格、大小写不同都会让 `card.name === name` 落空，
+     * 结果是该角色零档案注入，作者只看到「角色没按设定写」。
+     *
+     * 归一化规则和名册自己的身份键一致（`characterRosterIdentityKey`）：
+     * trim + 小写。这样中文不受影响，英文的「Lin Zhou」/「lin zhou」
+     * 和带空格的写法都能对上。
+     *
+     * 但**别名匹配仍用原名精确比较**：别名是作者显式起过的，
+     * 归一化它会把两个不同角色混起来。
+     */
+    const byIdentity = new Map<string, typeof roster.entries[number][]>()
+    for (const card of roster.entries) {
+      const key = characterRosterIdentityKey(card.name)
+      const list = byIdentity.get(key) ?? []
+      list.push(card)
+      byIdentity.set(key, list)
+    }
     const selected = new Set<typeof roster.entries[number]>()
     for (const name of relevantNames) {
-      const named = roster.entries.filter(card => card.name === name)
+      const sameIdentity = byIdentity.get(characterRosterIdentityKey(name)) ?? []
+      const named = sameIdentity
       const renamed = roster.entries.filter(card => card.name !== name && card.characterId
         && roster.aliases?.some(alias => alias.name === name && alias.characterId === card.characterId))
       // 旧名被另一角色复用时无法判断蓝图指谁，宁可不注入也不注入错的档案或中断写稿。

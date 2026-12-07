@@ -407,6 +407,9 @@ export function useDraftActions({ tabId, filePath, content, projectKey }: DraftT
         draftContent: source.body,
         sourceDraft: source.sourceDraft,
         userRefinePrompt: userRefinePrompt.trim() || undefined,
+        // 让修稿和写稿读同一份「全局写作要求 + 项目 prompts」
+        globalGuidance: currentProject?.novelConfig?.globalGuidance,
+        writingLanguage: currentProject?.novelConfig?.writingLanguage,
       }, projectSession)
       if (explainIfOccupied(definition, 'refine', source.saved)) return
       useWorkflowStore.getState().startWorkflow(definition, false)
