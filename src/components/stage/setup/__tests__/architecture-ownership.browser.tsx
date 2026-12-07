@@ -6,7 +6,7 @@ import { createRoot, type Root } from 'react-dom/client'
  * 守「世界观拆成两种粒度」这条分工。
  *
  *   project_core 里两组列：
- *     world_setting  设定页·「世界观 · 骨架」  作者拍板，架构的输入
+ *     world_setting  设定页·「世界观 · 底稿」  作者拍板，架构的输入
  *     worldbuilding  架构页·「世界观 · 完整版」AI 展开，正文用这份
  *
  * 它们不是重复，是「输入」和「产物」。三条规则要守住：
@@ -102,13 +102,13 @@ const aiButtonByName = (label: string) => [...document.querySelectorAll<HTMLButt
 const archExpandedNote = (root: ParentNode) => root.querySelector('[data-arch-expanded]')?.textContent ?? ''
 
 describe('世界观：骨架与完整版各自独立', () => {
-  it('设定页那栏叫「世界观 · 骨架」', async () => {
+  it('设定页那栏叫「世界观 · 底稿」', async () => {
     project()
     coreContents('', '')
     await mount()
     await vi.waitFor(() => expect(invoke).toHaveBeenCalled())
     // 名字里带上粒度，作者才分得清哪个是输入
-    expect(host!.textContent).toContain('世界观 · 骨架')
+    expect(host!.textContent).toContain('世界观 · 底稿')
   })
 
   it('架构已展开 → 骨架仍然可编辑，AI 生成按钮仍在', async () => {
@@ -117,14 +117,14 @@ describe('世界观：骨架与完整版各自独立', () => {
     await mount()
 
     const area = await vi.waitFor(() => {
-      const found = sheetRow('世界观 · 骨架').querySelector<HTMLTextAreaElement>('textarea')!
-      expect(archExpandedNote(sheetRow('世界观 · 骨架'))).toContain('完整版')
+      const found = sheetRow('世界观 · 底稿').querySelector<HTMLTextAreaElement>('textarea')!
+      expect(archExpandedNote(sheetRow('世界观 · 底稿'))).toContain('完整版')
       return found
     })
     // 骨架是作者的东西，不能被 AI 的产物锁住
     expect(area.readOnly).toBe(false)
     // 想重新生成骨架时，按钮得在
-    expect(aiButtonByName('AI 生成「世界观 · 骨架」')).toBeDefined()
+    expect(aiButtonByName('AI 生成「世界观 · 底稿」')).toBeDefined()
   })
 
   it('架构已展开 → 提示写明正文用哪份、改完要重跑架构', async () => {
@@ -132,8 +132,8 @@ describe('世界观：骨架与完整版各自独立', () => {
     coreContents('', '旧港的潮汐决定谁能出港。'.repeat(20))
     await mount()
 
-    await vi.waitFor(() => expect(archExpandedNote(sheetRow('世界观 · 骨架'))).toContain('完整版'))
-    const note = archExpandedNote(sheetRow('世界观 · 骨架'))
+    await vi.waitFor(() => expect(archExpandedNote(sheetRow('世界观 · 底稿'))).toContain('完整版'))
+    const note = archExpandedNote(sheetRow('世界观 · 底稿'))
     expect(note).toContain('正文')
     expect(note).toContain('重新生成架构')
   })
@@ -145,8 +145,8 @@ describe('世界观：骨架与完整版各自独立', () => {
 
     await vi.waitFor(() => expect(invoke).toHaveBeenCalled())
     await act(async () => { await Promise.resolve() })
-    expect(archExpandedNote(sheetRow('世界观 · 骨架'))).toBe('')
-    expect(sheetRow('世界观 · 骨架').querySelector<HTMLTextAreaElement>('textarea')!.readOnly).toBe(false)
+    expect(archExpandedNote(sheetRow('世界观 · 底稿'))).toBe('')
+    expect(sheetRow('世界观 · 底稿').querySelector<HTMLTextAreaElement>('textarea')!.readOnly).toBe(false)
   })
 
   it('核心大纲同样：架构展开过也能改，并提示重跑', async () => {
@@ -165,7 +165,7 @@ describe('世界观：骨架与完整版各自独立', () => {
     coreContents('', '旧港的潮汐决定谁能出港。'.repeat(20))
     await mount()
 
-    await vi.waitFor(() => expect(archExpandedNote(sheetRow('世界观 · 骨架'))).toContain('完整版'))
+    await vi.waitFor(() => expect(archExpandedNote(sheetRow('世界观 · 底稿'))).toContain('完整版'))
     // 两组独立，不能一处展开就两处都提示
     expect(archExpandedNote(host!.querySelector('.stage-setup-outline')!)).toBe('')
   })
@@ -183,7 +183,7 @@ describe('世界观：骨架与完整版各自独立', () => {
 
     await vi.waitFor(() => expect(invoke).toHaveBeenCalled())
     await act(async () => { await Promise.resolve() })
-    expect(sheetRow('世界观 · 骨架').querySelector<HTMLTextAreaElement>('textarea')!.readOnly).toBe(false)
-    expect(archExpandedNote(sheetRow('世界观 · 骨架'))).toBe('')
+    expect(sheetRow('世界观 · 底稿').querySelector<HTMLTextAreaElement>('textarea')!.readOnly).toBe(false)
+    expect(archExpandedNote(sheetRow('世界观 · 底稿'))).toBe('')
   })
 })

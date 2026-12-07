@@ -52,15 +52,27 @@ const SHEET_COPY: Record<AiSourceField, Omit<SheetField, 'id'>> = {
     desc: ['配角、反派、系统等角色的完整档案。写稿时作为作者事实注入。', 'Full dossiers for supporting characters, antagonists, systems, etc. Injected as author facts when drafting.'],
     placeholder: ['配角的完整设定、反派动机、系统规则……', 'Supporting cast dossiers, antagonist motives, system rules…'] },
   /*
-   * 「骨架」这个名字是刻意的。
+   * 名字从「世界观 · 骨架」改成「世界观 · 底稿」。
    *
-   * 架构页那一节才叫「世界观」，它是完整版、正文用那份。
-   * 这一栏是作者拍板的前提：时代、地点、规则、稀缺资源。
-   * 两栏各自独立、互不覆盖——改骨架不会动完整版，重生成完整版也不会
-   * 把你写的骨架抄掉或覆盖。
+   * 原来那对名字（骨架 / 完整版）让人以为是同一件东西的两种写法，
+   * 于是作者问「为什么要重复出现」。实际分工是：
+   *
+   *   底稿  = 作者拍板的前提，写它是为了两件事
+   *           ① 给架构展开完整版当输入
+   *           ② 这里的「【第N章必现】」在完整版生成之后仍然生效
+   *              （写稿按 worldSetting 直接扫描，不受「架构赢」仲裁约束）
+   *   完整版 = AI 展开的产物，正文主体读它
+   *
+   * 「底稿」比「骨架」少一层「这是最终版的简化版」的暗示——
+   * 它不是简化版，是作者的原话。
    */
-  worldSetting: { name: ['世界观 · 骨架', 'World · outline'], aiField: 'worldSetting',
-    desc: ['你定的时代、地点、规则与稀缺资源，架构页会据此展开完整版。这里只写骨架，不用写全。', 'The era, place, rules and scarce resources you decide; the Architecture page expands it. Outline only.'],
+  worldSetting: { name: ['世界观 · 底稿', 'World · authored'], aiField: 'worldSetting',
+    desc: [
+      '你拍板的时代、地点、规则与稀缺资源。架构页据此展开完整版，正文读那份；这一栏保持你的原话不被改写。'
+        + '「【第N章必现】」写在这一栏、完整版、故事前提或角色卡里都生效。',
+      'The era, place, rules and scarce resources you decide. The Architecture page expands it and drafting reads that; this field keeps your own words unmodified. '
+        + 'A line like “【第N章必现】…” works here, in the full version, in the premise, or on a character card.',
+    ],
     placeholder: ['故事发生的背景、时代、社会结构……', 'Where and when the story happens, and how its world works…'] },
   goldenFinger: { name: ['金手指', 'Core hook'], aiField: 'goldenFinger',
     desc: ['主角与众不同的优势或故事的核心卖点。', 'The protagonist’s distinctive edge, or the story’s core hook.'],

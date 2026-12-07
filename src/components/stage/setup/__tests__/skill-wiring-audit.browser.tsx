@@ -224,7 +224,7 @@ describe('A. 设定页每一格的候选是否正确', () => {
   const fields: Array<[label: string, purpose: string]> = [
     ['主角人设', 'generate-field-protagonist-profile'],
     ['配角与人设补充', 'generate-field-supporting-characters'],
-    ['世界观 · 骨架', 'generate-field-world-setting'],
+    ['世界观 · 底稿', 'generate-field-world-setting'],
     ['金手指', 'generate-field-golden-finger'],
     ['文风', 'generate-field-writing-style'],
     ['全局写作要求', 'generate-field-global-guidance'],
@@ -308,7 +308,7 @@ describe('A. 设定页每一格的候选是否正确', () => {
     expect(fit!.textContent, '真正声明本格的那份应该带后缀').toContain('（为这一步写的）')
 
     // 其余两格：粗粒度档同样不带后缀
-    for (const label of ['世界观 · 骨架', '文风']) {
+    for (const label of ['世界观 · 底稿', '文风']) {
       const select = await openPicker(setupRow(label), `设定页「${label}」`)
       const coarse = [...select.options].find(option => option.textContent?.includes('粗粒度旧档甲'))
       expect(coarse, `「${label}」没有列出粗粒度档`).toBeTruthy()

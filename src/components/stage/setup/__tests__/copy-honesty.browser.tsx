@@ -89,7 +89,7 @@ describe('骨架为空时，不能说「已据此展开」', () => {
     await mount()
 
     await vi.waitFor(() => expect(host!.querySelector('[data-arch-expanded]')).not.toBeNull())
-    const note = sheetRow('世界观 · 骨架').querySelector('[data-arch-expanded]')!.textContent ?? ''
+    const note = sheetRow('世界观 · 底稿').querySelector('[data-arch-expanded]')!.textContent ?? ''
     // 空栏不可能「据此展开」——这是原文案的矛盾
     expect(note).not.toContain('已据此展开')
     expect(note).toContain('不是从这一栏展开的')
@@ -102,7 +102,7 @@ describe('骨架为空时，不能说「已据此展开」', () => {
     await mount()
 
     await vi.waitFor(() => expect(host!.querySelector('[data-arch-expanded]')).not.toBeNull())
-    const note = sheetRow('世界观 · 骨架').querySelector('[data-arch-expanded]')!.textContent ?? ''
+    const note = sheetRow('世界观 · 底稿').querySelector('[data-arch-expanded]')!.textContent ?? ''
     expect(note).toContain('已据此展开')
   })
 

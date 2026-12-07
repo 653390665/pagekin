@@ -10,7 +10,7 @@ import { recordAiSources } from '../shared/novel-config-ai-sources'
  *
  * 界面底部「AI 补全其余设定」弹出的确认框写着：
  *   「下面这些已经有你写的内容。AI 会保留原文，只在后面补充」
- * 名单里明确列出「世界观 · 骨架」。
+ * 名单里明确列出「世界观 · 底稿」。
  *
  * 而 `mergeExpandedNovelConfig` 的实现是：
  *   1. `merged = { ...generated }`   —— 先**全取** AI 结果

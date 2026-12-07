@@ -53,7 +53,7 @@ export function freezeChapterGoals(chapterNumber: number, keyEvents: string | nu
  *
  * 这个标记机制原来只从两个地方扫描（`review-revision-context.ts`）：
  *
- *   core.worldSetting（设定页「世界观 · 骨架」）
+ *   core.worldSetting（设定页「世界观 · 底稿」）
  *   characters.notes（角色卡备注）
  *
  * 而作者能写它的地方远不止这两处，且**写稿一个都不认**：

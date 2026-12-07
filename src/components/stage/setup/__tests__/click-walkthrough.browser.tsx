@@ -109,7 +109,7 @@ describe('模拟点击：世界观骨架的两种状态', () => {
     await mount()
 
     await vi.waitFor(() => expect(host!.querySelector('[data-arch-expanded]')).not.toBeNull())
-    const row = sheetRow('世界观 · 骨架')
+    const row = sheetRow('世界观 · 底稿')
     // 作者看到的：这一栏标「未填」，但下面说完整版已存在
     expect(row.textContent).toContain('未填')
     expect(row.textContent).toContain('不是从这一栏展开的')
@@ -124,7 +124,7 @@ describe('模拟点击：世界观骨架的两种状态', () => {
     await mount()
 
     await vi.waitFor(() => expect(host!.querySelector('[data-arch-expanded]')).not.toBeNull())
-    const row = sheetRow('世界观 · 骨架')
+    const row = sheetRow('世界观 · 底稿')
     expect(row.textContent).toContain('已据此展开')
 
     // 模拟作者真的改一个字
@@ -145,7 +145,7 @@ describe('模拟点击：替换前必须确认', () => {
     await mount()
     await vi.waitFor(() => expect(invoke).toHaveBeenCalled())
 
-    const label = 'AI 生成「世界观 · 骨架」'
+    const label = 'AI 生成「世界观 · 底稿」'
     const button = buttonByName(label)
     expect(button, `找不到按钮：${label}`).toBeTruthy()
     await act(async () => { button!.click() })
@@ -163,7 +163,7 @@ describe('模拟点击：替换前必须确认', () => {
     await vi.waitFor(() => expect(invoke).toHaveBeenCalled())
 
     const before = invoke.mock.calls.length
-    await act(async () => { buttonByName('AI 生成「世界观 · 骨架」')!.click() })
+    await act(async () => { buttonByName('AI 生成「世界观 · 底稿」')!.click() })
     await vi.waitFor(() => expect(dialogText()).toContain('替换'))
 
     await act(async () => { dialogButton('取消')!.click() })
@@ -178,7 +178,7 @@ describe('模拟点击：替换前必须确认', () => {
     await mount()
     await vi.waitFor(() => expect(invoke).toHaveBeenCalled())
 
-    await act(async () => { buttonByName('AI 生成「世界观 · 骨架」')?.click() })
+    await act(async () => { buttonByName('AI 生成「世界观 · 底稿」')?.click() })
     await act(async () => { await Promise.resolve() })
     expect(document.querySelector('[role="dialog"]')).toBeNull()
   })

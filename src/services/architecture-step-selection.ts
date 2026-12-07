@@ -40,7 +40,7 @@ export const ARCH_STEP_NAMES: Record<ArchStepKey, readonly [string, string]> = {
   premise: ['故事前提', 'Premise'],
   characters: ['角色名单', 'Cast'],
   /*
-   * 「完整版」是刻意的：设定页那栏叫「世界观 · 骨架」。
+   * 「完整版」是刻意的：设定页那栏叫「世界观 · 底稿」。
    *
    * 两栏不是重复，是两种粒度——
    *   骨架   ：作者拍板的时代、地点、规则、稀缺资源

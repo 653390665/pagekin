@@ -198,12 +198,12 @@ function SheetRow({ field, config, aiSources, form, aiReason, onRequest, ownersh
           <p className="stage-setup-row-desc" data-arch-expanded>
             {configText(config[field.id]).trim()
               ? text(
-                `架构页已据此展开完整版（${ownership.archChars} 字），正文用的是那份。这里改的是骨架，改完建议重新生成架构。`,
-                `The Architecture page has already expanded a full version (${ownership.archChars} characters), which is what drafting uses. Edits here change the outline — regenerate architecture afterwards.`,
+                `架构页已据此展开完整版（${ownership.archChars} 字），正文用的是那份。这里改的是底稿，改完建议重新生成架构。`,
+                `The Architecture page has already expanded a full version (${ownership.archChars} characters), which is what drafting uses. Edits here change the authored draft — regenerate architecture afterwards.`,
               )
               : text(
-                `架构页已有一份完整版（${ownership.archChars} 字），但它不是从这一栏展开的——这一栏现在是空的。正文用的是架构那份；想从自己的骨架重新展开，先在这里写下来再重新生成架构。`,
-                `The Architecture page already holds a full version (${ownership.archChars} characters), but it was not expanded from this field — this field is empty now. Drafting uses the Architecture version; to rebuild from your own outline, write it here first and regenerate architecture.`,
+                `架构页已有一份完整版（${ownership.archChars} 字），但它不是从这一栏展开的——这一栏现在是空的。正文用的是架构那份；想从自己的底稿重新展开，先在这里写下来再重新生成架构。`,
+                `The Architecture page already holds a full version (${ownership.archChars} characters), but it was not expanded from this field — this field is empty now. Drafting uses the Architecture version; to rebuild from your own draft, write it here first and regenerate architecture.`,
               )}
           </p>
         )}
@@ -522,8 +522,8 @@ function SetupSession({ projectKey }: { projectKey: string }) {
               <p className="stage-setup-field-note" data-arch-expanded>
                 {outline.trim()
                   ? text(
-                    `架构页的故事前提已据此展开（${ownershipOf('coreOutline').archChars} 字），正文用的是那份。这里改的是骨架，改完建议重新生成架构。`,
-                    `The story premise on the Architecture page was expanded from this (${ownershipOf('coreOutline').archChars} characters), and drafting uses that. Edits here change the outline — regenerate architecture afterwards.`,
+                    `架构页的故事前提已据此展开（${ownershipOf('coreOutline').archChars} 字），正文用的是那份。这里改的是核心大纲，改完建议重新生成架构。`,
+                    `The story premise on the Architecture page was expanded from this (${ownershipOf('coreOutline').archChars} characters), and drafting uses that. Edits here change the core outline — regenerate architecture afterwards.`,
                   )
                   : text(
                     `架构页已有一份故事前提（${ownershipOf('coreOutline').archChars} 字），但它不是从这一栏展开的——这一栏现在是空的。`,

@@ -208,15 +208,15 @@ export default function ArchitectureSection({ sectionKey, overview, badge, summa
           {/*
             * 这一节和设定页的关系，写在节里而不是文档里。
             *
-            * worldbuilding 读的是设定页「世界观 · 骨架」当输入，产出的是
-            * 完整版；两栏互不覆盖。不说清的话，作者会以为两页写的是同一份，
-            * 或者以为改这边会同步过去。
+            * worldbuilding 读的是设定页「世界观 · 底稿」当输入，产出的是完整版。
+            * 两栏互不覆盖——但要说清**它们不是同一件东西的两种写法**，
+            * 否则作者会问「为什么要重复出现」。
             */}
           {sectionKey === 'worldbuilding' && (
             <p className="arch-section-summary">
               {text(
-                '以设定页「世界观 · 骨架」为输入展开完整版。正文用这份；骨架仍留在设定页，不会被覆盖。',
-                'Expands the “World · outline” from Settings into a full version. Drafting uses this; the outline stays in Settings and is not overwritten.',
+                '以设定页「世界观 · 底稿」为输入展开完整版，正文读这份；底稿仍是你的原话、不会被改写。',
+                'Expands the “World · authored” field from Settings into this full version; drafting reads this one, while the authored field keeps your own words unmodified.',
               )}
             </p>
           )}
