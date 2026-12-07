@@ -48,6 +48,7 @@ tailwind.config.js.bak
 .codegraph/
 .superpowers/
 .worktrees/
+/sanddab/
 .runtime/
 .vibe-owner.json
 
