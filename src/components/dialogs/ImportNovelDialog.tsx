@@ -750,7 +750,7 @@ export default function ImportNovelDialog({ open, onClose }: ImportNovelDialogPr
               <div
                 className="flex-1 flex items-center gap-2 px-3 py-2 rounded-lg text-xs truncate"
                 style={{
-                  backgroundColor: 'var(--color-input)',
+                  backgroundColor: 'var(--color-hover)',
                   border: '1px solid var(--color-border)',
                   color: inspection ? 'var(--color-text)' : 'var(--color-text-muted)',
                 }}
@@ -758,7 +758,7 @@ export default function ImportNovelDialog({ open, onClose }: ImportNovelDialogPr
                 <BookOpen size={14} style={{ flexShrink: 0 }} />
                 {inspection
                   ? text(`${inspection.sourceCount} 个文件已选择`, `${inspection.sourceCount} ${pluralEn(inspection.sourceCount, 'file')} selected`)
-                  : text('支持 .txt / .md / .epub 文件（单个或多个）', 'Supports one or more .txt / .md / .epub files')}
+                  : text('支持 .txt / .md / .docx / .epub 文件（单个或多个）', 'Supports one or more .txt / .md / .docx / .epub files')}
               </div>
               <Button
                 data-testid="import-source-choose"
@@ -784,7 +784,7 @@ export default function ImportNovelDialog({ open, onClose }: ImportNovelDialogPr
           )}
 
           {splitError && (
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs"
+            <div role="alert" className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs"
               style={{ backgroundColor: 'color-mix(in srgb, var(--color-error) 8%, transparent)', color: 'var(--color-error-text)' }}>
               <AlertTriangle size={14} />
               {splitError}

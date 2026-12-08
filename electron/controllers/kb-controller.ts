@@ -318,6 +318,49 @@ export function registerKBController() {
     }))
   })
 
+  registerKnowledgeBaseHandler('kb:search-annotated', async (
+    _event,
+    query: string,
+    topK: number | undefined,
+    expectedProjectPath: string,
+    options?: { excludeReference?: boolean },
+  ) => {
+    const projectPath = requireProjectPath(expectedProjectPath)
+    const embConfig = getEmbeddingConfig()
+    const excludedCorpusKinds = options?.excludeReference ? (['reference'] as const) : ([] as const)
+
+    const hits = await searchRanked(query, topK, recall => knowledgeBaseLoader.run((kb) => {
+      if (embConfig) {
+        return kb.searchKnowledge(
+          query,
+          projectPath,
+          embConfig.protocol,
+          embConfig.model,
+          recall,
+          excludedCorpusKinds,
+        )
+      }
+      return kb.searchKnowledgeFTS(query, projectPath, recall, excludedCorpusKinds)
+    }), true)
+    if (!Array.isArray(hits) || hits.length === 0) return hits
+    const docs = await knowledgeBaseLoader.run(kb => kb.listDocuments(projectPath))
+    if (!Array.isArray(docs)) return hits
+    const chapters = FinalizationRepository.knowledgeDocumentChapters()
+    return hits.map(hit => {
+      const matchingDocs = docs.filter(doc => doc.fileName === hit.fileName)
+      const finalizedMatch = matchingDocs.find(doc => chapters.has(doc.id))
+      const resolvedDoc = finalizedMatch
+        ?? matchingDocs.find(doc => !(options?.excludeReference && doc.corpusKind === 'reference'))
+        ?? matchingDocs[0]
+      const finalizedChapter = resolvedDoc ? chapters.get(resolvedDoc.id) : undefined
+      return {
+        ...hit,
+        ...(resolvedDoc ? { corpusKind: resolvedDoc.corpusKind } : {}),
+        ...(finalizedChapter !== undefined ? { finalizedChapter } : {}),
+      }
+    })
+  })
+
   registerKnowledgeBaseHandler('kb:list-documents', async (_event, expectedProjectPath: string) => {
     const projectPath = requireProjectPath(expectedProjectPath)
     return knowledgeBaseLoader.run(async (kb) => {
@@ -404,7 +447,7 @@ export function registerKBController() {
     const result = await showOpenDialogInLastDirectory('knowledge-files', {
       properties: ['openFile', 'multiSelections'],
       title: text('选择要导入的文档', 'Choose documents to import'),
-      filters: [{ name: text('文本文件', 'Text files'), extensions: ['txt', 'md', 'markdown'] }],
+      filters: [{ name: text('文档文件', 'Document files'), extensions: ['txt', 'md', 'markdown', 'docx'] }],
     })
     if (result.canceled || result.filePaths.length === 0) return null
     return result.filePaths.map((filePath) => {

@@ -174,18 +174,20 @@ function applyZoom(zoom: number) {
   }
 }
 
-/** 将写作字体应用到 --font-writing，正文编辑器通过 CSS 变量引用 */
+/** 将写作字体应用到 --font-writing，正文编辑器与纸墨阅读器通过 CSS 变量引用 */
 function applyWritingFont(font: FontId) {
   const opt = FONT_OPTIONS.find((o) => o.id === font)
   if (opt) {
     document.documentElement.style.setProperty('--font-writing', opt.family)
+    document.documentElement.style.setProperty('--font-writing-user', opt.family)
   }
 }
 
-/** 将界面字体应用到 --font-sans，body/html 通过 font-family: var(--font-sans) 引用 */
+/** 将界面字体应用到 --font-sans，外壳与纸墨 UI 通过 CSS 变量引用 */
 function applyUiFont(font: FontId) {
   const opt = FONT_OPTIONS.find((o) => o.id === font)
   if (opt) {
     document.documentElement.style.setProperty('--font-sans', opt.family)
+    document.documentElement.style.setProperty('--font-sans-user', opt.family)
   }
 }

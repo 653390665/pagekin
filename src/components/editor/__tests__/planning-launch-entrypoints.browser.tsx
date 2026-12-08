@@ -73,7 +73,7 @@ afterEach(async () => {
   useWorkflowStore.setState(originalWorkflow)
 })
 
-it.each(['architecture-page', 'outline-file'] as const)('passes the confirmed range and word target through %s', async entry => {
+it.each(['architecture-page', 'outline-file'] as const)('passes default macro-volume outlineMode and null synopsisRange through %s', async entry => {
   await act(async () => root.render(entry === 'architecture-page'
     ? <StageArchitecture projectKey={project.path} />
     : <ArchFileViewer tabId="planning-outline" filePath="ai-novel://core/synopsis" projectKey={project.path} content="" savedContent="" />))
@@ -82,16 +82,14 @@ it.each(['architecture-page', 'outline-file'] as const)('passes the confirmed ra
   } else {
     await act(async () => page.getByRole('button', { name: 'AI 生成', exact: true }).click())
   }
-  await expect.element(page.getByRole('spinbutton', { name: '每章大纲目标词数' })).toHaveValue(650)
+  await expect.element(page.getByText(/宏观分卷/)).toBeVisible()
   await act(async () => {
-    await page.getByRole('spinbutton', { name: '本次生成范围的结束章' }).fill('10')
-    await page.getByRole('spinbutton', { name: '每章大纲目标词数' }).fill('1000')
     await page.getByRole('button', { name: entry === 'architecture-page' ? /开始生成/ : /确认生成/ }).click()
   })
   await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith('generation:begin', expect.objectContaining({
     authorInputs: expect.arrayContaining([
-      { id: 'planning:target-units', text: '1000' },
-      expect.objectContaining({ id: 'architecture:planning-intent', text: expect.stringContaining('"synopsisRange":{"from":1,"to":10}') }),
+      expect.objectContaining({ id: 'architecture:planning-intent', text: expect.stringContaining('"outlineMode":"macro-volume"') }),
+      expect.objectContaining({ id: 'architecture:planning-intent', text: expect.stringContaining('"synopsisRange":null') }),
     ]),
   }), expect.anything()))
   await vi.waitFor(() => expect(useWorkflowStore.getState().activeRuns).toHaveLength(0))

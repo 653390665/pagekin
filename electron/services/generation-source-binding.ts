@@ -6,7 +6,7 @@ import type Database from 'better-sqlite3';
 import type { ModelExecutionLeaseReceipt } from '../../src/shared/ipc-channels';
 import type { ContextSnapshot, SourceRef } from '../../src/shared/source-ref';
 import { isContentHash } from '../../src/shared/source-ref';
-import { inspectInstalledWritingSkill, WRITING_SKILL_STAGES, writingSkillPurposesOfStage, writingSkillStageOfPurpose, type InstalledWritingSkillBundle, type WritingSkillPurpose, type WritingSkillStage } from '../../src/shared/writing-skills';
+import { inspectInstalledWritingSkill, resolvePairedModeSkillName, WRITING_SKILL_STAGES, writingSkillPurposesOfStage, writingSkillStageOfPurpose, type InstalledWritingSkillBundle, type WritingSkillPurpose, type WritingSkillStage } from '../../src/shared/writing-skills';
 import { readInstalledWritingSkillBundle } from './writing-skill-package';
 import type { WritingLanguage } from '../../src/shared/writing-language';
 import { CURRENT_DRAFT_STATUS_SQL, WORKING_DRAFT_STATUSES } from '../../src/shared/draft-status';
@@ -21,7 +21,7 @@ import type { ReviewRevisionContext } from '../../src/shared/review-revision-gen
 import { reviewRevisionAuthorMaterial, reviewRevisionAiBrief } from '../../src/shared/review-revision-generation';
 import { captureReviewRevisionContext, reviewRevisionRequest } from './review-revision-context';
 import type { AgentGenerationInput } from '../../src/shared/agent-generation';
-import { buildAgentGenerationContext, validateAgentGenerationInput } from './agent-generation-context';
+import { buildAgentGenerationContext, validateAgentGenerationInput, type AgentBoundWritingSkill, type AgentRosterSummaryEntry } from './agent-generation-context';
 import type { ImportGenerationSlot } from '../../src/shared/import-generation';
 import { captureImportGenerationContext, importGenerationSlotKey } from './import-generation-source';
 import type { EditorInlineContext, EditorInlineInput } from '../../src/shared/editor-inline-generation';
@@ -405,9 +405,26 @@ export function buildGenerationSourceBinding(deps: GenerationSourceBindingDepend
                 input.graphGenerationContext ? provenGraphOwnEventIds(deps.db, input.graphGenerationContext) : [], continuityInputTokens(input.modelReceipt));
             add('graph-generation-context', 0, JSON.stringify(graphContext), 'author-constraint', 'main captured graph sources and original target baseline');
         }
+        let agentRosterSummary: AgentRosterSummaryEntry[] = [];
         if (agentInput) {
             const blueprints = deps.db.prepare('SELECT * FROM blueprints ORDER BY chapter_number').all() as Record<string, unknown>[];
             add('agent-blueprints:all', 0, stable(blueprints.map(row => without(row, ['created_at', 'updated_at', 'notes_updated_at']))), 'unconfirmed-continuity', 'actual author plans guarded across Agent tool confirmations');
+            const characterCols = deps.db.prepare('PRAGMA table_info(characters)').all() as { name: string }[];
+            if (characterCols.length > 0) {
+                const colSet = new Set(characterCols.map(col => col.name));
+                const hasRetired = colSet.has('retired');
+                const selectCols = ['name', ...(colSet.has('role') ? ['role'] : []), ...(colSet.has('importance') ? ['importance'] : [])].join(', ');
+                const rows = deps.db.prepare(hasRetired
+                    ? `SELECT ${selectCols} FROM characters WHERE retired=0 ORDER BY name`
+                    : `SELECT ${selectCols} FROM characters ORDER BY name`).all() as Array<{ name?: string; role?: string | null; importance?: string | null }>;
+                agentRosterSummary = rows
+                    .map(row => ({
+                        name: (row.name ?? '').trim(),
+                        ...(row.role?.trim() ? { role: row.role.trim() } : {}),
+                        ...(row.importance?.trim() ? { importance: row.importance.trim() } : {}),
+                    }))
+                    .filter(entry => Boolean(entry.name));
+            }
         }
         if (reviewMaterials)
             add('review-revision-context', 0, JSON.stringify(reviewMaterials.frozen), 'author-constraint', 'main-verified frozen manuscript, author decisions and review material');
@@ -473,7 +490,7 @@ export function buildGenerationSourceBinding(deps: GenerationSourceBindingDepend
                     add(`draft:${id}`, row.version, row.body, 'unconfirmed-continuity', 'explicit selected current draft');
                 }
             }
-        return { core, brief, language };
+        return { core, brief, language, agentRosterSummary };
     })();
     const assets: {
         scope: string;
@@ -566,42 +583,134 @@ export function buildGenerationSourceBinding(deps: GenerationSourceBindingDepend
     // 在跑的续跑任务不会因为这次扩展被判成「来源已变更」；只有 v3 里同一阶段的不同 purpose
     // 各绑各的 Skill 时才多出条目。
     // 两个类都要读：只读 guidance 会让语体档在快照里消失，改了语体也能续跑同一份旧快照。
+    const MAX_AGENT_INLINE_SKILL_BYTES = 12 * 1024;
+    const AGENT_INLINE_GUIDANCE_PURPOSES = new Set<string>([
+      'chapter-draft',
+      'generate-field',
+      'generate-field-writing-style',
+      'generate-field-global-guidance',
+    ]);
+    const shouldInlineAgentSkill = (kind: 'guidance' | 'style', purposes: readonly string[], appliesTo?: readonly string[]): boolean => {
+      if (kind === 'style') return true;
+      if (!appliesTo || appliesTo.length === 0) return true;
+      return purposes.some(p => AGENT_INLINE_GUIDANCE_PURPOSES.has(p));
+    };
+    const PAIRED_MODE_PURPOSES = new Set<string>([
+      'chapter-blueprint-directory',
+      'character-architecture-details',
+    ]);
+    const OPERATION_STAGE_PURPOSES: Readonly<Record<string, Partial<Record<WritingSkillStage, readonly WritingSkillPurpose[]>>>> = {
+      'generate-global-config': { planning: ['generate-global-config', 'generate-global-config-replacement', 'generate-global-guidance-replacement'] },
+      'generate-core-seed': { planning: ['generate-core-seed'] },
+      'character-architecture': { planning: ['character-architecture-manifest', 'character-architecture-details'] },
+      'generate-world-building': { planning: ['generate-world-building'] },
+      'generate-plot-outline': { planning: ['generate-plot-architecture', 'plot-outline:chapter'] },
+      'chapter-blueprint-directory': { planning: ['chapter-blueprint-directory'] },
+      'planning-material-character-extraction': { planning: ['planning-material-character-extraction'] },
+      'import-global-facts': { planning: ['import-inference'] },
+      'import-blueprints': { planning: ['import-chapter-blueprints'] },
+      'generate-field': { planning: ['generate-field'] },
+      'generate-field:core-outline': { planning: ['generate-field-core-outline', 'generate-core-seed', 'generate-field'] },
+      'generate-field:world-setting': { planning: ['generate-field-world-setting', 'generate-field'] },
+      'generate-field:golden-finger': { planning: ['generate-field-golden-finger', 'generate-field'] },
+      'generate-field:protagonist-profile': { planning: ['generate-field-protagonist-profile', 'generate-field'] },
+      'generate-field:supporting-characters': { planning: ['generate-field-supporting-characters', 'generate-field'] },
+      'generate-field:global-guidance': { planning: ['generate-field-global-guidance', 'generate-field'] },
+      'generate-field:writing-style': { planning: ['generate-field-writing-style', 'generate-field'] },
+      'generate-field:book-title': { planning: ['generate-field'] },
+      'generate-field:book-synopsis': { planning: ['generate-field'] },
+      'chapter-draft': { drafting: ['chapter-draft'] },
+      'batch-chapters': { drafting: ['chapter-draft'] },
+      'review-chapter': { review: ['review-chapter'] },
+      'refine-draft': { refinement: ['refine-draft'] },
+      'refine-from-review': { refinement: ['refine-from-review'] },
+    };
+    const purposesForStageAndOperation = (operation: string, stage: WritingSkillStage): readonly WritingSkillPurpose[] =>
+      OPERATION_STAGE_PURPOSES[operation]?.[stage] ?? writingSkillPurposesOfStage(stage);
+    const agentBoundSkillsByKey = new Map<string, { id: string; name: string; kind: 'guidance' | 'style'; purposes: string[]; content: string; appliesTo?: readonly string[] }>();
+    const inspectAndHashSkill = (
+      id: string,
+      purpose: string,
+      stage: WritingSkillStage,
+      kind: 'guidance' | 'style',
+      boundKindList: { stage: string; identity: string; hash: string }[],
+      optionalMissing: boolean,
+    ) => {
+      if (typeof id !== 'string' || !/^(builtin|user|project):[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(id))
+        fail('GENERATION_SKILL_ID_INVALID');
+      const seenInStage = boundKindList.some(entry => entry.identity === id);
+      const [scope, name] = id.split(':');
+      if (name === '.' || name === '..')
+        fail('GENERATION_SKILL_ID_INVALID');
+      if (seenInStage && !agentInput) return;
+      const text = scope === 'builtin'
+        ? deps.readBuiltinSkill?.(name, facts.language)
+        : observe(
+          scope === 'project' ? deps.projectStorageRoot : deps.globalDataRoot,
+          `skills/${name}/SKILL.md`,
+          optionalMissing || Boolean(agentInput),
+        )?.toString('utf8');
+      if (!text) {
+        if (optionalMissing) {
+          if (agentInput) console.warn(`[Agent] skipping missing bound skill ${id} at ${purpose}`);
+          return;
+        }
+        fail('GENERATION_SKILL_MISSING');
+      }
+      const bundle: InstalledWritingSkillBundle = scope === 'user'
+        ? readInstalledWritingSkillBundle(relative => observe(deps.globalDataRoot, `skills/${name}/${relative}`, true))
+        : { status: 'none' };
+      if (bundle.status === 'damaged') {
+        if (agentInput) {
+          console.warn(`[Agent] skipping damaged bound skill ${id} at ${purpose}`);
+          return;
+        }
+        fail('GENERATION_SKILL_BUNDLE_DAMAGED');
+      }
+      const inspected = inspectInstalledWritingSkill(text, bundle, name);
+      const bundled = bundle.status === 'intact' ? bundle.files.flatMap(file => [file.path, file.content]) : [];
+      const compatible = scope === 'builtin' || inspected.compatible;
+      if (!compatible || !['bilingual', facts.language].includes(inspected.metadata.language)) {
+        if (optionalMissing) {
+          if (agentInput) console.warn(`[Agent] skipping incompatible bound skill ${id} at ${purpose}`);
+          return;
+        }
+        fail('GENERATION_SKILL_INCOMPATIBLE');
+      }
+      if (!seenInStage) {
+        boundKindList.push({ stage, identity: id, hash: hash(bundled.length ? JSON.stringify([text, ...bundled]) : text) });
+      }
+      if (agentInput && !inspected.metadata.retired && inspected.content.trim()) {
+        const key = `${kind}:${id}`;
+        const existing = agentBoundSkillsByKey.get(key);
+        if (existing) {
+          if (!existing.purposes.includes(purpose)) existing.purposes.push(purpose);
+        } else {
+          agentBoundSkillsByKey.set(key, {
+            id,
+            name: inspected.metadata.displayName || inspected.metadata.name || name,
+            kind,
+            purposes: [purpose],
+            content: inspected.content.trim(),
+            appliesTo: inspected.metadata.appliesTo,
+          });
+        }
+      }
+    };
     for (const stage of input.skillStages) {
       const bound: { guidance: typeof skills; style: typeof skills } = { guidance: [], style: [] };
-      for (const purpose of writingSkillPurposesOfStage(stage)) {
+      for (const purpose of purposesForStageAndOperation(input.operation, stage)) {
         for (const kind of ['guidance', 'style'] as const) {
           const id = bindingIdFor(purpose, kind);
           if (id === undefined) continue;
-          if (typeof id !== 'string' || !/^(builtin|user|project):[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(id))
-            fail('GENERATION_SKILL_ID_INVALID');
-          // 同一阶段里多个 purpose 绑同一条时只记一次：快照证明的是「注入了哪些内容」，
-          // 不是「作者填了几格」。v1/v2 展开后必然如此，去重同时保住了旧指纹。
-          if (bound[kind].some(entry => entry.identity === id)) continue;
-          const [scope, name] = id.split(':');
-          if (name === '.' || name === '..')
-            fail('GENERATION_SKILL_ID_INVALID');
-          const text = scope === 'builtin' ? deps.readBuiltinSkill?.(name, facts.language) : observe(scope === 'project' ? deps.projectStorageRoot : deps.globalDataRoot, `skills/${name}/SKILL.md`)!.toString('utf8');
-          if (!text)
-            fail('GENERATION_SKILL_MISSING');
-          // 用户 Skill 按安装清单读附带文件，与设置页列表同一条判定；没有清单时只看 SKILL.md，与旧版逐字节一致。
-          const bundle: InstalledWritingSkillBundle = scope === 'user'
-              ? readInstalledWritingSkillBundle(relative => observe(deps.globalDataRoot, `skills/${name}/${relative}`, true))
-              : { status: 'none' };
-          if (bundle.status === 'damaged')
-              fail('GENERATION_SKILL_BUNDLE_DAMAGED');
-          const inspected = inspectInstalledWritingSkill(text, bundle, name);
-          const bundled = bundle.status === 'intact' ? bundle.files.flatMap(file => [file.path, file.content]) : [];
-          // Bundled skills are an existing product capability, selected through
-          // the trusted pure getter. External imports retain their stricter gate.
-          //
-          // 括号是必要的：`&&` 优先于 `||`，不写括号时语义是
-          // `(内置 && 不兼容) || 语言不符`，即内置 Skill 完全跳过兼容性检查。
-          // 目前内置全都兼容、且都是 bilingual，所以这条一直没被发现；加一份中文内置 Skill
-          // 就会漏过语言门，加一份不兼容的内置 Skill 就会漏过兼容门。
-          const compatible = scope === 'builtin' || inspected.compatible;
-          if (!compatible || !['bilingual', facts.language].includes(inspected.metadata.language))
-              fail('GENERATION_SKILL_INCOMPATIBLE');
-          bound[kind].push({ stage, identity: id, hash: hash(bundled.length ? JSON.stringify([text, ...bundled]) : text) });
+          if (typeof id !== 'string') fail('GENERATION_SKILL_ID_INVALID');
+          inspectAndHashSkill(id, purpose, stage, kind, bound[kind], Boolean(agentInput));
+          if (!agentInput && PAIRED_MODE_PURPOSES.has(purpose)) {
+            const pairedMode = resolvePairedModeSkillName(id);
+            if (pairedMode) {
+              inspectAndHashSkill(pairedMode.paired, purpose, stage, kind, bound[kind], true);
+            }
+          }
         }
       }
       // 旧的形状是「每阶段先 guidance 再 style」：没有任何 guidance 时先记一条 unbound。
@@ -627,7 +736,23 @@ export function buildGenerationSourceBinding(deps: GenerationSourceBindingDepend
         if (!input.plotOutlineSource) plotOutlineConfirmedPrefix(expected, outlinePolicy.range);
         add('plot-outline:origin', 0, stable(plotOutlineSource), 'author-constraint', 'main captured original project facts and synopsis for final outline compare-and-set');
     }
-    const agentContext = agentInput && agentPrompt ? buildAgentGenerationContext(agentInput, facts.core, facts.language, agentPrompt.selected, agentPrompt.builtin) : undefined;
+    let remainingAgentSkillBytes = MAX_AGENT_INLINE_SKILL_BYTES;
+    const agentWritingSkills: AgentBoundWritingSkill[] = [...agentBoundSkillsByKey.values()].map(entry => {
+      const wantsInline = shouldInlineAgentSkill(entry.kind, entry.purposes, entry.appliesTo);
+      const bytes = Buffer.byteLength(entry.content, 'utf8');
+      if (wantsInline && bytes <= remainingAgentSkillBytes) {
+        remainingAgentSkillBytes -= bytes;
+        return { id: entry.id, name: entry.name, kind: entry.kind, purposes: entry.purposes, content: entry.content };
+      }
+      return { id: entry.id, name: entry.name, kind: entry.kind, purposes: entry.purposes };
+    });
+    const agentContext = agentInput && agentPrompt
+      ? buildAgentGenerationContext(agentInput, facts.core, facts.language, agentPrompt.selected, agentPrompt.builtin, {
+        rosterNames: facts.agentRosterSummary.map(entry => entry.name),
+        rosterSummary: facts.agentRosterSummary,
+        writingSkills: agentWritingSkills,
+      })
+      : undefined;
     const editorInlineContext = editorInlineInput ? buildEditorInlineContext(editorInlineInput, facts.language, importPrompts.edit_selected_text!, input.editorInlineInputTokens, input.editorInlineContext) : undefined;
     const finalizationContext = input.finalizationGenerationSlot ? captureFinalizationGenerationContext(deps.db, input.finalizationGenerationSlot, input, facts.language,
         importPrompts[input.finalizationGenerationSlot.stepKey === 'chapter_notes' ? 'generate_chapter_notes' : 'update_character_cards']!, input.finalizationGenerationContext) : undefined;

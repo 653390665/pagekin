@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { FileInput, FolderOpen, Plus } from 'lucide-react'
 import { ipc } from '../../../services/ipc-client'
 import { useLayoutStore } from '../../../stores/layout-store'
@@ -110,8 +110,17 @@ export default function StageLibrary() {
 
   // 最近项目读到之前不下「书架是空的」的结论，老用户启动时不会先闪一下空书房。
   const listed = useProjectStore(s => s.recentProjectsLoaded)
+  const listing = useProjectStore(s => s.recentProjectsLoading)
   const books = shelf.recentProjects
   const waiting = books.length === 0 && !currentProject
+
+  useEffect(() => {
+    if (listed || listing) return
+    void useProjectStore.getState().loadRecentProjects().catch(error => {
+      console.warn('[StageLibrary] 兜底读取最近作品列表失败:', error)
+    })
+  }, [listed, listing])
+
   if (waiting && listed) return <EmptyLibrary modelMissing={modelMissing} />
 
   const selectedBook = shelf.selectedId ? books.find(book => book.id === shelf.selectedId) ?? null : null
@@ -191,6 +200,11 @@ export default function StageLibrary() {
         </header>
         <StartActions />
         <LegacyImportNotice />
+        {waiting && !listed && (
+          <p className="stage-shelf-hint" role="status">
+            {text('正在读取最近作品…', 'Loading recent books…')}
+          </p>
+        )}
         {!waiting && <section className="stage-shelf" aria-labelledby="stage-shelf-title">
           <div className="stage-shelf-head">
             <h2 id="stage-shelf-title" className="stage-shelf-title">{text('书架', 'Shelf')}</h2>

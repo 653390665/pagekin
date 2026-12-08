@@ -59,12 +59,12 @@ export default function ModelsSection({ purposes, header }: { purposes: ModelPro
       {retrieval && (embeddingMissing
         ? (
           <Notice
-            tone="warn"
-            title={text('检索模型是必需配置', 'A retrieval model is required')}
+            tone="info"
+            title={text('检索模型为可选配置', 'Retrieval model is optional')}
             actions={<Button variant="secondary" onClick={signUp}><ExternalLink size={14} aria-hidden="true" />{text('去 SiliconFlow 免费注册', 'Sign up free at SiliconFlow')}</Button>}
           >
-            <p>{text('知识库靠它按意思找回伏笔、人物和前文。不配就借用生成模型，多数生成模型做不了。SiliconFlow 免费提供 BAAI/bge-m3，注册后填入密钥就能用。', 'The knowledge base uses it to recall foreshadowing, characters and earlier chapters by meaning. Without one, it borrows the generation model, and most cannot do this. SiliconFlow offers BAAI/bge-m3 for free: sign up and add your key.')}</p>
-            {section.models.length > 0 && <p>{text('已经添加过的话，在下面的「更多」菜单里把它设为默认。', 'If you already added one, make it the default from its “More” menu below.')}</p>}
+            <p>{text('不配置也可正常写作与检索：知识库会自动使用关键词全文检索（FTS）；伏笔、人物档案与前文直接从结构化数据库读取，不依赖本项。若需按语义相似度检索大量外部参考资料，可使用 SiliconFlow 免费提供的 BAAI/bge-m3。', 'Writing and retrieval still work without it: the knowledge base automatically uses keyword full-text search (FTS), while foreshadowing, character profiles, and earlier chapters are read structurally from the project database. Add a model (such as free BAAI/bge-m3 on SiliconFlow) if you want semantic vector search.')}</p>
+            {section.models.length > 0 && <p>{text('已经添加过的话，在下面的「更多」菜单里把它设为默认即可启用语义增强。', 'If you already added one, make it the default from its “More” menu below to enable semantic search.')}</p>}
           </Notice>
         )
         : (
@@ -112,7 +112,7 @@ export default function ModelsSection({ purposes, header }: { purposes: ModelPro
         onOpenChange={open => { if (!open) setDeleting(null) }}
         title={text(`删除「${deleting ? deleting.name || deleting.modelName : ''}」？`, `Delete “${deleting ? deleting.name || deleting.modelName : ''}”?`)}
         consequence={deletingDefault
-          ? text(`它是默认${kind}。删除后要先另选一个默认${kind}，${retrieval ? '知识库才能按意思检索' : '才能继续用 AI 写作、审稿'}。`, `It is the default ${kind}. After deleting it, choose another default before ${retrieval ? 'the knowledge base can search by meaning' : 'AI writing and reviews work again'}.`)
+          ? text(`它是默认${kind}。删除后${retrieval ? '知识库将自动退回关键词全文检索（FTS），需要按语义检索时请另选一个默认检索模型' : '要先另选一个默认模型才能继续用 AI 写作、审稿'}。`, `It is the default ${kind}. After deleting it, ${retrieval ? 'the knowledge base automatically falls back to keyword full-text search until you choose another default retrieval model' : 'choose another default before AI writing and reviews work again'}.`)
           : text('这个模型的名称、接口地址和密钥会从本机删除。', 'Its name, endpoint and key are removed from this computer.')}
         recoverability={text('删除后无法恢复，需要时重新添加。', 'This cannot be undone. Add it again if you need it.')}
         cancelLabel={text('取消', 'Cancel')}

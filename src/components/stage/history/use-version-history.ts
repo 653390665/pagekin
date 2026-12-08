@@ -4,6 +4,8 @@ import { ipc } from '../../../services/ipc-client'
 import { countDraftUnits } from '../../../shared/draft-units'
 import type { DraftStatus } from '../../../shared/draft-status'
 import { LatestRequestGate } from '../../../shared/latest-request-gate'
+import { globalEventBus } from '../../../shared/event-bus'
+import { shouldRefreshBlueprints } from '../../editor/blueprint-refresh'
 import { useLocaleStore } from '../../../stores/locale-store'
 import { useProjectStore } from '../../../stores/project-store'
 import type { ProjectSessionContext } from '../../../shared/ipc-channels'
@@ -65,24 +67,33 @@ export function useVersionHistory(projectKey: string) {
     if (!projectSession || !isProjectSessionPath(projectSession, projectKey)) return
     setLoading(true)
     try {
-      const blueprints = await ipc.invokeWithProjectSession(projectSession, 'db:blueprint-get-all', projectSession.projectPath)
+      const [blueprints, allDrafts] = await Promise.all([
+        ipc.invokeWithProjectSession(projectSession, 'db:blueprint-get-all', projectSession.projectPath),
+        ipc.invokeWithProjectSession(projectSession, 'db:draft-list-all', projectSession.projectPath).catch(() => []),
+      ])
       if (!isProjectSessionCurrent(projectSession)) return
-      setChapters(blueprints.map(blueprint => ({
-        number: blueprint.chapterNumber,
-        title: blueprint.title || text(`第 ${blueprint.chapterNumber} 章`, `Chapter ${blueprint.chapterNumber}`),
-      })))
+      const byChapter = new Map<number, VersionChapter>()
+      for (const blueprint of blueprints) {
+        byChapter.set(blueprint.chapterNumber, {
+          number: blueprint.chapterNumber,
+          title: blueprint.title || text(`第 ${blueprint.chapterNumber} 章`, `Chapter ${blueprint.chapterNumber}`),
+        })
+      }
+      for (const draft of allDrafts) {
+        if (!byChapter.has(draft.chapterNumber)) {
+          byChapter.set(draft.chapterNumber, {
+            number: draft.chapterNumber,
+            title: text(`第 ${draft.chapterNumber} 章`, `Chapter ${draft.chapterNumber}`),
+          })
+        }
+      }
+      setChapters([...byChapter.values()].sort((a, b) => a.number - b.number))
     } catch {
       if (isProjectSessionCurrent(projectSession)) setChapters([])
     } finally {
       if (isProjectSessionCurrent(projectSession)) setLoading(false)
     }
   }, [currentProject, projectKey, text])
-
-  useEffect(() => {
-    let mounted = true
-    Promise.resolve().then(() => { if (mounted) void loadChapters() })
-    return () => { mounted = false }
-  }, [loadChapters])
 
   /** 读这一章的各稿；只有最后一次读取写进列表，连续点几章时先点那章的结果晚到也不会盖住后点的。 */
   const loadVersions = useCallback(async (chapterNumber: number): Promise<VersionRecord[]> => {
@@ -112,6 +123,33 @@ export function useVersionHistory(projectKey: string) {
       return []
     }
   }, [projectKey])
+
+  useEffect(() => {
+    let mounted = true
+    Promise.resolve().then(() => { if (mounted) void loadChapters() })
+    const matchesProject = (session?: ProjectSessionContext) =>
+      sameProjectSessionContext(session, projectSessionContextFromProject(useProjectStore.getState().currentProject))
+    const refreshAll = () => {
+      void loadChapters()
+      if (selectedChapter !== null) void loadVersions(selectedChapter)
+    }
+    const offDeletion = globalEventBus.on('CHAPTER_DELETION_UPDATED', ({ projectSession }) => {
+      if (matchesProject(projectSession)) refreshAll()
+    })
+    const offFinalize = globalEventBus.on('FINALIZE_COMPLETE', ({ projectSession }) => {
+      if (matchesProject(projectSession)) refreshAll()
+    })
+    const offResource = globalEventBus.on('REFRESH_RESOURCE', ({ projectSession, resources }) => {
+      if (!matchesProject(projectSession)) return
+      if (shouldRefreshBlueprints(resources) || resources.includes('drafts')) refreshAll()
+    })
+    return () => {
+      mounted = false
+      offDeletion()
+      offFinalize()
+      offResource()
+    }
+  }, [loadChapters, loadVersions, selectedChapter])
 
   // 同一部作品重新打开（新的会话）时重读：旧会话的读取作废，不重读的话这一章会一直停在「正在读取」。
   const sessionLease = currentProject?.sessionLease

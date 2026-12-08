@@ -1,13 +1,24 @@
-import { useCallback, useEffect, useId, useMemo, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import { loadWritingSkillBindings, saveWritingSkillBinding, type WritingSkillBindingFileV3 } from '../../../services/agent/writing-skill-bindings'
 import { skillRegistry, type LoadedSkill } from '../../../services/agent/skill-registry'
 import type { ProjectSessionContext } from '../../../shared/ipc-channels'
-import { isWritingSkillPurpose, type WritingSkillPurpose } from '../../../shared/writing-skills'
+import { globalEventBus } from '../../../shared/event-bus'
+import {
+  inferProjectLengthCategory,
+  inferWritingSkillLengthCategory,
+  isAgentOnlyWritingSkill,
+  isWritingSkillPurpose,
+  purposeAcceptsSkillAppliesTo,
+  writingSkillLengthSortRank,
+  type WritingSkillPurpose,
+} from '../../../shared/writing-skills'
 import { currentInterfaceLocale, useLocaleStore } from '../../../stores/locale-store'
+import { useLayoutStore } from '../../../stores/layout-store'
 import { useProjectStore } from '../../../stores/project-store'
-import { projectSessionContextFromProject } from '../../../shared/project-session-context'
+import { projectSessionContextFromProject, sameProjectSessionContext } from '../../../shared/project-session-context'
 import { displayedErrorMessage } from '../../../i18n/app-errors'
+import { localizedSkillLabel } from '../../settings/skill-settings-helpers'
 import { mutualRedefinitionNote, RIVAL_INJECTION_POINTS } from './stage-injection-points'
 
 /**
@@ -44,50 +55,114 @@ export interface FieldSkillBinding {
   select: (skillId: string | null) => Promise<void>
   busy: boolean
   error: string | null
+  saveError: string | null
   /** 同链路上另几格已绑的方法档名（用来提示「两份都会重定义同一件事」） */
   rivalNames: string[]
 }
 
-function useFieldSkillBinding(purpose: string | undefined): FieldSkillBinding {
+function useFieldSkillBinding(purpose: string | undefined, kind: 'guidance' | 'style'): FieldSkillBinding {
+  const text = useLocaleStore(state => state.text)
   const project = useProjectStore(state => state.currentProject)
-  const projectSession = useMemo(() => projectSessionContextFromProject(project), [project])
+  const projectId = project?.id
+  const projectPath = project?.path
+  const sessionLease = project?.sessionLease
+  const projectSession = useMemo(
+    () => (projectId && projectPath && sessionLease
+      ? projectSessionContextFromProject({ id: projectId, path: projectPath, sessionLease })
+      : null),
+    [projectId, projectPath, sessionLease],
+  )
   const language = project?.novelConfig?.writingLanguage ?? 'zh-CN'
+  const projectLength = inferProjectLengthCategory(project?.novelConfig?.totalChapters, project?.novelConfig?.wordsPerChapter)
 
   const [bindings, setBindings] = useState<WritingSkillBindingFileV3['bindings']>({})
   const [skills, setSkills] = useState<LoadedSkill[]>([])
   const [loaded, setLoaded] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const error = saveError ?? loadError
+  const selfEmitRef = useRef(false)
+  const mountedRef = useRef(true)
+  const sessionRef = useRef(projectSession)
+  const loadSeqRef = useRef(0)
+  const sessionKey = projectSession ? `${projectId}:${projectPath}:${sessionLease}` : ''
+  const [prevSessionKey, setPrevSessionKey] = useState(sessionKey)
+  if (sessionKey !== prevSessionKey) {
+    setPrevSessionKey(sessionKey)
+    setBindings({})
+    setLoadError(null)
+    setSaveError(null)
+  }
+
+  useEffect(() => {
+    sessionRef.current = projectSession
+  }, [projectSession])
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
 
   const reload = useCallback(async (session: ProjectSessionContext | null) => {
+    const seq = ++loadSeqRef.current
+    const isStale = () => !mountedRef.current || loadSeqRef.current !== seq || !sameProjectSessionContext(sessionRef.current, session)
     // 加载库失败不该连带把绑定也读不出来：两者独立，各自兜错。
     // 否则用户目录临时不可用时，界面会显示成「这一步没绑任何 Skill」——
     // 但其实绑了，只是没读到，作者会以为自己的配置丢了。
+    let libraryFailed = false
     try {
       // 同一页上的多个选择器共享这一次加载。用 `loadAll` 会各自排队全量读一遍，
       // 先挂载的几格有内容、最后一格还是空白——看起来像「这节没有 Skill 入口」。
       await skillRegistry.loadAllShared()
+      if (isStale()) return
       setSkills(skillRegistry.listAll())
       setLoaded(true)
     } catch (cause) {
-      setError(displayedErrorMessage(currentInterfaceLocale(), cause))
+      libraryFailed = true
+      if (!isStale()) setLoadError(displayedErrorMessage(currentInterfaceLocale(), cause))
+    }
+    if (!session) {
+      if (!isStale()) setBindings({})
       return
     }
-    if (!session) { setBindings({}); return }
     try {
-      const loaded = await loadWritingSkillBindings(session)
-      setBindings(loaded.bindings)
+      const loadedBindings = await loadWritingSkillBindings(session)
+      if (!isStale()) {
+        setBindings(loadedBindings.bindings)
+        if (!libraryFailed) setLoadError(null)
+      }
     } catch (cause) {
-      setError(displayedErrorMessage(currentInterfaceLocale(), cause))
+      if (!libraryFailed && !isStale()) setLoadError(displayedErrorMessage(currentInterfaceLocale(), cause))
     }
   }, [])
 
-  useEffect(() => { void reload(projectSession) }, [projectSession, reload])
+  useEffect(() => {
+    let disposed = false
+    void Promise.resolve().then(() => {
+      if (!disposed) void reload(projectSession)
+    })
+    return () => { disposed = true }
+  }, [projectSession, reload])
+
+  useEffect(() => {
+    if (!projectSession) return
+    return globalEventBus.on('REFRESH_RESOURCE', payload => {
+      if (selfEmitRef.current) return
+      if (!sameProjectSessionContext(projectSession, payload.projectSession)) return
+      if (payload.resources.includes('all') || payload.resources.includes('writingSkills')) {
+        void reload(projectSession)
+      }
+    })
+  }, [projectSession, reload])
 
   const candidates = useMemo(() => {
     if (!purpose) return []
     return skills
-      .filter(skill => (skill.writingSkill.metadata.kind ?? 'guidance') === 'guidance')
+      .filter(skill => !isAgentOnlyWritingSkill(skill.writingSkill))
+      .filter(skill => (skill.writingSkill.metadata.kind ?? 'guidance') === kind)
       .filter(skill => skill.writingSkill.compatible)
       // 退役的不进候选：它们没有任何正确的注入点，列出来只会被误绑。
       // 这个过滤原来漏了，导致「沐殇专用宝可梦系统信息卡」这类已退役项
@@ -100,7 +175,7 @@ function useFieldSkillBinding(purpose: string | undefined): FieldSkillBinding {
       })
       .filter(skill => !skill.writingSkill.metadata.supersededBy)
       /*
-       * 只保留「声明了这一步」的。
+       * 只保留「声明了这一步」（或开书起点共享脑洞 Skill）的。
        *
        * 原来的写法是「没声明 applies_to 的也留着」——因为兜底语义是「同阶段全注入」。
        * 但放在设定页这里是错的：一个字段格（如「世界观」）绑一份没声明的
@@ -114,15 +189,17 @@ function useFieldSkillBinding(purpose: string | undefined): FieldSkillBinding {
       .filter(skill => {
         const appliesTo = skill.writingSkill.metadata.appliesTo
         if (!appliesTo?.length) return false
-        return appliesTo.some(entry =>
-          purpose === entry || purpose.startsWith(`${entry}-`) || purpose.startsWith(`${entry}:`))
+        return purposeAcceptsSkillAppliesTo(appliesTo, purpose)
       })
       .sort((left, right) => {
-        const leftName = left.writingSkill.metadata.displayName ?? left.metadata.name
-        const rightName = right.writingSkill.metadata.displayName ?? right.metadata.name
+        const rankDiff = writingSkillLengthSortRank(inferWritingSkillLengthCategory(left.writingSkill.metadata), projectLength)
+          - writingSkillLengthSortRank(inferWritingSkillLengthCategory(right.writingSkill.metadata), projectLength)
+        if (rankDiff !== 0) return rankDiff
+        const leftName = localizedSkillLabel(left, text)
+        const rightName = localizedSkillLabel(right, text)
         return leftName.localeCompare(rightName, 'zh')
       })
-  }, [skills, purpose, language])
+  }, [skills, purpose, kind, language, projectLength, text])
 
   /**
    * 未声明 `applies_to` 的 Skill —— 它们在注入侧**每一步都会注入**。
@@ -141,7 +218,8 @@ function useFieldSkillBinding(purpose: string | undefined): FieldSkillBinding {
     if (!purpose) return []
     const exact = new Set(candidates.map(skill => skill.skillId))
     return skills
-      .filter(skill => (skill.writingSkill.metadata.kind ?? 'guidance') === 'guidance')
+      .filter(skill => !isAgentOnlyWritingSkill(skill.writingSkill))
+      .filter(skill => (skill.writingSkill.metadata.kind ?? 'guidance') === kind)
       .filter(skill => skill.writingSkill.compatible)
       .filter(skill => !skill.writingSkill.metadata.retired)
       .filter(skill => !skill.writingSkill.metadata.supersededBy)
@@ -154,13 +232,13 @@ function useFieldSkillBinding(purpose: string | undefined): FieldSkillBinding {
       // 那是另一类，不该混进来。
       .filter(skill => !skill.writingSkill.metadata.appliesTo?.length)
       .sort((left, right) => {
-        const leftName = left.writingSkill.metadata.displayName ?? left.metadata.name
-        const rightName = right.writingSkill.metadata.displayName ?? right.metadata.name
+        const leftName = localizedSkillLabel(left, text)
+        const rightName = localizedSkillLabel(right, text)
         return leftName.localeCompare(rightName, 'zh')
       })
-  }, [skills, purpose, language, candidates])
+  }, [skills, purpose, kind, language, candidates, text])
 
-  const boundId = purpose ? bindings[purpose]?.guidance : undefined
+  const boundId = purpose ? bindings[purpose]?.[kind] : undefined
   const bound = useMemo(
     () => skills.find(skill => skill.skillId === boundId) ?? null,
     [skills, boundId],
@@ -183,17 +261,23 @@ function useFieldSkillBinding(purpose: string | undefined): FieldSkillBinding {
      * 原来漏了这个判断：`RIVAL_INJECTION_POINTS` 是对称登记的（作者可能先绑
      * 世界观，也可能先绑大纲），于是没绑的那一格也会看到「两份都会……」。
      */
-    if (!bindings[purpose]?.guidance) return []
+    if (kind !== 'guidance' || !bindings[purpose]?.guidance) return []
     const rivals = RIVAL_INJECTION_POINTS[purpose] ?? []
-    return rivals
-      .map(rival => {
-        const id = bindings[rival]?.guidance
-        if (!id) return null
-        const skill = skills.find(s => s.skillId === id)
-        return skill ? (skill.writingSkill.metadata.displayName ?? skill.metadata.name) : null
-      })
-      .filter((name): name is string => Boolean(name))
-  }, [purpose, bindings, skills])
+    const seenSkillIds = new Set<string>()
+    const seenNames = new Set<string>()
+    const names: string[] = []
+    for (const rival of rivals) {
+      const id = bindings[rival]?.guidance
+      if (!id || seenSkillIds.has(id)) continue
+      seenSkillIds.add(id)
+      const skill = skills.find(s => s.skillId === id)
+      const displayName = skill ? localizedSkillLabel(skill, text) : ''
+      if (!displayName || seenNames.has(displayName)) continue
+      seenNames.add(displayName)
+      names.push(displayName)
+    }
+    return names
+  }, [purpose, kind, bindings, skills, text])
 
   const select = useCallback(async (skillId: string | null) => {
     if (!projectSession || !purpose) return
@@ -207,49 +291,86 @@ function useFieldSkillBinding(purpose: string | undefined): FieldSkillBinding {
      * 这里给出可见的错误，比假装成功好。
      */
     if (!isWritingSkillPurpose(purpose)) {
-      setError(useLocaleStore.getState().text(
+      setSaveError(useLocaleStore.getState().text(
         '这一格还没有对应的 Skill 注入点，绑定无法保存。请先把它加进写作 Skill 的注入点列表。',
         'This field has no matching skill injection point yet, so the binding cannot be saved.',
       ))
       return
     }
     setBusy(true)
-    setError(null)
+    setSaveError(null)
     try {
-      await saveWritingSkillBinding(projectSession, purpose as WritingSkillPurpose, 'guidance', skillId)
+      await saveWritingSkillBinding(projectSession, purpose as WritingSkillPurpose, kind, skillId)
+      if (!mountedRef.current || !sameProjectSessionContext(sessionRef.current, projectSession)) return
       setBindings(previous => {
         const next = { ...previous }
         const slot = { ...(next[purpose] ?? {}) }
-        if (skillId) slot.guidance = skillId
-        else delete slot.guidance
+        if (skillId) slot[kind] = skillId
+        else delete slot[kind]
         if (Object.keys(slot).length) next[purpose] = slot
         else delete next[purpose]
         return next
       })
+      selfEmitRef.current = true
+      try {
+        globalEventBus.emit('REFRESH_RESOURCE', {
+          resources: ['writingSkills'],
+          projectPath: projectSession.projectPath,
+          projectSession,
+        })
+      } finally {
+        selfEmitRef.current = false
+      }
     } catch (cause) {
-      setError(displayedErrorMessage(currentInterfaceLocale(), cause))
+      if (mountedRef.current && sameProjectSessionContext(sessionRef.current, projectSession)) {
+        setSaveError(displayedErrorMessage(currentInterfaceLocale(), cause))
+      }
     } finally {
-      setBusy(false)
+      if (mountedRef.current && sameProjectSessionContext(sessionRef.current, projectSession)) {
+        setBusy(false)
+      }
     }
-  }, [projectSession, purpose])
+  }, [projectSession, purpose, kind])
 
-  return { bound, candidates, universalCandidates, totalSkills: skills.length, loaded, select, busy, error, rivalNames }
+  const totalPipelineSkills = useMemo(
+    () => skills.filter(skill => !isAgentOnlyWritingSkill(skill.writingSkill)).length,
+    [skills],
+  )
+  return { bound, candidates, universalCandidates, totalSkills: totalPipelineSkills, loaded, select, busy, error, saveError, rivalNames }
 }
 
 /** 字段右上角那一行：「用哪份 Skill」，点开可换。 */
-export function FieldSkillPicker({ purpose }: { purpose: string | undefined }) {
+export function FieldSkillPicker({
+  purpose,
+  kind = 'guidance',
+  prefixLabel,
+}: {
+  purpose: string | undefined
+  kind?: 'guidance' | 'style'
+  prefixLabel?: string
+}) {
   const text = useLocaleStore(state => state.text)
   const project = useProjectStore(state => state.currentProject)
-  const { bound, candidates, universalCandidates, totalSkills, loaded, select, busy, error, rivalNames } = useFieldSkillBinding(purpose)
+  const { bound, candidates, universalCandidates, totalSkills, loaded, select, busy, error, saveError, rivalNames } = useFieldSkillBinding(purpose, kind)
   const [open, setOpen] = useState(false)
   const selectId = useId()
+  const projectSessionKey = project ? `${project.id}:${project.path}:${project.sessionLease}` : ''
+  const [prevSessionKey, setPrevSessionKey] = useState(projectSessionKey)
+  if (projectSessionKey !== prevSessionKey) {
+    setPrevSessionKey(projectSessionKey)
+    setOpen(false)
+  }
+
+  const projectLength = inferProjectLengthCategory(project?.novelConfig?.totalChapters, project?.novelConfig?.wordsPerChapter)
+  const preferredCandidates = candidates.filter(skill => writingSkillLengthSortRank(inferWritingSkillLengthCategory(skill.writingSkill.metadata), projectLength) < 2)
+  const otherLengthCandidates = candidates.filter(skill => writingSkillLengthSortRank(inferWritingSkillLengthCategory(skill.writingSkill.metadata), projectLength) === 2)
 
   // 没打开项目时没有「这一步用哪份」可言——不渲染，别占位置。
   if (!purpose || !project) return null
 
-  const label = bound
-    ? (bound.writingSkill.metadata.displayName ?? bound.metadata.name)
-    : null
+  const label = bound ? localizedSkillLabel(bound, text) : null
+  const prefix = prefixLabel ? `${prefixLabel}：` : ''
+  const openPresetPacks = () => useLayoutStore.setState({ settingsOpen: true, settingsSection: 'skills' })
 
   /*
    * 「同链路上另一格也绑了」的提示。
@@ -291,17 +412,26 @@ export function FieldSkillPicker({ purpose }: { purpose: string | undefined }) {
    * 只是「有没有别的东西可选」不同。分成两种元素会让「这一节看起来不一样」，
    * 而真正要说的是同一件事。
    */
-  const noDedicatedNote = candidates.length === 0 ? (
-    <p className="mt-1 text-[0.68rem] leading-4 text-[var(--color-text-muted)]" data-no-candidate>
-      {universalCandidates.length > 0
-        ? text(
-          '这一步还没有专门为它写的 Skill。下面「未声明步骤」那组是通用方法，绑上会在每一步生效，包括这一步。',
-          'No skill is written for this step yet. The “no step declared” group below is general guidance that applies at every step, including this one.',
-        )
-        : text(
-          '这一步还没有专门为它写的 Skill。库里的 Skill 都声明了别的步骤，绑在这里会被跳过。',
-          'No skill is written for this step yet. Every installed skill declares other steps, so binding one here would be skipped.',
-        )}
+  const noDedicatedNote = kind === 'guidance' && candidates.length === 0 ? (
+    <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.68rem] leading-4 text-[var(--ink-3)]" data-no-candidate>
+      <span>
+        {universalCandidates.length > 0
+          ? text(
+            '这一步还没有专门为它写的 Skill。下面「未声明步骤」那组是通用方法，绑上会在每一步生效，包括这一步。',
+            'No skill is written for this step yet. The “no step declared” group below is general guidance that applies at every step, including this one.',
+          )
+          : text(
+            '这一步还没有专门为它写的 Skill。库里的 Skill 都声明了别的步骤，绑在这里会被跳过。',
+            'No skill is written for this step yet. Every installed skill declares other steps, so binding one here would be skipped.',
+          )}
+      </span>
+      <button
+        type="button"
+        className="font-medium text-[var(--accent)] underline-offset-2 hover:underline"
+        onClick={openPresetPacks}
+      >
+        {text('装入预设包…', 'Install preset pack…')}
+      </button>
     </p>
   ) : null
 
@@ -331,10 +461,15 @@ export function FieldSkillPicker({ purpose }: { purpose: string | undefined }) {
   if (candidates.length === 0 && universalCandidates.length === 0 && !bound) {
     if (!loaded) {
       return (
-        <p className="mt-1 text-[0.68rem] leading-4 text-[var(--color-text-muted)]" data-skill-loading>
-          {text('正在读取 Skill 库…', 'Loading the skill library…')}
+        <p className="mt-1 text-[0.68rem] leading-4 text-[var(--ink-3)]" data-skill-loading>
+          {error
+            ? text('Skill 库读取失败，请打开设置检查。', 'Could not load the skill library.')
+            : text('正在读取 Skill 库…', 'Loading the skill library…')}
         </p>
       )
+    }
+    if (saveError) {
+      return <p role="alert" className="mt-1 text-[0.68rem] leading-4 text-[var(--danger)]">{saveError}</p>
     }
     if (totalSkills === 0) return null
     return noDedicatedNote
@@ -349,20 +484,21 @@ export function FieldSkillPicker({ purpose }: { purpose: string | undefined }) {
    * 但**存在全注入候选时不套用**：勾选框藏住了「还有别的可选」，
    * 而作者此刻恰恰需要看到那些（它们绑上也会生效）。
    */
-  if (!bound && candidates.length === 1 && universalCandidates.length === 0) {
+  if (!bound && candidates.length === 1 && universalCandidates.length === 0 && otherLengthCandidates.length === 0) {
     const only = candidates[0]
-    const onlyName = only.writingSkill.metadata.displayName ?? only.metadata.name
+    const onlyName = localizedSkillLabel(only, text)
     return (
       <div className="mt-1 text-[0.68rem] leading-4">
-        <label className="inline-flex items-center gap-1 text-[var(--color-text-muted)]">
+        <label className="inline-flex items-center gap-1 text-[var(--ink-3)]">
           <input
             type="checkbox"
+            checked={false}
             disabled={busy}
             onChange={event => { void select(event.target.checked ? only.skillId : null) }}
           />
-          {text(`用「${onlyName}」`, `Use “${onlyName}”`)}
+          {`${prefix}${text(`用「${onlyName}」`, `Use “${onlyName}”`)}`}
         </label>
-        {error && <p role="alert" className="mt-1 text-[var(--color-error-text)]">{error}</p>}
+        {error && <p role="alert" className="mt-1 text-[var(--danger)]">{error}</p>}
         {note}
         {retiredNotice}
       </div>
@@ -371,31 +507,54 @@ export function FieldSkillPicker({ purpose }: { purpose: string | undefined }) {
 
   return (
     <div className="mt-1 text-[0.68rem] leading-4">
-      {label ? (
+      {kind === 'guidance' && candidates.length === 0 && !bound ? (
+        <p className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[var(--ink-3)]" data-no-candidate>
+          <span>{text('没有专门为它写的 Skill', 'No skill is written for this step yet')}</span>
+          <button
+            type="button"
+            className="underline-offset-2 hover:underline"
+            onClick={() => setOpen(value => !value)}
+            aria-expanded={open}
+          >
+            {open
+              ? text('收起通用选项', 'Hide general skills')
+              : text('选一份 Skill（通用）…', 'Pick a general skill…')}
+          </button>
+          <button
+            type="button"
+            className="font-medium text-[var(--accent)] underline-offset-2 hover:underline"
+            onClick={openPresetPacks}
+          >
+            {text('装入预设包…', 'Install preset pack…')}
+          </button>
+        </p>
+      ) : label ? (
         <button
           type="button"
-          className="inline-flex items-center gap-1 text-[var(--color-text-secondary)] underline-offset-2 hover:underline"
+          className="inline-flex items-center gap-1 text-[var(--ink-2)] underline-offset-2 hover:underline"
           onClick={() => setOpen(value => !value)}
           aria-expanded={open}
         >
-          {text(`用「${label}」`, `Using “${label}”`)}
+          {`${prefix}${text(`用「${label}」`, `Using “${label}”`)}`}
         </button>
       ) : (
         <button
           type="button"
-          className="text-[var(--color-text-muted)] underline-offset-2 hover:underline"
+          className="text-[var(--ink-3)] underline-offset-2 hover:underline"
           onClick={() => setOpen(value => !value)}
           aria-expanded={open}
         >
-          {text('选一份 Skill…', 'Pick a skill…')}
+          {`${prefix}${kind === 'style' ? text('选一份语体风格…', 'Pick a style…') : text('选一份 Skill…', 'Pick a skill…')}`}
         </button>
       )}
       {open && (
         <div className="mt-1">
-          <label className="sr-only" htmlFor={selectId}>{text('这一步用哪份 Skill', 'Skill for this step')}</label>
+          <label className="sr-only" htmlFor={selectId}>
+            {kind === 'style' ? text('这一步用哪份语体风格', 'Style for this step') : text('这一步用哪份 Skill', 'Skill for this step')}
+          </label>
           <select
             id={selectId}
-            className="stage-setup-field-select w-full max-w-md"
+            className="stage-select stage-skill-select w-full max-w-md"
             value={bound?.skillId ?? ''}
             disabled={busy}
             onChange={event => { void select(event.target.value || null) }}
@@ -414,13 +573,13 @@ export function FieldSkillPicker({ purpose }: { purpose: string | undefined }) {
               && !candidates.some(skill => skill.skillId === bound.skillId)
               && !universalCandidates.some(skill => skill.skillId === bound.skillId) && (
                 <option value={bound.skillId} disabled>
-                  {bound.writingSkill.metadata.displayName ?? bound.metadata.name}
+                  {localizedSkillLabel(bound, text)}
                   {text('（当前绑定，已不可用）', ' (currently bound, no longer available)')}
                 </option>
               )}
-            {candidates.map(skill => (
+            {preferredCandidates.map(skill => (
               <option key={skill.skillId} value={skill.skillId}>
-                {skill.writingSkill.metadata.displayName ?? skill.metadata.name}
+                {localizedSkillLabel(skill, text)}
                 {/*
                   * 「为这一步写的」只在**精确声明了本格**时才标。
                   *
@@ -433,6 +592,21 @@ export function FieldSkillPicker({ purpose }: { purpose: string | undefined }) {
                   : ''}
               </option>
             ))}
+            {otherLengthCandidates.length > 0 && (
+              <optgroup label={text(
+                `其他篇幅 Skill（与当前篇幅不匹配）· ${otherLengthCandidates.length}`,
+                `Other-length skills · ${otherLengthCandidates.length}`,
+              )}>
+                {otherLengthCandidates.map(skill => (
+                  <option key={skill.skillId} value={skill.skillId}>
+                    {localizedSkillLabel(skill, text)}
+                    {skill.writingSkill.metadata.appliesTo?.includes(purpose!)
+                      ? text('（为这一步写的）', ' (made for this step)')
+                      : ''}
+                  </option>
+                ))}
+              </optgroup>
+            )}
             {/*
               * 未声明 `applies_to` 的 Skill：注入侧**每一步都会注入**。
               *
@@ -441,28 +615,26 @@ export function FieldSkillPicker({ purpose }: { purpose: string | undefined }) {
               * 但完全不列又是撒谎——旧文案说「绑上去会被跳过」，而它们真的会注入。
               */}
             {universalCandidates.length > 0 && (
-              <optgroup label={text(
-                `未声明步骤（绑上会注入到每一步）· ${universalCandidates.length}`,
-                `No step declared (injected at every step) · ${universalCandidates.length}`,
-              )}>
+              <optgroup label={kind === 'style'
+                ? text(`语体风格 · ${universalCandidates.length}`, `Prose styles · ${universalCandidates.length}`)
+                : text(
+                  `未声明步骤（系统兜底 / 每步通用）· ${universalCandidates.length}`,
+                  `No step declared (general fallback for every step) · ${universalCandidates.length}`,
+                )}
+              >
                 {universalCandidates.map(skill => (
                   <option key={skill.skillId} value={skill.skillId}>
-                    {skill.writingSkill.metadata.displayName ?? skill.metadata.name}
+                    {localizedSkillLabel(skill, text)}
                   </option>
                 ))}
               </optgroup>
             )}
           </select>
-          {error && <p role="alert" className="mt-1 text-[var(--color-error-text)]">{error}</p>}
+          {error && <p role="alert" className="mt-1 text-[var(--danger)]">{error}</p>}
         </div>
       )}
-      {/*
-        * 说明放在下拉**外面**。
-        *
-        * 放在 `open &&` 里面时，作者不点开就永远看不到「这一步没有专用的」——
-        * 而这恰恰是他在决定要不要点开之前就该知道的事。
-        */}
-      {noDedicatedNote}
+      {!open && saveError && <p role="alert" className="mt-1 text-[var(--danger)]">{saveError}</p>}
+      {kind === 'guidance' && (candidates.length > 0 || bound || open) && noDedicatedNote}
       {note}
       {retiredNotice}
     </div>

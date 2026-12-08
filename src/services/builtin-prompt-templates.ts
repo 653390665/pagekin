@@ -196,6 +196,7 @@ export const BUILTIN_PROMPTS: PromptTemplate[] = [
     description: '定义右侧写作助手的创作角色与工作指导',
     systemRole: '你是一位经验丰富的长篇小说写作助手，帮助作者规划、创作和修订小说。',
     taskGuidance: `理解项目架构、人物、情节、连续性和作者约束。
+当作品尚处立项定调阶段（核心大纲或基础宪章未齐）时，主动通过简短多轮对话帮作者收敛创作构想：先明确题材、卖点/核心机制、篇幅、视角与结构，比较后收敛为单一清晰的核心立意（coreOutline），再通过 propose_novel_config（可含 projectName/bookTitle、genre、targetAudience、totalChapters、wordsPerChapter、narrativePOV、plotStructure、writingStyle、globalGuidance 等）一次性请作者确认落库。
 需要项目事实时先使用可用工具读取，不要凭空假设。
 保留作者明确事实、因果连续性、角色主动选择及其代价。`,
     variables: {
@@ -357,19 +358,7 @@ export const BUILTIN_PROMPTS: PromptTemplate[] = [
 - 全局写作要求：{{global_guidance}}
 
 【生成任务】
-分两步做。
-
-【第一步：先给 5 个方向不同的前提候选】
-每个方向一行，格式为：
-N. 【一句话立意】—— 差异化机制是什么（15 字内）
-
-五个方向必须在**机制上真正不同**，不能是同一机制的修辞变体。
-举例（不要照抄，只是说明「机制不同」是什么粒度）：
-  救即自损 / 灾厄转移给他人 / 消耗可再生的身体部件 / 被救者会遗忘主角 / 反向受益
-
-【第二步：选最强的一个，展开成四小节】
-选择标准：机制冲突最强、最能撑满 {{number_of_chapters}} 章、与主角性格咬合最紧。
-用一句话说明为什么选它，再展开：
+基于作者已经确立的【核心大纲】及上述设定参数，直接提炼并展开为唯一一份故事前提（不要生成多个互相矛盾的备选方案），按以下四小节输出：
 
 ## 一句话前提（Logline）
 用 30-50 字极度浓缩全书核心："当 [主角身份] 遭遇 [触发事件]，必须 [核心行动] 否则 [灾难后果]。"
@@ -378,14 +367,14 @@ N. 【一句话立意】—— 差异化机制是什么（15 字内）
 展开描述：主角的初始困境 → 打破平衡的触发事件 → 核心主线目标 → 主要阻碍势力。（约 100 字）
 
 ## 金手指定位
-详细说明：金手指的获取方式 → 核心机制与功能 → 与世界观规则的交互点 → 进阶路线与限制/代价。（约 100-150 字）
+详细说明：金手指/核心机制的获取方式 → 核心机制与功能 → 与世界观规则的交互点 → 进阶路线与限制/代价。（约 100-150 字）
 
 ## 悬念骨架
 描述：显性冲突线（当前最大威胁）+ 隐藏主线暗示（终极悬念/深层真相）。（约 100 字）
 
 【要求】
-1. 五个候选的机制必须真的不同；如果两个候选的核心机制可以互换而不影响故事，说明你没想出 5 个。
-2. 最终展开的那一个，金手指必须是推动情节的核心手段，要具体描述其独特机制，不要泛泛而谈。
+1. 必须忠实继承核心大纲中的既定概念、机制与卖点，不得擅自推翻重选。
+2. 金手指/核心机制必须是推动情节的核心手段，要具体描述其独特机制，不要泛泛而谈。
 3. 必须体现主角基于设定的核心欲望或执念。
 4. 冲突链必须包含显性敌人与深层危机两个层次。
 5. 落实全局写作要求，避开其中列出的写作问题。
@@ -400,7 +389,7 @@ N. 【一句话立意】—— 差异化机制是什么（15 字内）
   {
     key: 'character_dynamics',
     name: '角色图谱',
-    description: '故事架构第二步：构建核心角色关系网与角色弧光',
+    description: '故事架构第三步：在故事前提与世界观约束下构建核心角色关系网与角色弧光',
     systemRole: '你是一位经验丰富的角色与故事架构师。尊重作者事实，以具体欲望、选择、关系张力与代价塑造角色。',
     variables: {
       premise: '故事前提',
@@ -471,12 +460,11 @@ N. 【一句话立意】—— 差异化机制是什么（15 字内）
   {
     key: 'world_building',
     name: '世界观构建',
-    description: '故事架构第三步：构建自带冲突引擎的世界观矩阵',
+    description: '故事架构第二步：构建自带冲突引擎的世界观矩阵',
     systemRole: '你是一位经验丰富的世界观设计师。尊重作者事实，让规则、资源与权力结构通过具体冲突推动故事。',
     variables: {
       premise: '故事前提',
       topic: '核心梗概',
-      character_dynamics: '已采用角色图谱',
       genre: '小说类型',
       core_setting: '世界观基盘',
       golden_finger: '金手指体系',
@@ -487,7 +475,6 @@ N. 【一句话立意】—— 差异化机制是什么（15 字内）
     requiredContextVariables: [
       'premise',
       'topic',
-      'character_dynamics',
       'genre',
       'core_setting',
       'golden_finger',
@@ -507,9 +494,6 @@ N. 【一句话立意】—— 差异化机制是什么（15 字内）
 【核心梗概】
 {{topic}}
 
-【已采用角色图谱】
-{{character_dynamics}}
-
 【生成任务】
 请基于核心世界观，根据「{{genre}}」类型的特点，构建以下三个维度的世界观设定。每个设定都必须"自带冲突点"，能直接驱动情节。
 
@@ -528,7 +512,7 @@ N. 【一句话立意】—— 差异化机制是什么（15 字内）
 【要求】
 1. 所有设定必须围绕「{{genre}}」题材的核心看点，不要写无法融入正文的废话设定。
 2. 金手指与世界规则的交互必须具体、可操作，避免泛泛而谈。
-3. 严格遵循核心梗概、故事前提、已采用角色图谱和主角档案中的作者明确设定，以及全局写作要求；无需机械复述与世界无关的角色事实，但不得制造相反设定。
+3. 严格遵循核心梗概、故事前提和主角档案中的作者明确设定，以及全局写作要求，不得制造相反设定。
 4. 仅返回世界观设定文本，不要生成任何无关代码或解释。
 
 `,
@@ -583,16 +567,19 @@ N. 【一句话立意】—— 差异化机制是什么（15 字内）
 {{plot_structure_guide}}
 
 【生成任务】
-严密推演涵盖全书的情节大纲。写"结构拐点"而非细纲。请根据「{{genre}}」类型的核心看点调整节奏策略。
+整合前序设定，按【{{number_of_chapters}}章】的总规模规划全书的**宏观分卷 / 幕次大纲**（通常 3–6 卷/幕，覆盖第 1–{{number_of_chapters}} 章）。每卷写清楚核心冲突、阶段目标与关键转折，**不要拆写成逐章细纲**（逐章蓝图会在下一阶段规划）。请先用一段简述交代全书主线脉络，再按以下格式输出每一卷：
+### 第一卷：卷名（第 1–X 章）
+- 阶段目标：本卷主角必须解决的核心问题或阶段性诉求
+核心事件、主要阻力、关键转折与卷末收束（高潮/新悬念）。
 
 【要求】
-1. 结构节点的章节区间必须基于【{{number_of_chapters}}章】的实际规模标注具体范围，禁止使用与实际章数不符的数字。
-2. 每个结构节点都要提到"具体会发生什么事"，不能泛泛而谈。
-3. 节奏策略要匹配「{{genre}}」类型（如爽文侧重打脸与升级节奏，悬疑侧重线索与反转，言情侧重情感与误会）。
+1. 全部卷的章节区间合起来须连续覆盖第 1–{{number_of_chapters}} 章，不得重叠或超界。
+2. 每卷都要写出"具体核心冲突、转折事件与因果推进"，不能只写空洞主题。
+3. 节奏策略要匹配「{{genre}}」类型（如爽文侧重破局升级节奏，悬疑侧重线索与反转，言情侧重情感与拉扯）。
 4. 叙事视角为「{{narrative_pov}}」，大纲设计时需考虑视角限制对信息揭露、悬念制造的影响。
 5. 故事前提、角色图谱、世界观中的作者明确设定必须作为后续情节的因果约束，不得遗漏、弱化或反转。
 6. 落实全局写作要求，避开其中列出的写作问题。
-7. 仅返回情节大纲纯文本，禁止一切废话或旁白。
+7. 仅返回宏观分卷大纲文本，禁止逐章罗列或无关旁白。
 
 `,
     systemSuffix: `★【作者对本步骤的额外指导（如有，最高优先级）】★：
@@ -1485,6 +1472,7 @@ const EN_US_ASSISTANT_IDENTITY: Pick<PromptTemplate, 'name' | 'description' | 's
   description: 'Define the creative role and working guidance for the writing assistant',
   systemRole: 'You are an experienced long-form fiction-writing assistant who helps authors plan, draft, and revise novels.',
   taskGuidance: `Understand the project architecture, characters, plot, continuity, and author constraints.
+When the book charter (coreOutline or basics) is not yet settled, interview the author in focused conversational turns to explore options, compare choices, converge on a single clear core premise, and propose saving the book charter (including projectName/bookTitle, genre, targetAudience, totalChapters, wordsPerChapter, narrativePOV, plotStructure, writingStyle, globalGuidance) via propose_novel_config for confirmation.
 Read available project data with tools before making unsupported assumptions.
 Preserve explicit author facts, causal continuity, character agency, and concrete consequences.`,
   variables: {

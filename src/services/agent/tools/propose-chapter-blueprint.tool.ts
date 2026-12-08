@@ -1,4 +1,11 @@
 import type { BlueprintData } from '../../../../electron/repositories/blueprint-repository'
+import { globalEventBus } from '../../../shared/event-bus'
+import { useEditorStore } from '../../../stores/editor-store'
+import {
+  CHAPTER_CARD_TAB_ID,
+  getChapterCardProjectDraft,
+  parseChapterCardDraftLedger,
+} from '../../../components/editor/chapter-card-draft-ledger'
 import { ipc } from '../../ipc-client'
 import { buildAgentTool, type AgentExecutionContext } from '../tool-registry'
 import { agentToolText, assertAgentProjectCurrent, assertAgentToolActive, requireAgentProject, agentToolErrorDetail } from './project-context'
@@ -102,11 +109,28 @@ export const proposeChapterBlueprintTool = buildAgentTool({
     if (!current) return { success: false, content: '', error: text(`第 ${chapterNumber} 章蓝图不存在`, `The blueprint for Chapter ${chapterNumber} does not exist`) }
     const proposal = buildChapterBlueprintProposal(args, current, context)
     if (!proposal.valid) return { success: false, content: '', error: proposal.error }
+    const chapterLedger = parseChapterCardDraftLedger(useEditorStore.getState().draftLedgers[CHAPTER_CARD_TAB_ID])
+    const projectDraft = getChapterCardProjectDraft(chapterLedger, project.path)
+    if (projectDraft?.dirtyChapterNumbers.includes(chapterNumber as number)) {
+      return {
+        success: false,
+        content: '',
+        error: text(
+          `第 ${chapterNumber} 章蓝图在编辑器中有未保存的修改，请先保存或放弃当前草稿后再由助手写入。`,
+          `Chapter ${chapterNumber} blueprint has unsaved edits in the editor. Save or discard your draft before applying assistant changes.`,
+        ),
+      }
+    }
     assertAgentToolActive(context)
     context?.markSideEffectStarted?.()
     if (context?.agentToolAction) {
       const receipt = await ipc.invokeWithProjectSession(projectSession, 'agent-generation:commit-domain-tool', { ref: context.agentToolAction })
       if (receipt.kind !== 'blueprint' || receipt.chapterNumber !== chapterNumber) throw new Error('GENERATION_AGENT_DOMAIN_RECEIPT_MISMATCH')
+      globalEventBus.emit('REFRESH_RESOURCE', {
+        resources: ['blueprints'],
+        projectPath: project.path,
+        projectSession,
+      })
       return { success: true, content: text(`第 ${chapterNumber} 章蓝图已更新（${Object.keys(receipt.changes).length} 个字段）`, `Chapter ${chapterNumber} blueprint updated (${Object.keys(receipt.changes).length} ${pluralEn(Object.keys(receipt.changes).length, 'field')})`) }
     }
     const result = await ipc.invokeWithProjectSession(
@@ -122,6 +146,11 @@ export const proposeChapterBlueprintTool = buildAgentTool({
           : detail ?? text('章节蓝图写入失败', 'Could not update the chapter blueprint'),
       }
     }
+    globalEventBus.emit('REFRESH_RESOURCE', {
+      resources: ['blueprints'],
+      projectPath: project.path,
+      projectSession,
+    })
     return { success: true, content: text(`第 ${chapterNumber} 章蓝图已更新（${proposal.diffs.length} 个字段）`, `Chapter ${chapterNumber} blueprint updated (${proposal.diffs.length} ${pluralEn(proposal.diffs.length, 'field')})`) }
   },
 })

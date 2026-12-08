@@ -7,9 +7,9 @@ import type { WorkflowRun, WorkflowStep } from '../workflow-store'
 import type { ResourcePage, WorkStage } from './navigation-intents'
 import type { StageWork } from './stage-store'
 
-/** 设定的必填项，与设定画板一致：一段核心大纲，加类型、篇幅、目标读者三项。 */
-export type SetupField = 'coreOutline' | 'genre' | 'length' | 'targetAudience'
-export const SETUP_FIELDS: readonly SetupField[] = ['coreOutline', 'genre', 'length', 'targetAudience']
+/** 设定的必填项，与设定画板一致：类型、篇幅、目标读者三项。 */
+export type SetupField = 'genre' | 'length' | 'targetAudience'
+export const SETUP_FIELDS: readonly SetupField[] = ['genre', 'length', 'targetAudience']
 
 /**
  * 架构的四节：故事前提、角色名单、世界观、情节大纲。

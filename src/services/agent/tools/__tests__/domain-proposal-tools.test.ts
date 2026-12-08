@@ -326,3 +326,86 @@ it('rejects conflicting blueprint aliases before approval',()=>{
  expect(buildChapterBlueprintProposal({chapter_number:2,changes:{作者微操指导:'一',userGuidance:'二'}},blueprint).valid).toBe(false)
  expect(buildChapterBlueprintProposal({chapter_number:2,changes:{作者微操指导:'一'}},blueprint).valid).toBe(true)
 })
+
+it('commits bookTitle/projectName, supportingCharacters, and dormant threshold through propose_novel_config', async () => {
+  invoke.mockResolvedValue({ success: true })
+  const invalidTitle = await proposeNovelConfigTool.execute({
+    changes: { bookTitle: '   ' },
+  }, createAgentExecutionContext())
+  expect(invalidTitle.success).toBe(false)
+  expect(invoke).not.toHaveBeenCalled()
+
+  const result = await proposeNovelConfigTool.execute({
+    changes: {
+      bookTitle: '  雨夜列车  ',
+      supportingCharacters: '沈顾 · 站长',
+      narrativeThreadDormantChapterThreshold: 6,
+    },
+  }, createAgentExecutionContext())
+  expect(result.success).toBe(true)
+  expect(invoke).toHaveBeenCalledWith(
+    expect.objectContaining({ projectId: 'project-A', leaseId: 'lease-A' }),
+    'project:update-config',
+    'project-A',
+    expect.objectContaining({
+      name: '雨夜列车',
+      novelConfig: expect.objectContaining({
+        supportingCharacters: '沈顾 · 站长',
+        narrativeThreadDormantChapterThreshold: 6,
+      }),
+    }),
+    project.path,
+  )
+  expect(useProjectStore.getState().currentProject?.name).toBe('雨夜列车')
+  expect(useProjectStore.getState().currentProject?.novelConfig.supportingCharacters).toBe('沈顾 · 站长')
+})
+
+it('refuses blueprint overwrite when editor has dirty chapter-card edits and emits REFRESH_RESOURCE after clean commit', async () => {
+  const { globalEventBus } = await import('../../../../shared/event-bus')
+  const { useEditorStore } = await import('../../../../stores/editor-store')
+  const { CHAPTER_CARD_TAB_ID } = await import('../../../../components/editor/chapter-card-draft-ledger')
+  const refreshed: string[][] = []
+  const off = globalEventBus.on('REFRESH_RESOURCE', payload => { refreshed.push([...payload.resources]) })
+  try {
+    invoke.mockResolvedValueOnce(blueprint)
+    useEditorStore.setState({
+      draftLedgers: {
+        [CHAPTER_CARD_TAB_ID]: JSON.stringify({
+          version: 1,
+          projects: [{ projectKey: project.path, blueprints: [blueprint], dirtyChapterNumbers: [2] }],
+        }),
+      },
+    })
+    const blocked = await proposeChapterBlueprintTool.execute({
+      chapter_number: 2,
+      changes: { title: '不应覆盖未保存改动' },
+    }, createAgentExecutionContext())
+    expect(blocked.success).toBe(false)
+    expect(blocked.error).toContain('未保存')
+    expect(invoke).toHaveBeenCalledTimes(1)
+
+    useEditorStore.setState({ draftLedgers: {} })
+    invoke.mockReset()
+    invoke.mockResolvedValueOnce(blueprint).mockResolvedValueOnce({ success: true })
+    const committed = await proposeChapterBlueprintTool.execute({
+      chapter_number: 2,
+      changes: { title: '安全写入' },
+    }, createAgentExecutionContext())
+    expect(committed.success).toBe(true)
+    expect(refreshed).toEqual([['blueprints']])
+  } finally {
+    off()
+    useEditorStore.setState({ draftLedgers: {} })
+  }
+})
+
+it('preserves unsaved config edits when committing propose_novel_config', async () => {
+  invoke.mockResolvedValue({ success: true })
+  useProjectStore.getState().updateNovelConfig({ globalGuidance: '作者未保存指导' })
+  const res = await proposeNovelConfigTool.execute({
+    changes: { genre: '奇幻', globalGuidance: 'AI建议覆盖' },
+  }, createAgentExecutionContext())
+  expect(res.success).toBe(true)
+  expect(useProjectStore.getState().currentProject?.novelConfig.genre).toBe('奇幻')
+  expect(useProjectStore.getState().currentProject?.novelConfig.globalGuidance).toBe('作者未保存指导')
+})

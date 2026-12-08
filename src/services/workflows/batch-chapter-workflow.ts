@@ -90,6 +90,7 @@ function toChapterInfo(
     keyEvents: blueprint.keyEvents || '',
     suspenseHook: blueprint.suspenseHook || '',
     userGuidance: blueprint.userGuidance || '',
+    ...(blueprint.notes?.trim() ? { notes: blueprint.notes } : {}),
     wordsTarget: chapterWordsTarget,
   }
 }

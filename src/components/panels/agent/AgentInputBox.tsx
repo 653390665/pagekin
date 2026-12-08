@@ -16,6 +16,7 @@ import SlashCommandMenu from './SlashCommandMenu'
 import MentionMenu from './MentionMenu'
 import type { SlashCommand, MentionTarget } from '../../../services/agent/intent-router'
 import { useLocaleStore } from '../../../stores/locale-store'
+import { useStageStore } from '../../../stores/navigation/stage-store'
 import { useProjectStore } from '../../../stores/project-store'
 import { registerProjectTransitionDraft } from '../../../services/project-transition'
 
@@ -38,15 +39,19 @@ export default function AgentInputBox() {
     ? (projectInputs.get(projectKey) ?? projectInputDrafts.get(projectKey)?.value ?? '')
     : ''
   const textareaRef = useRef<HTMLTextAreaElement>(null)
-  const { generating, sendMessage, cancelGeneration, getActiveConversation, setMode, setModelId } = useAgentStore()
+  const generating = useAgentStore(s => s.generating)
+  const sendMessage = useAgentStore(s => s.sendMessage)
+  const cancelGeneration = useAgentStore(s => s.cancelGeneration)
+  const setMode = useAgentStore(s => s.setMode)
+  const setModelId = useAgentStore(s => s.setModelId)
+  const currentMode = useAgentStore(s => s.conversations.find(c => c.id === s.activeConversationId)?.mode ?? 'planning')
+  const convModelId = useAgentStore(s => s.conversations.find(c => c.id === s.activeConversationId)?.modelId)
   const models = useLLMStore(s => s.models)
   const defaultModelId = useLLMStore(s => s.defaultModelId)
 
   const chatModels = models.filter(m => !(m.purposes.length > 0 && m.purposes.every(isRetrievalPurpose)))
 
-  const activeConv = getActiveConversation()
-  const currentMode = activeConv?.mode ?? 'planning'
-  const currentModelId = activeConv?.modelId ?? defaultModelId
+  const currentModelId = convModelId ?? defaultModelId
 
   // 找到当前模型信息
   const currentModel = models.find(m => m.id === currentModelId)
@@ -97,16 +102,33 @@ export default function AgentInputBox() {
     return unregister
   }, [projectKey, replaceInputText])
 
+  const agentPromptSeed = useStageStore(s => s.sheet?.kind === 'agent' ? s.sheet.promptSeed : undefined)
+  useEffect(() => {
+    if (!agentPromptSeed || !projectKey) return
+    let cancelled = false
+    queueMicrotask(() => {
+      if (cancelled) return
+      replaceInputText(agentPromptSeed)
+      useStageStore.setState(state => state.sheet?.kind === 'agent' ? { sheet: { kind: 'agent' } } : state)
+      textareaRef.current?.focus()
+    })
+    return () => { cancelled = true }
+  }, [agentPromptSeed, projectKey, replaceInputText])
+
   // 检测输入是否触发 / 或 @ 菜单
   const handleInputChange = useCallback((value: string) => {
     replaceInputText(value)
 
-    // 检测 / 命令
+    // 检测 / 命令（只输入命令名阶段打开面板；敲出空格进入参数输入后立即关闭，避免回车发送被菜单劫持）
     if (value.startsWith('/')) {
-      const q = value.slice(1).split(' ')[0] ?? ''
-      setSlashQuery(q)
-      setShowSlashMenu(true)
-      setShowMentionMenu(false)
+      const afterSlash = value.slice(1)
+      if (!afterSlash.includes(' ')) {
+        setSlashQuery(afterSlash)
+        setShowSlashMenu(true)
+        setShowMentionMenu(false)
+      } else {
+        setShowSlashMenu(false)
+      }
     } else {
       setShowSlashMenu(false)
     }
@@ -297,7 +319,7 @@ export default function AgentInputBox() {
             value={inputText}
             onChange={e => handleInputChange(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder={text('输入消息，@ 提及，/ 使用工作流...', 'Type a message, @ mention, or / use a workflow...')}
+            placeholder={text('输入消息，@ 提及，/ 调用 Skill 或命令...', 'Type a message, @ mention, or / use a Skill or command...')}
             rows={1}
             className="w-full resize-none outline-none bg-transparent text-xs leading-relaxed px-2 py-2"
             style={{

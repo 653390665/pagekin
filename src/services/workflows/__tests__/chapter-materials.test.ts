@@ -1245,4 +1245,36 @@ describe('材料准入的脱敏收据（MaterialDecisionReceipt）', () => {
       { maxInputUnits: 18_000, methodVersion: 'utf8-bytes-v1' },
     )).toThrow('MATERIAL_DECISION_NOT_READY')
   })
+
+  it('retains high-priority active threads ahead of keyword-dense knowledge references under tight optional budget', async () => {
+    const activeThread = { text: '【活跃伏笔】青铜钥匙尚未解释去向', rendered: '【活跃伏笔】青铜钥匙尚未解释去向', priority: 'high' as const }
+    const kbNoise = { text: '港口 港口 港口', rendered: `港口 港口 港口 ${'背景描述。'.repeat(120)}` }
+    const roomy = await assemble({
+      writingLanguage: 'zh-CN',
+      authorProjectFacts: [],
+      characterProfiles: '',
+      futurePlans: '',
+      references: [activeThread, kbNoise],
+      finalized: [],
+      candidates: [],
+      relevanceTerms: ['港口'],
+      ...fit(8_000),
+    })
+    const requiredAndThreadUnits = roomy.decision.included
+      .filter(item => item.required || item.sourceId === 'reference:0')
+      .reduce((sum, item) => sum + item.units, 0)
+    const tight = await assemble({
+      writingLanguage: 'zh-CN',
+      authorProjectFacts: [],
+      characterProfiles: '',
+      futurePlans: '',
+      references: [activeThread, kbNoise],
+      finalized: [],
+      candidates: [],
+      relevanceTerms: ['港口'],
+      ...fit(Math.ceil((requiredAndThreadUnits + 600) / MATERIAL_BYTES_PER_TOKEN)),
+    })
+    expect(tight.decision.included.map(item => item.sourceId)).toContain('reference:0')
+    expect(tight.decision.omitted).toContainEqual(expect.objectContaining({ sourceId: 'reference:1', reason: 'budget' }))
+  })
 })

@@ -84,6 +84,54 @@ const nonEmpty = (value: string | null | undefined): string | null => {
  * 为什么用「包含人名」而不是「完全相同」：
  * 自由文本是整段档案，角色卡是 7 个短字段，两者永远不可能整段相同。
  */
+const NON_CHARACTER_ENTRY_LABELS = new Set([
+  '年龄', '性别', '外貌', '性格', '背景', '经历', '能力', '技能', '功法', '武器', '装备',
+  '动机', '目标', '弱点', '弧光', '人物弧光', '关系', '备注', '设定', '简介', '身份',
+  '职业', '阵营', '外号', '绰号', 'age', 'gender', 'appearance', 'personality',
+  'background', 'abilities', 'motivation', 'arc', 'notes', 'role', 'bio',
+])
+
+const PRONOUN_STARTERS = /^(?:他|她|它|其|此人|对方|该角色|主角|两人|众人|he|she|they|it)\b/iu
+const EXPLICIT_NAME_FIELD = /^[\t ]*(?:[-*+•]\s*)?(?:姓名|角色(?:名)?|名称|人物|name)\s*[：:]\s*([^\s，,、；;()（）]+(?:\s+[^\s，,、；;()（）]+)*)/iu
+
+function extractCharacterBlocks(text: string): string[] | null {
+  const normalized = text.trim()
+  if (!normalized) return null
+
+  // 1) Markdown headings: split at the top-most heading level so character subheadings stay inside their section.
+  const headingMatches = [...normalized.matchAll(/^[\t ]*(#{1,6})\s+.+$/gm)]
+  if (headingMatches.length >= 2) {
+    const minLevel = Math.min(...headingMatches.map(match => match[1]!.length))
+    const topPattern = new RegExp(`^[\\t ]*#{${minLevel}}\\s+`, 'gm')
+    const starts = [...normalized.matchAll(topPattern)].map(match => match.index ?? 0)
+    if (starts.length >= 2) {
+      return starts
+        .map((start, index) => normalized.slice(start, starts[index + 1] ?? normalized.length).trim())
+        .filter(Boolean)
+    }
+  }
+
+  // 2) Blank-line separated paragraphs where >=2 blocks exist.
+  const paragraphs = normalized.split(/\r?\n\s*\r?\n+/u).map(block => block.trim()).filter(Boolean)
+  if (paragraphs.length >= 2) return paragraphs
+
+  // 3) Single-block multi-line entries (list items or "Name：..." / "Name，..." lines).
+  const lines = normalized.split(/\r?\n/u).map(line => line.trim()).filter(Boolean)
+  if (lines.length < 2) return null
+  const listItems = lines.filter(line => /^(?:[-*+•]|\d+[.)、])\s+/u.test(line))
+  if (listItems.length >= 2) return lines
+  const subjectLines = lines.filter(line => {
+    const explicit = EXPLICIT_NAME_FIELD.exec(line)
+    if (explicit) return true
+    const labeled = /^([^\s:：,，、\-—]{1,16})\s*[：:,，、\-—]/u.exec(line)
+    if (!labeled) return false
+    const subject = labeled[1]!.toLowerCase()
+    return !NON_CHARACTER_ENTRY_LABELS.has(subject) && !PRONOUN_STARTERS.test(subject)
+  })
+  if (subjectLines.length >= 2) return subjectLines
+  return null
+}
+
 function mentionsOnlyKnownNames(text: string, rosterNames: readonly string[]): boolean {
   if (rosterNames.length === 0) return false
   const names = rosterNames.map(name => name.trim()).filter(Boolean)
@@ -94,7 +142,28 @@ function mentionsOnlyKnownNames(text: string, rosterNames: readonly string[]): b
    * 不该被卡挤掉。
    */
   const mentioned = names.filter(name => text.includes(name))
-  return mentioned.length > 0
+  if (mentioned.length === 0) return false
+
+  /*
+   * 多人条目（如配角栏里写了「柳三娘，...\n陈七，...」或分节写了多个角色）：
+   * 只要存在未进入名册的独立角色条目，就不能因为命中了其中 1 人就把整栏丢掉。
+   */
+  const blocks = extractCharacterBlocks(text)
+  if (!blocks) return true
+  for (const block of blocks) {
+    const explicit = EXPLICIT_NAME_FIELD.exec(block)
+    if (explicit) {
+      if (!names.some(name => explicit[1]!.includes(name))) return false
+      continue
+    }
+    const firstLine = block.split(/\r?\n/u)[0]?.trim() ?? ''
+    const stripped = firstLine.replace(/^#{1,6}\s+|^(?:[-*+•]|\d+[.)、])\s+/u, '').trim()
+    const labeled = /^([^\s:：,，、\-—]{1,16})\s*[：:]/u.exec(stripped)
+    if (labeled && NON_CHARACTER_ENTRY_LABELS.has(labeled[1]!.toLowerCase())) continue
+    if (PRONOUN_STARTERS.test(stripped) && !/^[A-Za-z\u4e00-\u9fff]{1,8}[：:,，]/u.test(stripped)) continue
+    if (!names.some(name => block.includes(name))) return false
+  }
+  return true
 }
 
 /**

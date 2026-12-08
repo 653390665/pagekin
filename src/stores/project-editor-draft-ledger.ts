@@ -1,4 +1,5 @@
 import type { EditorTab } from './editor-store'
+import { sameProjectPathKey } from '../shared/project-session-context'
 
 export interface ProjectEditorDraft<T> {
   projectKey: string
@@ -75,7 +76,7 @@ export function getProjectEditorDraft<T>(
   ledger: ProjectEditorDraftLedger<T>,
   projectKey: string,
 ): ProjectEditorDraft<T> | undefined {
-  return ledger.projects.find(project => project.projectKey === projectKey)
+  return ledger.projects.find(project => sameProjectPathKey(project.projectKey, projectKey))
 }
 
 function ownKeys(value: object): string[] {
@@ -155,10 +156,14 @@ export function setProjectEditorDraft<T>(
   projectKey: string,
   baseValue: T,
   draftValue: T,
+  options?: { metadata?: unknown; keepWhen?: (metadata: unknown) => boolean },
 ): ProjectEditorDraftLedger<T> {
-  const otherProjects = ledger.projects.filter(project => project.projectKey !== projectKey)
-  if (valuesMatch(baseValue, draftValue)) return { version: 1, projects: otherProjects }
-  const metadata = getProjectEditorDraft(ledger, projectKey)?.metadata
+  const otherProjects = ledger.projects.filter(project => !sameProjectPathKey(project.projectKey, projectKey))
+  const metadata = options && 'metadata' in options
+    ? options.metadata
+    : getProjectEditorDraft(ledger, projectKey)?.metadata
+  const keep = options?.keepWhen?.(metadata) ?? false
+  if (valuesMatch(baseValue, draftValue) && !keep) return { version: 1, projects: otherProjects }
   return {
     version: 1,
     projects: [...otherProjects, {
@@ -178,7 +183,7 @@ export function setProjectEditorDraftMetadata<T>(
   return {
     ...ledger,
     projects: ledger.projects.map(project => (
-      project.projectKey === projectKey ? { ...project, metadata } : project
+      sameProjectPathKey(project.projectKey, projectKey) ? { ...project, metadata } : project
     )),
   }
 }
@@ -188,6 +193,7 @@ export function recordProjectEditorEdit<T>(
   projectKey: string,
   beforeValue: T,
   draftValue: T,
+  options?: { metadata?: unknown; keepWhen?: (metadata: unknown) => boolean },
 ): ProjectEditorDraftLedger<T> {
   const existing = getProjectEditorDraft(ledger, projectKey)
   return setProjectEditorDraft(
@@ -195,6 +201,7 @@ export function recordProjectEditorEdit<T>(
     projectKey,
     existing?.baseValue ?? beforeValue,
     draftValue,
+    options,
   )
 }
 
@@ -203,8 +210,9 @@ export function settleProjectEditorSave<T>(
   projectKey: string,
   savedValue: T,
   currentValue: T,
+  options?: { metadata?: unknown; keepWhen?: (metadata: unknown) => boolean },
 ): ProjectEditorDraftLedger<T> {
-  return setProjectEditorDraft(ledger, projectKey, savedValue, currentValue)
+  return setProjectEditorDraft(ledger, projectKey, savedValue, currentValue, options)
 }
 
 export function discardProjectEditorDraft<T>(

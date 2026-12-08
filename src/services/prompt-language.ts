@@ -67,7 +67,7 @@ const CHARACTER_ARCHITECTURE_PROMPTS: Readonly<Record<WritingLanguage, Character
     detailContract: `【不可变角色详情 JSON 合同】
 只输出 {"entries":[...]}。每项必须包含 slotId、name、role、gender、age、appearance、personality、background、abilities、motivation、arc、notes、currentState。
 currentState 必填，必须包含 location、powerLevel、physicalState、mentalState、keyItems、recentEvents、updatedAtChapter；updatedAtChapter 必须是非负整数。
-appearance、personality、background、abilities、motivation、arc、notes 每项不超过 120 字符；currentState 的文本字段每项不超过 80 字符。
+appearance、personality、background、abilities、motivation、arc、notes 请围绕故事职责给出具体充分的人物描写（不再限制 120 字符）；currentState 的文本字段每项简洁明晰（约 80 字符内）。
 keyItems 可为非空字符串或非空字符串数组；recentEvents 可为非空字符串或非空字符串数组。数组每项必须是非空字符串，不得混入数字、对象或 null；没有内容时使用字符串“无”，不得输出空数组。
 禁止输出 relationships、schemaVersion、角色图谱 Markdown、解释、代码围栏或思考过程。`,
     manifestTask: (context, minimum) => `【身份规划上下文】
@@ -105,7 +105,7 @@ ${input.validatedPrefix}
     detailContract: `[Immutable character-detail JSON contract]
 Output {"entries":[...]} only. Every entry must contain slotId, name, role, gender, age, appearance, personality, background, abilities, motivation, arc, notes, and currentState.
 currentState is required and must contain location, powerLevel, physicalState, mentalState, keyItems, recentEvents, and a non-negative integer updatedAtChapter.
-Keep appearance, personality, background, abilities, motivation, arc, and notes within 120 characters each, and each currentState text field within 80 characters.
+Provide rich, concrete details for appearance, personality, background, abilities, motivation, arc, and notes (no arbitrary 120-character cap), and keep each currentState text field concise (within about 80 characters).
 keyItems and recentEvents may each be a non-empty string or an array of non-empty strings. Use the string "none" when empty; never output an empty array.
 Do not output relationships, schemaVersion, a rendered character map, explanations, code fences, or reasoning.`,
     manifestTask: (context, minimum) => `[Identity-planning context]
@@ -217,17 +217,7 @@ Make the result concrete, causally useful, and consistent with the supplied fact
 - Project-wide writing guidance: {{global_guidance}}
 
 [Deliverable]
-Work in two stages.
-
-[Stage 1: give 5 premise candidates with genuinely different mechanisms]
-One line each, formatted as:
-N. [one-line concept] — the differentiating mechanism (15 words max)
-The five must be **genuinely different in mechanism**, not rhetorical variants of one idea.
-Example of the right granularity (do not copy): saving others harms the protagonist / transferring disaster onto someone else / spending renewable body parts / those saved forget the protagonist / profiting from the reverse.
-
-[Stage 2: pick the strongest one and expand it into exactly these Markdown sections]
-Selection criteria: strongest mechanism conflict, best able to sustain {{number_of_chapters}} chapters, tightest fit with the protagonist.
-State in one sentence why you chose it, then expand:
+Directly synthesize and expand the author's established core outline and configuration above into one canonical story premise (never output multiple competing premise candidates), using these exact Markdown headings:
 
 ## Logline
 State the protagonist, inciting event, necessary action, and consequence of failure in one sentence.
@@ -242,7 +232,7 @@ Define how it is obtained, how it works, how it interacts with the world rules, 
 State the immediate visible threat and the deeper hidden truth or long-term mystery.
 
 [Requirements]
-1. The five candidates must differ in mechanism; if two could be swapped without changing the story, you have not thought of five.
+1. Stay faithful to the core outline's established premise and hook instead of inventing contradictory alternatives.
 2. Make the central advantage a specific plot engine, not a vague power.
 3. Express the protagonist's concrete desire or obsession.
 4. Include both a visible opponent and a deeper crisis.
@@ -298,9 +288,6 @@ Return exactly one JSON object with "schemaVersion":1 and "entries":[...]. Every
 [Core story outline]
 {{topic}}
 
-[Adopted character map]
-{{character_dynamics}}
-
 [Deliverable]
 Build three connected dimensions, each with a concrete source of conflict:
 
@@ -319,7 +306,7 @@ Build three connected dimensions, each with a concrete source of conflict:
 [Requirements]
 1. Every setting must support the core appeal of {{genre}} and be usable in scenes.
 2. Make the advantage's interaction with the world rules specific and actionable.
-3. Preserve explicit author facts from the core story outline, story premise, adopted character map, and protagonist profile together with the project-wide guidance. Facts unrelated to world mechanics need not be repeated, but the world must not contradict them.
+3. Preserve explicit author facts from the core story outline, story premise, and protagonist profile together with the project-wide guidance. Never contradict them.
 4. Return the world-building text only, with no code, analysis, or explanation.`,
     systemSuffix: `[Author guidance for this step — highest priority when present]
 {{step_guidance}}`,
@@ -344,16 +331,19 @@ Build three connected dimensions, each with a concrete source of conflict:
 {{plot_structure_guide}}
 
 [Deliverable]
-Produce a complete outline made of structural turning points rather than chapter-level summaries. Adapt the pacing to the core appeal of {{genre}}.
+Produce a macro volume / act outline across all {{number_of_chapters}} chapters (typically 3-6 volumes or acts, not chapter-by-chapter summaries; detailed chapter breakdowns happen later in Chapter Blueprints). Start with a brief overarching narrative summary, then organize each volume like this:
+### Volume 1: Title (Chapters 1-X)
+- Goal: The central objective or dilemma of this volume
+Concrete conflicts, major turning points, resistance, and ending hook.
 
 [Requirements]
-1. Derive every chapter range from exactly {{number_of_chapters}} chapters.
-2. State the concrete event at every structural turn.
+1. Assign contiguous chapter spans across 1-{{number_of_chapters}} without overlap or overrun.
+2. State concrete turning events, costs, and causal escalation for every volume.
 3. Match the escalation and reveal cadence to {{genre}}.
 4. Respect the information limits and suspense opportunities of {{narrative_pov}}.
 5. Treat explicit author facts in the story premise, character dynamics, and world system as causal constraints. Never omit, weaken, or reverse them.
 6. Preserve the project-wide writing guidance.
-7. Return only the plot architecture, with no analysis or explanation.`,
+7. Return only the macro volume outline, with no analysis or chapter-by-chapter listings.`,
     systemSuffix: `[Author guidance for this step — highest priority when present]
 {{step_guidance}}`,
   },

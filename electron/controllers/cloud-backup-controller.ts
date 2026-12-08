@@ -501,15 +501,25 @@ export function registerCloudBackupController(injected?: CloudBackupControllerDe
   })
 
   deps.ipc.handle('cloud-backup:list', async (_event, rawRequest) => {
-    try {
-      const request = record(rawRequest)
+    const request = (() => {
+      try { return record(rawRequest) } catch { return null }
+    })()
+    if (!request) return failure(new CloudBackupControllerError('CLOUD_BACKUP_INPUT_INVALID'))
+    const runList = async (signal?: AbortSignal) => {
       const accountId = string(request.localEndpointAccountId)
       const cloudBookId = string(request.cloudBookId)
       const generations = await deps.webDav.listGenerations({
         account: account(deps.credentialStore, accountId),
         cloudBookId,
+        signal,
       })
       return { success: true as const, state: 'listed' as const, generations }
+    }
+    if (request.operationId !== undefined) {
+      return runOperation(request.operationId, async (signal) => runList(signal))
+    }
+    try {
+      return await runList()
     } catch (error) {
       // 地址连接时已核过，这里不合规的只会是作者手填的云书标识。
       return failure(webDavInputRejected(error) ? new CloudBackupControllerError('CLOUD_BACKUP_BOOK_ID_INVALID') : error)

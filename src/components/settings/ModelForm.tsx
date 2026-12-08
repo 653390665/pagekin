@@ -144,9 +144,11 @@ export function ModelForm({
   })
 
   const autoDiscoveryTimer = useRef<number | undefined>(undefined)
+  const testResultTimer = useRef<number | undefined>(undefined)
   useEffect(() => () => {
     discoveryRevision.current += 1
     window.clearTimeout(autoDiscoveryTimer.current)
+    window.clearTimeout(testResultTimer.current)
   }, [])
 
   const canDiscover = (config: Pick<ModelProfile, 'provider' | 'baseUrl' | 'apiKey'>) =>
@@ -319,12 +321,24 @@ export function ModelForm({
   }
 
   const handleTest = async () => {
+    window.clearTimeout(testResultTimer.current)
     setTesting(true)
     setTestResult(null)
-    const result = await testConnection(model)
-    setTestResult(result)
-    setTesting(false)
-    setTimeout(() => setTestResult(null), 3000)
+    try {
+      const result = await testConnection(model)
+      if (latestModel.current !== null) setTestResult(result)
+    } catch (cause) {
+      if (latestModel.current !== null) {
+        setTestResult({ success: false, error: displayedErrorMessage(currentInterfaceLocale(), cause) })
+      }
+    } finally {
+      if (latestModel.current !== null) {
+        setTesting(false)
+        testResultTimer.current = window.setTimeout(() => {
+          if (latestModel.current !== null) setTestResult(null)
+        }, 3000)
+      }
+    }
   }
 
   const handleDiscoverModels = async () => {

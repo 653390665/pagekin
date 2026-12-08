@@ -9,7 +9,10 @@ export function hasCharacterIdentitySchema(db: Database.Database): boolean {
     return Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='character_identity_meta'").get())
 }
 import {
+    defaultCharacterImportance,
+    normalizeCharacterImportance,
     normalizeCharacterRole,
+    type CharacterImportance,
     type CharacterRole,
 } from '../../src/shared/character-role'
 import type {
@@ -48,6 +51,8 @@ export interface CharacterData {
     relationships: string
     arc: string
     notes: string
+    dossierMarkdown?: string
+    importance?: CharacterImportance
     currentState?: CharacterStateData
 }
 
@@ -58,10 +63,20 @@ export interface CharacterRenameData {
 }
 
 function rowToData(row: Record<string, unknown>): CharacterData {
+    const role = normalizeCharacterRole(row.role)
+    const dossierMarkdown = typeof row.dossier_markdown === 'string' && row.dossier_markdown !== ''
+        ? row.dossier_markdown
+        : undefined
+    const rawImportance = typeof row.importance === 'string' && row.importance.trim()
+        ? normalizeCharacterImportance(row.importance, role)
+        : undefined
+    const importance = rawImportance && rawImportance !== defaultCharacterImportance(role)
+        ? rawImportance
+        : undefined
     const data: CharacterData = {
         ...(typeof row.character_id === 'string' ? { characterId: row.character_id } : {}),
         name: row.name as string,
-        role: normalizeCharacterRole(row.role),
+        role,
         gender: (row.gender as string) || '',
         age: (row.age as string) || '',
         appearance: (row.appearance as string) || '',
@@ -72,6 +87,8 @@ function rowToData(row: Record<string, unknown>): CharacterData {
         relationships: (row.relationships as string) || '',
         arc: (row.arc as string) || '',
         notes: (row.notes as string) || '',
+        ...(dossierMarkdown ? { dossierMarkdown } : {}),
+        ...(importance ? { importance } : {}),
     }
 
     // currentState 存在与否由列是否为 NULL 决定（chapter 0 为合法状态）

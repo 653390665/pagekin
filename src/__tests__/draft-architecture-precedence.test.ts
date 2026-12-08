@@ -121,4 +121,25 @@ describe('角色卡优先：卡里已有的人，自由文本让位', () => {
     expect(facts).toContain('柳三娘，四十三岁，镇口酒肆的老板娘') // 卡里没有，保留
     expect(yielded).toHaveLength(2)
   })
+
+  it('配角栏含未进卡的新角色时，不因其中 1 人已在卡里就整栏丢弃', () => {
+    const mixed = '柳三娘，四十三岁，镇口酒肆的老板娘\n陈七，三十岁，码头老脚夫'
+    const { facts, yielded } = selectAuthoredConfigFacts(
+      { rosterNames: ['柳三娘'] },
+      { ...config, supportingCharacters: mixed },
+    )
+    expect(facts).toContain(mixed)
+    expect(yielded.map(entry => entry.field)).not.toContain('supportingCharacters')
+  })
+
+  it('配角栏分节全部角色都在卡里时正常让位，单角色属性多行不误判为新人', () => {
+    const allCovered = '## 柳三娘\n镇口酒肆的老板娘\n\n## 陈七\n码头老脚夫'
+    const singleProfileWithAttrs = '姓名：秦照野\n年龄：二十一岁\n性格：沉稳寡言'
+    const { yielded } = selectAuthoredConfigFacts(
+      { rosterNames: ['秦照野', '柳三娘', '陈七'] },
+      { ...config, protagonistProfile: singleProfileWithAttrs, supportingCharacters: allCovered },
+    )
+    expect(yielded.map(entry => entry.field)).toContain('protagonistProfile')
+    expect(yielded.map(entry => entry.field)).toContain('supportingCharacters')
+  })
 })

@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react'
 import { useCharacterStore } from '../../../stores/character-store'
 import { useLocaleStore } from '../../../stores/locale-store'
 import { refreshStageWork } from '../use-stage-work'
+import { FieldSkillPicker } from '../setup/FieldSkillPicker'
+import { STAGE_INJECTION_POINT } from '../setup/stage-injection-points'
 import CharacterProfile from './CharacterProfile'
 import CharacterRoster from './CharacterRoster'
 import CharacterSuggestions from './CharacterSuggestions'
@@ -23,6 +25,12 @@ export default function StageCharacters({ projectKey }: { projectKey: string }) 
   useRefreshSpineOnRosterChange()
   return (
     <div className="cast-page" role="region" aria-label={text('角色名单', 'Cast')}>
+      <div className="cast-skill-bar" data-cast-skill-bar>
+        <span className="cast-skill-label">
+          {text('角色架构 Skill（用于架构页生成角色卡）：', 'Cast Skill (for Architecture cast generation):')}
+        </span>
+        <FieldSkillPicker purpose={STAGE_INJECTION_POINT['arch:characters']} />
+      </div>
       <CharacterSuggestions />
       <div className="cast-body">
         <CharacterRoster projectKey={projectKey} />

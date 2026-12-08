@@ -101,8 +101,10 @@ beforeEach(async () => {
     currentProject: null,
     recentProjects: [],
     recentProjectsLoaded: true,
+    recentProjectsLoading: false,
     legacyImportBusy: false,
     legacyImportNotice: '',
+    loadRecentProjects: vi.fn(async () => undefined),
     openProject: vi.fn(async () => true),
     removeRecentProject: vi.fn(async () => true),
     deleteProject: vi.fn(async () => true),
@@ -134,14 +136,33 @@ describe('书房', () => {
   })
 
   it('最近项目还没读到时不显示空书房，只显示开始；读到空列表才是空书房', async () => {
-    useProjectStore.setState({ recentProjectsLoaded: false })
+    useProjectStore.setState({ recentProjectsLoaded: false, recentProjectsLoading: false })
     await mount()
     expect(host!.textContent).not.toContain('书架还是空的')
+    expect(host!.querySelector('[role="status"]')?.textContent).toContain('正在读取最近作品…')
     expect(button('新建作品')?.classList.contains('stage-start')).toBe(true)
     expect(host!.querySelector('[aria-label="最近的作品"]')).toBeNull()
+    expect(useProjectStore.getState().loadRecentProjects).toHaveBeenCalledTimes(1)
 
     await act(async () => useProjectStore.setState({ recentProjectsLoaded: true }))
     expect(host!.querySelector('h1')?.textContent).toBe('书架还是空的')
+  })
+
+  it('正在读取最近项目时显示加载提示且不重复并发触发 loadRecentProjects；兜底失败也不产生未捕获异常', async () => {
+    useProjectStore.setState({ recentProjectsLoaded: false, recentProjectsLoading: true })
+    await mount()
+    expect(host!.querySelector('[role="status"]')?.textContent).toContain('正在读取最近作品…')
+    expect(useProjectStore.getState().loadRecentProjects).not.toHaveBeenCalled()
+
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    try {
+      const failingLoad = vi.fn(async () => { throw new Error('ipc failed') })
+      useProjectStore.setState({ recentProjectsLoading: false, loadRecentProjects: failingLoad } as never)
+      await vi.waitFor(() => expect(failingLoad).toHaveBeenCalledTimes(1))
+      await vi.waitFor(() => expect(warnSpy).toHaveBeenCalledWith('[StageLibrary] 兜底读取最近作品列表失败:', expect.any(Error)))
+    } finally {
+      warnSpy.mockRestore()
+    }
   })
 
   it('点封面只预览不打开，概览里的主按钮才打开这部作品', async () => {

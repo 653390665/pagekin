@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { sameProjectPathKey } from '../../shared/project-session-context'
 import { useProjectStore } from '../../stores/project-store'
 import { useCharacterStore } from '../../stores/character-store'
 import { useCharacterAvatars } from '../editor/use-character-avatars'
@@ -16,7 +17,7 @@ export function useCharacterList() {
   const lastError = useCharacterStore(s => s.lastError)
   const dataReady = Boolean(
     currentProject
-    && dataProjectKey === currentProject.path
+    && sameProjectPathKey(dataProjectKey, currentProject.path)
     && loadingProjectKey === null
     && lastError === null,
   )

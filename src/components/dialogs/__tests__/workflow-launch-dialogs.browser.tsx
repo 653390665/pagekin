@@ -237,6 +237,36 @@ describe('workflow launch dialogs', () => {
     await expect.element(page.getByRole('dialog')).toBeVisible()
   })
 
+  it('defaults NO_OUTLINE without an explicit range to macro-volume mode', async () => {
+    useProjectStore.setState({
+      currentProject: {
+        ...project,
+        novelConfig: { ...project.novelConfig, totalChapters: 100 },
+      } as never,
+    })
+    const onConfirm = vi.fn().mockResolvedValue(undefined)
+    await act(async () => root.render(
+      <ArchitectureConfirmDialog
+        isOpen
+        onClose={vi.fn()}
+        archStatus={{ premise: true, characters: true, worldbuilding: true, synopsis: false }}
+        synopsisSource={NO_OUTLINE}
+        initialSelectedSteps={['synopsis']}
+        onConfirm={onConfirm}
+      />,
+    ))
+
+    await expect.element(page.getByText(/按全书 100 章生成宏观分卷/)).toBeVisible()
+    await act(async () => page.getByRole('button', { name: /确认生成/ }).click())
+
+    await vi.waitFor(() => expect(onConfirm).toHaveBeenCalledWith(
+      ['synopsis'],
+      {},
+      undefined,
+      undefined,
+    ))
+  })
+
   it('defaults a large-book synopsis batch to chapters 1-5 and a 600-character target', async () => {
     useProjectStore.setState({
       currentProject: {
@@ -252,6 +282,7 @@ describe('workflow launch dialogs', () => {
         archStatus={{ premise: true, characters: true, worldbuilding: true, synopsis: false }}
         synopsisSource={NO_OUTLINE}
         initialSelectedSteps={['synopsis']}
+        initialSynopsisRange={{ from: 1, to: 5 }}
         onConfirm={onConfirm}
       />,
     ))
@@ -344,6 +375,7 @@ describe('workflow launch dialogs', () => {
         archStatus={{ premise: true, characters: true, worldbuilding: true, synopsis: false }}
         synopsisSource={NO_OUTLINE}
         initialSelectedSteps={['synopsis']}
+        initialSynopsisRange={{ from: 1, to: 5 }}
         onConfirm={onConfirm}
       />,
     ))
@@ -528,7 +560,7 @@ it.each(['outline', 'blueprint'] as const)('persists the %s target independently
   useProjectStore.setState({ currentProject: { ...project, novelConfig: { ...project.novelConfig, totalChapters: 20 } } as never })
   const onConfirm = vi.fn().mockResolvedValue(true)
   const renderDialog = async (isOpen: boolean) => act(async () => root.render(kind === 'outline'
-    ? <ArchitectureConfirmDialog isOpen={isOpen} onClose={() => {}} synopsisSource={NO_OUTLINE} archStatus={{ premise: true, characters: true, worldbuilding: true }} initialSelectedSteps={['synopsis']} onConfirm={onConfirm} />
+    ? <ArchitectureConfirmDialog isOpen={isOpen} onClose={() => {}} synopsisSource={NO_OUTLINE} archStatus={{ premise: true, characters: true, worldbuilding: true }} initialSelectedSteps={['synopsis']} initialSynopsisRange={{ from: 1, to: 5 }} onConfirm={onConfirm} />
     : <GenerateBlueprintsDialog isOpen={isOpen} onClose={() => {}} existingCount={0} onConfirm={onConfirm} />))
   await renderDialog(true)
   const target = page.getByRole('spinbutton', { name: kind === 'outline' ? '每章大纲目标字数' : '每章蓝图目标字数' })
@@ -553,7 +585,7 @@ it.each(['outline', 'blueprint'] as const)('rejects eleven chapters and target 1
   useProjectStore.setState({ currentProject: { ...project, novelConfig: { ...project.novelConfig, totalChapters: 20 } } as never })
   const onConfirm = vi.fn().mockResolvedValue(true)
   await act(async () => root.render(kind === 'outline'
-    ? <ArchitectureConfirmDialog isOpen onClose={() => {}} synopsisSource={NO_OUTLINE} archStatus={{}} initialSelectedSteps={['synopsis']} onConfirm={onConfirm} />
+    ? <ArchitectureConfirmDialog isOpen onClose={() => {}} synopsisSource={NO_OUTLINE} archStatus={{}} initialSelectedSteps={['synopsis']} initialSynopsisRange={{ from: 1, to: 5 }} onConfirm={onConfirm} />
     : <GenerateBlueprintsDialog isOpen onClose={() => {}} existingCount={0} onConfirm={onConfirm} />))
   const count = page.getByRole('spinbutton', { name: kind === 'outline' ? '本次生成范围的结束章' : '本次蓝图章数' })
   const submit = page.getByRole('button', { name: kind === 'outline' ? /确认生成/ : '开始生成' })
@@ -581,7 +613,7 @@ it.each(['outline', 'blueprint'] as const)('retains %s input and does not start 
   const onConfirm = vi.fn().mockResolvedValue(true)
   const onClose = vi.fn()
   await act(async () => root.render(kind === 'outline'
-    ? <ArchitectureConfirmDialog isOpen onClose={onClose} synopsisSource={NO_OUTLINE} archStatus={{}} initialSelectedSteps={['synopsis']} onConfirm={onConfirm} />
+    ? <ArchitectureConfirmDialog isOpen onClose={onClose} synopsisSource={NO_OUTLINE} archStatus={{}} initialSelectedSteps={['synopsis']} initialSynopsisRange={{ from: 1, to: 5 }} onConfirm={onConfirm} />
     : <GenerateBlueprintsDialog isOpen onClose={onClose} existingCount={0} onConfirm={onConfirm} />))
   const target = page.getByRole('spinbutton', { name: kind === 'outline' ? '每章大纲目标字数' : '每章蓝图目标字数' })
   await act(async () => { await target.fill('900'); await page.getByRole('button', { name: kind === 'outline' ? /确认生成/ : '开始生成' }).click() })

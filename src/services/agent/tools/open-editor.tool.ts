@@ -11,8 +11,8 @@ import { containsHan } from '../../../i18n/app-errors'
 
 export const openEditorTool = buildAgentTool({
   name: 'open_editor',
-  description: `在${APP_BRAND.zhName}的编辑器中打开指定文件的 Tab 页。用户可以直接在编辑器中查看和编辑内容。`,
-  descriptionEn: `Open a project file in a ${APP_BRAND.enName} editor tab so the user can view or edit it.`,
+  description: `在${APP_BRAND.zhName}的编辑器中以只读预览 Tab 打开指定项目文件，方便用户查看内容（不支持直接写回数据库或修改项目正式正文）。`,
+  descriptionEn: `Open a project file in a read-only preview editor tab in ${APP_BRAND.enName} so the user can view its contents.`,
   source: 'builtin',
   inputSchema: {
     type: 'object',
@@ -32,8 +32,8 @@ export const openEditorTool = buildAgentTool({
     },
     required: ['file_path'],
   },
-  requiresConfirmation: true,
-  isReadOnly: false,
+  requiresConfirmation: false,
+  isReadOnly: true,
   execute: async (args, context) => {
     const text = (zhCN: string, enUS: string) => agentToolText(context, zhCN, enUS)
     const filePath = args.file_path as string

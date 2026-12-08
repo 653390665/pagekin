@@ -150,6 +150,8 @@ export default function ArchitectureConfirmDialog(props: ArchitectureConfirmForm
                 <AlertTriangle size={13} />
                 {text('情节大纲 · 本次生成范围', 'Plot outline · batch scope')}
               </div>
+              {form.isBatchSynopsisMode && (
+                <>
               <p
                 role="note"
                 className="text-xs leading-relaxed m-0"
@@ -206,6 +208,8 @@ export default function ArchitectureConfirmDialog(props: ArchitectureConfirmForm
                   />
                 </label>
                 <p className="text-xs text-[var(--color-text-muted)]">{text('仅作生成目标，实际内容可多可少。', 'A generation target. Actual content may be longer or shorter.')}</p>
+                </>
+              )}
                 {form.synopsisEffectNote && <p className="text-xs m-0" style={{ color: 'var(--color-text-secondary)' }}>{form.synopsisEffectNote}</p>}
                 {form.synopsisRangeIssue && <p role="alert" className="text-xs m-0 text-[var(--color-warning-text)]">{form.synopsisRangeIssue}</p>}
             </div>
@@ -263,7 +267,7 @@ export default function ArchitectureConfirmDialog(props: ArchitectureConfirmForm
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={isConfirming}>{text('取消', 'Cancel')}</Button>
-          <Button variant="default" onClick={handleConfirm} disabled={noneSelected || isConfirming || form.synopsisRangeIssue !== null || (checked.synopsis && preferenceLoading)}>
+          <Button variant="default" onClick={handleConfirm} disabled={noneSelected || isConfirming || form.synopsisRangeIssue !== null || (checked.synopsis && form.isBatchSynopsisMode && preferenceLoading)}>
             <Wand2 size={13} />
             {isConfirming ? text('校验中...', 'Validating...') : text(`确认生成（${selectedSteps.length}/4）`, `Generate (${selectedSteps.length}/4)`)}
           </Button>

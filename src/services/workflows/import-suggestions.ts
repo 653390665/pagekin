@@ -65,7 +65,12 @@ const ARCH_FIELDS = ['premise', 'worldbuilding', 'synopsis'] as const
  * 采用了架构建议：已打开的标签里没改过的显示库里的新内容并算已保存，有未保存改动的保持作者草稿；
  * 再通知架构页与流程脊重读。
  */
-function publishAdoptedArchitecture(core: ProjectCoreData, fields: ReadonlySet<string>, session: ProjectSessionContext, runId: string): void {
+export function publishAdoptedArchitecture(
+  core: Pick<ProjectCoreData, 'premise' | 'worldbuilding' | 'synopsis'>,
+  fields: ReadonlySet<string>,
+  session: ProjectSessionContext,
+  runId: string,
+): void {
   const store = useEditorStore.getState()
   for (const field of ARCH_FIELDS) {
     if (!fields.has(field)) continue

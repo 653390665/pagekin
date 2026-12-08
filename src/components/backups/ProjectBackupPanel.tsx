@@ -133,21 +133,131 @@ function ProjectBackupPanelSession({
     }
   }
 
+  const refreshRecentBooks = () => {
+    void useProjectStore.getState().loadRecentProjects().catch(() => undefined)
+  }
+
   const restoreLocal = () => run(async () => {
     const archive = await ipc.invoke('dialog:select-project-archive')
     if (!archive) return
-    const target = await ipc.invoke('dialog:select-project-restore-target', project ? `${project.name}-恢复副本` : text('恢复副本', 'Restored copy', '復元したコピー'))
+    const archiveStem = archive.displayName?.replace(/\.a[i]?novel$/i, '').trim()
+    const defaultTargetName = archiveStem
+      ? text(`${archiveStem}-恢复副本`, `${archiveStem}-restored-copy`, `${archiveStem}-復元コピー`)
+      : text('恢复副本', 'Restored copy', '復元したコピー')
+    const target = await ipc.invoke('dialog:select-project-restore-target', defaultTargetName)
     if (!target) return
     const result = await ipc.invoke('project:archive-restore', { archiveGrantId: archive.grantId, targetGrantId: target.grantId })
     if (!result.success) throw new Error(failureReason('restore', result.errorCode || result.error))
+    refreshRecentBooks()
     setNotice({ kind: 'success', text: text(`已恢复新副本 ${result.receipt.targetProjectId}：${result.receipt.targetProjectRoot}`, `Restored copy ${result.receipt.targetProjectId}: ${result.receipt.targetProjectRoot}`, `新しいコピー ${result.receipt.targetProjectId} として復元しました：${result.receipt.targetProjectRoot}`) })
   })
 
+  const connectOnlyForRestore = () => run(async () => {
+    if (!endpoint.trim() || !username.trim() || !secret || !cloudBookId.trim()) {
+      throw new Error(text('请填写 WebDAV 地址、用户名、密钥和云书标识。', 'Enter the WebDAV endpoint, username, secret, and cloud book ID.', 'WebDAV のアドレス、ユーザー名、パスワード、クラウドブック ID を入力してください。'))
+    }
+    const connected = await ipc.invoke('cloud-backup:connect', {
+      endpoint: endpoint.trim(),
+      username: username.trim(),
+      secret,
+    })
+    if (!connected.success) throw new Error(connected.errorCode)
+    setAccount(connected.account)
+    setSessionOnlyCredential(connected.warning === 'CLOUD_CREDENTIAL_SESSION_ONLY' || connected.account.persistence === 'session-only')
+    setSecret('')
+    setNotice({ kind: 'success', text: text('已连接 WebDAV 账号，可以读取云端世代并恢复副本。', 'Connected to WebDAV. You can now load cloud generations and restore a copy.', 'WebDAV アカウントに接続しました。クラウド世代を読み込んでコピーを復元できます。') })
+  })
+
+  const listGenerations = () => run(async () => {
+    const localEndpointAccountId = account?.accountId ?? binding?.localEndpointAccountId
+    const bookId = cloudBookId.trim() || binding?.cloudBookId
+    if (!localEndpointAccountId || !bookId) throw new Error(text('请先连接并绑定云端账号。', 'Connect and bind a cloud account first.', '先にクラウドのアカウントに接続して紐付けてください。'))
+    const operationId = randomUUID()
+    setActiveOperationId(operationId)
+    try {
+      const result = await ipc.invoke('cloud-backup:list', { operationId, localEndpointAccountId, cloudBookId: bookId })
+      if (!result.success) throw new Error(result.errorCode)
+      if (!matchesGenerationSource(localEndpointAccountId, bookId)) {
+        setParentIds([])
+        setSelectedGenerationId('')
+      }
+      setGenerationSource({ localEndpointAccountId, cloudBookId: bookId })
+      setGenerations(result.generations)
+      setNotice({ kind: 'success', text: text(`已读取 ${result.generations.length} 个云端世代。`, `Loaded ${result.generations.length} cloud generations.`, `クラウド世代を ${result.generations.length} 件読み込みました。`) })
+    } finally {
+      setActiveOperationId(current => current === operationId ? null : current)
+    }
+  })
+
+  const restoreCloudCopy = () => run(async () => {
+    const localEndpointAccountId = account?.accountId ?? binding?.localEndpointAccountId
+    const bookId = cloudBookId.trim() || binding?.cloudBookId
+    if (!localEndpointAccountId || !bookId || !selectedGenerationId) throw new Error(text('请先选择一个云端世代。', 'Select a cloud generation first.', '先にクラウド世代を選んでください。'))
+    const targetName = project
+      ? text(`${bookId}-恢复副本`, `${bookId}-restored-copy`, `${bookId}-復元コピー`)
+      : text(`${bookId}-恢复副本`, `${bookId}-restored-copy`, `${bookId}-復元コピー`)
+    const target = await ipc.invoke('dialog:select-project-restore-target', targetName)
+    if (!target) return
+    const operationId = randomUUID()
+    setActiveOperationId(operationId)
+    try {
+      const result = await ipc.invoke('cloud-backup:restore-copy', { operationId, localEndpointAccountId, cloudBookId: bookId, generationId: selectedGenerationId, targetGrantId: target.grantId })
+      if (!result.success) throw new Error(result.errorCode)
+      refreshRecentBooks()
+      setNotice({ kind: 'success', text: text(`云端世代已恢复为新副本 ${result.receipt.targetProjectId}：${result.receipt.targetProjectRoot}${result.bindingSaved ? '' : '；绑定未保存'}`, `Cloud generation restored as copy ${result.receipt.targetProjectId}: ${result.receipt.targetProjectRoot}${result.bindingSaved ? '' : '; binding not saved'}`, `クラウド世代を新しいコピー ${result.receipt.targetProjectId} として復元しました：${result.receipt.targetProjectRoot}${result.bindingSaved ? '' : '。紐付けは保存されていません'}`) })
+    } finally {
+      setActiveOperationId(current => current === operationId ? null : current)
+    }
+  })
+
+  const cancelActiveOperation = async () => {
+    if (!activeOperationId) return
+    try {
+      const result = await ipc.invoke('cloud-backup:cancel', activeOperationId)
+      if (!result.success) throw new Error(result.errorCode)
+      const finishedBeforeCancel = !result.cancelled
+      if (finishedBeforeCancel) return
+      setNotice({ kind: 'info', text: text('已发送取消请求，等待当前云操作停止。', 'Cancellation requested. Waiting for the current cloud operation to stop.', 'キャンセルを要求しました。現在のクラウド操作が停止するのを待っています。') })
+    } catch (error) {
+      setNotice({ kind: 'error', text: errorText(error) })
+    }
+  }
+
   if (!project) {
-    return <div className="space-y-3" data-testid="project-backup-panel">
-      <p className="text-sm text-[var(--color-text)]">{text('请先打开一个项目，再导出存档或配置云备份。', 'Open a project before exporting an archive or configuring cloud backup.', 'アーカイブのエクスポートやクラウドバックアップの設定を行うには、先にプロジェクトを開いてください。')}</p>
-      <p className="text-xs text-[var(--color-text-muted)]">{text('恢复操作始终创建新副本，不会替换当前项目。', 'Restore always creates a new copy and never replaces the current project.', '復元すると必ず新しいコピーが作成され、現在のプロジェクトが置き換えられることはありません。')}</p>
-      <Button type="button" variant="outline" onClick={() => void restoreLocal()} disabled={busy}><Download size={14} />{text('从本地存档恢复副本', 'Restore a copy from local archive', 'ローカルアーカイブからコピーを復元')}</Button>
+    return <div className="space-y-4" data-testid="project-backup-panel">
+      <section className="space-y-3 rounded-lg border border-[var(--color-border)] p-4">
+        <p className="text-sm text-[var(--color-text)]">{text('请先打开一个项目，再打包存档或配置云端上传绑定。', 'Open a project before creating archives or configuring cloud upload bindings.', 'アーカイブを作成したりクラウドアップロードの紐付けを設定するには、先にプロジェクトを開いてください。')}</p>
+        <p className="text-xs text-[var(--color-text-muted)]">{text('恢复操作始终创建新副本，不会替换当前项目。', 'Restore always creates a new copy and never replaces the current project.', '復元すると必ず新しいコピーが作成され、現在のプロジェクトが置き換えられることはありません。')}</p>
+        <Button type="button" variant="outline" onClick={() => void restoreLocal()} disabled={busy}><Download size={14} />{text('从本地存档恢复副本', 'Restore a copy from local archive', 'ローカルアーカイブからコピーを復元')}</Button>
+      </section>
+      <section className="space-y-3 rounded-lg border border-[var(--color-border)] p-4">
+        <h3 className="flex items-center gap-2 text-sm font-semibold"><Cloud size={16} />{text('从 WebDAV 云备份恢复副本', 'Restore from WebDAV cloud backup', 'WebDAV クラウドバックアップから復元')}</h3>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div><Label htmlFor="backup-endpoint">{text('WebDAV 地址', 'WebDAV endpoint', 'WebDAV のアドレス')}</Label><Input id="backup-endpoint" value={endpoint} onChange={event => setEndpoint(event.target.value)} /></div>
+          <div><Label htmlFor="backup-username">{text('用户名', 'Username', 'ユーザー名')}</Label><Input id="backup-username" value={username} onChange={event => setUsername(event.target.value)} /></div>
+          <div><Label htmlFor="backup-secret">{text('密码或应用密钥', 'Password or app secret', 'パスワードまたはアプリパスワード')}</Label><Input id="backup-secret" type="password" value={secret} onChange={event => setSecret(event.target.value)} /></div>
+          <div><Label htmlFor="backup-cloud-book">{text('云书标识', 'Cloud book ID', 'クラウドブック ID')}</Label><Input id="backup-cloud-book" value={cloudBookId} onChange={event => {
+            setCloudBookId(event.target.value)
+            if (event.target.value.trim() !== cloudBookId.trim()) {
+              setGenerationSource(null)
+              setGenerations([])
+              setSelectedGenerationId('')
+            }
+          }} /></div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" onClick={() => void connectOnlyForRestore()} disabled={busy}>{text('连接云端账号', 'Connect WebDAV', 'WebDAV に接続')}</Button>
+          {account && <Button type="button" variant="outline" onClick={() => void listGenerations()} disabled={busy}>{text('刷新云端世代', 'Refresh cloud generations', 'クラウド世代を更新')}</Button>}
+          {activeOperationId && <Button type="button" variant="destructive" onClick={() => void cancelActiveOperation()}>{text('取消当前云操作', 'Cancel current cloud operation', '現在のクラウド操作をキャンセル')}</Button>}
+        </div>
+        {generations.length > 0 && <ul className="space-y-2">
+          {generations.map(generation => <li key={generation.generationId} className="rounded border border-[var(--color-border)] p-2 text-xs">
+            <label className="flex items-center gap-2 text-[var(--color-text)]"><input type="radio" name="restore-generation" value={generation.generationId} checked={selectedGenerationId === generation.generationId} onChange={() => setSelectedGenerationId(generation.generationId)} /><strong>{generation.generationId}</strong></label>
+            <p>{new Date(generation.createdAt).toLocaleString()} · {generation.archiveByteSize.toLocaleString()} bytes · SHA-256 {generation.archiveSha256.slice(0, 12)}…</p>
+          </li>)}
+        </ul>}
+        {generations.length > 0 && <Button type="button" variant="outline" onClick={() => void restoreCloudCopy()} disabled={busy || !selectedGenerationId}>{text('恢复所选云端世代为副本', 'Restore selected cloud generation as a copy', '選んだクラウド世代をコピーとして復元')}</Button>}
+      </section>
       {notice && <p role={notice.kind === 'error' ? 'alert' : 'status'} className="text-sm">{notice.text}</p>}
     </div>
   }
@@ -224,21 +334,6 @@ function ProjectBackupPanelSession({
     setNotice({ kind: 'success', text: text('账号、云书和父世代已重新绑定；尚未上传。', 'Account, cloud book, and parents rebound. Nothing was uploaded.', 'アカウント、クラウドブック、親世代を紐付け直しました。アップロードはまだ行っていません。') })
   })
 
-  const listGenerations = () => run(async () => {
-    const localEndpointAccountId = account?.accountId ?? binding?.localEndpointAccountId
-    const bookId = cloudBookId.trim() || binding?.cloudBookId
-    if (!localEndpointAccountId || !bookId) throw new Error(text('请先连接并绑定云端账号。', 'Connect and bind a cloud account first.', '先にクラウドのアカウントに接続して紐付けてください。'))
-    const result = await ipc.invoke('cloud-backup:list', { localEndpointAccountId, cloudBookId: bookId })
-    if (!result.success) throw new Error(result.errorCode)
-    if (!matchesGenerationSource(localEndpointAccountId, bookId)) {
-      setParentIds([])
-      setSelectedGenerationId('')
-    }
-    setGenerationSource({ localEndpointAccountId, cloudBookId: bookId })
-    setGenerations(result.generations)
-    setNotice({ kind: 'success', text: text(`已读取 ${result.generations.length} 个云端世代。`, `Loaded ${result.generations.length} cloud generations.`, `クラウド世代を ${result.generations.length} 件読み込みました。`) })
-  })
-
   const backupNow = () => run(async () => {
     if (!disclosureConfirmed) throw new Error(text('请先确认云端披露说明。', 'Confirm the cloud disclosure first.', '先にクラウドに関する説明を確認してください。'))
     if (binding?.mode !== 'writable') throw new Error(text('当前绑定不可写，请先重新绑定。', 'This binding is not writable. Rebind it first.', '現在の紐付けには書き込めません。先に紐付け直してください。'))
@@ -248,41 +343,14 @@ function ProjectBackupPanelSession({
       const result = await ipc.invoke('cloud-backup:backup', { operationId, projectSession, disclosureConfirmed: true })
       if (!result.success) throw new Error(failureReason('export', result.errorCode, result.damagedReviewCycle))
       if (result.binding) updateBinding(result.binding)
+      setGenerations(current => current.some(item => item.generationId === result.generation.generationId)
+        ? current
+        : [result.generation, ...current])
       setNotice({ kind: 'success', text: withOmitted(text(`云备份完成：${result.generation.generationId}；备份点 ${result.backupPoint}${result.bindingSaved ? '' : '；绑定未保存'}`, `Cloud backup complete: ${result.generation.generationId}; backup point ${result.backupPoint}${result.bindingSaved ? '' : '; binding not saved'}`, `クラウドバックアップが完了しました：${result.generation.generationId}。バックアップポイント ${result.backupPoint}${result.bindingSaved ? '' : '。紐付けは保存されていません'}`), result.omittedReviewCycles) })
     } finally {
       setActiveOperationId(current => current === operationId ? null : current)
     }
   })
-
-  const restoreCloudCopy = () => run(async () => {
-    const localEndpointAccountId = account?.accountId ?? binding?.localEndpointAccountId
-    const bookId = cloudBookId.trim() || binding?.cloudBookId
-    if (!localEndpointAccountId || !bookId || !selectedGenerationId) throw new Error(text('请先选择一个云端世代。', 'Select a cloud generation first.', '先にクラウド世代を選んでください。'))
-    const target = await ipc.invoke('dialog:select-project-restore-target', `${project.name}-恢复副本`)
-    if (!target) return
-    const operationId = randomUUID()
-    setActiveOperationId(operationId)
-    try {
-      const result = await ipc.invoke('cloud-backup:restore-copy', { operationId, localEndpointAccountId, cloudBookId: bookId, generationId: selectedGenerationId, targetGrantId: target.grantId })
-      if (!result.success) throw new Error(result.errorCode)
-      setNotice({ kind: 'success', text: text(`云端世代已恢复为新副本 ${result.receipt.targetProjectId}：${result.receipt.targetProjectRoot}${result.bindingSaved ? '' : '；绑定未保存'}`, `Cloud generation restored as copy ${result.receipt.targetProjectId}: ${result.receipt.targetProjectRoot}${result.bindingSaved ? '' : '; binding not saved'}`, `クラウド世代を新しいコピー ${result.receipt.targetProjectId} として復元しました：${result.receipt.targetProjectRoot}${result.bindingSaved ? '' : '。紐付けは保存されていません'}`) })
-    } finally {
-      setActiveOperationId(current => current === operationId ? null : current)
-    }
-  })
-
-  const cancelActiveOperation = async () => {
-    if (!activeOperationId) return
-    try {
-      const result = await ipc.invoke('cloud-backup:cancel', activeOperationId)
-      if (!result.success) throw new Error(result.errorCode)
-      const finishedBeforeCancel = !result.cancelled
-      if (finishedBeforeCancel) return
-      setNotice({ kind: 'info', text: text('已发送取消请求，等待当前云操作停止。', 'Cancellation requested. Waiting for the current cloud operation to stop.', 'キャンセルを要求しました。現在のクラウド操作が停止するのを待っています。') })
-    } catch (error) {
-      setNotice({ kind: 'error', text: errorText(error) })
-    }
-  }
 
   const clearCredential = () => run(async () => {
     const accountId = account?.accountId ?? binding?.localEndpointAccountId

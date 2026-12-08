@@ -137,7 +137,7 @@ describe('真实产物：applies_to 从文件到注入全程有效', () => {
       // 角色卡产出的十几栏档案只能整份放进「配角与人设补充」这个自由文本字段，
       // 主角卡分支改绑「主角人设」——它产的是主角档案，不是配角。
       // 配角批量那条分支才留在 supporting-characters。
-      ['asset-xfj-setting-cast-mode-main', 'generate-field-protagonist-profile'],
+      ['asset-xfj-setting-cast-mode-main', 'character-architecture-details'],
       ['asset-xfj-outline-arch-9bb4e5', 'generate-plot-architecture'],
       ['asset-xfj-beats-beats-b72693-mode-main', 'chapter-blueprint-directory'],
     ]

@@ -44,6 +44,7 @@ import MergeView from './MergeView'
 import PostProcessSteps from './PostProcessSteps'
 import { ReplacementImpactPreview } from './ReplacementImpactNotices'
 import ReviewSheet from './ReviewSheet'
+import ChapterSkillRecipePopover from './ChapterSkillRecipePopover'
 import { useReplacementImpactPreview } from './use-replacement-impacts'
 import { pluralEn } from '../../../shared/plural-en'
 
@@ -225,8 +226,18 @@ export default function ChapterActions({ sheetSlot, tab, stage, chapterNumber, t
     const displayName = `${chapterLabel(chapterNumber, text)} v${meta.version}`
     const doneMessage = reopening ? text(`已放弃修改，${chapterLabel(chapterNumber, text)}回到原定稿`, `Changes discarded. ${chapterLabel(chapterNumber, text)} is back to its final.`) : undefined
     if (!await deleteDraftVersion({ draft: meta, displayName, projectKey, project, doneMessage })) return
+    // 清理除当前切换位之外同源的幽灵标签，防止旧草稿继续滞留在编辑器里。
+    const editor = useEditorStore.getState()
+    for (const candidate of editor.tabs) {
+      if (candidate.id !== tab.id && (candidate.draftId === meta.id || (filePath && candidate.filePath === filePath))) {
+        editor.closeTab(candidate.id)
+      }
+    }
     const session = captureProjectSession(useProjectStore.getState().currentProject)
-    if (!session) return
+    if (!session) {
+      useEditorStore.getState().closeTab(tab.id)
+      return
+    }
     const [row] = deriveChapters({
       blueprints: [{ chapterNumber, title }],
       drafts: { [chapterNumber]: useDraftStore.getState().draftsByChapter[chapterNumber] ?? [] },
@@ -236,6 +247,9 @@ export default function ChapterActions({ sheetSlot, tab, stage, chapterNumber, t
     await swapChapterTab(tab.id, next
       ? () => openDraftInChapterView(next, title, session)
       : () => { openChapterPlan(chapterNumber, title, session); return true })
+    if (useEditorStore.getState().tabs.some(candidate => candidate.id === tab.id)) {
+      useEditorStore.getState().closeTab(tab.id)
+    }
   })
 
   const reopen = (initialDraftId?: number) => whileSwitching(async () => {
@@ -293,7 +307,12 @@ export default function ChapterActions({ sheetSlot, tab, stage, chapterNumber, t
       ? [{ id: 'delete', label: text('删除正文…', 'Delete manuscript…'), disabled: busy, onSelect: () => void deleteManuscript() }]
       : [{ id: 'delete', label: deleteLabel, disabled: busy, onSelect: () => setAsk('delete') }] }]),
   ]
-  const more = <Menu label={text('更多操作', 'More actions')} icon={<MoreHorizontal size={16} aria-hidden />} groups={moreGroups} />
+  const more = (
+    <>
+      <ChapterSkillRecipePopover variant="written" />
+      <Menu label={text('更多操作', 'More actions')} icon={<MoreHorizontal size={16} aria-hidden />} groups={moreGroups} />
+    </>
+  )
   const reviewAgain = <Button variant="secondary" disabled={busy} onClick={startReview}>{text('重新审稿', 'Review again')}</Button>
   const nextRow = chapters.find(row => row.number > chapterNumber)
 

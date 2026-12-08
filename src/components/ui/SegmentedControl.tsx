@@ -11,6 +11,8 @@ interface SegmentedControlProps<T extends string> {
   options: readonly SegmentOption<T>[]
   value: T
   onChange: (value: T) => void
+  /** 允许选项较多时自动换行（避免横排溢出或文字竖折遮挡下方内容）。 */
+  wrap?: boolean
 }
 
 const KEYS: Record<string, (index: number, count: number) => number> = {
@@ -25,7 +27,7 @@ const KEYS: Record<string, (index: number, count: number) => number> = {
 /**
  * 互斥的少量选项；选中项 aria-pressed 为 true。整组只占一个 Tab 停靠点（落在选中项上），方向键与 Home/End 换选并移动焦点。
  */
-export function SegmentedControl<T extends string>({ label, options, value, onChange }: SegmentedControlProps<T>) {
+export function SegmentedControl<T extends string>({ label, options, value, onChange, wrap = false }: SegmentedControlProps<T>) {
   const buttons = useRef<(HTMLButtonElement | null)[]>([])
   const selected = Math.max(0, options.findIndex(option => option.value === value))
 
@@ -40,7 +42,7 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
   }
 
   return (
-    <div className="pi-seg" role="group" aria-label={label} onKeyDown={onKeyDown}>
+    <div className="pi-seg" role="group" aria-label={label} data-wrap={wrap || undefined} onKeyDown={onKeyDown}>
       {options.map((option, index) => (
         <button
           key={option.value}

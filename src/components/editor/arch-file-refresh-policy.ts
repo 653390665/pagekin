@@ -52,7 +52,9 @@ export function shouldRefreshArchOnWorkflowComplete(
   projectSession: ProjectSessionContext,
   lastHandledRunId?: string | null,
 ): boolean {
-  return payload.type === 'architecture_generation'
+  return (payload.type === 'architecture_generation'
+    || payload.type === 'novel_import'
+    || payload.type === 'planning_material_promotion')
     && sameProjectSessionContext(
       payload.projectSession,
       projectSession,

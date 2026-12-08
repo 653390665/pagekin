@@ -11,9 +11,11 @@ export type ArchitecturePlanningIntent = Readonly<{
   version: 'architecture-action-v1'
   priorSteps: readonly ('premise' | 'characters' | 'worldbuilding')[]
   synopsisRange: Readonly<{ from: number; to: number }> | null
+  outlineMode?: 'macro-volume' | 'chapter-batch'
 }>
 export type PlanningGenerationScope =
   | Readonly<{ kind: 'architecture'; intent: ArchitecturePlanningIntent; outlineProtocol: 'legacy-range-v1' }>
+  | Readonly<{ kind: 'architecture'; intent: ArchitecturePlanningIntent; outlineProtocol: 'macro-volume-v1' }>
   | Readonly<{ kind: 'architecture'; intent: ArchitecturePlanningIntent; outlineProtocol: typeof import('./plot-outline-contract').PLOT_OUTLINE_PROTOCOL; outlineContent: typeof import('./plot-outline-contract').PLOT_OUTLINE_CONTENT }>
   | Readonly<{ kind: 'directory'; requestedRange: Readonly<{ mode: 'full' | 'append'; startChapter: number; endChapter: number }> }>
 export interface DirectoryGenerationProgress {
@@ -266,6 +268,8 @@ export interface PreparedDraftContext {
   knowledgeSnapshot: GenerationKnowledgeSnapshot
   selectedDrafts: { draftId: number; chapterNumber: number; version: number; contentHash: string; content: string; required?: boolean }[]
   materialBudget: MaterialBudget
+  /** 仅列本次命中的定稿章节号，供提示词区分「本书正史」与「导入资料」，不改变知识库快照。 */
+  finalizedDocumentChapters?: Record<string, number>
 }
 /** 单次批量创作的章数边界；渲染层界面与主进程准入共用，主进程据此限定批量根预算（见 batchRootBudget）。 */
 export const MIN_BATCH_CHAPTERS = 1

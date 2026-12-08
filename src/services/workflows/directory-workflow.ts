@@ -349,6 +349,14 @@ export function createDirectoryWorkflow(
             '项目核心数据未初始化',
             'Project core data has not been initialized.',
           ))
+          const roster = await ipc.invokeWithProjectSession(
+            projectSession,
+            'db:character-roster-read',
+            expectedProjectPath,
+          ).catch(() => null)
+          const rosterNames = roster?.status === 'ready'
+            ? roster.entries.map(entry => entry.name.trim()).filter(Boolean)
+            : []
 
           /*
            * 蓝图也要看到作者配置——不只是架构产物。
@@ -369,9 +377,7 @@ export function createDirectoryWorkflow(
             {
               premise: core.premise,
               worldbuilding: core.worldbuilding,
-              rosterNames: core.charactersArch
-                ? [core.charactersArch]
-                : [],
+              rosterNames,
             },
             {
               coreOutline: projectSnapshot.novelConfig.coreOutline,
@@ -393,6 +399,12 @@ export function createDirectoryWorkflow(
            * 而范围在下一个步骤才算出。混在 `architecture` 这段拼接文本里
            * 就没法单独切——切了就破坏了其它字段的结构。
            */
+          const volumes = await ipc.invokeWithProjectSession(
+            projectSession,
+            'db:volume-list',
+            expectedProjectPath,
+          ).catch(() => [])
+          if (Array.isArray(volumes) && volumes.length > 0) context.data.volumes = volumes
           if (core.synopsis && core.synopsis.length > 50) context.data.plotOutlineText = core.synopsis
           /*
            * 作者配置补在后面。它们的门槛是「非空」而不是 `>50`——

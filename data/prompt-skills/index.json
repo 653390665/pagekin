@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T16:00:52.910Z",
+  "generatedAt": "2026-12-07T14:08:22.192Z",
   "source": "data/prompt-assets",
   "assets": [
     {
@@ -720,11 +720,11 @@
       "skillId": "asset-xfj-setting-cast",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 21960,
+      "skillBytes": 21516,
       "line": "xfj-long",
       "splitBytes": {
-        "main": 17796,
-        "minor": 16816
+        "main": 17324,
+        "minor": 16329
       },
       "variants": [
         "asset-xfj-setting-cast-mode-main",
@@ -1168,9 +1168,9 @@
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
-        "generate-field-supporting-characters"
+        "character-architecture-details"
       ],
-      "skillBytes": 11942,
+      "skillBytes": 11774,
       "line": "ms-pokemon",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1196,7 +1196,7 @@
       "kind": "guidance",
       "retired": true,
       "retiredReason": "13 节系统档案（价格/规则/能力树），非人物人设",
-      "skillBytes": 6442,
+      "skillBytes": 6281,
       "line": "ms-pokemon",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1236,9 +1236,9 @@
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
-        "generate-field-supporting-characters"
+        "character-architecture-details"
       ],
-      "skillBytes": 6307,
+      "skillBytes": 6139,
       "line": "ms-pokemon",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1286,9 +1286,9 @@
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
-        "generate-field-protagonist-profile"
+        "character-architecture-details"
       ],
-      "skillBytes": 9475,
+      "skillBytes": 9331,
       "line": "ms-pokemon",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1339,9 +1339,9 @@
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
-        "generate-field-supporting-characters"
+        "character-architecture-details"
       ],
-      "skillBytes": 18044,
+      "skillBytes": 17876,
       "line": "ms-cthulhu",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1433,9 +1433,9 @@
       "stage": "planning",
       "kind": "guidance",
       "appliesTo": [
-        "generate-field-protagonist-profile"
+        "character-architecture-details"
       ],
-      "skillBytes": 13891,
+      "skillBytes": 13747,
       "line": "ms-cthulhu",
       "bindRecommendation": "advisory",
       "advisoryReason": "shape-conflict"
@@ -1696,11 +1696,11 @@
       "skillId": "asset-xfj-setting-cast-1ed94f",
       "stage": "planning",
       "kind": "guidance",
-      "skillBytes": 14485,
+      "skillBytes": 14041,
       "line": "fire-en",
       "splitBytes": {
-        "main": 14847,
-        "minor": 13684
+        "main": 14375,
+        "minor": 13197
       },
       "variants": [
         "asset-xfj-setting-cast-1ed94f-mode-main",
@@ -1985,9 +1985,9 @@
       "label": "主角 / 重要配角详档",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 17796,
+      "bytes": 17324,
       "appliesTo": [
-        "generate-field-protagonist-profile"
+        "character-architecture-details"
       ]
     },
     {
@@ -1997,9 +1997,9 @@
       "label": "次要配角批量",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 16816,
+      "bytes": 16329,
       "appliesTo": [
-        "generate-field-supporting-characters"
+        "character-architecture-details"
       ]
     },
     {
@@ -2129,9 +2129,9 @@
       "label": "主角 / 重要配角详档",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 14847,
+      "bytes": 14375,
       "appliesTo": [
-        "generate-field-protagonist-profile"
+        "character-architecture-details"
       ]
     },
     {
@@ -2141,9 +2141,9 @@
       "label": "次要配角批量",
       "stage": "planning",
       "kind": "guidance",
-      "bytes": 13684,
+      "bytes": 13197,
       "appliesTo": [
-        "generate-field-supporting-characters"
+        "character-architecture-details"
       ]
     },
     {
@@ -2268,7 +2268,7 @@
       "note": "这三个「应用模式」是**单章内部的爽点写法**，任选其一融入同一章，不是任务开关。"
     }
   },
-  "castMapping": "> **这份档案怎么进 Pagekin**\n> Pagekin 的角色记录只有 7 个长文本字段：外貌、性格、背景、能力、动机、弧光、备注，\n> 生成时每个字段的合同约 120 字。模板里剩下的「他评 / 关系细节 / 价值观 / 语言风格」放不进这些字段。\n> **不要挤。** 完整档案写进下面两个自由文本字段之一（都无长度上限，\n> 规划和写稿时作为作者事实注入）：\n>   - 主角卡 → 「设定 → 主角人设」（字段 `protagonistProfile`）\n>   - 配角 / 系统 / 通用信息卡 → 「设定 → 配角与人设补充」（字段 `supportingCharacters`）\n> 角色记录里只放压缩后的 7 个字段。\n> 「粘贴 / 导入角色卡」那条路径会把每字段截到 120 字，所以长档案走上面两个字段，不要走粘贴导入。\n",
+  "castMapping": "> **这份档案怎么进 Pagekin**\n> 本角色卡已直接绑定在角色阶段（`character-architecture-details`）。\n> 长篇十几栏完整设定（他评 / 关系细节 / 价值观 / 语言风格等）不再限制 120 字，\n> 可完整保存在「角色名单 → 角色完整档案（Markdown）」（SQLite `characters.dossier_markdown`）并按重要度参与规划与正文写作。\n",
   "styleSkills": [
     {
       "skillId": "style-deslop-restrained",
@@ -2320,7 +2320,7 @@
     "styleSkills": 4,
     "files": 128,
     "sourceBytes": 924648,
-    "skillBytes": 1355629,
+    "skillBytes": 1351870,
     "strippedProtocolBytes": 7213,
     "strippedRefusalBytes": 1686,
     "refusalSentences": 31,
@@ -2858,15 +2858,14 @@
         "chapter-draft": [
           "沐殇专用克苏鲁正文"
         ],
-        "generate-field-protagonist-profile": [
-          "沐殇专用克苏鲁主角及主角团核心成员信息卡"
-        ],
-        "generate-field-supporting-characters": [
+        "character-architecture-details": [
+          "沐殇专用克苏鲁主角及主角团核心成员信息卡",
           "沐殇专用克苏鲁配角信息卡"
         ]
       },
       "injectionPointsWithSeveral": [
-        "chapter-blueprint-directory"
+        "chapter-blueprint-directory",
+        "character-architecture-details"
       ],
       "mutexSlots": [],
       "steps": [
@@ -3021,10 +3020,8 @@
         "chapter-draft": [
           "沐殇专用宝可梦正文"
         ],
-        "generate-field-protagonist-profile": [
-          "沐殇专用宝可梦主角信息卡"
-        ],
-        "generate-field-supporting-characters": [
+        "character-architecture-details": [
+          "沐殇专用宝可梦主角信息卡",
           "沐殇专用宝可梦信息卡",
           "沐殇专用宝可梦系统信息卡",
           "沐殇专用宝可梦配角信息卡"
@@ -3032,7 +3029,7 @@
       },
       "injectionPointsWithSeveral": [
         "chapter-blueprint-directory",
-        "generate-field-supporting-characters"
+        "character-architecture-details"
       ],
       "mutexSlots": [],
       "steps": [
@@ -3928,6 +3925,7 @@
     "generate-field-golden-finger": "planning",
     "generate-field-writing-style": "planning",
     "generate-field-global-guidance": "planning",
+    "generate-field-core-outline": "planning",
     "generate-field-supporting-characters": "planning",
     "review-chapter": "review",
     "refine-draft": "refinement",
@@ -4821,7 +4819,7 @@
     },
     "沐殇专用宝可梦配角信息卡": {
       "points": [
-        "generate-field-supporting-characters"
+        "character-architecture-details"
       ],
       "skillIds": [
         "asset-ms-setting-state"
@@ -4829,7 +4827,7 @@
     },
     "沐殇专用克苏鲁配角信息卡": {
       "points": [
-        "generate-field-supporting-characters"
+        "character-architecture-details"
       ],
       "skillIds": [
         "asset-ms-setting-state-0252a4"
@@ -4837,7 +4835,7 @@
     },
     "沐殇专用克苏鲁主角及主角团核心成员信息卡": {
       "points": [
-        "generate-field-protagonist-profile"
+        "character-architecture-details"
       ],
       "skillIds": [
         "asset-ms-setting-state-0c770b"
@@ -4845,7 +4843,7 @@
     },
     "沐殇专用宝可梦信息卡": {
       "points": [
-        "generate-field-supporting-characters"
+        "character-architecture-details"
       ],
       "skillIds": [
         "asset-ms-setting-state-226ef4"
@@ -4853,7 +4851,7 @@
     },
     "沐殇专用宝可梦主角信息卡": {
       "points": [
-        "generate-field-protagonist-profile"
+        "character-architecture-details"
       ],
       "skillIds": [
         "asset-ms-setting-state-3e18cc"
@@ -5149,7 +5147,7 @@
     },
     "fire角色定制 · 主角 / 重要配角详档": {
       "points": [
-        "generate-field-protagonist-profile"
+        "character-architecture-details"
       ],
       "skillIds": [
         "asset-xfj-setting-cast-1ed94f-mode-main"
@@ -5157,7 +5155,7 @@
     },
     "fire角色定制 · 次要配角批量": {
       "points": [
-        "generate-field-supporting-characters"
+        "character-architecture-details"
       ],
       "skillIds": [
         "asset-xfj-setting-cast-1ed94f-mode-minor"
@@ -5165,7 +5163,7 @@
     },
     "【小飞鸡】长篇角色卡生成（支持主角配角双模式） · 主角 / 重要配角详档": {
       "points": [
-        "generate-field-protagonist-profile"
+        "character-architecture-details"
       ],
       "skillIds": [
         "asset-xfj-setting-cast-mode-main"
@@ -5173,7 +5171,7 @@
     },
     "【小飞鸡】长篇角色卡生成（支持主角配角双模式） · 次要配角批量": {
       "points": [
-        "generate-field-supporting-characters"
+        "character-architecture-details"
       ],
       "skillIds": [
         "asset-xfj-setting-cast-mode-minor"

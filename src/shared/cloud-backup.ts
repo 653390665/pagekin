@@ -108,6 +108,7 @@ export interface CloudBackupNowRequest {
 }
 
 export interface CloudBackupListRequest {
+  operationId?: string
   localEndpointAccountId: string
   cloudBookId: string
 }

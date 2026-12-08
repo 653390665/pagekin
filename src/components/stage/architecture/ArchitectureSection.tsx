@@ -3,21 +3,27 @@ import type { ReactNode } from 'react'
 import { ARCH_STEP_NAMES, type ArchStepKey } from '../../../services/architecture-step-selection'
 import { useLocaleStore } from '../../../stores/locale-store'
 import { LegacyRosterRecoveryPanel } from '../../editor/LegacyRosterRecoveryPanel'
+import type { GeneratableField } from '../../../services/workflows/commands/generate-field.command'
 import type { ArchitectureOverview } from '../../editor/use-architecture-overview'
 import { Button } from '../../ui/Button'
 import { Menu, type MenuGroupSpec } from '../../ui/Menu'
 import { Notice } from '../../ui/Notice'
 import { FieldSkillPicker } from '../setup/FieldSkillPicker'
+import { type NovelConfigFormHandle } from '../setup/SetupFieldControls'
 import { STAGE_INJECTION_POINT } from '../setup/stage-injection-points'
+import ArchitectureSeedAnchor from './ArchitectureSeedAnchor'
 import { badgeText, badgeTone, SECTION_NUMERALS, type SectionBadge } from './architecture-sections'
 
 interface SectionProps {
   sectionKey: ArchStepKey
+  projectKey?: string
   overview: ArchitectureOverview
   badge: SectionBadge
   summary: string
   /** 角色记录表里已有多少个角色（用来提示「名单生成了但还没采用」） */
   rosterCount: number
+  anchorForm?: NovelConfigFormHandle
+  onRequestAnchorGenerate?: (field: GeneratableField, label: string) => void
   onEdit: () => void
   onGenerate: () => void
   onClear: () => void
@@ -147,7 +153,21 @@ function RosterNotice({ overview }: { overview: ArchitectureOverview }) {
   )
 }
 
-export default function ArchitectureSection({ sectionKey, overview, badge, summary, rosterCount, onEdit, onGenerate, onClear, onOpenCast, onReload }: SectionProps) {
+export default function ArchitectureSection({
+  sectionKey,
+  projectKey,
+  overview,
+  badge,
+  summary,
+  rosterCount,
+  anchorForm,
+  onRequestAnchorGenerate,
+  onEdit,
+  onGenerate,
+  onClear,
+  onOpenCast,
+  onReload,
+}: SectionProps) {
   const text = useLocaleStore(s => s.text)
   const filled = Boolean(overview.archStatus[sectionKey])
   const cast = sectionKey === 'characters'
@@ -215,16 +235,16 @@ export default function ArchitectureSection({ sectionKey, overview, badge, summa
           {sectionKey === 'worldbuilding' && (
             <p className="arch-section-summary">
               {text(
-                '以设定页「世界观 · 底稿」为输入展开完整版，正文读这份；底稿仍是你的原话、不会被改写。',
-                'Expands the “World · authored” field from Settings into this full version; drafting reads this one, while the authored field keeps your own words unmodified.',
+                '可先在下方「世界观 · 底稿」写下核心规则与设定种子，再点 AI 生成展开；正文与审稿均以本卡为准。',
+                'Optionally jot core world rules in the “World · authored” anchor below, then expand with AI; drafting and review read this card.',
               )}
             </p>
           )}
           {sectionKey === 'premise' && (
             <p className="arch-section-summary">
               {text(
-                '以设定页「核心大纲」和其余作者设定为输入，归纳成故事前提。',
-                'Distils the Core outline and other author settings from Settings into a story premise.',
+                '可先在「作者灵感锚点」写几句核心灵感与金手指，再点 AI 生成展开为完整故事前提；正文与审稿均以本卡为准。',
+                'Optionally jot your core outline and core hook in the author anchors, then expand into a complete story premise; drafting and review read this card.',
               )}
             </p>
           )}
@@ -234,6 +254,16 @@ export default function ArchitectureSection({ sectionKey, overview, badge, summa
           <Menu label={text(`「${name}」的更多操作`, `More for ${name}`)} icon={<Ellipsis size={16} aria-hidden />} groups={groups} align="end" />
         </div>
       </div>
+      {anchorForm && projectKey && onRequestAnchorGenerate && (sectionKey === 'premise' || sectionKey === 'worldbuilding') && (
+        <ArchitectureSeedAnchor
+          sectionKey={sectionKey}
+          projectKey={projectKey}
+          form={anchorForm}
+          sectionFilled={filled}
+          sectionReady={overview.firstReadEnded}
+          onRequestGenerate={onRequestAnchorGenerate}
+        />
+      )}
       {(sectionKey === 'worldbuilding' || sectionKey === 'synopsis') && (sectionKey === 'synopsis' ? overview.synopsis.candidate : overview.worldBuilding.candidate) && (
         <div className="arch-section-notes"><CandidateNotice sectionKey={sectionKey} overview={overview} /></div>
       )}

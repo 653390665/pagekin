@@ -1,11 +1,12 @@
 import type { MainGenerationRunHandle } from '../services/generation/generation-runtime'
 import type { CharacterStaticProvenance, ScopedCharacterResolution } from './character-identity'
-import type { CharacterRole } from './character-role'
+import type { CharacterImportance, CharacterRole } from './character-role'
 import type { ImportPurpose } from './import-run'
 
 export interface CharacterStaticFields {
   name: string
   role?: CharacterRole
+  importance?: CharacterImportance
   gender?: string
   age?: string
   appearance?: string
@@ -15,6 +16,7 @@ export interface CharacterStaticFields {
   motivation?: string
   arc?: string
   notes?: string
+  dossierMarkdown?: string
 }
 export type CharacterProposalSource =
   | { kind: 'generation'; inputKind: 'architecture' | 'planning-material'; handle: MainGenerationRunHandle;

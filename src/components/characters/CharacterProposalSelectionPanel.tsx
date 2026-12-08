@@ -1,5 +1,13 @@
 import { directoryProposalChapter, type CharacterProposalBatch } from '../../shared/character-proposal'
-import { CHARACTER_ROLES, getCharacterRoleLabels } from '../../shared/character-role'
+import {
+  CHARACTER_IMPORTANCE_LABELS,
+  CHARACTER_IMPORTANCE_LEVELS,
+  CHARACTER_ROLES,
+  defaultCharacterImportance,
+  getCharacterRoleLabels,
+  normalizeCharacterImportance,
+  normalizeCharacterRole,
+} from '../../shared/character-role'
 import { adoptedRelationships, type CharacterProposalChoices } from '../../services/character-proposal-choices'
 import { proposalRelations, sameRelationship } from '../../services/workflows/character-proposal-preview'
 import { useLocaleStore } from '../../stores/locale-store'
@@ -42,8 +50,18 @@ export function CharacterProposalSelectionPanel({ batch, choices, onChange, disa
         if (Object.keys(changed).length) edits.push({ selectionKey: item.selectionKey, fields: changed })
         onChange({ ...choices, edits })
       }
+      const effectiveRole = normalizeCharacterRole(edit?.fields.role ?? item.fields.role)
+      const effectiveImportance = edit?.fields.importance ?? item.fields.importance ?? defaultCharacterImportance(effectiveRole)
+      const effectiveDossier = edit?.fields.dossierMarkdown ?? item.fields.dossierMarkdown ?? ''
       return <div className="block space-y-1" key={item.selectionKey}>
-        <span>{item.fields.name} · {roleLabel(item.fields.role) ?? text('角色候选', 'Character candidate')}</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span>{item.fields.name} · {roleLabel(item.fields.role) ?? text('角色候选', 'Character candidate')}</span>
+          {effectiveDossier.trim() && (
+            <span className="rounded bg-[var(--color-hover)] px-1.5 py-0.5 text-[0.68rem] text-[var(--color-text-secondary)]">
+              {text(`含完整档案（${effectiveDossier.trim().length} 字）`, `Full dossier (${effectiveDossier.trim().length} chars)`)}
+            </span>
+          )}
+        </div>
         <span className="block text-xs text-[var(--color-text-secondary)]">{item.fields.background || (batch.source.kind === 'directory'
           ? text(`第 ${directoryProposalChapter(item.selectionKey)} 章蓝图首次出场`, `First appears in the chapter ${directoryProposalChapter(item.selectionKey)} blueprint`) : item.sourceId)}</span>
         <NativeSelect aria-label={text(`采用方式：${item.fields.name} · ${item.selectionKey}`, `Adoption: ${item.fields.name} · ${item.selectionKey}`)} disabled={disabled || batch.status !== 'pending-approval'}
@@ -80,6 +98,26 @@ export function CharacterProposalSelectionPanel({ batch, choices, onChange, disa
                 {!item.fields.role && !edit?.fields.role && <option value="" disabled>{text('未指定', 'Unspecified')}</option>}
                 {CHARACTER_ROLES.map(role => { const label = getCharacterRoleLabels(role); return <option key={role} value={role}>{text(label.zhCN, label.enUS)}</option> })}
               </NativeSelect>
+            </label>
+            <label className="grid gap-1"><span>{text('重要度', 'Importance')}</span>
+              <NativeSelect aria-label={text(`编辑候选重要度：${item.selectionKey}`, `Edit candidate importance: ${item.selectionKey}`)}
+                disabled={disabled || batch.status !== 'pending-approval'} value={effectiveImportance}
+                onChange={event => updateField('importance', normalizeCharacterImportance(event.target.value, effectiveRole))}>
+                {CHARACTER_IMPORTANCE_LEVELS.map(level => {
+                  const label = CHARACTER_IMPORTANCE_LABELS[level]
+                  return <option key={level} value={level}>{text(label.zhCN, label.enUS)}</option>
+                })}
+              </NativeSelect>
+            </label>
+            <label className="grid gap-1"><span>{text('完整档案（Markdown）', 'Full dossier (Markdown)')}</span>
+              <textarea
+                rows={4}
+                aria-label={text(`编辑候选完整档案：${item.selectionKey}`, `Edit candidate full dossier: ${item.selectionKey}`)}
+                className="w-full rounded border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-1 font-mono text-xs"
+                disabled={disabled || batch.status !== 'pending-approval'}
+                value={effectiveDossier}
+                onChange={event => updateField('dossierMarkdown', event.target.value)}
+              />
             </label>
           </div>
         </details>}

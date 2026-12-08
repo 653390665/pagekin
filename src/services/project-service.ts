@@ -30,6 +30,7 @@ import {
   type FinalizationCompletion,
   type FinalizationSnapshot,
 } from './finalization-snapshot'
+import { skillRegistry } from './agent/skill-registry'
 
 /** 存放解绑函数，用于 dispose 时清理 */
 let disposers: Array<() => void> = []
@@ -200,6 +201,10 @@ export function initProjectService(): void {
  * 先解除角色数组与旧项目的绑定，避免新项目页面短暂复用旧项目数据。
  */
 export function onProjectOpening(projectSession: ProjectSessionContext): void {
+  skillRegistry.clear()
+  void import('../stores/agent-store')
+    .then(({ useAgentStore }) => useAgentStore.getState().resetForProjectSwitch())
+    .catch(() => {})
   useCharacterStore.getState().beginProjectLoad(projectSession.projectPath)
   useDraftStore.getState().beginProjectLoad(projectSession.projectPath)
 }
@@ -240,6 +245,7 @@ export async function onProjectOpened(
     projectPath: projectSession.projectPath,
     projectSession,
   })
+  void skillRegistry.loadAllShared().catch(() => {})
 
   console.log('[ProjectService] 项目数据加载完成:', projectSession.projectPath)
   return { warnings }
@@ -250,6 +256,9 @@ export async function onProjectOpened(
  * 由 project-store.closeProject 调用
  */
 export async function onProjectClosed(projectPath: string | null): Promise<void> {
+  skillRegistry.clear()
+  const { useAgentStore } = await import('../stores/agent-store')
+  await useAgentStore.getState().resetForProjectSwitch().catch(() => {})
   const { useEditorStore } = await import('../stores/editor-store')
   if (projectPath) {
     // 正常关闭只清理对应项目，保留其他项目的未保存草稿。

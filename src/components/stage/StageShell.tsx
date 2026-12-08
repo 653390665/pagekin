@@ -16,6 +16,7 @@ import NewWorkDialog from './library/NewWorkDialog'
 import { SETTINGS_PAGES } from './settings/settings-pages'
 import { preloadStagePages } from './stage-pages'
 import StagePalette from './StagePalette'
+import CrossChapterSearchDialog from './CrossChapterSearchDialog'
 import { paletteItem, type PaletteItem } from './palette-filter'
 import StageSpine from './StageSpine'
 import StageTopBar from './StageTopBar'
@@ -56,6 +57,7 @@ export default function StageShell({ theme }: { theme: Theme }) {
   const library = !hasProject || home
   const focus = useStageStore(s => s.focus) && !library
   const palette = useStageStore(s => s.palette)
+  const crossSearchOpen = useStageStore(s => s.crossSearchOpen)
   const activeName = useEditorStore(s => {
     const tab = s.tabs.find(candidate => candidate.id === s.activeTabId)
     return tab ? stageTabName(tab, text) : undefined
@@ -101,6 +103,7 @@ export default function StageShell({ theme }: { theme: Theme }) {
       { id: 'new', label: text('新建作品…', 'New book…'), onSelect: newBook },
     ] },
     { id: 'files', items: [
+      { id: 'cross-search', label: text('跨章检索与替换…', 'Cross-chapter search & replace…'), onSelect: () => useStageStore.setState({ crossSearchOpen: true }) },
       { id: 'export', label: text('导出…', 'Export…'), onSelect: () => useLayoutStore.getState().openExport() },
       { id: 'backup', label: text('项目备份', 'Project backup'), onSelect: () => navigate({ kind: 'settings', section: 'backup' }) },
       { id: 'import', label: text('小说拆解与仿写…', 'Novel breakdown & imitation…'), onSelect: importNovel },
@@ -137,13 +140,17 @@ export default function StageShell({ theme }: { theme: Theme }) {
       paletteItem('action', { id: 'new', label: text('新建作品', 'New book'), run: newBook }),
       paletteItem('action', { id: 'open', label: text('打开作品', 'Open a book'), run: openProjectFolder }),
       paletteItem('action', { id: 'import', label: text('小说拆解与仿写', 'Novel breakdown & imitation'), run: importNovel }),
-      ...(hasProject ? [
+      ...(hasProject && !library ? [
         paletteItem('action', { id: 'library', label: text('回到书房', 'Back to library'), run: backToLibrary }),
         paletteItem('action', { id: 'run', label: text('运行侧页', 'Run sheet'), keywords: 'AI 输出 任务 日志', run: () => navigate({ kind: 'run', facet: 'output' }) }),
+        paletteItem('action', { id: 'cross-search', label: text('跨章检索与替换', 'Cross-chapter search & replace'), keywords: 'search replace 查找 替换 全书 跨章', run: () => useStageStore.setState({ crossSearchOpen: true }) }),
         paletteItem('action', { id: 'export', label: text('导出', 'Export'), run: () => useLayoutStore.getState().openExport() }),
         paletteItem('action', { id: 'backup', label: text('项目备份', 'Project backup'), run: () => navigate({ kind: 'settings', section: 'backup' }) }),
+        paletteItem('action', { id: 'focus', label: text('沉浸写作', 'Focus mode'), run: toggleFocus }),
       ] : []),
-      ...(hasProject && !library ? [paletteItem('action', { id: 'focus', label: text('沉浸写作', 'Focus mode'), run: toggleFocus })] : []),
+      ...(hasProject && library ? [
+        paletteItem('action', { id: 'backup', label: text('项目备份', 'Project backup'), run: () => navigate({ kind: 'settings', section: 'backup' }) }),
+      ] : []),
       paletteItem('action', { id: 'settings', label: text('设置', 'Settings'), run: () => navigate({ kind: 'settings', section: 'llm' }) }),
     ]
     return [...go, ...chapters, ...references, ...actions, ...(library ? books : [])]
@@ -190,6 +197,7 @@ export default function StageShell({ theme }: { theme: Theme }) {
         <StageWorkspace library={library} focus={focus} />
       </div>
       <StagePalette mode={palette} items={paletteItems} container={root} onClose={() => useStageStore.setState({ palette: null })} />
+      {!library && <CrossChapterSearchDialog key={work} open={crossSearchOpen} onOpenChange={open => useStageStore.setState({ crossSearchOpen: open })} />}
       <ClearProjectDataDialog open={clearFor !== null && clearFor === work} onClose={() => setClearFor(null)} onCleared={() => refreshStageWork(text)} />
       <NewWorkDialog />
       {!library && trash && <TrashDialog key={work} open={trashFor !== null && trashFor === work} onOpenChange={open => setTrashFor(open ? work : null)} trash={trash} />}

@@ -8,6 +8,7 @@ import { CHARACTER_ROSTER_SCHEMA_VERSION, CHARACTER_STATE_TEXT_FIELDS,
 import { CharacterRosterRepository, commitCharacterIdentities, normalizeAuthorRosterEntry,
   refreshCharacterIdentityProjection, type CharacterIdentityCommitRequest } from '../repositories/character-roster-repository'
 import { hasCharacterIdentitySchema } from '../repositories/character-repository'
+import { defaultCharacterImportance, normalizeCharacterImportance } from '../../src/shared/character-role'
 import { deleteCharacterRelationship, readStateChapterRange, writeCharacterStateField } from '../repositories/character-continuity-repository'
 
 const fields = ['name', 'role', 'gender', 'age', 'appearance', 'personality', 'background', 'abilities', 'motivation', 'arc', 'notes'] as const
@@ -31,6 +32,15 @@ function normalize(candidate: CharacterRosterCommitRequest): AuthorRequest {
     entry.characterId = raw.characterId
     // Validation must not trim unchanged author fields or rewrite preserved legacy text.
     for (const field of fields) if (typeof raw[field] === 'string') Object.assign(entry, { [field]: raw[field] })
+    if (typeof raw.dossierMarkdown === 'string') {
+      if (raw.dossierMarkdown) entry.dossierMarkdown = raw.dossierMarkdown
+      else delete entry.dossierMarkdown
+    }
+    if (typeof raw.importance === 'string') {
+      const norm = normalizeCharacterImportance(raw.importance, entry.role)
+      if (norm !== defaultCharacterImportance(entry.role)) entry.importance = norm
+      else delete entry.importance
+    }
     if (raw.legacyRelationshipNotes !== undefined) {
       if (typeof raw.legacyRelationshipNotes !== 'string') throw new Error('CHARACTER_AUTHOR_ENTRY_INVALID')
       entry.legacyRelationshipNotes = raw.legacyRelationshipNotes
@@ -94,6 +104,12 @@ export function commitAuthorCharacterRoster(db: Database.Database, candidate: Ch
     for (const entry of request.entries) {
       const before = original.get(entry.characterId)
       const changed = Object.fromEntries(fields.filter(field => !before || before[field] !== entry[field]).map(field => [field, entry[field]]))
+      const nextDossier = entry.dossierMarkdown ?? ''
+      const prevDossier = before?.dossierMarkdown ?? ''
+      if (!before ? nextDossier !== '' : prevDossier !== nextDossier) changed.dossierMarkdown = nextDossier
+      const nextImportance = normalizeCharacterImportance(entry.importance, entry.role)
+      const prevImportance = before ? normalizeCharacterImportance(before.importance, before.role) : defaultCharacterImportance(entry.role)
+      if (!before ? entry.importance !== undefined : prevImportance !== nextImportance) changed.importance = nextImportance
       if (!before) identity.creations.push({ selectionKey: entry.characterId, fields: { ...changed, name: entry.name } })
       else if (Object.keys(changed).length) identity.changes.push({ characterId: entry.characterId, fields: changed })
     }
@@ -143,6 +159,8 @@ export function commitAuthorCharacterRoster(db: Database.Database, candidate: Ch
       const observed = snapshot.entries.find(item => item.characterId === (created.get(entry.characterId) ?? entry.characterId))
       const expectedRelations = entry.relationships.map(relation => ({ ...relation, targetCharacterId: created.get(relation.targetCharacterId!) ?? relation.targetCharacterId }))
       if (!observed || fields.some(field => observed[field] !== entry[field])
+        || (observed.dossierMarkdown ?? '') !== (entry.dossierMarkdown ?? '')
+        || normalizeCharacterImportance(observed.importance, observed.role) !== normalizeCharacterImportance(entry.importance, entry.role)
         || !isDeepStrictEqual(new Set(observed.relationships.map(relation => relationKey(observed.characterId!, relation.targetCharacterId!, relation.relation))),
           new Set(expectedRelations.map(relation => relationKey(observed.characterId!, relation.targetCharacterId!, relation.relation))))) throw new Error('CHARACTER_AUTHOR_READBACK_FAILED')
       const expectedState: CharacterRosterCharacterState | undefined = entry.currentState ?? original.get(entry.characterId)?.currentState

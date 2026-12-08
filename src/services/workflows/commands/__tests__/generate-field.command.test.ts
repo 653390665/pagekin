@@ -11,7 +11,7 @@ import { shown } from '../../../../i18n/__tests__/shown-locale'
 
 class GenerateFieldCommand extends RuntimeGenerateFieldCommand {
   constructor(...args: ConstructorParameters<typeof RuntimeGenerateFieldCommand>) {
-    super(args[0], workflowRuntimeDependencies)
+    super(args[0], args[1] ?? workflowRuntimeDependencies, args[2])
   }
 }
 
@@ -457,5 +457,98 @@ describe('GenerateFieldCommand project identity', () => {
     const rejection = new TerminalProviderFailureError('GENERATION_CONTEXT_LENGTH_EXCEEDED', { finishReason: 'error', failureCode: 'GENERATION_CONTEXT_LENGTH_EXCEEDED' } as never)
     vi.spyOn(command as unknown as { callLLM: (...args: unknown[]) => Promise<string> }, 'callLLM').mockRejectedValue(rejection)
     await expect(command.execute({ step: {}, context, callbacks })).rejects.toBe(rejection)
+  })
+
+  it('injects a generate-core-seed skill bound on generate-field-core-outline into coreOutline prompt', async () => {
+    const observedPrompts: string[] = []
+    useProjectStore.setState({
+      currentProject: {
+        ...project(projectAPath),
+        novelConfig: { genre: '悬疑', writingLanguage: 'zh-CN', coreOutline: '' },
+      } as never,
+      saveProject: vi.fn(async () => true),
+    })
+    useLLMStore.setState({ defaultModelId: 'model-1' })
+    useFakeModelStream.setState({
+      generateStream: vi.fn(async (messages, streamCallbacks) => {
+        observedPrompts.push(messages.map((m: { content: string }) => m.content).join('\n'))
+        streamCallbacks.onDone?.('一份结合脑洞方法生成的核心大纲。', undefined, 'stop')
+        return 'field-request'
+      }),
+    })
+    const writingSkills = {
+      'generate-field-core-outline': {
+        guidance: {
+          skillId: 'user:xfj-premise',
+          name: '开书脑洞法',
+          stage: 'planning',
+          kind: 'guidance',
+          source: 'user',
+          writingLanguage: 'zh-CN',
+          content: 'BRAINSTORM_HOOK_RULE: 先拆核心卖点再收口。',
+          utf8Bytes: 48,
+          appliesTo: ['generate-core-seed'],
+        },
+      },
+    } as unknown as WorkflowContext['writingSkills']
+
+    await new GenerateFieldCommand('coreOutline').execute({
+      step: {},
+      context: { ...context, writingSkills },
+      callbacks,
+    })
+
+    expect(observedPrompts[0]).toContain('BRAINSTORM_HOOK_RULE: 先拆核心卖点再收口。')
+  })
+
+  it('returns brainstorm directions preview-only via generate-core-seed fallback without overwriting coreOutline', async () => {
+    const observedPrompts: string[] = []
+    const saveProject = vi.fn(async () => true)
+    const updateNovelConfig = vi.fn()
+    useProjectStore.setState({
+      currentProject: {
+        ...project(projectAPath),
+        novelConfig: { genre: '悬疑', writingLanguage: 'zh-CN', coreOutline: '作者原有大纲保持不动' },
+      } as never,
+      saveProject,
+      updateNovelConfig,
+    })
+    useLLMStore.setState({ defaultModelId: 'model-1' })
+    useFakeModelStream.setState({
+      generateStream: vi.fn(async (messages, streamCallbacks) => {
+        saveProject.mockClear()
+        updateNovelConfig.mockClear()
+        observedPrompts.push(messages.map((m: { content: string }) => m.content).join('\n'))
+        streamCallbacks.onDone?.('1. 方向一\n2. 方向二\n3. 方向三', undefined, 'stop')
+        return 'brainstorm-request'
+      }),
+    })
+    const writingSkills = {
+      'generate-core-seed': {
+        guidance: {
+          skillId: 'user:xfj-premise',
+          name: '五个长篇脑洞',
+          stage: 'planning',
+          kind: 'guidance',
+          source: 'user',
+          writingLanguage: 'zh-CN',
+          content: 'FIVE_HOOKS_SKILL_RULE',
+          utf8Bytes: 22,
+          appliesTo: ['generate-core-seed'],
+        },
+      },
+    } as unknown as WorkflowContext['writingSkills']
+
+    const output = await new GenerateFieldCommand('coreOutline', undefined, 'brainstorm').execute({
+      step: {},
+      context: { ...context, writingSkills },
+      callbacks,
+    })
+
+    expect(observedPrompts[0]).toContain('FIVE_HOOKS_SKILL_RULE')
+    expect(output).toContain('1. 方向一')
+    expect(useProjectStore.getState().currentProject?.novelConfig.coreOutline).toBe('作者原有大纲保持不动')
+    expect(updateNovelConfig).not.toHaveBeenCalled()
+    expect(saveProject).not.toHaveBeenCalled()
   })
 })

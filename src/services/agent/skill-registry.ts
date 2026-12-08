@@ -128,6 +128,7 @@ class SkillRegistryImpl {
     // 在途加载完成时会把 `staged` 整体赋给 `this.skills`；若不清掉这个引用，
     // `clear()` 之后仍可能被那次加载「填回来」，而调用方以为已经清空了。
     this.sharedLoad = null
+    toolRegistry.unregisterBySource('skill')
   }
 
   /** 从主进程管理的用户 Skill 目录加载，渲染进程不接触 VELA_HOME 路径。 */
@@ -305,6 +306,13 @@ class SkillRegistryImpl {
         console.log(`[Skills] 加载了 ${projectCount} 个项目 Skill`)
       }
     }
+
+    const latestSession = projectSessionContextFromProject(
+      useProjectStore.getState().currentProject,
+    )
+    const sessionChanged = Boolean(projectSession || latestSession)
+      && !sameProjectSessionContext(projectSession, latestSession)
+    if (sessionChanged) return
 
     this.skills = staged
     // 将所有 Skill 注册为 Agent Tool

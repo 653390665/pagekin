@@ -9,7 +9,7 @@ import AgentConversation from './agent/AgentConversation'
  * - 顶部：AgentHeader（新建/历史/更多/关闭）
  * - 主体：AgentConversation（空状态/对话/历史三态）
  */
-export default function AIPanel() {
+export default function AIPanel({ onClose }: { onClose?: () => void }) {
   // 确保 LLM store 已初始化
   const init = useLLMStore(s => s.init)
   const loaded = useLLMStore(s => s.loaded)
@@ -20,7 +20,7 @@ export default function AIPanel() {
   return (
     <div className="writer-ai-panel w-full h-full flex flex-col overflow-hidden">
       {/* 顶部工具栏 */}
-      <AgentHeader />
+      <AgentHeader onClose={onClose} />
 
       {/* 主对话区：占满剩余高度 */}
       <div className="flex-1 overflow-hidden">

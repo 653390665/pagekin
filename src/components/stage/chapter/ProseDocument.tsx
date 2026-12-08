@@ -6,6 +6,8 @@ import { registerEditorExitSaveHandler, useEditorStore, type EditorTab } from '.
 import { currentInterfaceLocale, useLocaleStore } from '../../../stores/locale-store'
 import { displayedErrorMessage } from '../../../i18n/app-errors'
 import CodeMirrorEditor from '../../editor/CodeMirrorEditor'
+import { readCrashRecoveryEntry } from '../../../stores/crash-recovery-cache'
+import { clearCrashRecoveryEntry, useDebouncedAutoSave } from '../../editor/use-debounced-auto-save'
 import { captureProjectSession, isProjectSessionCurrent, isProjectSessionPath } from '../../project-session-gate'
 import { Button } from '../../ui/Button'
 import { Notice } from '../../ui/Notice'
@@ -26,6 +28,7 @@ export default function ProseDocument({ tab, project }: { tab: EditorTab; projec
   const [saving, setSaving] = useState(false)
   const [annotationSlot, setAnnotationSlot] = useState<HTMLDivElement | null>(null)
   const latest = useRef(tab.content ?? '')
+  const saveInFlightRef = useRef<Promise<void> | null>(null)
 
   const persist = useCallback(async (content: string) => {
     const session = captureProjectSession(project)
@@ -38,19 +41,66 @@ export default function ProseDocument({ tab, project }: { tab: EditorTab; projec
     if (!result.success) throw new Error(result.error || text('保存恢复候选失败', 'Could not save the recovery candidate.'))
     if (!isProjectSessionCurrent(session)) return
     useEditorStore.getState().settleTabSave(tab.id, snapshot)
+    const settled = useEditorStore.getState().tabs.find(candidate => candidate.id === tab.id)
+    if (!settled?.dirty && tab.projectKey && tab.filePath) {
+      clearCrashRecoveryEntry(tab.projectKey, tab.filePath)
+    }
   }, [project, tab.filePath, tab.id, tab.projectKey, text])
 
   const save = useCallback(async (content: string, propagate = false) => {
-    setSaving(true)
-    try {
-      await persist(content)
-    } catch (error) {
-      toast.error(displayedErrorMessage(currentInterfaceLocale(), error, text('保存失败', 'Save failed')))
-      if (propagate) throw error
-    } finally {
-      setSaving(false)
+    if (saveInFlightRef.current) {
+      await saveInFlightRef.current.catch(() => undefined)
+      const settled = useEditorStore.getState().tabs.find(candidate => candidate.id === tab.id)
+      if (!settled?.dirty) return
     }
-  }, [persist, text])
+    const run = (async () => {
+      setSaving(true)
+      try {
+        const nextContent = useEditorStore.getState().tabs.find(candidate => candidate.id === tab.id)?.content ?? latest.current ?? content
+        await persist(nextContent)
+      } catch (error) {
+        toast.error(displayedErrorMessage(currentInterfaceLocale(), error, text('保存失败', 'Save failed')))
+        if (propagate) throw error
+      } finally {
+        setSaving(false)
+      }
+    })()
+    saveInFlightRef.current = run
+    try {
+      await run
+    } finally {
+      if (saveInFlightRef.current === run) saveInFlightRef.current = null
+    }
+  }, [persist, tab.id, text])
+
+  const restoredCrashRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (!recovery || tab.dirty || !tab.projectKey || !tab.filePath || typeof tab.savedContent !== 'string') return
+    const restoreToken = `${tab.id}:${tab.savedContent}`
+    if (restoredCrashRef.current === restoreToken) return
+    const entry = readCrashRecoveryEntry(tab.projectKey, tab.filePath)
+    if (!entry || entry.baseSavedContent !== tab.savedContent || latest.current !== tab.savedContent || entry.content === latest.current) return
+    restoredCrashRef.current = restoreToken
+    latest.current = entry.content
+    useEditorStore.getState().updateTabContent(tab.id, entry.content)
+    toast.info(text('已恢复上次意外关闭前未保存的候选内容。', 'Restored unsaved candidate edits recovered from before the previous exit.'))
+  }, [recovery, tab.dirty, tab.filePath, tab.id, tab.projectKey, tab.savedContent, text])
+
+  useDebouncedAutoSave({
+    enabled: Boolean(recovery && tab.projectKey && tab.filePath),
+    dirty: Boolean(tab.dirty),
+    busy: saving,
+    revisionKey: `${tab.id}:${tab.contentRevision ?? 0}`,
+    onAutoSave: () => save(latest.current, false),
+    crashRecovery: recovery && tab.projectKey && tab.filePath
+      ? {
+          projectKey: tab.projectKey,
+          entryKey: tab.filePath,
+          baseSavedContent: tab.savedContent ?? '',
+          content: tab.content ?? '',
+        }
+      : null,
+  })
 
   useEffect(() => {
     if (!recovery) return
@@ -94,6 +144,7 @@ export default function ProseDocument({ tab, project }: { tab: EditorTab; projec
           <div className="stage-ch-prose" data-readonly={!recovery || undefined}>
             <CodeMirrorEditor
               key={tab.id}
+              stateCacheKey={tab.id}
               mode="prose"
               fitContent
               paragraphIndent

@@ -14,6 +14,7 @@ import {
   parseSlashCommand,
   parseMentions,
   mentionsToToolCalls,
+  unresolvedMentionHints,
 } from '../services/agent/intent-router'
 import { toolRegistry } from '../services/agent/tool-registry'
 import type { ToolArtifact } from '../services/agent/tool-registry'
@@ -25,8 +26,12 @@ import { writingLanguageText } from '../shared/writing-language'
 import { useLocaleStore } from './locale-store'
 import { useLLMStore } from './llm-store'
 import { useEditorStore } from './editor-store'
+import { useProjectStore } from './project-store'
+import { globalEventBus } from '../shared/event-bus'
+import { projectSessionContextFromProject, sameProjectSessionContext } from '../shared/project-session-context'
 import type { Locale } from '../i18n/types'
 import { errorLocaleForRun } from '../i18n/core'
+import { displayedErrorMessage } from '../i18n/app-errors'
 import { APP_BRAND } from '../shared/brand'
 
 export const AGENT_GENERATION_BUDGET = Object.freeze({
@@ -118,6 +123,8 @@ interface AgentState {
   resumeGeneration: (handle: MainGenerationRunHandle) => Promise<void>
   /** 取消当前生成 */
   cancelGeneration: () => Promise<void>
+  /** 切换或关闭项目时中止在途请求并清空隔离会话 */
+  resetForProjectSwitch: () => Promise<void>
   /** 响应 Tool 确认（用于 ConfirmCard） */
   resolveToolConfirmation: (
     toolCallId: string,
@@ -329,8 +336,24 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
             break
           }
           default:
-            // Skill 命令：把 Skill 内容注入到用户消息中
+            // Skill 命令：把 Skill 内容注入到用户消息中（项目 Skill 必须核对当前会话 lease，禁止跨书注入）
             if (command.source === 'skill' && command.skill) {
+              const currentSession = projectSessionContextFromProject(useProjectStore.getState().currentProject)
+              if (
+                command.skill.projectSession
+                && !sameProjectSessionContext(command.skill.projectSession, currentSession)
+              ) {
+                console.warn('[Agent] 拒绝执行过期项目会话的项目 Skill:', command.skill.skillId)
+                globalEventBus.emit('SYSTEM_NOTICE', {
+                  level: 'error',
+                  message: text(
+                    '当前作品已切换，旧作品的专属 Skill 会话已失效；正在重新加载 Skill。',
+                    'This project skill belongs to a previous project session; reloading skills for the current book.',
+                  ),
+                })
+                void skillRegistry.loadAll().catch(() => {})
+                return
+              }
               skillInvocation = {
                 skill: command.skill,
                 input: args,
@@ -452,7 +475,12 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
       let enrichedUserMessage = content.trim()
       const mentions = parseMentions(enrichedUserMessage, requestLocale)
       if (!recoveryHandle && mentions.length > 0) {
-        const prefetchCalls = mentionsToToolCalls(mentions)
+        const editorState = useEditorStore.getState()
+        const activeTab = editorState.tabs.find(tab => tab.id === editorState.activeTabId)
+        const activeChapterNumber = typeof activeTab?.chapterNumber === 'number' && activeTab.chapterNumber > 0
+          ? activeTab.chapterNumber
+          : undefined
+        const prefetchCalls = mentionsToToolCalls(mentions, { activeChapterNumber })
         const prefetchResults: string[] = []
         for (const call of prefetchCalls) {
           const tool = toolRegistry.get(call.toolName)
@@ -467,11 +495,16 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
             }
           }
         }
-        if (prefetchResults.length > 0) {
+        const mentionHints = unresolvedMentionHints(mentions, requestLocale)
+        if (prefetchResults.length > 0 || mentionHints.length > 0) {
+          const blocks = [
+            ...prefetchResults,
+            ...(mentionHints.length > 0 ? [`${modelText('[提及提示]', '[Mention hints]')}\n${mentionHints.join('\n')}`] : []),
+          ]
           enrichedUserMessage = `${enrichedUserMessage}\n\n---\n${modelText(
             '以下是用户 @ 引用的上下文数据（已自动获取）：',
             'The following context was requested with @ and fetched automatically:',
-          )}\n\n${prefetchResults.join('\n\n---\n\n')}`
+          )}\n\n${blocks.join('\n\n---\n\n')}`
         }
       }
 
@@ -590,14 +623,17 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
     } catch (error) {
       if (get().activeRequestId !== assistantMsg.id) return
       activeAbortController = null
+      const errorLocale = errorLocaleForRun(activeRequestUiLocale ?? useLocaleStore.getState().locale, executionContext.interfaceLocale)
       activeRequestUiLocale = null
+      const fallbackMessage = text('生成失败，请重试。', 'Generation failed. Please try again.')
+      const errorMessage = error instanceof Error && error.message === 'GENERATION_AGENT_PROJECT_REQUIRED'
+        ? text('请先打开项目，再使用 AI 助手。', 'Open a project before using the AI assistant.')
+        : error instanceof Error && error.message.includes('SOURCE_CHANGED')
+          ? text('来源已变化，原候选已保留，未继续生成或写入。', 'The source changed. The original candidate was retained without further generation or writes.')
+          : displayedErrorMessage(errorLocale, error, fallbackMessage)
       updateAssistantMsg(m => ({
         ...m,
-        content: (m.content ? m.content + '\n\n' : '') + (error instanceof Error && error.message === 'GENERATION_AGENT_PROJECT_REQUIRED'
-          ? text('请先打开项目，再使用 AI 助手。', 'Open a project before using the AI assistant.')
-          : error instanceof Error && error.message.includes('SOURCE_CHANGED')
-            ? text('来源已变化，原候选已保留，未继续生成或写入。', 'The source changed. The original candidate was retained without further generation or writes.')
-            : text('生成失败，请重试。', 'Generation failed. Please try again.')),
+        content: (m.content ? m.content + '\n\n' : '') + errorMessage,
         streaming: false,
       }))
       set({ generating: false, activeRequestId: null })
@@ -658,5 +694,19 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
         : confirmed)
       pendingConfirmations.delete(toolCallId)
     }
+  },
+
+  resetForProjectSwitch: async () => {
+    if (get().generating || activeAbortController || activeGenerationClient) {
+      await get().cancelGeneration()
+    }
+    skillRegistry.clear()
+    set({
+      conversations: [],
+      activeConversationId: null,
+      showHistory: false,
+      generating: false,
+      activeRequestId: null,
+    })
   },
 }))

@@ -11,11 +11,14 @@ import { useProjectStore } from '../../../stores/project-store'
 import { projectSessionContextFromProject, sameProjectSessionContext } from '../../../shared/project-session-context'
 
 export const CONFIG_LABELS: Record<string, readonly [string, string]> = {
+  projectName: ['书名', 'Book title'],
   genre: ['类型', 'Genre'], subGenre: ['子类型', 'Subgenre'], targetAudience: ['目标读者', 'Target audience'],
   totalChapters: ['总章节数', 'Total chapters'], wordsPerChapter: ['每章字数', 'Words per chapter'],
   plotStructure: ['情节结构', 'Plot structure'], narrativePOV: ['叙事视角', 'Narrative POV'],
+  narrativeThreadDormantChapterThreshold: ['伏笔沉寂提醒（章）', 'Dormant thread reminder (chapters)'],
   coreOutline: ['核心大纲', 'Core outline'], worldSetting: ['世界设定', 'World setting'],
   goldenFinger: ['金手指', 'Special advantage'], protagonistProfile: ['主角设定', 'Protagonist profile'],
+  supportingCharacters: ['配角与人设补充', 'Supporting cast'],
   globalGuidance: ['全局指导', 'Global guidance'], writingStyle: ['写作风格', 'Writing style'],
   referenceWorks: ['参考作品', 'Reference works'], writingLanguage: ['写作语言', 'Writing language'],
 }
@@ -50,7 +53,7 @@ export function useDomainProposalPreview(toolCall: ToolCallInfo): DomainProposal
   const configPreview = useMemo<DomainProposalPreview>(() => {
     if (!isConfig) return { kind: 'none', diffs: [] }
     if (!currentProject || !sessionCurrent) return { kind: 'stale', diffs: [] }
-    const proposal = buildNovelConfigProposal(toolCall.arguments, currentProject.novelConfig)
+    const proposal = buildNovelConfigProposal(toolCall.arguments, currentProject.novelConfig, currentProject.name)
     return proposal.valid
       ? { kind: 'valid', diffs: proposal.diffs }
       : { kind: 'invalid', diffs: [], error: proposal.error }

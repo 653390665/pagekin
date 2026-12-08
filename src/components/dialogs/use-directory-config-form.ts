@@ -99,6 +99,14 @@ export function useDirectoryConfigForm({ isOpen, onClose, existingCount, onConfi
   const [progressSessionKey, setProgressSessionKey] = useState('')
   // 范围默认值按哪次打开、从哪一章接着算出；这两者没变时（取消确认或启动失败后重开）保留作者填的起止章。
   const rangeDefaultsFor = useRef<string | null>(null)
+  const [prevOpen, setPrevOpen] = useState(isOpen)
+  if (isOpen !== prevOpen) {
+    setPrevOpen(isOpen)
+    if (isOpen) {
+      setPreferenceLoading(true)
+      setLaunchError(null)
+    }
+  }
   useEffect(() => {
     if (!isOpen) return
     let disposed = false
@@ -107,7 +115,7 @@ export function useDirectoryConfigForm({ isOpen, onClose, existingCount, onConfi
     }).catch(error => {
       if (!disposed) setLaunchError(displayedErrorMessage(currentInterfaceLocale(), error))
     }).finally(() => { if (!disposed) setPreferenceLoading(false) })
-    return () => { disposed = true; setPreferenceLoading(true) }
+    return () => { disposed = true }
   }, [isOpen])
   useEffect(() => {
     if (!isOpen || !currentProject) return
@@ -246,6 +254,7 @@ export function useDirectoryConfigForm({ isOpen, onClose, existingCount, onConfi
   }
 
   const handleConfirm = async () => {
+    if (isConfirming) return
     const projectSession = captureProjectSession(currentProject)
     if (!projectSession) {
       toast.warning(text(
@@ -254,56 +263,56 @@ export function useDirectoryConfigForm({ isOpen, onClose, existingCount, onConfi
       ))
       return
     }
-    let frozenAuthoritativeNext: number
-    let frozenHighestBlueprint: number
-    try {
-      const authority = await Promise.all([
-        readWritableChapters(projectSession, locale).then(chapters => chapters.next),
-        readHighestBlueprintChapter(currentProject.path, projectSession),
-      ])
-      frozenAuthoritativeNext = authority[0]
-      frozenHighestBlueprint = authority[1]
-    } catch (error) {
-      if (!isProjectSessionCurrent(projectSession)) return
-      setAuthorityError(displayedErrorMessage(currentInterfaceLocale(), error))
-      return
-    }
-    if (!isProjectSessionCurrent(projectSession)) return
-    setAuthoritativeNextChapter(frozenAuthoritativeNext)
-    setHighestBlueprintChapter(frozenHighestBlueprint)
-    setAuthorityError(null)
-    const frozenAppendStart = Math.max(frozenHighestBlueprint + 1, frozenAuthoritativeNext)
-    const frozenAppendByDefault = overwriteMode === 'append'
-      && (existingCount > 0 || frozenAppendStart > 1)
-
-    const start = rangeMode === 'range' ? Number(rangeStart)
-      : rangeMode === 'full' ? (overwriteMode === 'full' ? 1 : frozenAppendStart)
-        : frozenAppendByDefault ? frozenAppendStart : 1
-    const end = rangeMode === 'range' ? Number(rangeEnd)
-      : rangeMode === 'full' ? total : Math.min(total, start + Number(frontN) - 1)
-    try {
-      if (rangeMode === 'front') assertPlanningActionRange({ from: 1, to: Number(frontN) })
-      assertPlanningActionRange({ from: start, to: end })
-      if (end > total || (rangeMode === 'range' && start < frozenAppendStart)) throw new Error('range')
-    } catch {
-      setLaunchError(text(`请选择有效的连续 1–${PLANNING_ACTION_CHAPTER_LIMIT} 章。全量范围过大时请改选数量或范围。`, `Select 1-${PLANNING_ACTION_CHAPTER_LIMIT} valid consecutive chapters. If the full range is larger, choose a quantity or range.`))
-      return
-    }
-    let target: number
-    try { target = parsePlanningTargetUnits(Number(targetUnits)) } catch {
-      setLaunchError(text(`每章蓝图目标须为 1–${PLANNING_TARGET_UNITS_LIMIT} 的整数。`, `The blueprint target must be an integer from 1 to ${PLANNING_TARGET_UNITS_LIMIT}.`))
-      return
-    }
-    const params: DirectoryWorkflowParams = {
-      mode: rangeMode === 'range' || (rangeMode === 'full' ? overwriteMode !== 'full' : frozenAppendByDefault) ? 'append' : 'full',
-      startChapter: start,
-      count: end - start + 1,
-      targetUnits: target,
-    }
-
-    if (!isProjectSessionCurrent(projectSession)) return
     setIsConfirming(true)
     try {
+      let frozenAuthoritativeNext: number
+      let frozenHighestBlueprint: number
+      try {
+        const authority = await Promise.all([
+          readWritableChapters(projectSession, locale).then(chapters => chapters.next),
+          readHighestBlueprintChapter(currentProject.path, projectSession),
+        ])
+        frozenAuthoritativeNext = authority[0]
+        frozenHighestBlueprint = authority[1]
+      } catch (error) {
+        if (!isProjectSessionCurrent(projectSession)) return
+        setAuthorityError(displayedErrorMessage(currentInterfaceLocale(), error))
+        return
+      }
+      if (!isProjectSessionCurrent(projectSession)) return
+      setAuthoritativeNextChapter(frozenAuthoritativeNext)
+      setHighestBlueprintChapter(frozenHighestBlueprint)
+      setAuthorityError(null)
+      const frozenAppendStart = Math.max(frozenHighestBlueprint + 1, frozenAuthoritativeNext)
+      const frozenAppendByDefault = overwriteMode === 'append'
+        && (existingCount > 0 || frozenAppendStart > 1)
+
+      const start = rangeMode === 'range' ? Number(rangeStart)
+        : rangeMode === 'full' ? (overwriteMode === 'full' ? 1 : frozenAppendStart)
+          : frozenAppendByDefault ? frozenAppendStart : 1
+      const end = rangeMode === 'range' ? Number(rangeEnd)
+        : rangeMode === 'full' ? total : Math.min(total, start + Number(frontN) - 1)
+      try {
+        if (rangeMode === 'front') assertPlanningActionRange({ from: 1, to: Number(frontN) })
+        assertPlanningActionRange({ from: start, to: end })
+        if (end > total || (rangeMode === 'range' && start < frozenAppendStart)) throw new Error('range')
+      } catch {
+        setLaunchError(text(`请选择有效的连续 1–${PLANNING_ACTION_CHAPTER_LIMIT} 章。全量范围过大时请改选数量或范围。`, `Select 1-${PLANNING_ACTION_CHAPTER_LIMIT} valid consecutive chapters. If the full range is larger, choose a quantity or range.`))
+        return
+      }
+      let target: number
+      try { target = parsePlanningTargetUnits(Number(targetUnits)) } catch {
+        setLaunchError(text(`每章蓝图目标须为 1–${PLANNING_TARGET_UNITS_LIMIT} 的整数。`, `The blueprint target must be an integer from 1 to ${PLANNING_TARGET_UNITS_LIMIT}.`))
+        return
+      }
+      const params: DirectoryWorkflowParams = {
+        mode: rangeMode === 'range' || (rangeMode === 'full' ? overwriteMode !== 'full' : frozenAppendByDefault) ? 'append' : 'full',
+        startChapter: start,
+        count: end - start + 1,
+        targetUnits: target,
+      }
+
+      if (!isProjectSessionCurrent(projectSession)) return
       try {
         const saved = await ipc.invoke('config:set', { blueprintTargetUnits: target })
         if (!saved.success) throw new Error(saved.error)

@@ -23,7 +23,6 @@ export const STRUCTURE_OPTIONS: readonly (readonly [NovelConfig['plotStructure']
 
 /** 必填项的名字，与流程脊「还差 N 项」同一组。 */
 export const REQUIRED_NAMES: Record<SetupField, Pair> = {
-  coreOutline: ['核心大纲', 'core outline'],
   genre: ['类型', 'genre'],
   length: ['篇幅', 'length'],
   targetAudience: ['目标读者', 'target readers'],
@@ -31,7 +30,6 @@ export const REQUIRED_NAMES: Record<SetupField, Pair> = {
 
 /** 只缺一项时，提示直接说怎么补齐。 */
 export const ONE_MISSING_HINT: Record<SetupField, Pair> = {
-  coreOutline: ['写下核心大纲就能继续', 'Write the core outline to continue'],
   genre: ['选好类型就能继续', 'Choose a genre to continue'],
   length: ['填好篇幅就能继续', 'Set the length to continue'],
   targetAudience: ['选好目标读者就能继续', 'Choose target readers to continue'],
@@ -68,10 +66,10 @@ const SHEET_COPY: Record<AiSourceField, Omit<SheetField, 'id'>> = {
    */
   worldSetting: { name: ['世界观 · 底稿', 'World · authored'], aiField: 'worldSetting',
     desc: [
-      '你拍板的时代、地点、规则与稀缺资源。架构页据此展开完整版，正文读那份；这一栏保持你的原话不被改写。'
-        + '「【第N章必现】」写在这一栏、完整版、故事前提或角色卡里都生效。',
-      'The era, place, rules and scarce resources you decide. The Architecture page expands it and drafting reads that; this field keeps your own words unmodified. '
-        + 'A line like “【第N章必现】…” works here, in the full version, in the premise, or on a character card.',
+      '写下时代、地点、规则与稀缺资源等核心铁律，供 AI 展开世界观时参考；'
+        + '「【第N章必现】」写在这里、世界观正文、故事前提或角色卡里都生效。',
+      'Write the core rules—era, setting, laws, and scarce resources—for AI to reference when expanding the world. '
+        + 'A line like “【第N章必现】…” works here, in the world prose, in the premise, or on a character card.',
     ],
     placeholder: ['故事发生的背景、时代、社会结构……', 'Where and when the story happens, and how its world works…'] },
   goldenFinger: { name: ['金手指', 'Core hook'], aiField: 'goldenFinger',
@@ -126,3 +124,17 @@ export const SHEET_FIELD_PURPOSE: Readonly<Partial<Record<SheetField['id'], stri
  * 也就该有「用哪份 Skill」——否则它是唯一一个无法配置方法档的字段。
  */
 export const OUTLINE_FIELD_PURPOSE = 'generate-field-core-outline'
+
+/** 设定页保留的全局写作规约字段（故事锚点已归位至「架构」页）。 */
+export const SETUP_RULE_FIELD_IDS: ReadonlySet<SheetField['id']> = new Set([
+  'writingStyle',
+  'globalGuidance',
+  'referenceWorks',
+])
+
+/** 归位至「架构」页卡片内作为作者锚点的配置字段。 */
+export const ARCHITECTURE_ANCHOR_FIELD_IDS: ReadonlySet<SheetField['id'] | 'coreOutline'> = new Set([
+  'coreOutline',
+  'goldenFinger',
+  'worldSetting',
+])

@@ -19,12 +19,11 @@ import {
 import type { NarrativeThreadReviewCandidate } from '../../../shared/narrative-thread-review-candidates'
 import type { PlotTreeSourceBundle, PlotTreeSourceReference } from '../../../shared/plot-tree'
 import { routeStageModel } from '../../../shared/model-stage-routing'
-import { formatResourceUri } from '../../../shared/project-paths'
 import { useLLMStore } from '../../../stores/llm-store'
 import { currentInterfaceLocale, useLocaleStore } from '../../../stores/locale-store'
+import { navigate } from '../../../stores/navigation/navigation-intents'
 import { openBuiltinEditor } from '../../../stores/open-builtin-editor'
 import { useProjectStore } from '../../../stores/project-store'
-import { openChapterFile } from '../../panels/sidebar/sidebar-file-openers'
 import { captureProjectSession, isProjectSessionCurrent, isProjectSessionPath } from '../../project-session-gate'
 import { toast } from '../../ui/Toast'
 import { pluralEn } from '../../../shared/plural-en'
@@ -191,8 +190,8 @@ export function usePlotThreads(projectKey: string, {
       )
     : !selectedModel
       ? text(
-          '所选识别模型已不可用，请重新选择。',
-          'The selected analysis model is unavailable. Select another model.',
+          '当前未配置或所选模型不可用，请在设置中配置默认模型或重新选择。',
+          'No valid default or selected analysis model is configured. Configure one in Settings or select a model.',
         )
       : ''
   const plotModelSelectionError = generationModels.length === 0
@@ -473,10 +472,7 @@ export function usePlotThreads(projectKey: string, {
       return
     }
     if (source.type === 'finalized-chapter') {
-      void openChapterFile(
-        formatResourceUri({ kind: 'manuscript', id: source.draftId }),
-        text(`第 ${source.chapterNumber} 章定稿`, `Chapter ${source.chapterNumber} finalized draft`),
-      )
+      navigate({ kind: 'chapter', chapterNumber: source.chapterNumber })
       return
     }
     setSourcePlanId(source.planId)

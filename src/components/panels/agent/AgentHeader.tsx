@@ -1,4 +1,4 @@
-import { Plus, MoreHorizontal, Server, Sparkles, ChevronRight, History } from 'lucide-react'
+import { Plus, MoreHorizontal, Server, Sparkles, ChevronRight, History, X } from 'lucide-react'
 import { useAgentStore } from '../../../stores/agent-store'
 import { useMCPStore } from '../../../stores/mcp-store'
 import { skillRegistry, type LoadedSkill } from '../../../services/agent/skill-registry'
@@ -13,9 +13,15 @@ import { pluralEn } from '../../../shared/plural-en'
 /**
  * Agent 面板顶部工具栏
  */
-export default function AgentHeader() {
+export default function AgentHeader({ onClose }: { onClose?: () => void }) {
   const text = useLocaleStore(s => s.text)
-  const { createConversation, toggleHistory, showHistory, getActiveConversation } = useAgentStore()
+  const showHistory = useAgentStore(s => s.showHistory)
+  const createConversation = useAgentStore(s => s.createConversation)
+  const toggleHistory = useAgentStore(s => s.toggleHistory)
+  const isCurrentEmpty = useAgentStore(s => {
+    const conv = s.conversations.find(c => c.id === s.activeConversationId)
+    return !conv || conv.messages.filter(m => m.role !== 'system').length === 0
+  })
   const [showMore, setShowMore] = useState(false)
   const [subView, setSubView] = useState<'main' | 'mcp' | 'skills'>('main')
   const moreRef = useRef<HTMLDivElement>(null)
@@ -24,7 +30,8 @@ export default function AgentHeader() {
   useOutsideClick(moreRef, () => { setShowMore(false); setSubView('main') }, showMore)
 
   // MCP 状态
-  const { servers: mcpServers, tools: mcpTools } = useMCPStore()
+  const mcpServers = useMCPStore(s => s.servers)
+  const mcpTools = useMCPStore(s => s.tools)
   const connectedCount = mcpServers.filter(s => s.status === 'connected').length
 
   // Skill 列表（每次渲染重新读取，避免异步加载完成后仍展示旧列表）
@@ -36,8 +43,6 @@ export default function AgentHeader() {
   }
 
   // 当前会话为空（无消息）时禁止新建
-  const activeConv = getActiveConversation()
-  const isCurrentEmpty = !activeConv || activeConv.messages.filter(m => m.role !== 'system').length === 0
   const newLabel = isCurrentEmpty ? text('当前对话为空，请先发送消息', 'The current conversation is empty') : text('新建对话', 'New conversation')
 
   return (
@@ -110,12 +115,14 @@ export default function AgentHeader() {
               {/* ===== 主菜单视图 ===== */}
               {subView === 'main' && (
                 <>
-                  <MenuItem
-                    label={text('MCP 服务器', 'MCP servers')}
-                    icon={<Server size={13} />}
-                    shortcut={connectedCount > 0 ? text(`${connectedCount} 在线`, `${connectedCount} online`) : ''}
-                    onClick={() => setSubView('mcp')}
-                  />
+                  {(mcpServers.length > 0 || mcpTools.length > 0) && (
+                    <MenuItem
+                      label={text('MCP 服务器', 'MCP servers')}
+                      icon={<Server size={13} />}
+                      shortcut={connectedCount > 0 ? text(`${connectedCount} 在线`, `${connectedCount} online`) : ''}
+                      onClick={() => setSubView('mcp')}
+                    />
+                  )}
                   <MenuItem
                     label={text('技能列表', 'Skills')}
                     icon={<Sparkles size={13} />}
@@ -158,6 +165,17 @@ export default function AgentHeader() {
             </div>
           )}
         </div>
+        {onClose && (
+          <Button
+            variant="icon"
+            size="sm"
+            aria-label={text('收起写作助手', 'Close writing assistant')}
+            title={text('收起写作助手', 'Close writing assistant')}
+            onClick={onClose}
+          >
+            <X size={14} strokeWidth={1.5} />
+          </Button>
+        )}
       </div>
     </div>
   )

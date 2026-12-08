@@ -49,7 +49,7 @@ class FixtureDatabase implements SchemaWriter {
   }
 }
 
-const identities = Array.from({ length: 15 }, (_, version) => ({ version, fingerprint: `fixture-schema-${version}` }))
+const identities = Array.from({ length: 17 }, (_, version) => ({ version, fingerprint: `fixture-schema-${version}` }))
 function implementations(): MigrationImplementation[] {
   return MIGRATION_LANE.map(slot => ({ ...slot,
     migrate(db) {
@@ -94,6 +94,8 @@ describe('desktop single schema lane', () => {
       ['M08', 8, 9, 'continuity-foundation'], ['M09', 9, 10, 'annotation-history'], ['M10', 10, 11, 'setup-ai-sources'],
       ['M11', 11, 12, 'review-proof-v2'], ['M12', 12, 13, 'book-synopsis'],
       ['M13', 13, 14, 'supporting-characters'],
+      ['M14', 14, 15, 'volumes-and-charter'],
+      ['M15', 15, 16, 'character-dossier'],
     ])
     expect(migrationRegistry.implementations).toEqual([])
     expect(migrationRegistry.recognizedSchemas).toEqual([])
@@ -195,8 +197,8 @@ describe('desktop single schema lane', () => {
     const db = new FixtureDatabase()
     const registry = createMigrationRegistry(implementations(), identities)
     const result = migrateSchema(db, registry)
-    expect(result.version).toBe(14)
-    expect(verifySchema(db, registry, 14)).toEqual({ version: 14, fingerprint: 'fixture-schema-14' })
+    expect(result.version).toBe(16)
+    expect(verifySchema(db, registry, 16)).toEqual({ version: 16, fingerprint: 'fixture-schema-16' })
     expect(() => migrateSchema(db, registry, 5)).toThrow('SCHEMA_DOWNGRADE_REFUSED')
     expect(() => verifySchema(db, registry, 5)).toThrow('SCHEMA_VERSION_MISMATCH')
     expect(result.sessionFenced).toBe(false)

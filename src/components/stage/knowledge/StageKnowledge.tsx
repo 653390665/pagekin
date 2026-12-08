@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { BookOpen, ClipboardPaste, FileText, FileUp, RefreshCw, Search, X } from 'lucide-react'
+import { BookOpen, ClipboardPaste, FileText, FileUp, RefreshCw, Search, Sparkles, X } from 'lucide-react'
 import type { KBDocument } from '../../../services/knowledge-service'
 import type { ModelProfile } from '../../../shared/ipc-channels'
 import { countDraftUnits } from '../../../shared/draft-units'
@@ -19,6 +19,7 @@ import { InkDialog } from '../InkDialog'
 import { commandLabel } from '../shortcut-keys'
 import { highlight } from './search-highlight'
 import { EMPTY_DRAFT, isImportedDocument, useKnowledgeBase } from './use-knowledge-base'
+import { SettingMaterialImportDialog } from '../architecture/SettingMaterialImportDialog'
 import { pluralEn } from '../../../shared/plural-en'
 
 type Shelf = 'imported' | 'chapters'
@@ -53,6 +54,7 @@ export default function StageKnowledge({ tabId }: { tabId: string }) {
   const [clearOpen, setClearOpen] = useState(false)
   const [extraction, setExtraction] = useState<PendingExtraction | null>(null)
   const [pasteOpen, setPasteOpen] = useState(false)
+  const [promoteOpen, setPromoteOpen] = useState(false)
   const [pasteName, setPasteName] = useState('')
   const [pasteText, setPasteText] = useState('')
   const saveRef = useRef(kb.saveDocument)
@@ -132,12 +134,15 @@ export default function StageKnowledge({ tabId }: { tabId: string }) {
               <RefreshCw size={14} aria-hidden="true" />
             </Button>
           </div>
-          <p className="stage-kb-help">{text('写作和审稿时，AI 会从这里查找相关资料。', 'AI looks up related material here while writing and reviewing.')}</p>
+          <p className="stage-kb-help">{text('起草正文和向书童提问时，AI 会从这里查找相关资料；核心世界观与人设建议转正到「架构」与「角色名单」。', 'AI looks up related material here when drafting and talking to the companion. Promote core world rules and cast sheets to Architecture and Cast.')}</p>
           <Button variant="secondary" className="stage-kb-import" disabled={kb.importing} onClick={startImport}>
             <FileUp size={14} aria-hidden="true" />{kb.importing ? text('导入中…', 'Importing…') : text('导入创作资料', 'Import planning material')}
           </Button>
           <Button variant="outline" size="sm" className="stage-kb-paste" disabled={kb.pasting} onClick={openPaste}>
             <ClipboardPaste size={14} aria-hidden="true" />{kb.pasting ? text('存入中…', 'Adding…') : text('粘贴文本', 'Paste text')}
+          </Button>
+          <Button variant="outline" size="sm" className="stage-kb-paste" onClick={() => setPromoteOpen(true)}>
+            <Sparkles size={14} aria-hidden="true" />{text('转正为设定…', 'Promote to setup…')}
           </Button>
           <SegmentedControl<Shelf>
             label={text('资料来源', 'Material source')}
@@ -183,7 +188,7 @@ export default function StageKnowledge({ tabId }: { tabId: string }) {
               <EmptyState
                 icon={<BookOpen />}
                 heading={text('知识库里还没有资料', 'No material yet')}
-                description={text('导入人物小传、设定笔记等创作资料，写作和审稿时 AI 会从这里查找；定稿的章节会自动收进来。也可以把模型跑出来的拆书报告、脑洞、大纲直接粘贴进来。', 'Import character notes, world notes and other material. AI looks things up here while writing and reviewing, and finalized chapters are added automatically. You can also paste a breakdown report, premise or outline the model produced.')}
+                description={text('导入人物小传、怪谈图鉴、设定笔记等参考资料，起草正文和向书童提问时 AI 会从这里查找；定稿的章节会自动收进来。也可以把拆书报告、脑洞、大纲直接粘贴进来。', 'Import character dossiers, lore compendiums, world notes and other reference material. AI looks them up when drafting and talking to the companion, and finalized chapters are added automatically. You can also paste breakdown reports, premises or outlines.')}
                 action={(
                   <div className="stage-kb-empty-actions">
                     <Button variant="primary" disabled={kb.importing} onClick={startImport}>{text('导入创作资料', 'Import planning material')}</Button>
@@ -370,8 +375,8 @@ export default function StageKnowledge({ tabId }: { tabId: string }) {
           onOpenChange={open => { if (!open && !kb.pasting) setPasteOpen(false) }}
           title={text('粘贴文本到知识库', 'Paste text into the knowledge base')}
           description={text(
-            '适合拆书报告、脑洞、大纲这类模型已经产出、但作品里没有对应字段的内容。存进来之后可以在知识库里改，写作和审稿时也会查到。',
-            'For breakdown reports, premises and outlines the model produced but the book has no field for. Once stored you can edit it here, and writing and review will look it up.',
+            '适合怪谈/遗物图鉴、拆书报告、脑洞片段等作为参考查阅的内容。存进来之后可以在知识库里改，起草正文和向书童提问时会查到（审稿不读取这里）。',
+            'For lore compendiums, breakdown reports, premises and outlines stored for reference lookup. Once stored you can edit them here; drafting and the companion look them up (chapter review does not read here).',
           )}
           footer={(
             <>
@@ -411,6 +416,15 @@ export default function StageKnowledge({ tabId }: { tabId: string }) {
             </p>
           </form>
         </InkDialog>
+        {project && (
+          <SettingMaterialImportDialog
+            open={promoteOpen}
+            onOpenChange={setPromoteOpen}
+            projectKey={project.path}
+            initialMode="promote"
+            onCompleted={() => void kb.reload()}
+          />
+        )}
       </div>
     </div>
   )

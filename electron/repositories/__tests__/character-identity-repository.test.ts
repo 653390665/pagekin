@@ -118,3 +118,23 @@ it.each([
     expect(f.db.prepare('SELECT COUNT(*) FROM character_identity_approvals').pluck().get()).toBe(0)
   } finally { f.db.close() }
 })
+
+it('defaults importance from role on insert and persists dossierMarkdown when provided', () => {
+  const f = fixture(); try {
+    const dossier = '# 叶半夏\n\n## 核心反差\n白天严谨收容，夜里偷偷给怪谈编号写批注。'
+    f.request.creations = [{
+      selectionKey: 'lead',
+      fields: { name: '叶半夏', role: 'protagonist', dossierMarkdown: dossier },
+    }]
+    const receipt = commitCharacterIdentities(f.db, f.request, () => true)
+    expect(commitCharacterIdentities(f.db, f.request, () => true)).toEqual({ ...receipt, idempotent: true })
+    const created = CharacterRepository.getById(receipt.created[0].characterId)
+    expect(created?.role).toBe('protagonist')
+    expect(created?.importance).toBeUndefined()
+    expect(created?.dossierMarkdown).toBe(dossier)
+    expect(f.db.prepare('SELECT importance, dossier_markdown FROM characters WHERE character_id=?').get(receipt.created[0].characterId)).toEqual({
+      importance: 'protagonist',
+      dossier_markdown: dossier,
+    })
+  } finally { f.db.close() }
+})

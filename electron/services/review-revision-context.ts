@@ -180,7 +180,9 @@ export function captureReviewRevisionContext(db: Database.Database, request: Pre
      * 只是这里不带时间线（审稿自己有时点概念）。
      */
     const staticLines = authorCards.flatMap(card => {
-      const fields: [string, string | null][] = [
+      const dossier = card.dossierMarkdown?.trim()
+      const fields: [string, string | null | undefined][] = [
+        ['importance', card.importance],
         ['gender', card.gender],
         ['age', card.age],
         ['appearance', card.appearance],
@@ -190,6 +192,7 @@ export function captureReviewRevisionContext(db: Database.Database, request: Pre
         ['motivation', card.motivation],
         ['arc', card.arc],
         ['notes', card.notes],
+        ['dossierMarkdown', dossier],
       ]
       const present = Object.fromEntries(fields.filter(([, value]) => value && String(value).trim()))
       if (!Object.keys(present).length) return []
@@ -198,9 +201,12 @@ export function captureReviewRevisionContext(db: Database.Database, request: Pre
         : `${card.name}（${card.role || '未知'}）档案（静态事实，不随时间变）: ${JSON.stringify(present)}`]
     })
     const combinedLines = [...staticLines, ...stateLines]
+    const rosterNames = authorCards.map(card => card.name).filter(Boolean)
     return { operation: request.operation, source, sourceHash: textHash(source.content), config,
       writingLanguage: core.writingLanguage, uiLocale: request.uiLocale, authorInputs: structuredClone(request.authorInputs),
       characterStates: combinedLines.join('\n') || (core.writingLanguage === 'en-US' ? '(none)' : '（暂无）'),
+      ...(core.premise?.trim() ? { premise: core.premise } : {}),
+      ...(rosterNames.length ? { rosterNames } : {}),
       worldbuilding: core.worldbuilding, history, blueprints, ...(predecessor ? { predecessor } : {}),
       /*
        * 必现目标的来源走共享函数。
@@ -214,9 +220,11 @@ export function captureReviewRevisionContext(db: Database.Database, request: Pre
           worldbuilding: core.worldbuilding,
           worldSetting: core.worldSetting,
           premise: core.premise,
+          coreOutline: core.coreOutline,
           protagonistProfile: config.protagonistProfile,
           supportingCharacters: config.supportingCharacters,
           characterNotes: authorCards.map(card => card.notes),
+          characterDossiers: authorCards.map(card => card.dossierMarkdown),
         })), draftThreadTasks(db, source.id, source.chapterNumber), core.writingLanguage),
       preflightFindings: currentBlueprint ? findBlueprintContinuityRisks(history.flatMap(item => item.projection ? [item.projection] : []), currentBlueprint, ConsistencyExemptionRepository.list(db)) : [],
       ...(confirmation ? { confirmation } : {}), ...(recheck ? { recheck } : {}) }

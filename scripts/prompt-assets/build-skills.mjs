@@ -796,12 +796,12 @@ const APPLIES_TO = {
   //
   // 主角卡与配角卡分属两格：主角卡落「主角人设」，配角卡落「配角与人设补充」。
   // 一格只绑得下一份，混在一起时作者得在十几份「XX配角信息卡」里找那两张主角卡。
-  沐殇专用克苏鲁主角及主角团核心成员信息卡: ['generate-field-protagonist-profile'],
-  沐殇专用克苏鲁配角信息卡: ['generate-field-supporting-characters'],
-  沐殇专用宝可梦主角信息卡: ['generate-field-protagonist-profile'],
-  沐殇专用宝可梦信息卡: ['generate-field-supporting-characters'],
-  沐殇专用宝可梦系统信息卡: ['generate-field-supporting-characters'],
-  沐殇专用宝可梦配角信息卡: ['generate-field-supporting-characters'],
+  沐殇专用克苏鲁主角及主角团核心成员信息卡: ['character-architecture-details'],
+  沐殇专用克苏鲁配角信息卡: ['character-architecture-details'],
+  沐殇专用宝可梦主角信息卡: ['character-architecture-details'],
+  沐殇专用宝可梦信息卡: ['character-architecture-details'],
+  沐殇专用宝可梦系统信息卡: ['character-architecture-details'],
+  沐殇专用宝可梦配角信息卡: ['character-architecture-details'],
   // 拆书：报告型产出，只在「从资料提取角色卡」这一处勉强对口；其余注入点按声明跳过，
   // 免得 4000 字的 Markdown 报告要求去撞 JSON 合同。
   '【小飞鸡】长篇拆书器_十章版_': ['planning-material-character-extraction'],
@@ -1032,12 +1032,12 @@ const PROTAGONIST_CARDS = new Set([
  */
 const SPLIT_APPLIES_TO = {
   '【小飞鸡】长篇角色卡生成（支持主角配角双模式）': {
-    main: ['generate-field-protagonist-profile'],
-    minor: ['generate-field-supporting-characters'],
+    main: ['character-architecture-details'],
+    minor: ['character-architecture-details'],
   },
   fire角色定制: {
-    main: ['generate-field-protagonist-profile'],
-    minor: ['generate-field-supporting-characters'],
+    main: ['character-architecture-details'],
+    minor: ['character-architecture-details'],
   },
 }
 
@@ -1061,41 +1061,22 @@ const CHARACTER_SHAPE_CONFLICT = [
   '沐殇专用克苏鲁配角信息卡',
 ]
 
-// 只有角色卡还需要 advisory；章纲类已由输出桥接解决。
+// 角色卡已统一绑定到角色阶段（character-architecture-details），详细长档案可直接写入 characters.dossier_markdown（不再受 120 字限制）。
 for (const asset of CHARACTER_SHAPE_CONFLICT) {
-  const isProtagonist = PROTAGONIST_CARDS.has(asset)
-  const where = isProtagonist ? '「设定 → 主角人设」' : '「设定 → 配角与人设补充」'
   ADVISORY[asset] = {
     kind: 'shape-conflict',
     reason: '这份提示词产出十几栏的角色档案（基础信息 / 外貌 / 性格 / 能力 / 关系 / 价值观 /'
-      + ' 过往经历 / 道德指南 / 语言风格 / 他人评价…），而「角色详情」那一步只收 7 个固定字段'
-      + `（外貌 / 性格 / 背景 / 能力 / 动机 / 弧光 / 备注），每字段约 120 字，装不下。\n`
-      + `用法：在${where}那一格绑定它跑一次，完整档案直接落进该字段`
-      + `（自由文本、无长度上限，写稿时作为作者事实注入）。`
-      + `角色记录里只放压缩后的 7 项。`,
+      + ' 过往经历 / 道德指南 / 语言风格 / 他人评价…）。\n'
+      + '用法：在「故事架构 → 角色名单」或「角色详情（character-architecture-details）」阶段绑定它，'
+      + '完整长档案可直接写入角色表 `dossier_markdown`（不再受 120 字截断限制），同时保留重要度层级与关系图谱。',
   }
 }
 
 /**
- * 角色卡的完整档案落在哪个自由文本字段。
- *
- * 落点 = 它绑在哪一格：
- *   - 主角卡（PROTAGONIST_CARDS）→ 「主角人设」→ `protagonistProfile`
- *   - 其余角色卡 → 「配角与人设补充」→ `supportingCharacters`
- *
- * 这条规则以前是错的：主角卡绑在配角格，`dossier_field` 却写 `protagonistProfile`，
- * 界面提示"档案会进主角人设"，实际进了配角字段。现在声明与落点一致。
- *
- * 主角人设格同时还有一份方法档（`protagonist-weakness-is-the-cost`），
- * 用来跑完主角卡之后做二次加工——在已有的十几栏档案上补
- * 显性目标 / 深层渴望 / 成长弧。两步走的顺序见 docs/从0写到成稿-配置清单.md。
+ * 角色卡已不再写入旧版 Setup 文本栏（protagonistProfile / supportingCharacters），
+ * 统一归属角色工作台（characters.dossier_markdown），因此这里清空 legacy DOSSIER_FIELD。
  */
-const DOSSIER_FIELD = Object.fromEntries(
-  CHARACTER_SHAPE_CONFLICT.map(asset => [
-    asset,
-    PROTAGONIST_CARDS.has(asset) ? 'protagonistProfile' : 'supportingCharacters',
-  ]),
-)
+const DOSSIER_FIELD = {}
 
 /**
  * 作者没写描述、正文首句又只是标题碎片时，手工补一句**准确的**用途。
@@ -1150,14 +1131,9 @@ const brainstormProblems = BRAINSTORM_CORE_SEED.flatMap(asset => {
 /** 角色卡这几份的接法：十几栏的详细档案放哪。 */
 const CAST_MAPPING = [
   '> **这份档案怎么进 Pagekin**',
-  '> Pagekin 的角色记录只有 7 个长文本字段：外貌、性格、背景、能力、动机、弧光、备注，',
-  '> 生成时每个字段的合同约 120 字。模板里剩下的「他评 / 关系细节 / 价值观 / 语言风格」放不进这些字段。',
-  '> **不要挤。** 完整档案写进下面两个自由文本字段之一（都无长度上限，',
-  '> 规划和写稿时作为作者事实注入）：',
-  '>   - 主角卡 → 「设定 → 主角人设」（字段 `protagonistProfile`）',
-  '>   - 配角 / 系统 / 通用信息卡 → 「设定 → 配角与人设补充」（字段 `supportingCharacters`）',
-  '> 角色记录里只放压缩后的 7 个字段。',
-  '> 「粘贴 / 导入角色卡」那条路径会把每字段截到 120 字，所以长档案走上面两个字段，不要走粘贴导入。',
+  '> 本角色卡已直接绑定在角色阶段（`character-architecture-details`）。',
+  '> 长篇十几栏完整设定（他评 / 关系细节 / 价值观 / 语言风格等）不再限制 120 字，',
+  '> 可完整保存在「角色名单 → 角色完整档案（Markdown）」（SQLite `characters.dossier_markdown`）并按重要度参与规划与正文写作。',
   '',
 ].join('\n')
 
@@ -1648,7 +1624,7 @@ for (const [name, info] of orderedAssets) {
            * 判据用实际的 `modeAppliesTo` 而不是父本的 `DOSSIER_FIELD`——
            * 父本已被拆成两条分支，它自己没有落点。
            */
-          ...(CAST_ASSETS.has(name) && modeAppliesTo?.length
+          ...(CAST_ASSETS.has(name) && modeAppliesTo?.some(point => point === 'generate-field-protagonist-profile' || point === 'generate-field-supporting-characters')
             ? [`dossier_field: ${modeAppliesTo.includes('generate-field-protagonist-profile')
               ? 'protagonistProfile'
               : 'supportingCharacters'}`]
@@ -2089,6 +2065,7 @@ const INJECTION_POINT_STAGES = {
   'generate-field-golden-finger': 'planning',
   'generate-field-writing-style': 'planning',
   'generate-field-global-guidance': 'planning',
+  'generate-field-core-outline': 'planning',
   // 「配角与人设补充」单字段重算：角色卡档案的落点（唯一无长度上限的自由文本字段）。
   'generate-field-supporting-characters': 'planning',
   'review-chapter': 'review',

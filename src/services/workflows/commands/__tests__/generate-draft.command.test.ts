@@ -394,6 +394,7 @@ describe('GenerateDraftCommand generation runtime boundary', () => {
     synopsis?: string
     blueprints?: Array<{ chapterNumber: number; title: string; keyEvents: string }>
     userGuidance?: string
+    notes?: string
     globalGuidance?: string
     writingStyle?: string
     coreOutline?: string
@@ -642,6 +643,7 @@ describe('GenerateDraftCommand generation runtime boundary', () => {
       characters: options.characters ?? [],
       wordsTarget: options.wordsTarget,
       userGuidance: options.userGuidance,
+      notes: options.notes,
       knowledgeQueryHint: options.knowledgeQueryHint,
       ...(options.threadTasks ? { threadTasks: options.threadTasks as ChapterInfo['threadTasks'] } : {}),
     }, {
@@ -1781,6 +1783,41 @@ describe('GenerateDraftCommand generation runtime boundary', () => {
     expect(user).toContain(`- 必需事件: ${keyEvents}`)
     expect(user).toContain(`- 章节钩子: ${suspenseHook}`)
     expect(user).toContain(`- 作者本章指导: ${userGuidance}`)
+  })
+
+  it('includes non-empty blueprint chapter notes in the drafting execution contract and omits blank notes', async () => {
+    let observedWithNotes: GenerationTask | undefined
+    const runtimeWithNotes = fakeRuntime((_attempt, task) => {
+      observedWithNotes = task
+      return outcome('正'.repeat(900), 'stop')
+    })
+    const notesText = '主角左腕的旧伤会在潮汐钟声响起时隐隐发烫。'
+    const withNotes = setup({
+      runtime: runtimeWithNotes,
+      wordsTarget: 900,
+      keyEvents: '登上灯塔查验钟机。',
+      userGuidance: '保持悬疑氛围',
+      notes: notesText,
+    })
+    await withNotes.command.execute({ step: {}, context: withNotes.context, callbacks: withNotes.callbacks })
+    const userWithNotes = observedWithNotes?.messages.find(message => message.role === 'user')?.content ?? ''
+    expect(userWithNotes).toContain(`- 章节要点/备注: ${notesText}`)
+
+    let observedBlank: GenerationTask | undefined
+    const runtimeBlank = fakeRuntime((_attempt, task) => {
+      observedBlank = task
+      return outcome('正'.repeat(900), 'stop')
+    })
+    const withBlank = setup({
+      runtime: runtimeBlank,
+      wordsTarget: 900,
+      keyEvents: '登上灯塔查验钟机。',
+      userGuidance: '保持悬疑氛围',
+      notes: '   ',
+    })
+    await withBlank.command.execute({ step: {}, context: withBlank.context, callbacks: withBlank.callbacks })
+    const userBlank = observedBlank?.messages.find(message => message.role === 'user')?.content ?? ''
+    expect(userBlank).not.toContain('章节要点/备注')
   })
 
   it('omits the execution card when all three author fields are empty', async () => {

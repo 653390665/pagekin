@@ -23,6 +23,11 @@
   --color-text-muted: var(--ink-3);
   --color-border: var(--rule-strong);
   --color-accent: var(--stage-legacy-accent);
+  --color-success: var(--ok);
+  --color-success-foreground: var(--accent-ink);
+  --color-warning: var(--warn);
+  --color-error: var(--danger);
+  --color-info: var(--accent);
   --color-success-text: var(--ok);
   --color-warning-text: var(--warn);
   --color-error-text: var(--danger);

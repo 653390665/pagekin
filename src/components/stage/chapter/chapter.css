@@ -171,6 +171,10 @@
   gap: 10px;
 }
 
+.stage-ch-skill-popover {
+  width: 340px;
+}
+
 .stage-ch-options .pi-field em {
   font-style: normal;
   color: var(--ink-3);

@@ -91,6 +91,82 @@ const MAX_UINT64 = BigInt('18446744073709551615')
 const windowsReservedNames = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$/i
 const unsignedDecimal = /^(?:0|[1-9]\d*)$/
 
+function hasInvalidTextControlChar(text: string): boolean {
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i)
+    if (code === 0xfffd || code <= 8 || (code >= 14 && code <= 31)) {
+      return true
+    }
+  }
+  return false
+}
+
+function detectBomEncoding(buffer: Buffer): { encoding: 'utf-8' | 'utf-16le' | 'utf-16be'; start: number } | null {
+  if (buffer.length >= 3 && buffer[0] === 0xef && buffer[1] === 0xbb && buffer[2] === 0xbf) {
+    return { encoding: 'utf-8', start: 3 }
+  }
+  if (buffer.length >= 2 && buffer[0] === 0xff && buffer[1] === 0xfe) {
+    return { encoding: 'utf-16le', start: 2 }
+  }
+  if (buffer.length >= 2 && buffer[0] === 0xfe && buffer[1] === 0xff) {
+    return { encoding: 'utf-16be', start: 2 }
+  }
+  return null
+}
+
+function detectUnbommedUtf16(buffer: Buffer): 'utf-16le' | 'utf-16be' | null {
+  if (buffer.length < 2 || buffer.length % 2 !== 0) return null
+  const pairs = Math.min(buffer.length / 2, 512)
+  let evenZeros = 0
+  let oddZeros = 0
+  for (let i = 0; i < pairs; i++) {
+    if (buffer[i * 2] === 0) evenZeros++
+    if (buffer[i * 2 + 1] === 0) oddZeros++
+  }
+  if (oddZeros / pairs >= 0.3 && evenZeros === 0) return 'utf-16le'
+  if (evenZeros / pairs >= 0.3 && oddZeros === 0) return 'utf-16be'
+  return null
+}
+
+function decodeStrict(bytes: Buffer, encoding: 'utf-8' | 'utf-16le' | 'utf-16be' | 'gb18030'): string {
+  const decoded = new TextDecoder(encoding, { fatal: true }).decode(bytes)
+  if (hasInvalidTextControlChar(decoded)) throw new Error('CONTROL_BYTES')
+  return decoded
+}
+
+function decodeTextBuffer(buffer: Buffer): string {
+  if (buffer.length === 0) return ''
+  const bom = detectBomEncoding(buffer)
+  if (bom) {
+    try {
+      const payload = buffer.subarray(bom.start)
+      if (bom.encoding !== 'utf-8' && payload.length % 2 !== 0) throw new Error('ODD_UTF16')
+      return decodeStrict(payload, bom.encoding)
+    } catch {
+      throw secureError('SECURE_FS_INVALID_TEXT')
+    }
+  }
+  const utf16 = detectUnbommedUtf16(buffer)
+  if (utf16) {
+    try {
+      return decodeStrict(buffer, utf16)
+    } catch {
+      throw secureError('SECURE_FS_INVALID_TEXT')
+    }
+  }
+  if (buffer.includes(0)) {
+    throw secureError('SECURE_FS_INVALID_TEXT')
+  }
+  for (const encoding of ['utf-8', 'gb18030'] as const) {
+    try {
+      return decodeStrict(buffer, encoding)
+    } catch {
+      // 依次尝试 UTF-8 与 GB18030（兼容 GBK/GB2312）。
+    }
+  }
+  throw secureError('SECURE_FS_INVALID_TEXT')
+}
+
 export type AtomicWriteFailureCommitState = 'not_committed' | 'unknown'
 
 export function atomicWriteFailureCommitState(error: unknown): AtomicWriteFailureCommitState | undefined {
@@ -588,11 +664,7 @@ export function createSecureFileSystem(
 
     async readText(capability, maxBytes) {
       const buffer = await readBytes(capability, maxBytes)
-      try {
-        return new TextDecoder('utf-8', { fatal: true }).decode(buffer)
-      } catch {
-        throw secureError('SECURE_FS_INVALID_TEXT')
-      }
+      return decodeTextBuffer(buffer)
     },
 
     async writeTextAtomically(capability, content, beforeReplace) {

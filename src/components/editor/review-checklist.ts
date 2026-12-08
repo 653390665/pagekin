@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { captureProjectSession, isProjectSessionCurrent, isProjectSessionPath } from '../project-session-gate'
 import { useProjectStore } from '../../stores/project-store'
 import { currentInterfaceLocale, useLocaleStore } from '../../stores/locale-store'
@@ -270,7 +270,11 @@ export function useReviewChecklist({
   cycle,
 }: ReviewChecklistInput) {
   const text = useLocaleStore(s => s.text)
-  const parsedReport = parseReport(reportText, text('综合检查', 'General review'))
+  const fallbackSectionTitle = text('综合检查', 'General review')
+  const parsedReport = useMemo(
+    () => parseReport(reportText, fallbackSectionTitle),
+    [reportText, fallbackSectionTitle],
+  )
   const [items, setItems] = useState<EditableReviewItem[]>(() => (
     editableItemsFromReview(parsedReport.issues, initialSnapshot, cycle)
   ))

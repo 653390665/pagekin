@@ -3,7 +3,7 @@ import { toast } from '../../components/ui/Toast'
 import type { DraftMeta } from '../../services/draft-index'
 import { chapterTabName } from '../../shared/chapter-label'
 import type { ProjectSessionContext } from '../../shared/ipc-channels'
-import { projectSessionContextFromProject, sameProjectSessionContext } from '../../shared/project-session-context'
+import { projectSessionContextFromProject, sameProjectPathKey, sameProjectSessionContext } from '../../shared/project-session-context'
 import { fetchChapterDrafts, useDraftStore } from '../draft-store'
 import { createProjectScopedEditorTabId, useEditorStore } from '../editor-store'
 import { useLayoutStore } from '../layout-store'
@@ -90,7 +90,7 @@ export async function openChapter(chapterNumber: number, stillIntended: () => bo
     // 已经有稿的章没有写作此章；写作请求（比如定稿后自动打开下一章）落空，不能留到别处再弹出。
     if (useStageStore.getState().writeRequest?.chapterNumber === chapterNumber) useStageStore.setState({ writeRequest: null })
     const editor = useEditorStore.getState()
-    const open = editor.tabs.find(tab => tab.type === 'chapter' && tab.projectKey === session.projectPath && tab.filePath === draft.filePath)
+    const open = editor.tabs.find(tab => tab.type === 'chapter' && sameProjectPathKey(tab.projectKey, session.projectPath) && tab.filePath === draft.filePath)
     if (open) {
       editor.setActiveTab(open.id)
       return true

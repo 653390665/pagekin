@@ -56,37 +56,31 @@ const contextAt = (purpose: string): WorkflowContext => ({
 const skippedNames = (result: ReturnType<typeof injectWritingSkillIntoTask>) =>
   result.skipped?.map(entry => entry.name) ?? []
 
-describe('角色卡只在「配角与人设补充」那一格生效', () => {
-  it('它的 applies_to 指向 generate-field-supporting-characters', () => {
-    // 这是修复的核心：不能指向 character-architecture-details（7 个短字段装不下），
-    // 也不能指向整个 generate-field（会把档案注入到书名等短字段）。
-    expect(realCastAppliesTo).toEqual(['generate-field-supporting-characters'])
+describe('角色卡统一绑定在「角色详情（character-architecture-details）」那一格', () => {
+  it('它的 applies_to 指向 character-architecture-details', () => {
+    expect(realCastAppliesTo).toEqual(['character-architecture-details'])
   })
 
-  it('绑在这一格，重算「配角与人设补充」时注入', () => {
+  it('绑在这一格，生成角色详情时直接注入', () => {
     const result = injectWritingSkillIntoTask(
-      task('generate-field-supporting-characters'),
-      contextAt('generate-field-supporting-characters'),
+      task('character-architecture-details'),
+      contextAt('character-architecture-details'),
     )
     expect(result.skillName).toBe('配角信息卡')
     expect(skippedNames(result)).toEqual([])
   })
 
-  it('重算其他字段时跳过，不浪费时间也不干扰任务', () => {
-    // 绑在同一格，但真实 purpose 是别的字段——applies_to 排除了它们。
+  it('重算无关字段时跳过，不浪费时间也不干扰任务', () => {
     for (const purpose of ['generate-field-book-title', 'generate-field-world-setting']) {
-      const result = injectWritingSkillIntoTask(purpose === 'generate-field-book-title'
-        ? task(purpose)
-        : task(purpose), contextAt('generate-field-supporting-characters'))
+      const result = injectWritingSkillIntoTask(task(purpose), contextAt('character-architecture-details'))
       expect(result.skillName, `${purpose} 不该注入角色卡`).toBeUndefined()
     }
   })
 
-  it('不再声明 character-architecture-details，所以那一步不会再拿到它', () => {
-    // 那一步只收 7 个短字段，档案会被压坏。改到自由文本字段后，这里应该是空的。
+  it('不再声明 generate-field-supporting-characters，所以设定页字段不再拿到它', () => {
     const result = injectWritingSkillIntoTask(
-      task('character-architecture-details'),
-      contextAt('character-architecture-details'),
+      task('generate-field-supporting-characters'),
+      contextAt('generate-field-supporting-characters'),
     )
     expect(result.skillName).toBeUndefined()
   })

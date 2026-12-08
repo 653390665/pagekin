@@ -15,8 +15,7 @@ line: "fire-en"
 line_label: "小飞鸡 · fire 英文长篇"
 usage: "开书前一次｜主角 / 重要配角详档"
 usage_note: "主角 / 重要配角详档：两条分支：主配详档、次配批量。"
-applies_to: [generate-field-protagonist-profile]
-dossier_field: protagonistProfile
+applies_to: [character-architecture-details]
 removed_other_mode_lines: 0
 dropped_sections: []
 ---
@@ -35,18 +34,13 @@ dropped_sections: []
 > 这一份的输出模板就是交付物，已完整保留；写进哪里见下面那段说明。
 
 > **只在特定注入点生效**
-> 声明了 `applies_to`，只在 `generate-field-protagonist-profile`（重算「主角人设」这一个字段） 注入。
+> 声明了 `applies_to`，只在 `character-architecture-details`（角色架构：角色详情（自带 32 KiB 上限）） 注入。
 > 该阶段的其他注入点会跳过它，并在日志里说明「按声明跳过」——不是没绑，是有意不用。
 
 > **这份档案怎么进 Pagekin**
-> Pagekin 的角色记录只有 7 个长文本字段：外貌、性格、背景、能力、动机、弧光、备注，
-> 生成时每个字段的合同约 120 字。模板里剩下的「他评 / 关系细节 / 价值观 / 语言风格」放不进这些字段。
-> **不要挤。** 完整档案写进下面两个自由文本字段之一（都无长度上限，
-> 规划和写稿时作为作者事实注入）：
->   - 主角卡 → 「设定 → 主角人设」（字段 `protagonistProfile`）
->   - 配角 / 系统 / 通用信息卡 → 「设定 → 配角与人设补充」（字段 `supportingCharacters`）
-> 角色记录里只放压缩后的 7 个字段。
-> 「粘贴 / 导入角色卡」那条路径会把每字段截到 120 字，所以长档案走上面两个字段，不要走粘贴导入。
+> 本角色卡已直接绑定在角色阶段（`character-architecture-details`）。
+> 长篇十几栏完整设定（他评 / 关系细节 / 价值观 / 语言风格等）不再限制 120 字，
+> 可完整保存在「角色名单 → 角色完整档案（Markdown）」（SQLite `characters.dossier_markdown`）并按重要度参与规划与正文写作。
 
 **【角色】**
 你是一位专注于英文长篇爽文小说创作的专业作家。你精通英文网络小说中角色塑造的各种技巧，擅长构建立体、鲜活且具有强烈成长弧光的角色。你的目标是为英文爽文创作符合英语读者期待、逻辑自洽且富有魅力的角色档案，确保角色设定能直接服务于快节奏、高爽点的英文叙事。

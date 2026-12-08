@@ -66,7 +66,12 @@ export default function ToolCallBlock({ toolCall }: Props) {
   return (
     <div className="tool-call-block">
       {/* 折叠头部 */}
-      <div className="tool-call-header" onClick={() => setExpanded(v => !v)}>
+      <button
+        type="button"
+        className="tool-call-header"
+        aria-expanded={expanded}
+        onClick={() => setExpanded(v => !v)}
+      >
         <div className="tool-call-icon">
           <Wrench size={12} style={{ color: 'var(--color-text-muted)' }} />
         </div>
@@ -95,7 +100,7 @@ export default function ToolCallBlock({ toolCall }: Props) {
           size={12}
           className={`tool-call-arrow ${expanded ? 'expanded' : ''}`}
         />
-      </div>
+      </button>
 
       {/* 展开区域 */}
       {expanded && (
@@ -112,6 +117,7 @@ export default function ToolCallBlock({ toolCall }: Props) {
             <div className="tool-call-result" style={{ position: 'relative' }}>
               {result}
               <button
+                type="button"
                 onClick={() => navigator.clipboard.writeText(result).catch(() => {})}
                 className="absolute top-1 right-1 text-[0.65rem] px-1.5 py-0.5 rounded transition-opacity opacity-0 hover:opacity-100"
                 style={{

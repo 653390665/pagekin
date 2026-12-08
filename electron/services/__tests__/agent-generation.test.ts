@@ -529,3 +529,32 @@ it('Agent 写稿留下的恢复稿在别章蓝图改过后保存不了，作者�
  expect(zh).toContain('蓝图或设定改过');expect(zh).toContain('「不再恢复」')
  expect(en).toContain('blueprints or settings changed');expect(en).toContain('“Dismiss”')
 })
+
+it('Agent 聊天遇到个别缺失或不兼容的绑定 Skill 时跳过告警、不整书拒绝对话', async () => {
+ const f = fixture(async (_request, options) => {
+  options.onVisible({ kind: 'delta', text: '可以继续聊开书脑洞。' })
+  return { finishReason: 'stop', usage: null }
+ })
+ fs.mkdirSync(path.join(f.deps.globalDataRoot, 'skills', 'valid-style'), { recursive: true })
+ fs.writeFileSync(
+  path.join(f.deps.globalDataRoot, 'skills', 'valid-style', 'SKILL.md'),
+  '---\nname: valid-style\ndisplay_name: 有效语体\ndescription: voice\nlanguage: zh-CN\nstage: drafting\nkind: style\n---\n克制短句。',
+  'utf8',
+ )
+ fs.writeFileSync(
+  path.join(f.deps.projectStorageRoot, 'writing-skills.json'),
+  JSON.stringify({
+   version: 3,
+   bindings: {
+    'generate-field-protagonist-profile': { guidance: 'user:deleted-skill' },
+    'chapter-draft': { style: 'user:valid-style' },
+   },
+  }),
+  'utf8',
+ )
+
+ const result = await f.round()
+ expect(result.rounds[0]!.visibleText).toBe('可以继续聊开书脑洞。')
+ const systemMessage = (f.spy.mock.calls[0]?.[0] as { task: GenerationTask }).task.messages[0]?.content ?? ''
+ expect(systemMessage).toContain('克制短句。')
+})

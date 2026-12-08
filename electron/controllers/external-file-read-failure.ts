@@ -21,6 +21,14 @@ const READ_FAILURES: Readonly<Record<string, readonly [zhCN: string, enUS: strin
     '这个文件正被别的程序占用。请关掉打开它的程序，再重新导入。',
     'Another program is using this file. Close that program, then import it again.',
   ],
+  DOCX_EXPANSION_LIMIT: [
+    '这个 Word 文档解压后超过安全上限，读不进来。请拆成几个小文件，或另存为 .md / .txt 后重新导入。',
+    'This Word document exceeds the safe expanded-content limit and cannot be read. Split it into smaller files or save as .md / .txt first.',
+  ],
+  DOCX_INVALID_ARCHIVE: [
+    '无法读取这个 .docx 文档（可能已损坏、受密码保护，或是旧版二进制 .doc）。请用 Word/WPS 另存为标准 .docx、.md 或 .txt 后再导入。',
+    'Could not read this .docx document (it may be corrupted, password-protected, or a legacy binary .doc). Save it as standard .docx, .md, or .txt first.',
+  ],
 }
 
 const UNREADABLE = [

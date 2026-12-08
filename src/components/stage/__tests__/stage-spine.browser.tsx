@@ -58,14 +58,14 @@ describe('四个阶段的状态由项目数据派生', () => {
       architecture: {}, blueprints: [],
     }))
     expect(stages.map(status => status.stage)).toEqual(['setup', 'architecture', 'blueprint', 'manuscript'])
-    expect(stages[0]).toEqual({ stage: 'setup', missing: ['coreOutline', 'targetAudience'], progress: { state: 'active', ratio: 0.5 } })
+    expect(stages[0]).toEqual({ stage: 'setup', missing: ['targetAudience'], progress: { state: 'active', ratio: 2 / 3 } })
     expect(stages.slice(1).map(status => status.progress)).toEqual([{ state: 'todo' }, { state: 'todo' }, { state: 'todo' }])
     expect(landingStage(stages)).toBe('setup')
   })
 
   it('篇幅缺章数或每章字数也算设定未齐', () => {
     const [setup] = deriveStages(facts({ config: { ...READY_CONFIG, wordsPerChapter: 0 } }))
-    expect(setup).toMatchObject({ missing: ['length'], progress: { state: 'active', ratio: 0.75 } })
+    expect(setup).toMatchObject({ missing: ['length'], progress: { state: 'active', ratio: 2 / 3 } })
   })
 
   it('架构按已有内容的节数计进度；蓝图按 ia.md 至少 1 章即完成', () => {

@@ -21,7 +21,15 @@ import { getProjectDb } from '../database'
 import { CharacterRepository, hasCharacterIdentitySchema, type CharacterData } from './character-repository'
 import { insertCharacterRelationship } from './character-continuity-repository'
 import { ensureCharacterRosterSchema } from './character-roster-schema'
-import { CHARACTER_ROLE_LABELS, normalizeCharacterRole } from '../../src/shared/character-role'
+import {
+  CHARACTER_IMPORTANCE_LABELS,
+  CHARACTER_IMPORTANCE_LEVELS,
+  CHARACTER_ROLE_LABELS,
+  defaultCharacterImportance,
+  normalizeCharacterImportance,
+  normalizeCharacterRole,
+  type CharacterImportance,
+} from '../../src/shared/character-role'
 import { DEFAULT_WRITING_LANGUAGE, type WritingLanguage } from '../../src/shared/writing-language'
 import { ProjectCoreRepository } from './project-core-repository'
 
@@ -171,9 +179,19 @@ function normalizeEntry(
   const legacyRelationshipNotes = allowLegacyRelationshipNotes && typeof value.legacyRelationshipNotes === 'string'
     ? value.legacyRelationshipNotes.trim()
     : undefined
+  const role = value.role
+  const dossierMarkdown = typeof value.dossierMarkdown === 'string' && value.dossierMarkdown.trim()
+    ? value.dossierMarkdown
+    : undefined
+  const normalizedImportance = typeof value.importance === 'string' && value.importance.trim()
+    ? normalizeCharacterImportance(value.importance, role)
+    : undefined
+  const importance = normalizedImportance && normalizedImportance !== defaultCharacterImportance(role)
+    ? normalizedImportance
+    : undefined
   return {
     name,
-    role: value.role,
+    role,
     gender: requiredText(value.gender),
     age: requiredTextOrFiniteNumber(value.age),
     appearance: requiredText(value.appearance),
@@ -184,6 +202,8 @@ function normalizeEntry(
     relationships: normalizeRelationships(value.relationships, name),
     arc: requiredText(value.arc),
     notes: requiredText(value.notes),
+    ...(dossierMarkdown ? { dossierMarkdown } : {}),
+    ...(importance ? { importance } : {}),
     currentState: normalizeState(value.currentState),
     ...(legacyRelationshipNotes ? { legacyRelationshipNotes } : {}),
   }
@@ -212,10 +232,17 @@ export function normalizeAuthorRosterEntry(value: unknown): CharacterRosterEntry
   return normalizeEntry({ ...value, relationships: [] }, true)
 }
 
+function canonicalBaseEntry(entry: CharacterRosterEntry): CharacterRosterEntry {
+  const copy: CharacterRosterEntry = { ...entry }
+  if (!copy.dossierMarkdown) delete copy.dossierMarkdown
+  if (!copy.importance || copy.importance === defaultCharacterImportance(copy.role)) delete copy.importance
+  return copy
+}
+
 function canonicalEntries(entries: CharacterRosterEntry[]): CharacterRosterEntry[] {
   return [...entries]
     .map(entry => ({
-      ...entry,
+      ...canonicalBaseEntry(entry),
       relationships: [...entry.relationships].sort((left, right) => (
         compareText(left.target, right.target) || compareText(left.relation, right.relation)
       )),
@@ -232,7 +259,7 @@ function canonicalEntries(entries: CharacterRosterEntry[]): CharacterRosterEntry
 function canonicalIdentityEntries(entries: CharacterRosterEntry[]): CharacterRosterEntry[] {
   return [...entries]
     .map(entry => ({
-      ...entry,
+      ...canonicalBaseEntry(entry),
       relationships: [...entry.relationships]
         .map(relationship => ({ ...relationship }))
         .sort((left, right) => (
@@ -284,6 +311,10 @@ function entryFromCharacter(character: CharacterData): CharacterRosterEntry {
     )),
     arc: character.arc,
     notes: character.notes,
+    ...(character.dossierMarkdown ? { dossierMarkdown: character.dossierMarkdown } : {}),
+    ...(character.importance && character.importance !== defaultCharacterImportance(normalizeCharacterRole(character.role))
+      ? { importance: character.importance }
+      : {}),
     currentState: character.currentState,
     ...(hasStructuredRelationships || !character.relationships
       ? {}
@@ -335,6 +366,8 @@ export function renderCharacterRosterMarkdown(
       [english ? 'Motivation' : '动机', entry.motivation],
       [english ? 'Arc' : '弧光', entry.arc],
       [english ? 'Notes' : '备注', entry.notes],
+      ...(entry.importance ? [[english ? 'Importance' : '重要度', english ? CHARACTER_IMPORTANCE_LABELS[entry.importance].enUS : CHARACTER_IMPORTANCE_LABELS[entry.importance].zhCN] as [string, string]] : []),
+      ...(entry.dossierMarkdown ? [[english ? 'Detailed dossier' : '完整档案', entry.dossierMarkdown] as [string, string]] : []),
     ]
     for (const [label, value] of fields) {
       if (value) lines.push(`- ${label}${english ? ': ' : '：'}${value}`)
@@ -486,7 +519,7 @@ export class CharacterRosterRepository {
 export interface CharacterIdentityChange {
   characterId: string
   /** Static edits leave all cs_* dynamic provenance untouched. */
-  fields: Partial<Pick<CharacterData, 'name' | 'role' | 'gender' | 'age' | 'appearance' | 'personality' | 'background' | 'abilities' | 'motivation' | 'arc' | 'notes'>>
+  fields: Partial<Pick<CharacterData, 'name' | 'role' | 'gender' | 'age' | 'appearance' | 'personality' | 'background' | 'abilities' | 'motivation' | 'arc' | 'notes' | 'dossierMarkdown' | 'importance'>>
 }
 export interface CharacterIdentityCommitRequest {
   approval: import('../../src/shared/character-identity').CharacterApproval
@@ -539,9 +572,17 @@ export function commitCharacterIdentities(
     const source = JSON.stringify(attributedSource)
     if (request.resolutions.length && request.approval.action !== 'confirm-identity') throw new Error('CHARACTER_ID_CONFIRMATION_REQUIRED')
     const created: CharacterIdentityCommitReceipt['created'] = []
-    const allowed = new Set(['name', 'role', 'gender', 'age', 'appearance', 'personality', 'background', 'abilities', 'motivation', 'arc', 'notes'])
+    const allowed = new Set(['name', 'role', 'gender', 'age', 'appearance', 'personality', 'background', 'abilities', 'motivation', 'arc', 'notes', 'dossierMarkdown', 'importance'])
+    const sqlColumn = (key: string) => key === 'dossierMarkdown' ? 'dossier_markdown' : key
+    const characterColumns = new Set(
+      (db.prepare("SELECT name FROM pragma_table_info('characters')").all() as { name: string }[]).map(col => col.name),
+    )
     const validateFields = (fields: CharacterIdentityChange['fields']) => {
-      for (const [key, value] of Object.entries(fields)) if (!allowed.has(key) || typeof value !== 'string' || key === 'name' && !value.trim()) throw new Error('CHARACTER_FIELDS_INVALID')
+      for (const [key, value] of Object.entries(fields)) {
+        if (!allowed.has(key) || typeof value !== 'string') throw new Error('CHARACTER_FIELDS_INVALID')
+        if (key === 'name' && !value.trim()) throw new Error('CHARACTER_FIELDS_INVALID')
+        if (key === 'importance' && !CHARACTER_IMPORTANCE_LEVELS.includes(value as CharacterImportance)) throw new Error('CHARACTER_FIELDS_INVALID')
+      }
     }
     const unique = (ids: string[]) => { if (ids.some(id => !id) || new Set(ids).size !== ids.length) throw new Error('CHARACTER_ID_DUPLICATE') }
     unique(request.changes.map(change => change.characterId)); unique(request.creations.map(creation => creation.selectionKey)); unique(request.retireIds)
@@ -554,8 +595,11 @@ export function commitCharacterIdentities(
     for (const creation of request.creations) {
       validateFields(creation.fields)
       if (typeof creation.fields.name !== 'string' || !creation.fields.name.trim()) throw new Error('CHARACTER_FIELDS_INVALID')
-      const id = randomUUIDForIdentity(), keys = Object.keys(creation.fields)
-      db.prepare(`INSERT INTO characters(character_id,static_provenance,identity_revision,${keys.join(',')}) VALUES(?,?,?,${keys.map(() => '?').join(',')})`).run(id, source, revision, ...Object.values(creation.fields))
+      const insertFields = characterColumns.has('importance') && creation.fields.importance === undefined
+        ? { ...creation.fields, importance: defaultCharacterImportance(normalizeCharacterRole(creation.fields.role)) }
+        : creation.fields
+      const id = randomUUIDForIdentity(), keys = Object.keys(insertFields), cols = keys.map(sqlColumn)
+      db.prepare(`INSERT INTO characters(character_id,static_provenance,identity_revision,${cols.join(',')}) VALUES(?,?,?,${cols.map(() => '?').join(',')})`).run(id, source, revision, ...Object.values(insertFields))
       db.prepare('INSERT INTO character_aliases VALUES(?,?,?,?,NULL)').run(id, creation.fields.name, request.approval.operationId, revision)
       created.push({ selectionKey: creation.selectionKey, characterId: id })
     }
@@ -566,7 +610,7 @@ export function commitCharacterIdentities(
         // Field provenance is merged so adopting generated text never relabels untouched author fields.
         const prior = JSON.parse(row.static_provenance as string) as Record<string, unknown>
         const provenance = { ...prior, fields: { ...(prior.fields as Record<string, unknown> | undefined), ...Object.fromEntries(keys.map(key => [key, attributedSource])) } }
-        db.prepare(`UPDATE characters SET ${keys.map(key => `${key}=?`).join(',')},static_provenance=?,identity_revision=? WHERE character_id=?`).run(...Object.values(change.fields), JSON.stringify(provenance), revision, change.characterId)
+        db.prepare(`UPDATE characters SET ${keys.map(key => `${sqlColumn(key)}=?`).join(',')},static_provenance=?,identity_revision=? WHERE character_id=?`).run(...Object.values(change.fields), JSON.stringify(provenance), revision, change.characterId)
       }
       if (change.fields.name !== undefined && change.fields.name !== row.name) {
         db.prepare('UPDATE character_aliases SET valid_through=? WHERE character_id=? AND valid_through IS NULL').run(current, change.characterId)

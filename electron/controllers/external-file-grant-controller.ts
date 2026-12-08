@@ -8,8 +8,10 @@ import {
 } from '../services/external-file-grant-service'
 import { mainText } from '../i18n'
 import { externalFileReadFailureText } from './external-file-read-failure'
+import { extractDocxText } from '../services/docx-extraction-service'
 import {
   atomicWriteFailureCommitState,
+  MAX_TEXT_BYTES,
   windowsSafeFileSystem,
   type WindowsSafeFileSystem,
 } from '../security/windows-safe-file-system'
@@ -126,6 +128,10 @@ export function registerExternalFileGrantController(
         return { success: false, content: '', error: grantErrorText(error) }
       }
       try {
+        if (path.extname(target.relativePath).toLowerCase() === '.docx') {
+          const archive = await fileSystem.readBytes(target, MAX_TEXT_BYTES)
+          return { success: true, content: await extractDocxText(archive) }
+        }
         return { success: true, content: await fileSystem.readText(target) }
       } catch (error) {
         return { success: false, content: '', error: externalFileReadFailureText(error) }

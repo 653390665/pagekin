@@ -56,11 +56,10 @@ describe('explicit character proposal adoption', () => {
     await expect(new AdoptGeneratedCharactersCommand().execute({ step: {}, context: state, callbacks })).rejects.toThrow('CHARACTER_PROPOSAL_REVISION_CONFLICT')
     expect(state.data.characterProposalBatch).toBe(original)
   })
-  it('both planning workflows require explicit confirmation before adoption even in automatic mode', () => {
+  it('architecture workflow runs characters cleanly without blocking mid-workflow adoption gate while material extraction keeps confirmation', () => {
     const architecture = createArchitectureWorkflow({ projectPath: session.projectPath, projectSession: session, selectedSteps: ['characters'] })
-    expect(architecture.steps).toHaveLength(2)
+    expect(architecture.steps).toHaveLength(1)
     expect(architecture.steps[0].requiresConfirmation).not.toBe(true)
-    expect(architecture.steps[1].requiresConfirmation).toBe(true)
     const material = createPlanningMaterialCharacterExtractionWorkflow({ projectSession: session, generationModelId: 'model', materials: [{ fileName: '人物.md', text: '作者资料' }] })
     expect(material.steps[1].requiresConfirmation).toBe(true)
   })

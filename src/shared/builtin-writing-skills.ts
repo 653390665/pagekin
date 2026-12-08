@@ -117,7 +117,7 @@ Review the target chapter as a fiction editor. Check each dimension in order:
 Use read_drafts to load the target chapter and read_architecture to compare it with the story plan.
 For each dimension, provide a 1-5 rating, a concise explanation, and actionable revision suggestions.`,
       },
-      writingSkill: inspectBuiltinWritingSkill(`---\nname: review-chapter\ndisplay_name: Chapter Review\ndescription: Reviews a chapter for plot logic, character consistency, pacing, foreshadowing, and prose quality.\nlanguage: bilingual\nstage: review\nkind: guidance\n---\nUse the read_drafts and read_architecture tools before reviewing the chapter.`),
+      writingSkill: inspectBuiltinWritingSkill(`---\nname: review-chapter\ndisplay_name: Chapter Review\ndescription: Reviews a chapter for plot logic, character consistency, pacing, foreshadowing, and prose quality.\nlanguage: bilingual\nstage: review\nkind: guidance\nagent_only: true\n---\nUse the read_drafts and read_architecture tools before reviewing the chapter.`),
     },
     {
       metadata: {
@@ -154,7 +154,7 @@ For every direction, provide:
 Use read_architecture and read_project_state first so the ideas do not contradict established project facts.
 Provide at least five distinct directions.`,
       },
-      writingSkill: inspectBuiltinWritingSkill(`---\nname: brainstorm\ndisplay_name: Creative Brainstorming\ndescription: Generates multiple creative directions and ideas for a chosen topic.\nlanguage: bilingual\nstage: planning\nkind: guidance\n---\nUse the read_architecture and read_project_state tools before brainstorming.`),
+      writingSkill: inspectBuiltinWritingSkill(`---\nname: brainstorm\ndisplay_name: Creative Brainstorming\ndescription: Generates multiple creative directions and ideas for a chosen topic.\nlanguage: bilingual\nstage: planning\nkind: guidance\nagent_only: true\n---\nUse the read_architecture and read_project_state tools before brainstorming.`),
     },
     {
       metadata: {
@@ -191,7 +191,7 @@ Analyze the target character in depth.
 
 Use read_characters for the character cards and read_architecture for the story structure before analyzing.`,
       },
-      writingSkill: inspectBuiltinWritingSkill(`---\nname: character-analysis\ndisplay_name: Character Analysis\ndescription: Analyzes a character's personality, motivation, arc, and relationships in depth.\nlanguage: bilingual\nstage: planning\nkind: guidance\n---\nUse the read_characters and read_architecture tools before analyzing the character.`),
+      writingSkill: inspectBuiltinWritingSkill(`---\nname: character-analysis\ndisplay_name: Character Analysis\ndescription: Analyzes a character's personality, motivation, arc, and relationships in depth.\nlanguage: bilingual\nstage: planning\nkind: guidance\nagent_only: true\n---\nUse the read_characters and read_architecture tools before analyzing the character.`),
     },
     {
       metadata: {
@@ -228,7 +228,7 @@ Run a comprehensive continuity check on the project.
 Use list_chapters to understand progress and read_architecture for established facts, then inspect the key points chapter by chapter.
 Return a table and label each finding as critical, warning, or clear.`,
       },
-      writingSkill: inspectBuiltinWritingSkill(`---\nname: continuity-check\ndisplay_name: Continuity Check\ndescription: Checks the novel for continuity and setting inconsistencies, contradictions, and omissions.\nlanguage: bilingual\nstage: review\nkind: guidance\n---\nUse the list_chapters and read_architecture tools for a chapter-by-chapter continuity check.`),
+      writingSkill: inspectBuiltinWritingSkill(`---\nname: continuity-check\ndisplay_name: Continuity Check\ndescription: Checks the novel for continuity and setting inconsistencies, contradictions, and omissions.\nlanguage: bilingual\nstage: review\nkind: guidance\nagent_only: true\n---\nUse the list_chapters and read_architecture tools for a chapter-by-chapter continuity check.`),
     },
     {
       metadata: {
@@ -264,7 +264,7 @@ Act as a professional writing coach and give guidance tailored to the user's que
 
 Use read_project_state first to understand the project's established style. Then give focused advice with a short before-and-after example.`,
       },
-      writingSkill: inspectBuiltinWritingSkill(`---\nname: writing-coach\ndisplay_name: Writing Coach\ndescription: Provides professional writing guidance and suggestions for improving prose.\nlanguage: bilingual\nstage: refinement\nkind: guidance\n---\nUse the read_project_state tool before giving tailored writing advice.`),
+      writingSkill: inspectBuiltinWritingSkill(`---\nname: writing-coach\ndisplay_name: Writing Coach\ndescription: Provides professional writing guidance and suggestions for improving prose.\nlanguage: bilingual\nstage: refinement\nkind: guidance\nagent_only: true\n---\nUse the read_project_state tool before giving tailored writing advice.`),
     },
   ]
   return builtins
@@ -275,7 +275,7 @@ export function readBuiltinWritingSkill(name: string, language: WritingLanguage)
   const skill = getBuiltinWritingSkills().find(entry => entry.metadata.name === name)
   if (!skill) return undefined
   const metadata = skill.writingSkill!.metadata
-  const fields = { name: metadata.name, display_name: metadata.displayName, description: metadata.description, version: metadata.version, language: metadata.language, stage: metadata.stage, kind: metadata.kind }
+  const fields = { name: metadata.name, display_name: metadata.displayName, description: metadata.description, version: metadata.version, language: metadata.language, stage: metadata.stage, kind: metadata.kind, agent_only: metadata.agentOnly }
   const frontmatter = Object.entries(fields).filter(([, value]) => value !== undefined).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join('\n')
   return `---\n${frontmatter}\n---\n${skill.localizedContent?.[language] ?? skill.content}`
 }

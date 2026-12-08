@@ -260,6 +260,15 @@ export class GenerateFieldCommand extends BaseWorkflowCommand<string> {
 
     // updateNovelConfig 是同步操作，此处检查与修改之间不会让出事件循环。
     this.assertNotCancelled(context)
+    // 脑洞方向仅作为预览候选返回给作者挑选，不直接覆写项目配置。
+    if (this.intent === 'brainstorm') {
+      callbacks.log(workflowUiText(
+        context,
+        `「${label}」已生成候选方向，请挑选确认后再写入`,
+        `Generated brainstorm directions for “${label}”; pick one to apply.`,
+      ))
+      return cleanResult
+    }
     const { updateNovelConfig, setAiSources, saveProject } = projectState
     const replaces = REPLACE_FIELDS.has(this.fieldKey)
     const hadAuthorText = configText(config[this.fieldKey]).trim() !== ''

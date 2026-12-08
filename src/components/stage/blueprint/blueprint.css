@@ -139,6 +139,14 @@
   contain-intrinsic-size: auto 44px;
 }
 
+.stage-bp-plan-volume {
+  padding: 10px 12px 4px;
+  font-size: var(--fs-11);
+  font-weight: 600;
+  letter-spacing: .08em;
+  color: var(--ink-3);
+}
+
 .stage-bp-plan-item {
   width: 100%;
   display: grid;
@@ -641,5 +649,13 @@
     max-height: 40%;
     border-right: 0;
     border-bottom: 1px solid var(--rule);
+  }
+}
+
+@media (max-width: 560px) {
+  .stage-bp-dialog-row,
+  .stage-bp-dialog-row-3,
+  .stage-bp-modes {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

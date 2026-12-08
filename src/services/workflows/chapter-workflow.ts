@@ -31,6 +31,8 @@ export interface ChapterInfo {
   keyEvents: string
   suspenseHook?: string
   userGuidance?: string
+  /** 章节要点/作者备注（定稿自动提取或作者在蓝图手写），非空时作为写作参考注入正文提示词。 */
+  notes?: string
   /** 本次单章创作的用户目标字数；未提供时沿用项目默认值。 */
   wordsTarget?: number
   /** 用户自定义知识库检索关键词（追加到向量搜索 query） */

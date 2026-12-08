@@ -1452,4 +1452,72 @@ describe('恢复前的审稿：主按钮直接是重新审稿（#702）', () => 
     await expect.element(page.getByRole('button', { name: '按 2 项意见修稿' })).toBeVisible()
     expect(page.getByText(RESTORED).elements()).toEqual([])
   })
+
+  it('正文工具栏「写作配方」浮层可就地切换语体 Skill 并落盘', async () => {
+    const draft = backend.addDraft({ status: 'draft' })
+    let storedBindings: Record<string, { guidance?: string; style?: string }> = {}
+    const answer = backend.invoke.getMockImplementation()!
+    backend.invoke.mockImplementation(async (channel: string, ...args: unknown[]) => {
+      if (channel === 'skills:list-user') {
+        return [{
+          name: 'style-restrained',
+          baseDir: 'managed://skills/style-restrained',
+          filePath: 'managed://skills/style-restrained/SKILL.md',
+          content: [
+            '---',
+            'name: style-restrained',
+            'display_name: 克制写实',
+            'description: 克制白描语体',
+            'language: bilingual',
+            'stage: drafting',
+            'kind: style',
+            '---',
+            '少形容词，多动作。',
+          ].join('\n'),
+          bundle: { status: 'none' },
+        }]
+      }
+      if (channel === 'fs:list-dir') return []
+      if (channel === 'fs:check-exists') return Object.keys(storedBindings).length > 0
+      if (channel === 'fs:read-file') return { success: true, content: JSON.stringify({ version: 3, bindings: storedBindings }) }
+      if (channel === 'fs:write-file') {
+        storedBindings = (JSON.parse(String(args[1])) as { bindings: typeof storedBindings }).bindings
+        return { success: true }
+      }
+      if (channel === 'fs:mkdir') return { success: true }
+      return answer(channel, ...args)
+    })
+
+    await mount()
+    await openDraft(draft.id)
+
+    await act(async () => {
+      await page.getByRole('button', { name: '写作配方' }).click()
+    })
+
+    const dialog = page.getByRole('dialog', { name: '当前写作配方' })
+    await expect.element(dialog).toBeVisible()
+    const stylePickBtn = await vi.waitFor(() => {
+      const btn = [...document.querySelectorAll('[role="dialog"] button')].find(b =>
+        b.textContent?.includes('语体：选一份语体风格'),
+      ) as HTMLButtonElement | undefined
+      expect(btn).toBeTruthy()
+      return btn!
+    })
+    await act(async () => { stylePickBtn.click() })
+    const selects = await vi.waitFor(() => {
+      const found = [...document.querySelectorAll('[role="dialog"] select')] as HTMLSelectElement[]
+      expect(found.length).toBeGreaterThanOrEqual(1)
+      return found
+    })
+    const styleSelect = selects.find(el => [...el.options].some(o => o.value === 'user:style-restrained'))
+    expect(styleSelect).toBeTruthy()
+    await act(async () => {
+      styleSelect!.value = 'user:style-restrained'
+      styleSelect!.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    await vi.waitFor(() => {
+      expect(storedBindings['chapter-draft']?.style).toBe('user:style-restrained')
+    })
+  })
 })

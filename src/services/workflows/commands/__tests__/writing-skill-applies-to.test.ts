@@ -191,4 +191,38 @@ describe('绑定按 purpose 查表', () => {
     expect(resolveWritingSkillSlot(ctx.writingSkills, 'chapter-draft')).toBeUndefined()
     expect(resolveWritingSkillSlot(undefined, 'chapter-draft')).toBeUndefined()
   })
+
+  it('routes unified plot-outline slot (generate-plot-architecture -> plot-outline:chapter) while strictly enforcing applies_to', () => {
+    const ctx = {
+      writingSkills: {
+        'plot-outline:chapter': { guidance: frozen('分章总纲法则。', ['generate-plot-architecture', 'plot-outline:chapter']) },
+      },
+      writingLanguage: 'zh-CN', uiLocale: 'zh-CN', interfaceLocale: 'zh-CN',
+    } as unknown as WorkflowContext
+
+    const batchOutline = injectWritingSkillIntoTask(task('generate-plot-architecture-batch'), ctx)
+    expect(batchOutline.skillName).toBe('大纲')
+    expect(userText(batchOutline)).toContain('分章总纲法则。')
+
+    const unmatched = injectWritingSkillIntoTask(task('refine-from-review'), ctx)
+    expect(unmatched.skillName).toBeUndefined()
+  })
+
+  it('uses writingSkillPurpose override for mode routing while stripping it before transport', () => {
+    const ctx = {
+      writingSkills: {
+        'chapter-blueprint-directory:mode-main': { guidance: frozen('开书前十章细纲规则。', ['chapter-blueprint-directory']) },
+        'chapter-blueprint-directory:mode-minor': { guidance: frozen('十章后长线细纲规则。', ['chapter-blueprint-directory']) },
+      },
+      writingLanguage: 'zh-CN', uiLocale: 'zh-CN', interfaceLocale: 'zh-CN',
+    } as unknown as WorkflowContext
+
+    const ch3 = injectWritingSkillIntoTask({ ...task('chapter-blueprint-directory'), writingSkillPurpose: 'chapter-blueprint-directory:mode-main' }, ctx)
+    expect(userText(ch3)).toContain('开书前十章细纲规则。')
+    expect('writingSkillPurpose' in ch3.task).toBe(false)
+
+    const ch12 = injectWritingSkillIntoTask({ ...task('chapter-blueprint-directory'), writingSkillPurpose: 'chapter-blueprint-directory:mode-minor' }, ctx)
+    expect(userText(ch12)).toContain('十章后长线细纲规则。')
+    expect('writingSkillPurpose' in ch12.task).toBe(false)
+  })
 })

@@ -245,6 +245,7 @@ export default function StageBlueprint({ projectKey, initialChapterNumber, selec
         <div className="stage-bp-body">
           <BlueprintPlanList
             blueprints={plan.blueprints}
+            volumes={plan.volumes}
             rows={rows}
             selectedIdx={plan.selectedIdx}
             writableChapters={writable}

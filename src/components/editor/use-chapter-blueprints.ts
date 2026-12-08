@@ -5,6 +5,7 @@ import { navigate } from '../../stores/navigation/navigation-intents'
 import { ipc } from '../../services/ipc-client'
 import { clearProjectData } from '../../services/project-clear-service'
 import type { ProjectSessionContext } from '../../shared/ipc-channels'
+import type { VolumeData } from '../../shared/volume-plan'
 import { pluralEn } from '../../shared/plural-en'
 import {
   projectSessionContextFromProject,
@@ -133,6 +134,7 @@ export function useChapterBlueprints({
   // ✅ action 用 getState() 获取，不订阅 workflow store 高频更新
   const addLog = useWorkflowStore.getState().addLog
   const [blueprints, setBlueprints] = useState<ChapterBlueprint[]>([])
+  const [volumes, setVolumes] = useState<VolumeData[]>([])
   // 选中按章号记：重新加载、删除与新增都会改变下标，章号不变；选中的章不在列表里时回到第一章。
   const [selectedChapter, setSelectedChapter] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
@@ -259,6 +261,7 @@ export function useChapterBlueprints({
       setWritableChapters([])
       setAuthorityError(null)
       setSaving(false)
+      setVolumes([])
       applyVisibleDraftState([], new Set())
       setLoading(false)
       return
@@ -277,6 +280,7 @@ export function useChapterBlueprints({
       setWritableChapters([])
       setAuthorityError(null)
       setSaving(false)
+      setVolumes([])
       applyVisibleDraftState([], new Set())
     }
     try {
@@ -303,6 +307,8 @@ export function useChapterBlueprints({
       // 项目可能在远端读取期间切换；旧项目结果不会进入 commit。
       if (!restored || !isLatestProjectRequest()) return
       try {
+        const loadedVolumes = await ipc.invokeWithProjectSession(projectSession, 'db:volume-list', projectKey).catch(() => [])
+        if (isLatestProjectRequest() && Array.isArray(loadedVolumes)) setVolumes(loadedVolumes)
         const chapters = await readWritableChapters(projectSession, locale)
         if (!isLatestProjectRequest()) return
         setAuthorityError(null)
@@ -718,6 +724,7 @@ export function useChapterBlueprints({
     projectMatches,
     projectDataReady,
     blueprints: visibleBlueprints,
+    volumes,
     selectedIdx,
     setSelectedIdx,
     selected,

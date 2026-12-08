@@ -115,11 +115,18 @@ async function finishCommittedDeletion(
   config: DeletionSurfaceConfig,
 ): Promise<ChapterDeletionResult | null> {
   const editor = useEditorStore.getState()
-  const tab = editor.tabs.find(candidate =>
+  const matchingTabs = editor.tabs.filter(candidate =>
     candidate.projectKey === input.projectPath
-    && (candidate.id === input.tabFilePath || candidate.filePath === input.tabFilePath)
+    && (
+      candidate.id === input.tabFilePath
+      || candidate.filePath === input.tabFilePath
+      || (
+        candidate.chapterNumber === input.chapterNumber
+        && (candidate.draftStatus === 'finalized' || candidate.draftStatus === 'superseded')
+      )
+    ),
   )
-  if (tab) editor.closeTab(tab.id)
+  for (const tab of matchingTabs) editor.closeTab(tab.id)
 
   await config.refreshDrafts(input.projectPath, input.chapterNumber, projectSession)
   if (!isProjectSessionCurrent(projectSession)) return null

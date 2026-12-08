@@ -178,13 +178,13 @@ afterEach(() => {
 
 describe('GenerateWorldBuildingCommand 截断恢复', () => {
   describe.each(['zh-CN', 'en-US'] as const)('%s 世界观事实传递', writingLanguage => {
-    it.each(['builtin', 'custom'] as const)('%s 模板的实际请求保留完整梗概和正式角色事实', async templateSource => {
+    it.each(['builtin', 'custom'] as const)('%s 模板的实际请求保留完整梗概且不依赖角色图谱', async templateSource => {
       const config = {
         ...novelConfig,
         writingLanguage,
         coreOutline: 'The father is an archive restorer. His daughter must recover the lost logbook.',
       }
-      currentCharactersArch = 'Shen Yan is a lighthouse keeper.\nXu Ran is a port investigator.'
+      currentCharactersArch = 'Unreferenced cast note before worldbuilding.'
       if (templateSource === 'custom') {
         projectPrompt = {
           ...getBuiltinPromptTemplate('world_building', writingLanguage)!,
@@ -210,53 +210,23 @@ describe('GenerateWorldBuildingCommand 截断恢复', () => {
       const prompt = messages.filter(message => message.role === 'user').map(message => message.content).join('\n')
       if (templateSource === 'custom') expect(prompt).toContain('Build a world for')
       expect(prompt).toContain(config.coreOutline)
-      expect(prompt).toContain(currentCharactersArch)
       expect(prompt).not.toContain('Unadopted proposal')
+      expect(prompt).not.toContain(currentCharactersArch)
       expect(prompt).not.toMatch(/\{\{(?:topic|character_dynamics)\}\}/u)
       expect(formalWrites).toHaveLength(1)
     })
   })
 
-  it('生成期间修改正式角色图谱时保留候选，不写入正式世界观', async () => {
-    const original = formalWorldbuilding
+  it('生成期间即使角色图谱变动，也不阻断世界观写入（世界观不再依赖角色）', async () => {
     installResponses([{
-      content: '基于旧角色职业生成的世界观。',
+      content: '独立于角色名单生成的世界观。',
       beforeResponse: () => { currentCharactersArch = '沈砚是作者重新指定的档案修复员。' },
     }])
 
     await expect(new GenerateWorldBuildingCommand(snapshot, createWorkflowRuntimeDependencies())
       .execute({ step: {}, context: context(), callbacks: callbacks() }))
-      .rejects.toBeInstanceOf(WorldBuildingResumeAvailableError)
-
-    expect(formalWorldbuilding).toBe(original)
-    expect(formalWrites).toHaveLength(0)
-    expect(recoverableWorldBuildingCandidate(partialFile)).toBe('基于旧角色职业生成的世界观。')
-  })
-
-  it('候选保存后修改正式角色图谱时不发送续写请求', async () => {
-    installResponses([
-      { content: '基于正式角色事实的首段。', finishReason: 'length' },
-      { content: '尚未完成的世界规则。', finishReason: 'length' },
-    ])
-    await expect(new GenerateWorldBuildingCommand(snapshot, createWorkflowRuntimeDependencies())
-      .execute({ step: {}, context: context(), callbacks: callbacks() }))
-      .rejects.toBeInstanceOf(WorldBuildingResumeAvailableError)
-    const savedCandidate = recoverableWorldBuildingCandidate(partialFile)
-    const original = formalWorldbuilding
-    currentCharactersArch = '作者重新指定沈砚为档案修复员。'
-    const resumeCalls = installResponses([{ content: '不应发出的续写。' }])
-
-    await expect(new GenerateWorldBuildingCommand(
-      snapshot,
-      createWorkflowRuntimeDependencies(),
-      { resumeWorldBuilding: true, resumeHandle: { projectId: projectSession.projectId, epoch: projectSession.leaseId, rootActionId: '合成恢复根', runId: '合成恢复运行' } },
-    ).execute({ step: {}, context: { ...context(), data: {} }, callbacks: callbacks() }))
-      .rejects.toThrow('旧候选不能接着生成')
-
-    expect(resumeCalls).not.toHaveBeenCalled()
-    expect(recoverableWorldBuildingCandidate(partialFile)).toBe(savedCandidate)
-    expect(formalWorldbuilding).toBe(original)
-    expect(formalWrites).toHaveLength(0)
+      .resolves.toBe('独立于角色名单生成的世界观。')
+    expect(formalWrites).toHaveLength(1)
   })
 
   it('正常 stop 只请求一次并直接保存正式世界观', async () => {
@@ -392,7 +362,7 @@ describe('GenerateWorldBuildingCommand 截断恢复', () => {
 
     await expect(new GenerateWorldBuildingCommand(snapshot, createWorkflowRuntimeDependencies())
       .execute({ step: {}, context: context(), callbacks: callbacks() }))
-      .rejects.toThrow('故事前提、小说配置、角色图谱或模板变了')
+      .rejects.toThrow('故事前提、小说配置或模板变了')
 
     expect(formalWorldbuilding).toBe(original)
     expect(formalWrites).toHaveLength(0)

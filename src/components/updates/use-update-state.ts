@@ -103,8 +103,8 @@ export function useUpdateState() {
     if (!ipc.isElectron) return undefined
 
     let mounted = true
-    const applyState = (nextState: UpdateState) => {
-      if (mounted) setState(nextState)
+    const applyState = (nextState: UpdateState | undefined) => {
+      if (mounted) setState(nextState ?? disabledState)
     }
     const unsubscribe = ipc.on('update:state', applyState)
     void ipc.invoke('update:get-state').then(applyState).catch(() => applyState(disabledState))
@@ -127,7 +127,7 @@ export function useUpdateState() {
     const cancel = scheduleReminderRefresh(state.reminderUntil, async () => {
       try {
         const refreshed = await ipc.invoke('update:get-state')
-        if (active) setState(refreshed)
+        if (active && refreshed) setState(refreshed)
       } catch {
         // 下一次主进程状态事件或手动检查仍可恢复；不制造误导性错误卡。
       }

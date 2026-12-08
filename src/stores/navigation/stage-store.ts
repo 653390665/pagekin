@@ -10,8 +10,12 @@ export type RunSheetTab = 'active' | 'history' | 'diagnostics'
 /**
  * 内容区右侧的按需侧页，同一时间只开一个。运行侧页的 runId 是要看的那次运行：还在运行就在「进行中」里定位，已结束就在「历史」里展开它。
  * 审稿侧页由单章视图摆出，内容是 filePath 那一稿的审稿报告；换到别的稿时它不跟过去，各稿按自己的阶段决定是否默认展开。
+ * 写作助手侧页可随时从顶栏或设定页展开，也可按需带上初始提示语（promptSeed）。
  */
-export type StageSheet = { kind: 'run'; tab: RunSheetTab; runId?: string } | { kind: 'review'; filePath: string }
+export type StageSheet =
+  | { kind: 'run'; tab: RunSheetTab; runId?: string }
+  | { kind: 'review'; filePath: string }
+  | { kind: 'agent'; promptSeed?: string }
 
 /** 命令面板：commands 是搜索与跳转（⌘K / Ctrl K），chapters 只查章节（⌘P / Ctrl P）。 */
 export type StagePalette = 'commands' | 'chapters'
@@ -30,6 +34,7 @@ interface StageState {
   /** 沉浸写作：只留正文与章节动作条。 */
   focus: boolean
   palette: StagePalette | null
+  crossSearchOpen: boolean
   work: StageWork | null
   /** 有未保存修改、等作者确认是否放弃的待关闭标签。 */
   closingTabId: string | null
@@ -59,6 +64,7 @@ export const useStageStore = create<StageState>()(() => ({
   sheet: null,
   focus: false,
   palette: null,
+  crossSearchOpen: false,
   work: null,
   closingTabId: null,
   writeRequest: null,

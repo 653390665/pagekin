@@ -103,4 +103,27 @@ describe('main-safe source-local character proposal parsing', () => {
     expect(chunks.map(item => item.text).join('')).toBe(text)
     expect(chunks[1].text.startsWith('😀')).toBe(true)
   })
+  it('preserves optional importance and complete dossierMarkdown in planning material cards', () => {
+    const dossierMarkdown = '# 左妄（左主任）\n\n## 核心机制\n- 因果天平\n\n## 性格反差\n表面守财如命，实则外冷内热。'
+    const result = parsePlanningMaterialCharacterProposal({
+      expectedSourceIds: ['1:1'],
+      artifacts: [{
+        artifactId: 'a',
+        text: JSON.stringify({
+          results: [{
+            sourceId: '1:1',
+            characterCards: [{
+              name: '左妄',
+              role: 'protagonist',
+              importance: 'protagonist',
+              dossierMarkdown,
+            }],
+          }],
+        }),
+      }],
+    })
+    expect(result).toHaveLength(1)
+    expect(result[0].fields.importance).toBe('protagonist')
+    expect(result[0].fields.dossierMarkdown).toBe(dossierMarkdown)
+  })
 })

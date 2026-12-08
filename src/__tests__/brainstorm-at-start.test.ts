@@ -27,11 +27,11 @@ import path from 'node:path'
 const source = (relative: string) => readFileSync(path.join(process.cwd(), relative), 'utf8')
 
 describe('脑洞在链路起点可用', () => {
-  it('设定页核心大纲有「我还没想法」入口', () => {
-    const setup = source('src/components/stage/setup/StageSetup.tsx')
-    expect(setup).toContain('brainstorm')
-    expect(setup).toMatch(/form\.generateField\('coreOutline',\s*'brainstorm'\)/)
-    expect(setup).toContain('我还没想法')
+  it('架构页核心大纲锚点有「我还没想法」入口', () => {
+    const anchor = source('src/components/stage/architecture/ArchitectureSeedAnchor.tsx')
+    expect(anchor).toContain('brainstorm')
+    expect(anchor).toMatch(/form\.generateField\('coreOutline',\s*'brainstorm'\)/)
+    expect(anchor).toContain('我还没想法')
   })
 
   it('入口只在核心大纲为空时出现', () => {
@@ -40,13 +40,13 @@ describe('脑洞在链路起点可用', () => {
      * 「按我写的补全其余设定」，也就是原来的「AI 生成」。
      * 两个按钮同时出现会让作者不知道该点哪个。
      */
-    const lines = source('src/components/stage/setup/StageSetup.tsx').split('\n')
+    const lines = source('src/components/stage/architecture/ArchitectureSeedAnchor.tsx').split('\n')
     // 只找 JSX 属性那一行（单独一个 data-brainstorm），注释里也提到过这个词。
     const at = lines.findIndex(line => line.trim() === 'data-brainstorm')
     expect(at, '找不到脑洞入口的 JSX 属性').toBeGreaterThan(0)
     // 往上找到包住它的条件
     const above = lines.slice(Math.max(0, at - 30), at).join('\n')
-    expect(above, '脑洞入口没有用「核心大纲为空」挡着').toContain('!outline.trim() &&')
+    expect(above, '脑洞入口没有用「核心大纲为空」挡着').toContain('!outline.trim()')
   })
 
   it('脑洞产物是候选，不直接落进核心大纲', () => {
@@ -62,8 +62,8 @@ describe('脑洞在链路起点可用', () => {
   })
 
   it('作者选定后才写进核心大纲', () => {
-    const setup = source('src/components/stage/setup/StageSetup.tsx')
-    expect(setup).toMatch(/onUse=\{\(draft\)\s*=>\s*\{\s*form\.update\('coreOutline',\s*draft\)/)
+    const anchor = source('src/components/stage/architecture/ArchitectureSeedAnchor.tsx')
+    expect(anchor).toMatch(/onUse=\{\(draft\)\s*=>\s*\{\s*form\.update\('coreOutline',\s*draft\)/)
   })
 
   it('brainstorm 的提示词要求多个方向、且不许写成完整大纲', () => {

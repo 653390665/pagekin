@@ -2,7 +2,11 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { app, ipcMain } from 'electron'
-import { showOpenDialogInLastDirectory, showSaveDialogInLastDirectory } from '../utils/remembered-dialog'
+import {
+  lastRememberedDirectory,
+  showOpenDialogInLastDirectory,
+  showSaveDialogInLastDirectory,
+} from '../utils/remembered-dialog'
 
 import type {
   ExternalFileGrant,
@@ -140,6 +144,17 @@ function availableRestoreTarget(parent: string, suggestedName: string): string {
   throw new Error('PORTABLE_RESTORE_TARGET_EXISTS')
 }
 
+function availableExportArchiveName(directory: string | undefined, suggestedBase: string): string {
+  const first = `${suggestedBase}.${ARCHIVE_EXTENSION}`
+  if (!directory || !fs.existsSync(path.join(directory, first))) return first
+  for (let suffix = 2; suffix <= 999; suffix += 1) {
+    const candidate = `${suggestedBase}-${suffix}.${ARCHIVE_EXTENSION}`
+    if (!fs.existsSync(path.join(directory, candidate))) return candidate
+  }
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+  return `${suggestedBase}-${stamp}.${ARCHIVE_EXTENSION}`
+}
+
 interface ArchiveGrantEvent {
   sender: {
     id: number
@@ -188,9 +203,11 @@ export function registerProjectArchiveController(
     void stopPortableExports().finally(() => app.quit())
   })
   ipcMain.handle('dialog:select-project-archive-export', async (event: ArchiveGrantEvent, suggestedName: string) => {
+    const base = safeSuggestedName(suggestedName, 'project-backup')
+    const defaultPath = availableExportArchiveName(lastRememberedDirectory('project-archive'), base)
     const result = await showSaveDialogInLastDirectory('project-archive', {
       title: text('导出项目存档', 'Export project archive'),
-      defaultPath: `${safeSuggestedName(suggestedName, 'project-backup')}.${ARCHIVE_EXTENSION}`,
+      defaultPath,
       filters: [{ name: 'AI Novel Archive', extensions: [ARCHIVE_EXTENSION] }],
       properties: ['createDirectory'],
     })

@@ -95,4 +95,53 @@ describe('Agent 主进程上下文与实际 SQLite 来源边界',()=>{
   expect(f.build).toThrow('GENERATION_AGENT_PROMPT_REQUIRED')
   expect(()=>buildAgentGenerationContext(agentInput(),{},'zh-CN',JSON.stringify({key:'wrong',content:'正文'}),template)).toThrow('GENERATION_AGENT_PROMPT_INVALID')
  })
+
+ it('仲裁冲突与废弃的 project_core 字段并注入已绑定的未退役 Writing Skills', () => {
+  const f = fixture()
+  f.db.prepare("UPDATE project_core SET premise=?, core_outline=?, worldbuilding=?, world_setting=?, protagonist_profile=?, character_states=? WHERE id='main'").run(
+   '架构前提正史',
+   '旧核心大纲',
+   '架构世界观正史',
+   '旧世界观骨架',
+   '林岚：主角文本',
+   '废弃旧人物状态JSON',
+  )
+  f.db.exec("INSERT INTO characters(name,role) VALUES('林岚','主角')")
+  put(f.deps.projectStorageRoot, 'writing-skills.json', JSON.stringify({
+   version: 3,
+   bindings: {
+    'chapter-draft': { guidance: 'project:craft-guide', style: 'project:short-sentences' },
+    'chapter-blueprint-directory': { guidance: 'project:blueprint-json-guide' },
+   },
+  }))
+  put(f.deps.projectStorageRoot, 'skills/craft-guide/SKILL.md', '---\nname: craft-guide\ndescription: 正文结构方法\nlanguage: zh-CN\n---\n先立场景目标，再推进冲突。')
+  put(f.deps.projectStorageRoot, 'skills/short-sentences/SKILL.md', '---\nname: short-sentences\ndescription: 短句语体\nlanguage: zh-CN\n---\n多用短句，删去空洞修饰。')
+  put(f.deps.projectStorageRoot, 'skills/blueprint-json-guide/SKILL.md', '---\nname: blueprint-json-guide\ndescription: 蓝图步骤专用\nlanguage: zh-CN\napplies_to: [chapter-blueprint-directory]\n---\nSTAGE_ONLY_JSON_SCHEMA_BODY')
+  f.input.skillStages = ['planning', 'drafting', 'review', 'refinement']
+
+  const result = f.build()
+  const systemPrompt = (result.binding.sourceManifest.agentContext as AgentGenerationContext).initialMessages[0]!.content
+  expect(systemPrompt).toContain('架构前提正史')
+  expect(systemPrompt).toContain('架构世界观正史')
+  expect(systemPrompt).not.toContain('旧核心大纲')
+  expect(systemPrompt).not.toContain('旧世界观骨架')
+  expect(systemPrompt).not.toContain('废弃旧人物状态JSON')
+  expect(systemPrompt).not.toContain('林岚：主角文本')
+  expect(systemPrompt).toContain('当前在册角色索引')
+  expect(systemPrompt).toContain('林岚 (主角)')
+  expect(systemPrompt).toContain('先立场景目标，再推进冲突。')
+  expect(systemPrompt).toContain('多用短句，删去空洞修饰。')
+  expect(systemPrompt).toContain('blueprint-json-guide')
+  expect(systemPrompt).not.toContain('STAGE_ONLY_JSON_SCHEMA_BODY')
+
+  const direct = buildAgentGenerationContext(
+   agentInput(),
+   { premise: '前提', supporting_characters: '林岚：配角同卡', worldbuilding: '世界观' },
+   'zh-CN',
+   template,
+   template,
+   { rosterNames: ['林岚'] },
+  )
+  expect(direct.initialMessages[0]!.content).not.toContain('林岚：配角同卡')
+ })
 })

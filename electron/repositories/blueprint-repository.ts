@@ -26,6 +26,8 @@ export interface BlueprintRow {
     user_guidance: string | null
     notes: string | null
     notes_updated_at: string | null
+    volume_id?: string | null
+    sort_order?: number
     created_at: string
     updated_at: string
 }
@@ -52,6 +54,8 @@ export interface BlueprintData {
     userGuidance: string
     notes: string
     notesUpdatedAt: string
+    volumeId?: string | null
+    sortOrder?: number
 }
 
 export type BlueprintRangeCommitMode = 'full' | 'replace-range'
@@ -153,7 +157,17 @@ function rowToData(row: BlueprintRow): BlueprintData {
         userGuidance: row.user_guidance ?? '',
         notes: row.notes ?? '',
         notesUpdatedAt: row.notes_updated_at ?? '',
+        ...(row.volume_id != null ? { volumeId: row.volume_id } : {}),
+        ...(typeof row.sort_order === 'number' && row.sort_order !== 0 && row.sort_order !== row.chapter_number
+            ? { sortOrder: row.sort_order }
+            : {}),
     }
+}
+
+function hasBlueprintVolumeColumns(db: NonNullable<ReturnType<typeof getProjectDb>>): boolean {
+    const columns = db.prepare('PRAGMA table_info(blueprints)').all() as Array<{ name: string }>
+    return columns.some(column => column.name === 'volume_id')
+        && columns.some(column => column.name === 'sort_order')
 }
 
 function requireProjectDb(): NonNullable<ReturnType<typeof getProjectDb>> {
@@ -421,6 +435,8 @@ function samePersistedBlueprint(left: BlueprintData, right: BlueprintData): bool
         && left.userGuidance === right.userGuidance
         && left.notes === right.notes
         && left.notesUpdatedAt === right.notesUpdatedAt
+        && (left.volumeId ?? null) === (right.volumeId ?? null)
+        && (left.sortOrder ?? left.chapterNumber) === (right.sortOrder ?? right.chapterNumber)
 }
 
 /** 这两列由定稿写入，不是规划内容。 */
@@ -429,11 +445,13 @@ function planningContent(blueprint: BlueprintData): BlueprintData {
 }
 
 export class BlueprintRepository {
-    /** 获取所有蓝图（按章节号排序） */
+    /** 获取所有蓝图（优先按 sort_order 与章节号排序） */
     static getAll(db = requireProjectDb()): BlueprintData[] {
-
+        const orderBy = hasBlueprintVolumeColumns(db)
+            ? 'ORDER BY CASE WHEN sort_order > 0 THEN sort_order ELSE chapter_number END ASC, chapter_number ASC'
+            : 'ORDER BY chapter_number ASC'
         const rows = db.prepare(
-            'SELECT * FROM blueprints ORDER BY chapter_number ASC'
+            `SELECT * FROM blueprints ${orderBy}`
         ).all() as BlueprintRow[]
 
         return rows.map(rowToData)
@@ -521,6 +539,42 @@ export class BlueprintRepository {
 
     /** 插入或更新蓝图 */
     static upsert(data: BlueprintData, db = requireProjectDb()): void {
+        const hasVolumeCols = hasBlueprintVolumeColumns(db)
+        if (hasVolumeCols) {
+            db.prepare(`
+      INSERT INTO blueprints (
+        chapter_number, title, role, purpose, key_events, characters,
+        suspense_hook, user_guidance, notes, notes_updated_at, volume_id, sort_order
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(chapter_number) DO UPDATE SET
+        title = excluded.title,
+        role = excluded.role,
+        purpose = excluded.purpose,
+        key_events = excluded.key_events,
+        characters = excluded.characters,
+        suspense_hook = excluded.suspense_hook,
+        user_guidance = excluded.user_guidance,
+        notes = excluded.notes,
+        notes_updated_at = excluded.notes_updated_at,
+        volume_id = excluded.volume_id,
+        sort_order = excluded.sort_order,
+        updated_at = datetime('now')
+    `).run(
+                data.chapterNumber,
+                data.title,
+                data.role,
+                data.purpose,
+                data.keyEvents,
+                JSON.stringify(data.characters),
+                data.suspenseHook,
+                data.userGuidance,
+                data.notes,
+                data.notesUpdatedAt,
+                data.volumeId ?? null,
+                data.sortOrder ?? data.chapterNumber,
+            )
+            return
+        }
 
         db.prepare(`
       INSERT INTO blueprints (

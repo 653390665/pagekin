@@ -87,7 +87,9 @@ async function guardIntent(
 ): Promise<void> {
   if (intent.workflow === 'generate_architecture') {
     requireGuardAccepted(
-      guardArchitectureGeneration(projectSession.projectPath, projectSession, uiLocale),
+      guardArchitectureGeneration(projectSession.projectPath, projectSession, uiLocale, {
+        selectedSteps: intent.selectedSteps,
+      }),
       uiLocale,
     )
     return
@@ -167,6 +169,7 @@ async function definitionFor(
       keyEvents: blueprint.keyEvents,
       suspenseHook: blueprint.suspenseHook,
       userGuidance: blueprint.userGuidance,
+      ...(blueprint.notes?.trim() ? { notes: blueprint.notes } : {}),
       wordsTarget: normalizeChapterWordsTarget(project.novelConfig.wordsPerChapter),
     }, projectSession, { generationModelId, uiLocale })
   }

@@ -1,7 +1,7 @@
 import { CHARACTER_ROSTER_ROLES, type CharacterRosterEntry } from './character-roster'
 import { stripDraftThinkingTags as stripThinkingTags } from './draft-visible-text'
 import { StructuredContractDiagnostic } from './structured-contract-diagnostic'
-import { CHARACTER_ROLES } from './character-role'
+import { CHARACTER_IMPORTANCE_LEVELS, CHARACTER_ROLES } from './character-role'
 import type { CharacterProposalItem } from './character-proposal'
 
 export interface CharacterProposalArtifact { artifactId: string; text: string }
@@ -269,7 +269,7 @@ export interface MaterialExtraction {
 }
 
 const MATERIAL_CHARACTER_TEXT_FIELDS = [
-  'gender', 'age', 'appearance', 'personality', 'background', 'abilities', 'motivation', 'arc', 'notes',
+  'gender', 'age', 'appearance', 'personality', 'background', 'abilities', 'motivation', 'arc', 'notes', 'dossierMarkdown',
 ] as const
 
 export function parseMaterialExtraction(content: string): MaterialExtraction[] {
@@ -291,7 +291,7 @@ export function parseMaterialExtraction(content: string): MaterialExtraction[] {
   }
   const resultKeys = new Set(['sourceId', 'characterCards'])
   const cardKeys = new Set([
-    'name', 'role', ...MATERIAL_CHARACTER_TEXT_FIELDS, 'relationships',
+    'name', 'role', 'importance', ...MATERIAL_CHARACTER_TEXT_FIELDS, 'relationships',
   ])
   const requireNonEmptyText = (value: unknown, path: string): string => {
     if (typeof value !== 'string') throw new StructuredContractDiagnostic('invalid_type', path)
@@ -325,6 +325,12 @@ export function parseMaterialExtraction(content: string): MaterialExtraction[] {
       }
       requireNonEmptyText(cardValue.name, `${cardPath}.name`)
       requireNonEmptyText(cardValue.role, `${cardPath}.role`)
+      if (Object.hasOwn(cardValue, 'importance')) {
+        const importance = requireNonEmptyText(cardValue.importance, `${cardPath}.importance`)
+        if (!CHARACTER_IMPORTANCE_LEVELS.some(level => level === importance)) {
+          throw new StructuredContractDiagnostic('invalid_type', `${cardPath}.importance`)
+        }
+      }
       for (const field of MATERIAL_CHARACTER_TEXT_FIELDS) {
         if (Object.hasOwn(cardValue, field)) requireNonEmptyText(cardValue[field], `${cardPath}.${field}`)
       }

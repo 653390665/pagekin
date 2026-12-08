@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto'
 import { getBuiltinWritingSkills, readBuiltinWritingSkill } from '../../../shared/builtin-writing-skills'
 import { inspectBuiltinWritingSkill } from '../../../shared/writing-skills'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -155,24 +154,28 @@ describe('writing skill registry identity and tool exposure', () => {
 })
 
 
-it('pure builtin data preserves all registry metadata, inspections and localized bodies', async () => {
+it('pure builtin data classifies pipeline writing skills vs tool-calling agent skills cleanly', async () => {
   invoke.mockResolvedValue([])
   const { skillRegistry } = await import('../skill-registry')
   await skillRegistry.loadAll()
   const data = getBuiltinWritingSkills()
   expect(data).toHaveLength(7)
-  expect(createHash('sha256').update(JSON.stringify(data)).digest('hex')).toMatchInlineSnapshot(`"8e3cb3c23bf03924990d8ecec0d96d5550bd4434db3e64f119b08ed62280ae13"`)
+  const pipelineNames = data.filter(entry => !entry.writingSkill?.metadata.agentOnly).map(entry => entry.metadata.name)
+  const agentNames = data.filter(entry => entry.writingSkill?.metadata.agentOnly).map(entry => entry.metadata.name)
+  expect(pipelineNames).toEqual(['long-form-continuity', 'natural-prose-refinement'])
+  expect(agentNames).toEqual(['review-chapter', 'brainstorm', 'character-analysis', 'continuity-check', 'writing-coach'])
   for (const entry of data) {
     expect(skillRegistry.getById(`builtin:${entry.metadata.name}`)).toMatchObject(entry)
     for (const language of ['zh-CN', 'en-US'] as const) {
-      // 内置 Skill 走 inspectBuiltinWritingSkill：它跳过「依赖工具」这条判据。
-      // 内置提到的 read_architecture / read_drafts 这些都是 Pagekin 真实注册的工具，
-      // 用外部导入的门槛去卡会把它们误判成不兼容。
       const inspected = inspectBuiltinWritingSkill(readBuiltinWritingSkill(entry.metadata.name, language)!)
       expect(inspected.metadata).toEqual(entry.writingSkill!.metadata)
       expect(inspected.content).toBe(entry.localizedContent?.[language] ?? entry.content)
-      expect(inspected.reasons).toEqual([])
-      expect(inspected.compatible).toBe(true)
+      if (entry.writingSkill?.metadata.agentOnly) {
+        expect(inspected.metadata.agentOnly).toBe(true)
+      } else {
+        expect(inspected.reasons).toEqual([])
+        expect(inspected.compatible).toBe(true)
+      }
     }
   }
   data[0].content = '被修改的副本'

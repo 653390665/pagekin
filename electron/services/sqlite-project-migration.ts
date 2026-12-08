@@ -16,6 +16,8 @@ import { M08_EXEMPTION_COLUMNS, M08_TABLES } from '../migrations/m08-continuity-
 import { M10_PROJECT_CORE_COLUMNS } from '../migrations/m10-ai-sources'
 import { M12_PROJECT_CORE_COLUMNS } from '../migrations/m12-book-synopsis'
 import { M13_PROJECT_CORE_COLUMNS } from '../migrations/m13-supporting-characters'
+import { M14_BLUEPRINT_COLUMNS } from '../migrations/m14-volumes-and-charter'
+import { M15_CHARACTER_COLUMNS } from '../migrations/m15-character-dossier'
 import { initializeLegacyBaselineSchema } from '../migrations/baseline-schema'
 import { ensureBaselineBlueprintTables } from '../migrations/baseline-blueprint-schema'
 import { initializeCharacterRosterMetadata } from '../repositories/character-roster-schema'
@@ -120,22 +122,27 @@ const M05_ASSET_TABLES = ['character_avatar_assets', 'character_avatar_unresolve
 // 跨版本比对正文时，后来迁移加的表和列不算，M08 补的基线节点同理。
 // preBookSynopsis：所有 pre* 变体都比 M12 早，M12 加的 book_synopsis 一律不算。
 // preSupportingCharacters：同理，所有 pre* 变体都比 M13 早，M13 加的 supporting_characters 一律不算。
+// preVolumes：所有 pre* 变体都比 M14 早，M14 加的 volumes 表与 blueprints 分卷列不算。
+// preCharacterDossier：所有 pre* 变体都比 M15 早，M15 加的 characters 详档与重要度列不算。
 function domainColumns(db: BetterSqlite3.Database, preIdentity = false, preAsset = false, preRecycle = preIdentity,
   preContinuity = preRecycle, preAnnotation = preContinuity, preAiSources = preAnnotation, preBookSynopsis = false,
-  preSupportingCharacters = false): DomainColumns {
+  preSupportingCharacters = false, preVolumes = false, preCharacterDossier = false): DomainColumns {
   const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all() as { name: string }[]
   const postLegacyTables = [...M02_AUXILIARY_TABLES, ...M03_REVIEW_CYCLE_TABLES, ...M05_ASSET_TABLES] as readonly string[]
   return tables.filter(({ name }) => (!preAnnotation || name !== 'annotation_history')
     && (!preIdentity || !postLegacyTables.includes(name))
     && (!preAsset || !(M05_ASSET_TABLES as readonly string[]).includes(name))
-    && (!preContinuity || !(M08_TABLES as readonly string[]).includes(name))).map(({ name }) => ({ name,
+    && (!preContinuity || !(M08_TABLES as readonly string[]).includes(name))
+    && (!preVolumes || name !== 'volumes')).map(({ name }) => ({ name,
     columns: (db.prepare(`PRAGMA table_info(${quoteIdentifier(name)})`).all() as { name: string }[]).map(column => column.name)
       .filter(column => !preIdentity || name !== 'characters' || !(M02_ADDED_CHARACTER_COLUMNS as readonly string[]).includes(column))
       .filter(column => !preRecycle || logicalTableName(name) !== 'drafts' || !(M07_DRAFT_COLUMNS as readonly string[]).includes(column))
       .filter(column => !preContinuity || name !== 'consistency_exemptions' || !(M08_EXEMPTION_COLUMNS as readonly string[]).includes(column))
       .filter(column => !preAiSources || name !== 'project_core' || !(M10_PROJECT_CORE_COLUMNS as readonly string[]).includes(column))
       .filter(column => !preBookSynopsis || name !== 'project_core' || !(M12_PROJECT_CORE_COLUMNS as readonly string[]).includes(column))
-      .filter(column => !preSupportingCharacters || name !== 'project_core' || !(M13_PROJECT_CORE_COLUMNS as readonly string[]).includes(column)),
+      .filter(column => !preSupportingCharacters || name !== 'project_core' || !(M13_PROJECT_CORE_COLUMNS as readonly string[]).includes(column))
+      .filter(column => !preVolumes || name !== 'blueprints' || !(M14_BLUEPRINT_COLUMNS as readonly string[]).includes(column))
+      .filter(column => !preCharacterDossier || name !== 'characters' || !(M15_CHARACTER_COLUMNS as readonly string[]).includes(column)),
   }))
 }
 function domain(db: BetterSqlite3.Database, selection = domainColumns(db)): ProjectSqliteEvidence['domain'] {
@@ -168,12 +175,12 @@ function inspect(db: BetterSqlite3.Database, registry: MigrationRegistry, target
   const result = targetVersion === undefined ? probeSchema(adapter, registry) : verifySchema(adapter, registry, targetVersion)
   const want = (variant: DomainVariant, since: number) => result.version >= since && variants.includes(variant)
   return { schemaVersion: result.version, fingerprint: result.fingerprint, domain: domain(db),
-    ...(want('preIdentityDomain', 3) ? { preIdentityDomain: domain(db, domainColumns(db, true, false, true, true, true, true, true, true)) } : {}),
-    ...(want('preAssetDomain', 6) ? { preAssetDomain: domain(db, domainColumns(db, false, true, false, false, false, false, true, true)) } : {}),
-    ...(want('preRecycleDomain', 8) ? { preRecycleDomain: domain(db, domainColumns(db, false, false, true, true, true, true, true, true)) } : {}),
-    ...(want('preContinuityDomain', 9) ? { preContinuityDomain: domain(db, domainColumns(db, false, false, false, true, true, true, true, true)) } : {}),
-    ...(want('preAnnotationDomain', 10) ? { preAnnotationDomain: domain(db, domainColumns(db, false, false, false, false, true, true, true, true)) } : {}),
-    ...(want('preAiSourcesDomain', 11) ? { preAiSourcesDomain: domain(db, domainColumns(db, false, false, false, false, false, true, true, true)) } : {}) }
+    ...(want('preIdentityDomain', 3) ? { preIdentityDomain: domain(db, domainColumns(db, true, false, true, true, true, true, true, true, true, true)) } : {}),
+    ...(want('preAssetDomain', 6) ? { preAssetDomain: domain(db, domainColumns(db, false, true, false, false, false, false, true, true, true, true)) } : {}),
+    ...(want('preRecycleDomain', 8) ? { preRecycleDomain: domain(db, domainColumns(db, false, false, true, true, true, true, true, true, true, true)) } : {}),
+    ...(want('preContinuityDomain', 9) ? { preContinuityDomain: domain(db, domainColumns(db, false, false, false, true, true, true, true, true, true, true)) } : {}),
+    ...(want('preAnnotationDomain', 10) ? { preAnnotationDomain: domain(db, domainColumns(db, false, false, false, false, true, true, true, true, true, true)) } : {}),
+    ...(want('preAiSourcesDomain', 11) ? { preAiSourcesDomain: domain(db, domainColumns(db, false, false, false, false, false, true, true, true, true, true)) } : {}) }
 }
 function qualifiedLegacySource(db: BetterSqlite3.Database): string | null {
   const adapter = new SqliteSchemaAdapter(db)

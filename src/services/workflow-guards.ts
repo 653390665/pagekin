@@ -58,6 +58,7 @@ export function guardArchitectureGeneration(
   expectedProjectPath?: string,
   expectedProjectSession?: ProjectSessionContext,
   uiLocale: Locale = useLocaleStore.getState().locale,
+  options?: { selectedSteps?: readonly string[] },
 ): GuardResult {
   const captured = captureGuardProject(expectedProjectPath, expectedProjectSession)
   if (!captured) {
@@ -65,6 +66,12 @@ export function guardArchitectureGeneration(
       ok: false,
       message: localize(uiLocale, '请先打开或新建一个项目。', 'Open or create a project first.'),
     }
+  }
+
+  // 单独生成「故事前提」（开书 0→1 脑洞/起题步骤）允许在核心大纲为空时直接启动。
+  const generatingPremiseOnly = options?.selectedSteps?.length === 1 && options.selectedSteps[0] === 'premise'
+  if (generatingPremiseOnly) {
+    return { ok: true }
   }
 
   const { project } = captured
@@ -82,10 +89,10 @@ export function guardArchitectureGeneration(
       ok: false,
       message: localize(
         uiLocale,
-        `请先填写「设定」页的核心大纲或主角人设，AI 才能据此生成故事架构。\n\n当前类型：${genre || '未设置'}`,
-        `Fill in the core outline or protagonist profile on the Setup page before generating the story architecture.\n\nCurrent genre: ${genre || 'Not set'}`,
+        `请先在「故事前提」的作者灵感锚点写几句核心想法，或先单独生成「故事前提」，AI 才能据此展开整套故事架构。\n\n当前类型：${genre || '未设置'}`,
+        `Add a short core outline in the story premise anchors, or generate the Story Premise step first before generating the full architecture.\n\nCurrent genre: ${genre || 'Not set'}`,
       ),
-      action: 'open-config',
+      action: 'open-world-building',
     }
   }
 
@@ -318,18 +325,18 @@ export async function guardChapterWriting(
 // ===== Guard 4：角色卡重新生成前 → 检查蓝图是否为空 =====
 
 /**
- * 角色卡重新生成/补齐的前置校验：
- * 不变量 1：角色卡仅允许在蓝图目录为空时重新生成，
- * 否则会破坏已有蓝图/章节的角色状态链。
+ * 角色卡生成/增量补充的前置校验：
+ * 支持随时增量扩充角色与关系（保留现有角色卡及既有蓝图，仅校验当前项目会话已打开）。
  */
 export async function guardCharacterRegeneration(
   expectedProjectSession?: ProjectSessionContext,
 ): Promise<GuardResult> {
+  const shown = () => useLocaleStore.getState().locale
   const captured = captureGuardProject(undefined, expectedProjectSession)
   if (!captured) {
     return {
       ok: false,
-      message: localize(useLocaleStore.getState().locale, '请先打开或新建一个项目。', 'Open or create a project first.'),
+      message: localize(shown(), '请先打开或新建一个项目。', 'Open or create a project first.'),
     }
   }
 
@@ -340,11 +347,11 @@ export async function guardCharacterRegeneration(
   )
   if (blueprints.length > 0) {
     return {
-      ok: false,
+      ok: true,
       message: localize(
-        useLocaleStore.getState().locale,
-        '已有章节蓝图，不能重新生成角色卡，否则现有蓝图和已写章节都会失效。\n\n要改角色，请直接编辑角色卡。',
-        'Character cards cannot be regenerated while chapter blueprints exist, because that would invalidate existing blueprints and drafted chapters.\n\nEdit the character cards directly instead.',
+        shown(),
+        '已有章节蓝图：将保留现有角色卡并以增量方式补充新角色/关系，现有蓝图不会被覆盖。',
+        'Chapter blueprints already exist: existing character cards will be preserved and new characters/relationships will be added incrementally without overwriting blueprints.',
       ),
     }
   }

@@ -22,12 +22,12 @@ export default function NewWorkDialog() {
   return (
     <InkDialog
       open={open}
-      onOpenChange={next => { if (!next) close() }}
+      onOpenChange={next => { if (!next && !form.creating) close() }}
       title={text('新建作品', 'New book')}
       description={text('起个名字，选好保存位置。类型、篇幅这些在下一步的设定里填。', 'Give it a title and choose where to keep it. Genre, length and the rest come next, in setup.')}
       footer={(
         <>
-          <Button variant="secondary" onClick={close}>{text('取消', 'Cancel')}</Button>
+          <Button variant="secondary" disabled={form.creating} onClick={close}>{text('取消', 'Cancel')}</Button>
           <Button variant="primary" disabled={!form.canCreate} aria-describedby={reason ? reasonId : undefined} onClick={() => void form.create()}>
             {form.creating ? text('正在创建…', 'Creating…') : text('创建作品', 'Create book')}
           </Button>

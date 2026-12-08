@@ -1,18 +1,24 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { displayedErrorMessage } from '../../../i18n/app-errors'
+import { ipc } from '../../../services/ipc-client'
 import { blueprintWritePrefill } from '../../../services/workflows/chapter-write-launch'
+import { fetchChapterDrafts } from '../../../stores/draft-store'
 import type { EditorTab } from '../../../stores/editor-store'
-import { useLocaleStore } from '../../../stores/locale-store'
+import { currentInterfaceLocale, useLocaleStore } from '../../../stores/locale-store'
+import { globalEventBus } from '../../../shared/event-bus'
 import { navigate } from '../../../stores/navigation/navigation-intents'
 import { useStageStore } from '../../../stores/navigation/stage-store'
 import { openBuiltinEditor } from '../../../stores/open-builtin-editor'
 import { useProjectStore } from '../../../stores/project-store'
-import { captureProjectSession } from '../../project-session-gate'
+import { captureProjectSession, isProjectSessionCurrent, isProjectSessionPath } from '../../project-session-gate'
 import { Button } from '../../ui/Button'
 import { Notice } from '../../ui/Notice'
+import { toast } from '../../ui/Toast'
 import { useStageView } from '../use-stage-work'
 import WriteChapterPopover from '../write/WriteChapterPopover'
 import { openDraftInChapterView, swapChapterTab } from './chapter-tab-routing'
 import ChapterHead from './ChapterHead'
+import ChapterSkillRecipePopover from './ChapterSkillRecipePopover'
 import DeletionCleanupNotices from './DeletionCleanupNotices'
 import ReplacementImpactNotices from './ReplacementImpactNotices'
 import { useChapterBlueprint } from './use-chapter-blueprint'
@@ -31,6 +37,7 @@ export default function ChapterPlan({ tab, chapterNumber, projectKey }: { tab: E
   const { chapters } = useStageView()
   const row = chapters.find(candidate => candidate.number === chapterNumber)
   const draft = row?.draft ?? null
+  const [creatingBlankDraft, setCreatingBlankDraft] = useState(false)
 
   useEffect(() => {
     const session = captureProjectSession(useProjectStore.getState().currentProject)
@@ -45,6 +52,41 @@ export default function ChapterPlan({ tab, chapterNumber, projectKey }: { tab: E
   }, [blueprint, chapterNumber, writeRequest])
 
   const editBlueprint = () => openBuiltinEditor('chapter-card-editor', text('章节蓝图', 'Chapter blueprint'), 'chapter-card', undefined, chapterNumber)
+  const createBlankDraft = async () => {
+    if (creatingBlankDraft || row?.running) return
+    const session = captureProjectSession(useProjectStore.getState().currentProject)
+    if (!session || !isProjectSessionPath(session, projectKey)) return
+    setCreatingBlankDraft(true)
+    try {
+      const nextVersion = await ipc.invokeWithProjectSession(session, 'db:draft-next-version', chapterNumber, session.projectPath)
+      const created = await ipc.invokeWithProjectSession(session, 'db:draft-create', {
+        chapterNumber,
+        version: nextVersion,
+        source: 'write',
+        content: '',
+        wordCount: 0,
+      }, session.projectPath)
+      if (!created.success || !created.id) throw new Error(created.error || text('创建空白草稿失败', 'Could not create a blank draft.'))
+      if (!isProjectSessionCurrent(session)) return
+      const drafts = await fetchChapterDrafts(chapterNumber, session)
+      if (!isProjectSessionCurrent(session)) return
+      globalEventBus.emit('REFRESH_RESOURCE', {
+        resources: ['drafts'],
+        projectPath: session.projectPath,
+        projectSession: session,
+      })
+      const target = drafts.find(candidate => candidate.id === created.id) ?? drafts[0]
+      if (target) {
+        await swapChapterTab(tab.id, () => openDraftInChapterView(target, blueprint?.title ?? row?.title ?? '', session))
+      }
+    } catch (error) {
+      if (isProjectSessionCurrent(session)) {
+        toast.error(displayedErrorMessage(currentInterfaceLocale(), error, text('创建空白草稿失败', 'Could not create a blank draft.')))
+      }
+    } finally {
+      setCreatingBlankDraft(false)
+    }
+  }
   const target = wordsPerChapter && wordsPerChapter > 0 ? wordsPerChapter.toLocaleString(locale) : null
 
   return (
@@ -63,14 +105,24 @@ export default function ChapterPlan({ tab, chapterNumber, projectKey }: { tab: E
               </span>
             )}
           />
-          {blueprint && (
+          {(blueprint || !row?.running) && (
             <div className="stage-ch-actions">
-              <WriteChapterPopover chapterNumber={chapterNumber} blueprint={blueprintWritePrefill(blueprint)} label={text('写作此章', 'Write this chapter')} align="start" />
-              <span className="stage-ch-hint">
-                {row?.running
-                  ? text('这一章正在写，完成后会在这里换成草稿', 'This chapter is being written; the draft replaces this page when it is done')
-                  : text('按本章蓝图写作，不再重复填写参数', 'Writes from this chapter’s blueprint; nothing to fill in again')}
-              </span>
+              {blueprint && (
+                <WriteChapterPopover chapterNumber={chapterNumber} blueprint={blueprintWritePrefill(blueprint)} label={text('写作此章', 'Write this chapter')} align="start" />
+              )}
+              {!row?.running && (
+                <Button variant={blueprint ? 'secondary' : 'primary'} size="sm" disabled={creatingBlankDraft} onClick={() => { void createBlankDraft() }}>
+                  {creatingBlankDraft ? text('正在创建…', 'Creating…') : text('自己起草', 'Start blank draft')}
+                </Button>
+              )}
+              <ChapterSkillRecipePopover variant="draft" />
+              {blueprint && (
+                <span className="stage-ch-hint">
+                  {row?.running
+                    ? text('这一章正在写，完成后会在这里换成草稿', 'This chapter is being written; the draft replaces this page when it is done')
+                    : text('按本章蓝图写作，或先建一份空白草稿自己写', 'Write from this chapter’s blueprint, or start a blank draft yourself')}
+                </span>
+              )}
             </div>
           )}
           <div className="stage-ch-notices">

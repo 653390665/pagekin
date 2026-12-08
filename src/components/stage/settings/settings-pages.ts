@@ -20,7 +20,7 @@ export interface SettingsPageSpec {
 export const SETTINGS_GROUPS: readonly { id: string; name: Pair; pages: readonly SettingsPageSpec[] }[] = [
   { id: 'common', name: ['常用', 'Common'], pages: [
     { id: 'llm', required: { missing: models => !models.defaultModelId }, name: ['AI 模型', 'AI models'], lede: ['写作、审稿、修稿都用这里的模型。标为默认的会预先选好，每次运行前仍可临时换。', 'Writing, reviews and revisions use these models. The default is preselected and can be changed before each run.'] },
-    { id: 'embedding', required: { missing: models => !models.defaultEmbeddingModelId }, name: ['检索模型', 'Retrieval model'], lede: ['知识库用它理解资料的意思，按意思找到相关段落；伏笔、人物与前文都靠它找回。', 'The knowledge base uses it to understand your material and find passages by meaning, which is how foreshadowing, characters and earlier chapters are recalled.'] },
+    { id: 'embedding', name: ['检索模型', 'Retrieval model'], lede: ['可选的语义检索增强配置。未配置时，知识库默认使用关键词全文检索（FTS）；伏笔、人物档案与定稿前文会通过结构化读取直接注入，不依赖检索模型。', 'Optional semantic retrieval enhancement. When unconfigured, the knowledge base falls back to keyword full-text search (FTS); foreshadowing, character profiles, and finalized chapters are loaded structurally and do not depend on a retrieval model.'] },
     { id: 'appearance', name: ['外观', 'Appearance'], lede: ['改动立即生效，不需要保存。', 'Changes apply right away. No need to save.'] },
   ] },
   { id: 'advanced', name: ['高级', 'Advanced'], pages: [

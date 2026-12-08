@@ -10,7 +10,11 @@ import {
   RELATIONSHIP_TARGET_ALIASES,
 } from './character-card-fields'
 import {
+  CHARACTER_IMPORTANCE_LEVELS,
+  defaultCharacterImportance,
+  normalizeCharacterImportance,
   normalizeCharacterRole,
+  type CharacterImportance,
   type CharacterRole,
 } from '../../shared/character-role'
 
@@ -189,21 +193,35 @@ export function normalizeCharacterCardsForPersistence(rawCards: RawCard[]): Char
 
   const names = new Set(rawWithNames.map((item) => item.name))
 
-  return rawWithNames.map(({ card, name }) => ({
-    name,
-    role: normalizeRole(readField(card, CHARACTER_FIELD_ALIASES.role)),
-    gender: stringifyValue(readField(card, CHARACTER_FIELD_ALIASES.gender)),
-    age: stringifyValue(readField(card, CHARACTER_FIELD_ALIASES.age)),
-    appearance: stringifyValue(readField(card, CHARACTER_FIELD_ALIASES.appearance)),
-    personality: stringifyValue(readField(card, CHARACTER_FIELD_ALIASES.personality)),
-    background: stringifyValue(readField(card, CHARACTER_FIELD_ALIASES.background)),
-    abilities: stringifyValue(readField(card, CHARACTER_FIELD_ALIASES.abilities)),
-    motivation: stringifyValue(readField(card, CHARACTER_FIELD_ALIASES.motivation)),
-    relationships: normalizeRelationships(readField(card, CHARACTER_FIELD_ALIASES.relationships), names, name),
-    arc: stringifyValue(readField(card, CHARACTER_FIELD_ALIASES.arc)),
-    notes: stringifyValue(readField(card, CHARACTER_FIELD_ALIASES.notes)),
-    currentState: normalizeCurrentState(readField(card, CHARACTER_FIELD_ALIASES.currentState)),
-  }))
+  return rawWithNames.map(({ card, name }) => {
+    const role = normalizeRole(readField(card, CHARACTER_FIELD_ALIASES.role))
+    const rawImportance = stringifyValue(readField(card, ['importance', '重要度', '角色权重']))
+    const importance: CharacterImportance | undefined = rawImportance
+      ? normalizeCharacterImportance(rawImportance, role)
+      : undefined
+    const dossierMarkdown = stringifyValue(readField(card, ['dossierMarkdown', 'dossier_markdown', '长档案', '完整档案']))
+    return {
+      name,
+      role,
+      ...(importance && importance !== defaultCharacterImportance(role)
+        ? { importance }
+        : CHARACTER_IMPORTANCE_LEVELS.includes(importance as CharacterImportance) && importance !== defaultCharacterImportance(role)
+          ? { importance }
+          : {}),
+      gender: stringifyValue(readField(card, CHARACTER_FIELD_ALIASES.gender)),
+      age: stringifyValue(readField(card, CHARACTER_FIELD_ALIASES.age)),
+      appearance: stringifyValue(readField(card, CHARACTER_FIELD_ALIASES.appearance)),
+      personality: stringifyValue(readField(card, CHARACTER_FIELD_ALIASES.personality)),
+      background: stringifyValue(readField(card, CHARACTER_FIELD_ALIASES.background)),
+      abilities: stringifyValue(readField(card, CHARACTER_FIELD_ALIASES.abilities)),
+      motivation: stringifyValue(readField(card, CHARACTER_FIELD_ALIASES.motivation)),
+      relationships: normalizeRelationships(readField(card, CHARACTER_FIELD_ALIASES.relationships), names, name),
+      arc: stringifyValue(readField(card, CHARACTER_FIELD_ALIASES.arc)),
+      notes: stringifyValue(readField(card, CHARACTER_FIELD_ALIASES.notes)),
+      ...(dossierMarkdown ? { dossierMarkdown } : {}),
+      currentState: normalizeCurrentState(readField(card, CHARACTER_FIELD_ALIASES.currentState)),
+    }
+  })
 }
 
 function hasMeaningfulValue(value: unknown): boolean {

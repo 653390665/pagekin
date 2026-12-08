@@ -29,15 +29,15 @@ describe('installed M12 lane', () => {
       }
       const result = migrateSchema(new SqliteSchemaAdapter(db), getDesktopMigrationRegistry(), CURRENT_DESKTOP_SCHEMA_VERSION)
 
-      expect(CURRENT_DESKTOP_SCHEMA_VERSION).toBe(14)
-      expect(result.completedSteps).toEqual(['M12', 'M13'])
+      expect(CURRENT_DESKTOP_SCHEMA_VERSION).toBe(16)
+      expect(result.completedSteps).toEqual(['M12', 'M13', 'M14', 'M15'])
       // 简介是营销文案，跟情节总大纲是两列：迁移只管加一列，不搬不改。
       expect(db.prepare('SELECT book_synopsis,synopsis FROM project_core').get())
         .toEqual({ book_synopsis: '', synopsis: '情节总大纲' })
       expect(db.prepare('SELECT * FROM contents ORDER BY id').all()).toEqual(before.contents)
       expect(db.prepare('SELECT project_name FROM project_core').pluck().get()).toBe(before.core.project_name)
-      expect(verifySchema(new SqliteSchemaAdapter(db), getDesktopMigrationRegistry(), 14).version).toBe(14)
-      // 已升到 14 的书再跑一次不会再执行 M12/M13。
+      expect(verifySchema(new SqliteSchemaAdapter(db), getDesktopMigrationRegistry(), 16).version).toBe(16)
+      // 已升到 15 的书再跑一次不会再执行 M12/M13/M14。
       expect(migrateSchema(new SqliteSchemaAdapter(db), getDesktopMigrationRegistry(), CURRENT_DESKTOP_SCHEMA_VERSION).completedSteps).toEqual([])
     } finally { db.close() }
   })

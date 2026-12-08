@@ -1972,3 +1972,86 @@ it('reopens the saved config after discarding edits to the same project', async 
   expect(useProjectStore.getState().currentProject?.novelConfig.coreOutline).toBe(project('A').novelConfig.coreOutline)
   expect(JSON.parse(useEditorStore.getState().draftLedgers.config).projects).toEqual([])
 })
+
+it('prunes clean foreign tabs left after detach when opening another book, while keeping dirty foreign tabs', async () => {
+  const bookA = project('A')
+  const bookB = { ...project('B'), name: '小七有话说', path: 'C:\\novels\\xiaoqi' }
+  const bookC = project('C')
+  useProjectStore.setState({ currentProject: null })
+  useEditorStore.setState({
+    tabs: [
+      { id: 'config:A', name: '小说配置', type: 'config', projectKey: bookA.path, dirty: false },
+      { id: 'world:A', name: '故事架构', type: 'world-building', projectKey: bookA.path, dirty: false },
+      { id: 'blueprint:A', name: '章节蓝图', type: 'chapter-card', projectKey: bookA.path, dirty: false },
+      { id: 'dirty:C', name: '未保存章节', type: 'chapter', projectKey: bookC.path, dirty: true, content: '草稿' },
+    ],
+    activeTabId: 'config:A',
+  })
+  mocks.invoke.mockImplementation(async (channel: string, ...args: unknown[]) => {
+    if (channel === 'project:open') {
+      return {
+        success: true,
+        project: bookB,
+        requestToken: args[1],
+        activeProjectPath: bookB.path,
+        databaseRestored: true,
+        dbReady: true,
+      }
+    }
+    return { success: true }
+  })
+
+  await expect(useProjectStore.getState().openProject(bookB.path)).resolves.toBe(true)
+
+  expect(useEditorStore.getState().tabs).toEqual([
+    expect.objectContaining({ id: 'dirty:C', projectKey: bookC.path, dirty: true }),
+  ])
+})
+
+it('treats Windows path casing and separator variants as the same project in clearProjectTabs and openFile', () => {
+  const canonicalPath = 'G:\\novels\\xiaoqi'
+  const variantPath = 'g:/novels/xiaoqi'
+  useEditorStore.setState({
+    tabs: [
+      { id: `config:${encodeURIComponent(variantPath)}`, name: '设定', type: 'config', projectKey: variantPath, dirty: false },
+    ],
+    activeTabId: `config:${encodeURIComponent(variantPath)}`,
+  })
+
+  useEditorStore.getState().openFile({ id: 'config', name: '小说配置', type: 'config', projectKey: canonicalPath })
+  expect(useEditorStore.getState().tabs).toHaveLength(1)
+
+  useEditorStore.getState().clearProjectTabs(canonicalPath)
+  expect(useEditorStore.getState().tabs).toEqual([])
+})
+
+it('preserves existing recentProjects in memory when refreshing recent-list fails after openProject', async () => {
+  const cached = [{ name: '雪景', path: 'E:\\小说\\雪景', updatedAt: '2026-12-08T10:39:18.220Z' }]
+  useProjectStore.setState({ recentProjects: cached as never, recentProjectsLoaded: true })
+  const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+  mocks.invoke.mockImplementation(async (channel: string, ...args: unknown[]) => {
+    if (channel === 'project:open') {
+      return {
+        success: true,
+        project: project('B'),
+        requestToken: args[1],
+        activeProjectPath: project('B').path,
+        databaseRestored: true,
+        dbReady: true,
+      }
+    }
+    if (channel === 'project:recent-list') throw new Error('recent list temporarily unavailable')
+    return { success: true }
+  })
+
+  try {
+    await expect(useProjectStore.getState().openProject(project('B').path)).resolves.toBe(true)
+    expect(useProjectStore.getState().recentProjects).toEqual(cached)
+    expect(warnSpy).toHaveBeenCalledWith(
+      '[Project] 刷新最近项目列表失败，保留既有书架缓存:',
+      expect.any(Error),
+    )
+  } finally {
+    warnSpy.mockRestore()
+  }
+})

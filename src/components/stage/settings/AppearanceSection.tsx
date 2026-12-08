@@ -3,6 +3,11 @@ import { Minus, Moon, Plus, Sun } from 'lucide-react'
 import type { InterfaceLocale } from '../../../i18n/types'
 import { useLocaleStore } from '../../../stores/locale-store'
 import { FONT_OPTIONS, useThemeStore, type FontId } from '../../../stores/theme-store'
+import {
+  AUTO_SAVE_INTERVAL_OPTIONS,
+  saveAutoSaveIntervalSeconds,
+  useAutoSaveIntervalSeconds,
+} from '../../../stores/auto-save-config'
 import { useConfigSwitch } from '../../settings/use-config-switch'
 import { Button } from '../../ui/Button'
 import { Check } from '../../ui/Check'
@@ -80,9 +85,11 @@ export default function AppearanceSection() {
     reason => text(`自动打开下一章设置保存失败：${reason}`, `Could not save the open-next-chapter setting: ${reason}`))
   const notifyInBackground = useConfigSwitch('backgroundStageNotifications', true,
     reason => text(`后台通知设置保存失败：${reason}`, `Could not save the background notification setting: ${reason}`))
+  const autoSaveInterval = useAutoSaveIntervalSeconds()
   const languageId = useId()
   const uiFontId = useId()
   const writingFontId = useId()
+  const autoSaveId = useId()
   const writingFontFamily = FONT_OPTIONS.find(option => option.id === writingFont)?.family
   return (
     <div className="stage-set-rows">
@@ -132,6 +139,27 @@ export default function AppearanceSection() {
       >
         {notifyInBackground.error && <p className="stage-set-error" role="alert">{notifyInBackground.error}</p>}
       </Row>
+      <Row
+        htmlFor={autoSaveId}
+        title={text('自动保存间隔', 'Auto-save interval')}
+        desc={text('停止输入达到设定时长后，自动保存正文与架构修改。', 'Automatically saves manuscript and architecture edits after you pause typing.')}
+        control={(
+          <select
+            id={autoSaveId}
+            className="stage-select"
+            value={autoSaveInterval}
+            onChange={event => void saveAutoSaveIntervalSeconds(Number(event.target.value)).catch(() => undefined)}
+          >
+            {AUTO_SAVE_INTERVAL_OPTIONS.map(option => (
+              <option key={option} value={option}>
+                {option === 0
+                  ? text('关闭', 'Off')
+                  : text(`${option} 秒`, `${option}s`)}
+              </option>
+            ))}
+          </select>
+        )}
+      />
     </div>
   )
 }

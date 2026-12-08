@@ -80,20 +80,26 @@ export function collectMustShowSources(sources: {
   worldSetting?: string | null
   /** 故事前提。 */
   premise?: string | null
+  /** 设定页的核心大纲。 */
+  coreOutline?: string | null
   /** 主角人设自由文本。 */
   protagonistProfile?: string | null
   /** 配角与人设补充自由文本。 */
   supportingCharacters?: string | null
   /** 角色卡备注。 */
   characterNotes?: readonly (string | null | undefined)[]
+  /** 角色工作台档案正文（dossierMarkdown）。 */
+  characterDossiers?: readonly (string | null | undefined)[]
 }): string[] {
   return [
     sources.worldbuilding,
     sources.worldSetting,
     sources.premise,
+    sources.coreOutline,
     sources.protagonistProfile,
     sources.supportingCharacters,
     ...(sources.characterNotes ?? []),
+    ...(sources.characterDossiers ?? []),
   ].filter((value): value is string => typeof value === 'string' && value.trim() !== '')
 }
 

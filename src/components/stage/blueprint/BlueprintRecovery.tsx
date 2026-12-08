@@ -62,6 +62,8 @@ export default function BlueprintRecovery({ tab, projectKey }: { tab: EditorTab;
       </>}
     >
       <CodeMirrorEditor
+        key={tab.id}
+        stateCacheKey={tab.id}
         mode="document"
         content={currentTab.content ?? ''}
         hideStatusBar

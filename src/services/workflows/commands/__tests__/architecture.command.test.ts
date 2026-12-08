@@ -2633,3 +2633,234 @@ describe('GenerateCharactersCommand structured roster seam', () => {
     expect(domainIpcChannels(invoke)).toEqual(['db:project-core-get', 'db:character-roster-read'])
   })
 })
+
+describe('Phase 2C: worldbuilding->characters injection & macro-volume outline mode', () => {
+  it('injects confirmed core.worldbuilding into GenerateCharactersCommand model messages', async () => {
+    const context: WorkflowContext = {
+      runId: 'phase2c-chars-run',
+      projectPath: projectAPath,
+      projectSession: { projectId: 'main', leaseId: 'lease-main', projectPath: projectAPath },
+      writingLanguage: 'zh-CN',
+      uiLocale: 'zh-CN',
+      interfaceLocale: shown('zh-CN'),
+      data: {},
+      cancelled: false,
+    }
+    const worldRuleMarker = 'WORLDBUILDING_RULE: 九幽灵脉只在月蚀夜开启'
+    const capturedPrompts: string[] = []
+    const responses = twoStageResponses(rosterEntries)
+    let callCount = 0
+    useLLMStore.setState({ defaultModelId: 'model-1' })
+    useFakeModelStream.setState({
+      generateStream: vi.fn<FakeGenerateStream>(async (messages, streamCallbacks) => {
+        const index = callCount++
+        if (index === 0) capturedPrompts.push(messages.map(m => m.content).join('\n'))
+        const output = responses[index] ?? responses[responses.length - 1]
+        streamCallbacks.onDone?.(output, undefined, 'stop')
+        return `phase2c-chars-req-${callCount}`
+      }),
+    })
+    const invoke = vi.fn(async (channel: string, ...args: unknown[]) => {
+      switch (channel) {
+        case 'prompt:load-global':
+          return { templates: [], diagnostics: [] }
+        case 'fs:check-exists':
+          return false
+        case 'db:project-core-get':
+          return {
+            premise: '少年守墓人林舟为了找回失踪的兄长，必须解开九幽灵脉背后的千年封印与宗门阴谋，并在灰港与北境之间查明灭门旧案真相。',
+            worldbuilding: worldRuleMarker,
+          }
+        case 'db:character-roster-read':
+          return { characters: [] }
+        case 'character-proposal:stage':
+          return proposalBatchFixture((args[0] as { source: CharacterProposalSource }).source)
+        case 'character-proposal:approve':
+          return { batch: { proposalBatchId: 'fixture-proposals', revision: 1, status: 'approved', items: [] } as unknown as CharacterProposalBatch, created: [] }
+        case 'db:character-roster-commit':
+          return { success: true, receipt: { revision: 1, snapshot: { status: 'ready', entries: [] } } }
+        default:
+          throw new Error(`Unexpected IPC channel: ${channel}`)
+      }
+    })
+    vi.stubGlobal('window', {
+      aiNovelAPI: { invoke, on: vi.fn(), once: vi.fn(), send: vi.fn(), setZoomLevel: vi.fn(), setZoomFactor: vi.fn(), getZoomLevel: vi.fn() },
+    })
+
+    const command = new GenerateCharactersCommand({
+      expectedProjectPath: projectAPath,
+      novelConfig: { genre: '玄幻', totalChapters: 60, wordsPerChapter: 3000 } as never,
+    })
+    await command.execute({ step: {}, context, callbacks })
+
+    expect(capturedPrompts[0]).toContain(worldRuleMarker)
+  })
+
+  it('executes GeneratePlotArchitectureCommand in macro-volume mode with a single LLM call and persists db:volume-replace-all', async () => {
+    const context: WorkflowContext = {
+      runId: 'phase2c-macro-vol-run',
+      projectPath: projectAPath,
+      projectSession: { projectId: 'main', leaseId: 'lease-main', projectPath: projectAPath },
+      writingLanguage: 'zh-CN',
+      uiLocale: 'zh-CN',
+      interfaceLocale: shown('zh-CN'),
+      data: {},
+      cancelled: false,
+    }
+    const macroJson = JSON.stringify({
+      narrativeSummary: '全书三卷推进从入局到破局的成长主线',
+      volumes: [
+        { title: '第一卷：灰港风波', summary: '林舟在灰港追查沉船密信', goal: '揭开父亲失踪真相', startChapter: 1, endChapter: 20 },
+        { title: '第二卷：幽墟试炼', summary: '深入北境古墟夺回传承信物', goal: '重铸灵脉节点', startChapter: 21, endChapter: 40 },
+        { title: '第三卷：长夜终章', summary: '联合诸方彻底清算幕后黑手', goal: '镇压终局灾变', startChapter: 41, endChapter: 60 },
+      ],
+    })
+    const generateStream = vi.fn(async (_messages, streamCallbacks) => {
+      streamCallbacks.onDone?.(macroJson, undefined, 'stop')
+      return 'phase2c-macro-vol-req'
+    })
+    useLLMStore.setState({ defaultModelId: 'model-1' })
+    useFakeModelStream.setState({ generateStream })
+    const invoke = vi.fn(async (channel: string) => {
+      switch (channel) {
+        case 'prompt:load-global':
+          return { templates: [], diagnostics: [] }
+        case 'fs:check-exists':
+          return false
+        case 'db:project-core-get':
+          return {
+            premise: '主角必须在百日之内查清灭门旧案并修复即将崩塌的北海灵脉。',
+            worldbuilding: '九大灵枢维系海域安宁，每十年潮汐大劫会引发异兽潮。',
+            charactersArch: '林舟（主角）；苏绾（护道师姐）',
+          }
+        case 'db:volume-replace-all':
+          return { success: true, volumes: [] }
+        case 'db:project-core-synopsis-commit':
+          return { success: true }
+        case 'db:project-core-update':
+        case 'fs:write-json':
+          return { success: true }
+        case 'fs:read-json':
+          return { success: true, data: {} }
+        default:
+          throw new Error(`Unexpected IPC channel: ${channel}`)
+      }
+    })
+    vi.stubGlobal('window', {
+      aiNovelAPI: { invoke, on: vi.fn(), once: vi.fn(), send: vi.fn(), setZoomLevel: vi.fn(), setZoomFactor: vi.fn(), getZoomLevel: vi.fn() },
+    })
+
+    const command = new GeneratePlotArchitectureCommand(
+      ['synopsis'],
+      { expectedProjectPath: projectAPath, novelConfig: { genre: '玄幻', totalChapters: 60, wordsPerChapter: 3000 } as never },
+      workflowRuntimeDependencies,
+      { outlineMode: 'macro-volume' },
+    )
+    await command.execute({ step: {}, context, callbacks })
+
+    expect(generateStream).toHaveBeenCalledTimes(1)
+    expect(invoke).toHaveBeenCalledWith(
+      'db:volume-replace-all',
+      expect.arrayContaining([
+        expect.objectContaining({ sortOrder: 1, title: '第一卷：灰港风波', startChapter: 1, endChapter: 20, goal: '揭开父亲失踪真相' }),
+        expect.objectContaining({ sortOrder: 2, title: '第二卷：幽墟试炼', startChapter: 21, endChapter: 40, goal: '重铸灵脉节点' }),
+        expect.objectContaining({ sortOrder: 3, title: '第三卷：长夜终章', startChapter: 41, endChapter: 60, goal: '镇压终局灾变' }),
+      ]),
+      projectAPath,
+      context.projectSession,
+    )
+    expect(invoke).toHaveBeenCalledWith(
+      'db:project-core-synopsis-commit',
+      expect.objectContaining({ synopsis: expect.stringContaining('第一卷：灰港风波') }),
+      projectAPath,
+      context.projectSession,
+    )
+  })
+
+  it('routes protagonist/supporting slots to mode-main and minor slots to mode-minor detail skills', async () => {
+    const manifest = {
+      slots: [
+        { slotId: 'slot-1', name: '沈清', role: 'protagonist', narrativeDuty: '主角推进主线', relations: [{ targetSlotId: 'slot-2', relation: '搭档' }] },
+        { slotId: 'slot-2', name: '陆衍', role: 'supporting', narrativeDuty: '关键盟友', relations: [{ targetSlotId: 'slot-3', relation: '联络人' }] },
+        { slotId: 'slot-3', name: '周六', role: 'minor', narrativeDuty: '茶楼线人', relations: [{ targetSlotId: 'slot-1', relation: '提供情报' }] },
+      ],
+    }
+    const detailEntry = (slot: typeof manifest.slots[number]) => ({
+      slotId: slot.slotId,
+      name: slot.name,
+      role: slot.role,
+      gender: '男',
+      age: '26岁',
+      appearance: `${slot.name}外貌`,
+      personality: `${slot.name}性格`,
+      background: `${slot.name}背景`,
+      abilities: `${slot.name}能力`,
+      motivation: `${slot.name}动机`,
+      arc: `${slot.name}弧光`,
+      notes: slot.narrativeDuty,
+      currentState: { location: '临安', powerLevel: '初境', physicalState: '正常', mentalState: '警觉', keyItems: '木牌', recentEvents: '初遇' },
+    })
+    const responses = [
+      JSON.stringify(manifest),
+      JSON.stringify({ entries: [detailEntry(manifest.slots[0]), detailEntry(manifest.slots[1])] }),
+      JSON.stringify({ entries: [detailEntry(manifest.slots[2])] }),
+    ]
+    const observedPrompts: string[] = []
+    const generateStream = vi.fn((
+      messages: Parameters<FakeGenerateStream>[0],
+      streamCallbacks: Parameters<FakeGenerateStream>[1],
+    ) => {
+      observedPrompts.push(messages.map(m => m.content).join('\n'))
+      streamCallbacks.onDone?.(responses.shift() ?? '', undefined, 'stop')
+      return Promise.resolve(`char-dual-${observedPrompts.length}`)
+    })
+    useLLMStore.setState({ defaultModelId: 'model-1' })
+    useFakeModelStream.setState({ generateStream })
+    const invoke = vi.fn(async (channel: string, ...args: unknown[]) => {
+      if (channel === 'character-proposal:stage') return proposalBatchFixture((args[0] as { source: CharacterProposalSource }).source)
+      if (channel === 'prompt:load-global') return { templates: [], diagnostics: [] }
+      if (channel === 'fs:check-exists') return false
+      if (channel === 'db:project-core-get') return { premise: '主角与茶楼线人必须在百日之内查清十年前失踪悬案并守住最后一份证词的全部真相，否则整座临安府都将被无声阁灭口。' }
+      if (channel === 'db:character-roster-read') return { revision: 0, migrationState: 'empty', entries: [], renderedMarkdown: '' }
+      throw new Error(`Unexpected IPC channel: ${channel}`)
+    })
+    vi.stubGlobal('window', {
+      aiNovelAPI: { invoke, on: vi.fn(), once: vi.fn(), send: vi.fn(), setZoomLevel: vi.fn(), setZoomFactor: vi.fn(), getZoomLevel: vi.fn() },
+    })
+
+    const dualContext = {
+      ...context,
+      writingSkills: Object.freeze({
+        'character-architecture-details:mode-main': {
+          guidance: Object.freeze({
+            kind: 'guidance', skillId: 'user:cast-main', name: '主要角色卡规则', stage: 'planning' as const,
+            source: 'user' as const, writingLanguage: 'zh-CN' as const,
+            content: '主角详情必须写清长期执念与反派镜像。', utf8Bytes: 60,
+          }),
+        },
+        'character-architecture-details:mode-minor': {
+          guidance: Object.freeze({
+            kind: 'guidance', skillId: 'user:cast-minor', name: '龙套精简规则', stage: 'planning' as const,
+            source: 'user' as const, writingLanguage: 'zh-CN' as const,
+            content: '龙套只需写出场职能与记忆点，禁止冗长前史。', utf8Bytes: 66,
+          }),
+        },
+      }),
+    }
+    const command = new GenerateCharactersCommand({
+      expectedProjectPath: projectAPath,
+      novelConfig: { genre: '悬疑', totalChapters: 20, wordsPerChapter: 3000 } as never,
+    })
+
+    await expect(command.execute({ step: {}, context: dualContext, callbacks })).resolves.toContain('待确认角色提议')
+
+    expect(observedPrompts).toHaveLength(3)
+    expect(observedPrompts[1]).toContain('主角详情必须写清长期执念与反派镜像')
+    expect(observedPrompts[1]).not.toContain('龙套只需写出场职能与记忆点')
+    expect(observedPrompts[2]).toContain('龙套只需写出场职能与记忆点')
+    expect(observedPrompts[2]).not.toContain('主角详情必须写清长期执念与反派镜像')
+    const proposals = (dualContext.data as Record<string, unknown>).characterProposalBatch as CharacterProposalBatch
+    expect(proposals.items.map(item => item.fields.name)).toEqual(['沈清', '陆衍', '周六'])
+    expect((dualContext.data as Record<string, unknown>).characterDetailArtifacts).toHaveLength(2)
+  })
+})

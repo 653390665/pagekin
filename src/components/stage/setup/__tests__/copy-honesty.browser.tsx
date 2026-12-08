@@ -9,8 +9,11 @@ import { createRoot, type Root } from 'react-dom/client'
  */
 
 import StageSetup from '../StageSetup'
+import StageArchitecture from '../../architecture/StageArchitecture'
+import { useCharacterStore } from '../../../../stores/character-store'
 import { useLocaleStore } from '../../../../stores/locale-store'
 import { useProjectStore } from '../../../../stores/project-store'
+import { setActiveProjectSessionContext } from '../../../../shared/project-session-context'
 
 ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -19,16 +22,20 @@ let root: Root | undefined
 let host: HTMLDivElement | undefined
 
 const PATH = 'C:/novels/copy-honesty'
+const SESSION = { projectId: 'copy-test', projectPath: PATH, leaseId: 'lease-copy' }
 const originalProjectState = useProjectStore.getState()
 const originalLocaleState = useLocaleStore.getState()
+const originalCharacterState = useCharacterStore.getState()
 
 function project(config: Record<string, unknown> = {}) {
+  setActiveProjectSessionContext(SESSION)
+  useCharacterStore.setState({ characters: [], dataProjectKey: PATH, loadingProjectKey: null, lastError: null })
   useProjectStore.setState({
     currentProject: {
-      id: 'copy-test',
+      id: SESSION.projectId,
       name: '文案测试',
       path: PATH,
-      sessionLease: 'lease-copy',
+      sessionLease: SESSION.leaseId,
       novelConfig: {
         genre: '悬疑', targetAudience: '全龄', subGenre: '', totalChapters: 100,
         wordsPerChapter: 3000, plotStructure: 'three_act', narrativePOV: 'third_limited',
@@ -43,9 +50,16 @@ function project(config: Record<string, unknown> = {}) {
 
 function coreContents(premise: string, worldbuilding: string) {
   invoke.mockImplementation(async (channel: string) => {
-    if (channel === 'db:project-core-get') return { premise, worldbuilding }
+    if (channel === 'db:project-core-get') return { premise, worldbuilding, synopsis: '', totalChapters: 24, writingLanguage: 'zh-CN' }
+    if (channel === 'db:character-roster-read') return { schemaVersion: 1, revision: 1, migrationState: 'ready', status: 'empty', entries: [], renderedMarkdown: '', projectionHash: 'p', factHash: 'f' }
+    if (channel === 'config:get') return { outlineTargetUnits: 300 }
+    if (channel === 'generation:list') return []
+    if (channel === 'generation:read-context') return null
+    if (channel === 'generation:read-visible-composition') return null
     if (channel === 'skills:list-user') return []
+    if (channel === 'skills:list-presets') return []
     if (channel === 'fs:list-dir') return []
+    if (channel === 'fs:read-json') return { success: false, error: 'not found' }
     if (channel === 'fs:check-exists') return false
     return { success: true }
   })
@@ -67,8 +81,10 @@ afterEach(async () => {
   host?.remove()
   root = undefined
   host = undefined
+  setActiveProjectSessionContext(null)
   useProjectStore.setState(originalProjectState, true)
   useLocaleStore.setState(originalLocaleState, true)
+  useCharacterStore.setState(originalCharacterState, true)
   vi.restoreAllMocks()
 })
 
@@ -79,69 +95,71 @@ async function mount() {
   })
 }
 
-const sheetRow = (name: string) => [...host!.querySelectorAll('.stage-setup-row')]
-  .find(row => row.querySelector('label')?.textContent === name)!
+async function mountArchitecture() {
+  await act(async () => {
+    root = createRoot(host!)
+    root.render(<StageArchitecture projectKey={PATH} />)
+  })
+  await vi.waitFor(() => expect(host!.querySelector('.arch-page[data-loading], .arch-page[data-cast-loading]')).toBeNull())
+}
 
-describe('骨架为空时，不能说「已据此展开」', () => {
-  it('空骨架 + 架构有完整版 → 文案说清「不是从这一栏展开的」', async () => {
-    project({ worldSetting: '' })
+describe('故事种子归入架构卡片后：文案不分裂、设定页只管立项与规约', () => {
+  it('架构页不再出现「以设定页…为输入」分裂文案，直接提示锚点与本卡单对象真相', async () => {
+    project({ worldSetting: '', coreOutline: '' })
     coreContents('', '旧港的潮汐决定谁能出港。'.repeat(20))
-    await mount()
+    await mountArchitecture()
 
-    await vi.waitFor(() => expect(host!.querySelector('[data-arch-expanded]')).not.toBeNull())
-    const note = sheetRow('世界观 · 底稿').querySelector('[data-arch-expanded]')!.textContent ?? ''
-    // 空栏不可能「据此展开」——这是原文案的矛盾
-    expect(note).not.toContain('已据此展开')
-    expect(note).toContain('不是从这一栏展开的')
-    expect(note).toContain('空的')
+    const worldSummary = host!.querySelector('[data-section="worldbuilding"] .arch-section-heading')!.textContent ?? ''
+    const premiseSummary = host!.querySelector('[data-section="premise"] .arch-section-heading')!.textContent ?? ''
+    expect(worldSummary).not.toContain('设定页')
+    expect(premiseSummary).not.toContain('设定页')
+    expect(worldSummary).toContain('世界观 · 底稿')
+    expect(worldSummary).toContain('正文与审稿均以本卡为准')
   })
 
-  it('骨架非空 + 架构有完整版 → 才说「已据此展开」', async () => {
+  it('世界观铁律有内容时：主内容为空则自动展开，已生成完整内容时默认收起并显示已填计数', async () => {
     project({ worldSetting: '旧港以潮汐计时。' })
-    coreContents('', '旧港的潮汐决定谁能出港。'.repeat(20))
-    await mount()
+    coreContents('', '')
+    await mountArchitecture()
 
-    await vi.waitFor(() => expect(host!.querySelector('[data-arch-expanded]')).not.toBeNull())
-    const note = sheetRow('世界观 · 底稿').querySelector('[data-arch-expanded]')!.textContent ?? ''
-    expect(note).toContain('已据此展开')
+    const anchorEmptyMain = host!.querySelector('[data-arch-anchor="worldbuilding"]')!
+    expect(anchorEmptyMain.getAttribute('data-expanded')).toBe('true')
+    expect(anchorEmptyMain.querySelector<HTMLTextAreaElement>('textarea')!.value).toBe('旧港以潮汐计时。')
+    expect(anchorEmptyMain.textContent).not.toContain('架构页据此展开完整版')
+    expect(anchorEmptyMain.textContent).not.toContain('正文读那份')
+    expect(anchorEmptyMain.textContent).toContain('核心铁律，供 AI 展开世界观时参考')
+
+    await act(async () => root!.unmount())
+    root = createRoot(host!)
+    coreContents('', '旧港的潮汐决定谁能出港。'.repeat(20))
+    await mountArchitecture()
+
+    const anchorFilledMain = host!.querySelector('[data-arch-anchor="worldbuilding"]')!
+    expect(anchorFilledMain.getAttribute('data-expanded')).toBeNull()
+    expect(anchorFilledMain.querySelector('.arch-anchor-toggle')!.getAttribute('aria-expanded')).toBe('false')
+    expect(anchorFilledMain.textContent).toContain('已填 1 项')
   })
 
-  it('核心大纲为空 + 架构有前提 → 不再劝「写下核心大纲就能继续」', async () => {
+  it('设定页核心大纲不再阻塞，架构页锚点默认折叠且可按需展开', async () => {
     project({ coreOutline: '' })
     coreContents('雾钟提前一刻响起，全城停摆。'.repeat(10), '')
-    await mount()
+    await mountArchitecture()
 
-    await vi.waitFor(() => expect(host!.querySelector('[data-arch-expanded]')).not.toBeNull())
-    const foot = host!.querySelector('.stage-setup-outline-foot')!.textContent ?? ''
-    // 架构页那份已经在用了，不该让人以为被这个空框卡住
-    expect(foot).not.toContain('用一两句话说说这个故事')
-    expect(foot).toContain('架构页已有故事前提')
+    const anchor = host!.querySelector('[data-arch-anchor="premise"]')!
+    expect(anchor.querySelector('.arch-anchor-toggle')!.getAttribute('aria-expanded')).toBe('false')
+    expect(anchor.textContent).not.toContain('写下核心大纲就能继续')
   })
 })
 
-describe('作品简介不再承诺不存在的去向', () => {
-  it('占位符不再说「留空 AI 会写一段」', async () => {
+describe('设定页收敛为立项与写作规约，不再内嵌核心大纲或作品简介', () => {
+  it('设定页不渲染核心大纲输入框或作品简介卡片', async () => {
     project()
     coreContents('', '')
     await mount()
     await vi.waitFor(() => expect(invoke).toHaveBeenCalled())
 
-    const placeholder = host!.querySelector<HTMLTextAreaElement>('#\\:r0\\:-blurb-input, textarea[aria-labelledby]')
-    const allPlaceholders = [...host!.querySelectorAll('textarea')].map(t => t.placeholder).join('\n')
-    // 底部「AI 补全其余设定」不含 bookSynopsis，只有点它自己的按钮才会写
-    expect(allPlaceholders).not.toContain('留空的话 AI 会按上面的设定和大纲写一段')
-    void placeholder
-  })
-
-  it('脚注不再说「只在发布和书架里用」', async () => {
-    project()
-    coreContents('', '')
-    await mount()
-    await vi.waitFor(() => expect(invoke).toHaveBeenCalled())
-
-    const foot = host!.querySelector('.stage-setup-blurb .stage-setup-outline-foot')!.textContent ?? ''
-    // 生产代码里没有任何地方读 bookSynopsis，也没有发布功能
-    expect(foot).not.toContain('发布和书架')
-    expect(foot).toContain('不参与写作')
+    expect(host!.querySelector('.stage-setup-blurb')).toBeNull()
+    expect(host!.querySelector('.stage-setup-outline')).toBeNull()
+    expect(host!.textContent).not.toContain('发布和书架')
   })
 })

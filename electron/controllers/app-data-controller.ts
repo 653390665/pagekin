@@ -23,6 +23,13 @@ import { mainText } from '../i18n'
 import { VELA_HOME, writeJsonFile } from '../utils/config-utils'
 import { assertGlobalDataReady } from '../services/app-data-locator'
 import {
+  isInstalledPresetSkillUpToDate,
+  listWritingSkillPresetPacks,
+  loadPresetPackSkillPayloads,
+  PRESET_PACK_SPECS,
+  resolvePresetSkillsRoot,
+} from '../services/writing-skill-presets'
+import {
   loadLocalWritingSkill,
   MAX_FOLDER_DEPTH,
   MAX_FOLDER_ENTRIES,
@@ -194,6 +201,7 @@ function installUserWritingSkill(
   inspection: Pick<WritingSkillInspection, 'metadata' | 'compatible' | 'reasons' | 'utf8Bytes'>,
   raw: string,
   bundle?: readonly WritingSkillBundledFile[],
+  options?: { overwrite?: boolean },
 ): InstalledWritingSkill {
   if (!inspection.compatible) {
     throw new Error(text(
@@ -203,10 +211,14 @@ function installUserWritingSkill(
   }
   const requestedDirectory = writingSkillDirectory(inspection.metadata.name)
   if (fs.existsSync(requestedDirectory)) {
-    throw new Error(text(
-      `同名 Writing Skill 已安装：${inspection.metadata.name}`,
-      `A Writing Skill with this name is already installed: ${inspection.metadata.name}`,
-    ))
+    if (!options?.overwrite) {
+      throw new Error(text(
+        `同名 Writing Skill 已安装：${inspection.metadata.name}`,
+        `A Writing Skill with this name is already installed: ${inspection.metadata.name}`,
+      ))
+    }
+    const validated = ensureOwnedSkillTarget(inspection.metadata.name)
+    fs.rmSync(validated.directory, { recursive: true, force: true })
   }
   const { directory, filePath } = ensureOwnedSkillTarget(inspection.metadata.name)
   try {
@@ -450,6 +462,54 @@ export function registerAppDataController(): void {
       }
     }
     return skills
+  })
+
+  ipcMain.handle('skills:list-presets', async () => {
+    const skillsDirectory = path.join(VELA_HOME, 'skills')
+    const installed = new Set<string>()
+    let canonicalRoot: string | undefined
+    if (fs.existsSync(skillsDirectory)) {
+      canonicalRoot = ensureOwnedSkillsRoot()
+      for (const entry of fs.readdirSync(canonicalRoot, { withFileTypes: true })) {
+        if (entry.isDirectory() && !entry.isSymbolicLink() && fs.existsSync(path.join(canonicalRoot, entry.name, 'SKILL.md'))) {
+          installed.add(entry.name)
+        }
+      }
+    }
+    return listWritingSkillPresetPacks(installed, undefined, canonicalRoot)
+  })
+
+  ipcMain.handle('skills:install-preset-pack', async (_event, packId: unknown) => {
+    try {
+      if (typeof packId !== 'string' || !PRESET_PACK_SPECS.some(spec => spec.id === packId)) {
+        throw new Error(text('预设包标识无效', 'The preset pack identifier is invalid'))
+      }
+      const presetsRoot = resolvePresetSkillsRoot()
+      const payloads = loadPresetPackSkillPayloads(packId as (typeof PRESET_PACK_SPECS)[number]['id'], presetsRoot ?? undefined)
+      if (payloads.length === 0) {
+        throw new Error(text('未找到可安装的预设 Skill 包内容', 'No installable preset writing skills were found'))
+      }
+      let installedCount = 0
+      let updatedCount = 0
+      let skippedCount = 0
+      for (const payload of payloads) {
+        const targetDir = writingSkillDirectory(payload.inspection.metadata.name)
+        if (fs.existsSync(targetDir)) {
+          if (presetsRoot && !isInstalledPresetSkillUpToDate(presetsRoot, payload.skillId, targetDir)) {
+            installUserWritingSkill(payload.inspection, payload.raw, payload.bundledFiles, { overwrite: true })
+            updatedCount += 1
+          } else {
+            skippedCount += 1
+          }
+          continue
+        }
+        installUserWritingSkill(payload.inspection, payload.raw, payload.bundledFiles)
+        installedCount += 1
+      }
+      return { success: true, installedCount, updatedCount, skippedCount }
+    } catch (error) {
+      return { success: false, error: error instanceof Error ? error.message : String(error) }
+    }
   })
 
   ipcMain.handle('skills:inspect-github', async (_event, sourceUrl: string) => {

@@ -114,6 +114,11 @@ beforeEach(async () => {
     }
     if (channel === 'character-avatar:read-batch') return { success: true, avatars: [] }
     if (channel === 'db:project-core-get') return null
+    if (channel === 'skills:list-user') return []
+    if (channel === 'fs:list-dir') return []
+    if (channel === 'fs:check-exists') return false
+    if (channel === 'fs:read-file') return { success: false }
+    if (channel === 'fs:write-file') return { success: true }
     throw new Error(`未配置调用：${channel}`)
   })
   Object.defineProperty(window, 'aiNovelAPI', { configurable: true, value: { invoke, on: () => () => {} } })
@@ -888,5 +893,92 @@ describe('角色时间线', () => {
       await act(async () => saveDirtyEditorChangesForExit(session.projectPath))
       expect(savedChapter(commit, 0)).toBe(12)
     })
+  })
+
+  it('角色名单顶部有 Skill 绑定条，可直接给 character-architecture-details 绑定专属 Skill', async () => {
+    invoke.mockImplementation(async (channel: string) => {
+      if (channel === 'db:character-continuity-timeline') return timeline
+      if (channel === 'finalized-character:list-relation-candidates') return []
+      if (channel === 'character-proposal:list-pending-finalized') return []
+      if (channel === 'finalized-character:list-state-candidates') return []
+      if (channel === 'character-avatar:read-batch') return { success: true, avatars: [] }
+      if (channel === 'db:project-core-get') return null
+      if (channel === 'skills:list-user') {
+        return [{
+          name: 'character-arc-depth',
+          baseDir: 'managed://skills/character-arc-depth',
+          filePath: 'managed://skills/character-arc-depth/SKILL.md',
+          content: [
+            '---',
+            'name: character-arc-depth',
+            'display_name: 角色关系与动机',
+            'description: 深化角色档案与人物关系网。',
+            'language: bilingual',
+            'stage: planning',
+            'kind: guidance',
+            'applies_to: [character-architecture-details]',
+            '---',
+            'Body.',
+          ].join('\n'),
+          bundle: { status: 'none' },
+        }]
+      }
+      if (channel === 'fs:list-dir') return []
+      if (channel === 'fs:check-exists') return false
+      if (channel === 'fs:read-file') return { success: false }
+      if (channel === 'fs:write-file') return { success: true }
+      throw new Error(`未配置调用：${channel}`)
+    })
+
+    await render()
+
+    const bar = await vi.waitFor(() => {
+      const el = host!.querySelector<HTMLElement>('[data-cast-skill-bar]')
+      expect(el).not.toBeNull()
+      return el!
+    })
+    const openBtn = await vi.waitFor(() => {
+      const btn = [...bar.querySelectorAll('button')].find(item => item.textContent?.includes('选一份 Skill'))
+      expect(btn).toBeTruthy()
+      return btn!
+    })
+    await act(async () => { openBtn.click() })
+    const select = await vi.waitFor(() => {
+      const el = bar.querySelector('select')
+      expect(el).not.toBeNull()
+      return el!
+    })
+    await act(async () => {
+      select.value = 'user:character-arc-depth'
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+
+    await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith(
+      'fs:write-file',
+      expect.stringContaining('writing-skills.json'),
+      expect.stringContaining('"character-architecture-details"'),
+      expect.anything(),
+      expect.anything(),
+    ))
+  })
+
+  it('Windows 路径大小写或斜杠不一致时名单照常就绪；切换角色清空上一个角色的保存失败状态', async () => {
+    store.saveAll.mockRejectedValueOnce(new Error('写入被拒绝'))
+    useCharacterStore.setState({ dataProjectKey: 'c:\\NOVELS\\RAIN-TRAIN' } as never)
+
+    await render()
+    expect(host!.querySelectorAll('.cast-row')).toHaveLength(2)
+
+    await act(async () => {
+      host!.querySelectorAll<HTMLButtonElement>('.cast-row-fields input')[0]!.focus()
+    })
+    const saveBtn = [...host!.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent?.includes('保存角色'))!
+    await act(async () => { saveBtn.click() })
+    await vi.waitFor(() => expect(host!.textContent).toContain('保存失败'))
+
+    const shenyanRow = [...host!.querySelectorAll<HTMLButtonElement>('.cast-row')].find(b => b.textContent?.includes('沈砚'))!
+    await act(async () => { shenyanRow.click() })
+    await vi.waitFor(() => expect(host!.textContent).not.toContain('保存失败'))
+    expect(host!.querySelector('.cast-profile-error')).toBeNull()
   })
 })

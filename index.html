@@ -9,26 +9,45 @@
     <!-- 同步读取主题，避免加载页与主界面背景色闪跳 -->
     <script>
       (function() {
-        var bgMap = { light: '#F7F3E8', galaxy: '#0A1628', paper: '#F7F3E8', dark: '#1E1E1E' };
-        var theme = 'paper';
+        var bgMap = { light: '#EEEDE8', galaxy: '#0A1628', paper: '#EEEDE8', dark: '#111113' };
+        var theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+        var lang = 'zh-CN';
         try {
-          var raw = localStorage.getItem('ai-novel-writer-theme');
-          if (raw) {
-            var state = JSON.parse(raw).state || {};
-            var candidate = state.resolvedTheme || state.theme;
-            if (candidate === 'night') candidate = 'dark'; // 兼容旧版
-            if (Object.prototype.hasOwnProperty.call(bgMap, candidate)) {
-              theme = candidate;
+          var v3Raw = localStorage.getItem('ai-novel-writer-appearance-v3');
+          if (v3Raw) {
+            var v3 = JSON.parse(v3Raw);
+            if (v3 && (v3.colorTheme === 'light' || v3.colorTheme === 'dark')) {
+              theme = v3.colorTheme;
+            }
+            if (v3 && typeof v3.locale === 'string') lang = v3.locale;
+          } else {
+            var raw = localStorage.getItem('ai-novel-writer-theme');
+            if (raw) {
+              var state = JSON.parse(raw).state || {};
+              var candidate = state.resolvedTheme || state.theme;
+              if (candidate === 'night') candidate = 'dark'; // 兼容旧版
+              if (Object.prototype.hasOwnProperty.call(bgMap, candidate)) {
+                theme = candidate;
+              }
             }
           }
         } catch(e) {}
-        
-        var bg = bgMap[theme] || bgMap.galaxy;
-        
+
+        var bg = bgMap[theme] || bgMap.light;
+
         // 提前给 html 注入主题 class，确保所有全局 CSS 变量立即生效
         document.documentElement.classList.remove('light', 'dark', 'galaxy', 'paper');
         document.documentElement.classList.add(theme);
-        
+        if (lang && lang.indexOf('en') === 0) {
+          document.documentElement.lang = 'en';
+        }
+
+        var loaderLabel = (lang && lang.indexOf('en') === 0)
+          ? 'Pagekin · Preparing workspace'
+          : (lang && lang.indexOf('ja') === 0)
+            ? '書童 · 作業環境を準備しています'
+            : '书童 正在铺纸研墨';
+        document.documentElement.dataset.bootLocaleText = loaderLabel;
         document.body.style.backgroundColor = bg;
         /* 将背景色注入 CSS 变量供启动加载器引用 */
         document.documentElement.style.setProperty('--loader-bg', bg);
@@ -127,7 +146,13 @@
           <div class="ai-writer-ring-inner"></div>
           <div class="ai-writer-core"></div>
         </div>
-        <div class="ai-writer-text">书童 正在铺纸研墨</div>
+        <div class="ai-writer-text" id="boot-loader-text"></div>
+        <script>
+          (function() {
+            var el = document.getElementById('boot-loader-text');
+            if (el) el.textContent = document.documentElement.dataset.bootLocaleText || 'Pagekin';
+          })();
+        </script>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>

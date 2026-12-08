@@ -22,7 +22,7 @@ import { workflowUiText, workflowWritingLanguage } from '../workflow-project-ses
 import { localize } from '../../../i18n/core'
 import type { Locale } from '../../../i18n/types'
 import type { FrozenWritingSkill } from '../../agent/writing-skill-bindings'
-import { writingSkillPurposeMatches } from '../../../shared/writing-skills'
+import { PURPOSE_FALLBACK_ROUTES, purposeAcceptsSkillAppliesTo, writingSkillPurposeMatches } from '../../../shared/writing-skills'
 import { outputShapeBridgeText } from '../../../shared/output-shape-bridge'
 import { ipc } from '../../ipc-client'
 import { displayedErrorMessage } from '../../../i18n/app-errors'
@@ -87,24 +87,20 @@ function appliesToPurpose(skill: FrozenWritingSkill | undefined, purpose: string
   if (!skill) return false
   if (skill.retired) return false
   if (!skill.appliesTo) return true
-  return skill.appliesTo.some(entry => matchesInjectionPoint(entry, purpose))
+  return purposeAcceptsSkillAppliesTo(skill.appliesTo, purpose)
 }
 
 /** 不注入时的原因：退役与「声明不含本步」要分开说，否则日志会误导。 */
 function skipReasonOf(skill: FrozenWritingSkill, purpose: string): 'retired' | 'not-declared' | null {
   if (skill.retired) return 'retired'
   if (!skill.appliesTo) return null
-  return skill.appliesTo.some(entry => matchesInjectionPoint(entry, purpose)) ? null : 'not-declared'
+  return appliesToPurpose(skill, purpose) ? null : 'not-declared'
 }
 
 /**
  * 按 `task.purpose` 找它该用的绑定格。
  *
- * 绑定的键是注入点（`WRITING_SKILL_PURPOSES`，当前 18 个），而真实 purpose 常常带后缀
- * （`chapter-draft-continuation`、`plot-outline:chapter:3:normal`、
- * `chapter-blueprint-directory:compact-single:chapter-2`、`generate-field:world-setting`）。
- * 所以先精确命中，再按前缀回退，且取**最长**匹配：`chapter-draft-continuation` 要落到
- * `chapter-draft` 上，而不是被更短的键抢走。
+ * 先精确命中，再按前缀回退，且取最长匹配；最后按 PURPOSE_FALLBACK_ROUTES 回退到主创作者槽位。
  */
 export function resolveWritingSkillSlot(
   writingSkills: WorkflowContext['writingSkills'],
@@ -118,19 +114,23 @@ export function resolveWritingSkillSlot(
     if (!slot || !matchesInjectionPoint(key, purpose)) continue
     if (!best || key.length > best.purpose.length) best = { purpose: key, slot }
   }
-  return best
+  if (best) return best
+  for (const [routeKey, fallbackTargets] of Object.entries(PURPOSE_FALLBACK_ROUTES)) {
+    if (!matchesInjectionPoint(routeKey, purpose)) continue
+    for (const target of fallbackTargets) {
+      const routedSlot = writingSkills[target]
+      if (routedSlot) return { purpose: target, slot: routedSlot }
+    }
+  }
+  return undefined
 }
 
 /**
  * 这一次请求真正会注入的 guidance Skill 名字；没有就 undefined。
- *
- * 为什么单独开一个函数：字段生成要按「有没有方法档」决定让不让出内容清单，
- * 而「会不会注入」的判据必须和 `injectWritingSkillIntoTask` 完全一致——
- * 否则会出现「提示词以为要让位、实际什么都没注入」，字段直接变成半句话。
- * 用 `appliesTo` 判一遍，和注入走同一条规则。
  */
 export function boundGuidanceName(context: WorkflowContext, purpose: string): string | undefined {
-  const guidance = resolveWritingSkillSlot(context.writingSkills, purpose)?.slot.guidance
+  const resolved = resolveWritingSkillSlot(context.writingSkills, purpose)
+  const guidance = resolved?.slot.guidance
   return guidance && appliesToPurpose(guidance, purpose) ? guidance.name : undefined
 }
 
@@ -143,9 +143,19 @@ export function injectWritingSkillIntoTask(
   styleName?: string
   skipped?: { name: string; purpose: string; reason: 'retired' | 'not-declared' }[]
 } {
-  const purpose = task.purpose
-  const bound = resolveWritingSkillSlot(context.writingSkills, purpose)?.slot
-  if (!bound?.guidance && !bound?.style) return { task }
+  const purpose = task.writingSkillPurpose ?? task.purpose
+  const strippedTask: GenerationTask = task.writingSkillPurpose !== undefined
+    ? (() => {
+        const copy = { ...task }
+        delete copy.writingSkillPurpose
+        return copy
+      })()
+    : task
+  // 纯 JSON 语法修复只补标点与闭合，不能注入创意写作 Skill（以免模型执行新指令或被预算拦截）。
+  if (purpose.endsWith(':structured-syntax-repair')) return { task: strippedTask }
+  const resolved = resolveWritingSkillSlot(context.writingSkills, purpose)
+  const bound = resolved?.slot
+  if (!bound?.guidance && !bound?.style) return { task: strippedTask }
   const skipped = [bound.guidance, bound.style]
     .map(skill => {
       if (!skill) return null
@@ -155,9 +165,9 @@ export function injectWritingSkillIntoTask(
     .filter((entry): entry is { name: string; purpose: string; reason: 'retired' | 'not-declared' } => entry !== null)
   const guidance = appliesToPurpose(bound.guidance, purpose) ? bound.guidance : undefined
   const style = appliesToPurpose(bound.style, purpose) ? bound.style : undefined
-  if (!guidance && !style) return { task, ...(skipped.length ? { skipped } : {}) }
-  const userMessageIndex = task.messages.findIndex(message => message.role === 'user')
-  if (userMessageIndex < 0) return { task, ...(skipped.length ? { skipped } : {}) }
+  if (!guidance && !style) return { task: strippedTask, ...(skipped.length ? { skipped } : {}) }
+  const userMessageIndex = strippedTask.messages.findIndex(message => message.role === 'user')
+  if (userMessageIndex < 0) return { task: strippedTask, ...(skipped.length ? { skipped } : {}) }
   const writingLanguage = workflowWritingLanguage(context)
   const zh = writingLanguage !== 'en-US'
 
@@ -207,11 +217,11 @@ export function injectWritingSkillIntoTask(
     })
   }
   const block = blocks.map(entry => entry.text).join('\n\n')
-  const messages = task.messages.map((message, index) => index === userMessageIndex
+  const messages = strippedTask.messages.map((message, index) => index === userMessageIndex
     ? { ...message, content: `${block}\n\n${message.content}` }
     : message)
   const promptBudget = {
-    limitUtf8Bytes: task.promptBudget?.limitUtf8Bytes
+    limitUtf8Bytes: strippedTask.promptBudget?.limitUtf8Bytes
       ?? new TextEncoder().encode(messages.map(message => message.content).join('')).byteLength,
     sections: [
       ...blocks.map(entry => ({
@@ -220,11 +230,11 @@ export function injectWritingSkillIntoTask(
         messageIndex: userMessageIndex,
         finalText: entry.text,
       })),
-      ...(task.promptBudget?.sections ?? []),
+      ...(strippedTask.promptBudget?.sections ?? []),
     ],
   }
   return {
-    task: { ...task, messages, promptBudget },
+    task: { ...strippedTask, messages, promptBudget },
     skillName: guidance?.name,
     styleName: style?.name,
     ...(skipped.length ? { skipped } : {}),
@@ -264,8 +274,9 @@ export function writingSkillSizeNote(
   requestPurpose: string,
   task?: GenerationTask,
 ): string {
-  const purpose = task?.purpose ?? requestPurpose
-  const slot = resolveWritingSkillSlot(context.writingSkills, purpose)?.slot
+  const purpose = task?.writingSkillPurpose ?? task?.purpose ?? requestPurpose
+  const resolved = resolveWritingSkillSlot(context.writingSkills, purpose)
+  const slot = resolved?.slot
   // 只算真的会注入的那部分：带 applies_to 的 Skill 在别的注入点按声明跳过，
   // 把它算进体积会让人以为「这次带了 29KB」而实际一分没带。
   const counted = [slot?.guidance, slot?.style].filter(skill => skill && appliesToPurpose(skill, purpose))

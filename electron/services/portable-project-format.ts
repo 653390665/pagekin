@@ -7,9 +7,9 @@ import { SqliteSchemaAdapter, type AcceptedReviewCycleFailures } from '../migrat
 import fieldPolicyDocument from './portable-project-field-policy.json'
 
 export const PORTABLE_PROJECT_FORMAT_VERSION = 1 as const
-export const PORTABLE_SOURCE_SCHEMA_VERSION = 14 as const
+export const PORTABLE_SOURCE_SCHEMA_VERSION = 16 as const
 /** 可恢复的旧包版本：v1.2.0-Preview 到 v1.4.0 导出的是 7，之后到 M08 之前是 8。 */
-export const PORTABLE_READABLE_SOURCE_SCHEMA_VERSIONS = Object.freeze([7, 8, 9, 10, 11, 12, 13, PORTABLE_SOURCE_SCHEMA_VERSION] as const)
+export const PORTABLE_READABLE_SOURCE_SCHEMA_VERSIONS = Object.freeze([7, 8, 9, 10, 11, 12, 13, 14, 15, PORTABLE_SOURCE_SCHEMA_VERSION] as const)
 export type PortableSourceSchemaVersion = typeof PORTABLE_READABLE_SOURCE_SCHEMA_VERSIONS[number]
 
 export type PortableFieldDisposition = 'preserve-domain' | 'historical-nonreplayable'
@@ -92,15 +92,29 @@ const liveRowViews = new Set<string>(LIVE_ROW_VIEWS.map(item => item.view))
 const m12Fields = new Set(['project_core.book_synopsis'])
 /** M13 加的配角与人设补充：v13 及更早的包里都没有它。 */
 const m13Fields = new Set(['project_core.supporting_characters'])
+/** M14 加的分卷表与蓝图卷属列：v14 及更早的包里都没有它。 */
+const m14Fields = new Set([
+  'volumes.id', 'volumes.title', 'volumes.summary', 'volumes.goal',
+  'volumes.start_chapter', 'volumes.end_chapter', 'volumes.sort_order',
+  'volumes.created_at', 'volumes.updated_at',
+  'blueprints.volume_id', 'blueprints.sort_order',
+])
+/** M15 加的角色详档与重要度列：v15 及更早的包里都没有它。 */
+const m15Fields = new Set([
+  'characters.dossier_markdown',
+  'characters.importance',
+])
 const fieldsAddedAfter: Readonly<Record<PortableSourceSchemaVersion, ReadonlySet<string>>> = {
-  7: new Set([...m07Fields, ...m08Fields, ...m09Fields, ...m10Fields, ...m12Fields, ...m13Fields]),
-  8: new Set([...m08Fields, ...m09Fields, ...m10Fields, ...m12Fields, ...m13Fields]),
-  9: new Set([...m09Fields, ...m10Fields, ...m12Fields, ...m13Fields]),
-  10: new Set([...m10Fields, ...m12Fields, ...m13Fields]),
-  11: new Set([...m12Fields, ...m13Fields]),
-  12: new Set([...m12Fields, ...m13Fields]),
-  13: new Set([...m13Fields]),
-  14: new Set(),
+  7: new Set([...m07Fields, ...m08Fields, ...m09Fields, ...m10Fields, ...m12Fields, ...m13Fields, ...m14Fields, ...m15Fields]),
+  8: new Set([...m08Fields, ...m09Fields, ...m10Fields, ...m12Fields, ...m13Fields, ...m14Fields, ...m15Fields]),
+  9: new Set([...m09Fields, ...m10Fields, ...m12Fields, ...m13Fields, ...m14Fields, ...m15Fields]),
+  10: new Set([...m10Fields, ...m12Fields, ...m13Fields, ...m14Fields, ...m15Fields]),
+  11: new Set([...m12Fields, ...m13Fields, ...m14Fields, ...m15Fields]),
+  12: new Set([...m12Fields, ...m13Fields, ...m14Fields, ...m15Fields]),
+  13: new Set([...m13Fields, ...m14Fields, ...m15Fields]),
+  14: new Set([...m14Fields, ...m15Fields]),
+  15: new Set([...m15Fields]),
+  16: new Set(),
 }
 
 /**

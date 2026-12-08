@@ -1,4 +1,4 @@
-import { Check, ChevronDown, CircleDashed, Maximize2, Minimize2, Minus, Search, Settings, Square, X } from 'lucide-react'
+import { Check, ChevronDown, CircleDashed, Maximize2, MessageSquare, Minimize2, Minus, Search, Settings, Square, X } from 'lucide-react'
 import { ipc } from '../../services/ipc-client'
 import { APP_BRAND } from '../../shared/brand'
 import { useEditorStore } from '../../stores/editor-store'
@@ -45,6 +45,7 @@ export default function StageTopBar({ crumbs, library, focus, focusTitle, workMe
   const text = useLocaleStore(s => s.text)
   const projectName = useProjectStore(s => s.currentProject?.name)
   const projectPath = useProjectStore(s => s.currentProject?.path)
+  const agentOpen = useStageStore(s => s.sheet?.kind === 'agent')
   const dirty = useEditorStore(s => Boolean(projectPath) && countUnsavedEditorItemsForProject(s.tabs, s.draftLedgers, projectPath!) > 0)
 
   if (focus) {
@@ -92,6 +93,18 @@ export default function StageTopBar({ crumbs, library, focus, focusTitle, workMe
         </button>
       </div>
       <RunCapsule />
+      {!library && (
+        <Button
+          variant={agentOpen ? 'secondary' : 'icon'}
+          size="sm"
+          aria-label={text('写作助手', 'Writing assistant')}
+          aria-pressed={agentOpen}
+          title={text('写作助手', 'Writing assistant')}
+          onClick={() => useStageStore.setState(state => ({ sheet: state.sheet?.kind === 'agent' ? null : { kind: 'agent' } }))}
+        >
+          <MessageSquare size={15} aria-hidden="true" />
+        </Button>
+      )}
       {library && (
         <Button variant="icon" size="sm" aria-label={text('设置', 'Settings')} onClick={() => navigate({ kind: 'settings', section: 'llm' })}>
           <Settings size={16} aria-hidden="true" />

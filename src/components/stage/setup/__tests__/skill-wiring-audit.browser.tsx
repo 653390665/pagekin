@@ -220,18 +220,31 @@ async function choose(select: HTMLSelectElement, value: string) {
 // A. 设定页 6 个字段格 + 核心大纲
 // ---------------------------------------------------------------------------
 
-describe('A. 设定页每一格的候选是否正确', () => {
-  const fields: Array<[label: string, purpose: string]> = [
-    ['主角人设', 'generate-field-protagonist-profile'],
-    ['配角与人设补充', 'generate-field-supporting-characters'],
-    ['世界观 · 底稿', 'generate-field-world-setting'],
-    ['金手指', 'generate-field-golden-finger'],
+describe('A. 设定页写作规约与架构页作者锚点的候选是否正确', () => {
+  const setupFields: Array<[label: string, purpose: string]> = [
     ['文风', 'generate-field-writing-style'],
     ['全局写作要求', 'generate-field-global-guidance'],
   ]
 
-  it.each(fields)('「%s」只列出声明了这一格的、未退役、语言匹配的 Skill', async (label, purpose) => {
-    // 另一格用一份与所有设定页字段都不同的注入点
+  const anchorFields: Array<[fieldKey: string, label: string, purpose: string, sectionKey: 'premise' | 'worldbuilding']> = [
+    ['worldSetting', '世界观 · 底稿', 'generate-field-world-setting', 'worldbuilding'],
+    ['goldenFinger', '金手指', 'generate-field-golden-finger', 'premise'],
+    ['coreOutline', '核心大纲', 'generate-field-core-outline', 'premise'],
+  ]
+
+  async function expandAnchor(sectionKey: 'premise' | 'worldbuilding', fieldKey: string): Promise<HTMLElement> {
+    const anchor = host!.querySelector(`[data-arch-anchor="${sectionKey}"]`)
+    expect(anchor, `找不到架构页锚点「${sectionKey}」`).toBeTruthy()
+    const toggle = anchor!.querySelector<HTMLButtonElement>('.arch-anchor-toggle')!
+    if (toggle.getAttribute('aria-expanded') !== 'true') {
+      await act(async () => { toggle.click() })
+    }
+    const field = anchor!.querySelector<HTMLElement>(`[data-anchor-field="${fieldKey}"]`)
+    expect(field, `找不到锚点字段「${fieldKey}」`).toBeTruthy()
+    return field!
+  }
+
+  it.each(setupFields)('设定页「%s」只列出声明了这一格的、未退役、语言匹配的 Skill', async (label, purpose) => {
     const otherPurpose = 'chapter-draft'
     mockIpc({
       skills: [
@@ -249,18 +262,14 @@ describe('A. 设定页每一格的候选是否正确', () => {
     const select = await openPicker(row, `设定页「${label}」`)
     const labels = optionsOf(select)
 
-    // 声明本格的：两份都在
     expect(labels.some(option => option.includes('甲档')), `「${label}」少了甲档`).toBe(true)
     expect(labels.some(option => option.includes('乙档')), `「${label}」少了乙档`).toBe(true)
-    // 只声明别的注入点的：不出现
     expect(labels.some(option => option.includes('别的格')), `「${label}」混进了别的格的 Skill`).toBe(false)
-    // 退役的：不出现
     expect(labels.some(option => option.includes('退役档')), `「${label}」列出了退役 Skill`).toBe(false)
-    // 语言不对的：不出现
     expect(labels.some(option => option.includes('英文档')), `「${label}」列出了英文 Skill`).toBe(false)
   })
 
-  it.each(fields)('「%s」选一份后，写进文件的键就是这个字段的注入点', async (label, purpose) => {
+  it.each(setupFields)('设定页「%s」选一份后，写进文件的键就是这个字段的注入点', async (label, purpose) => {
     mockIpc({
       skills: [
         skill('fit-a', '甲档（本格）', { appliesTo: [purpose] }),
@@ -280,25 +289,70 @@ describe('A. 设定页每一格的候选是否正确', () => {
       expect(content).toContain(`"${purpose}"`)
       expect(content).toContain('"user:fit-a"')
     })
-    // 界面上也要变成「用「甲档（本格）」」
     await vi.waitFor(() => {
       expect(setupRow(label)!.textContent).toContain('用「甲档（本格）」')
     })
   })
 
-  it('粗粒度 generate-field 的 Skill 出现在每个字段格，但不再被标成「为这一步写的」', async () => {
+  it.each(anchorFields)('架构页锚点「%s」只列出声明了这一格的、未退役、语言匹配的 Skill', async (fieldKey, label, purpose, sectionKey) => {
+    const otherPurpose = 'chapter-draft'
     mockIpc({
       skills: [
-        // 只声明粗粒度注入点，并没有为任何具体字段写
-        skill('coarse-a', '粗粒度旧档甲', { appliesTo: ['generate-field'] }),
-        skill('coarse-b', '粗粒度旧档乙', { appliesTo: ['generate-field'] }),
-        skill('fit', '本格专用', { appliesTo: ['generate-field-protagonist-profile'] }),
+        skill('fit-a', '甲档（本格）', { appliesTo: [purpose] }),
+        skill('fit-b', '乙档（本格）', { appliesTo: [purpose] }),
+        skill('other', '别的格', { appliesTo: [otherPurpose] }),
+        skill('retired', '退役档', { appliesTo: [purpose], retired: true }),
+        skill('english', '英文档', { appliesTo: [purpose], language: 'en-US' }),
       ],
     })
-    await mountSetup()
+    await mountArchitecture()
+    const field = await expandAnchor(sectionKey, fieldKey)
+    const select = await openPicker(field, `架构页锚点「${label}」`)
+    const labels = optionsOf(select)
 
-    // 「本格专用」也要在同一轮里验证：只声明本格的那份带后缀
-    const first = await openPicker(setupRow('主角人设'), '设定页「主角人设」')
+    expect(labels.some(option => option.includes('甲档')), `「${label}」少了甲档`).toBe(true)
+    expect(labels.some(option => option.includes('乙档')), `「${label}」少了乙档`).toBe(true)
+    expect(labels.some(option => option.includes('别的格')), `「${label}」混进了别的格的 Skill`).toBe(false)
+    expect(labels.some(option => option.includes('退役档')), `「${label}」列出了退役 Skill`).toBe(false)
+    expect(labels.some(option => option.includes('英文档')), `「${label}」列出了英文 Skill`).toBe(false)
+  })
+
+  it.each(anchorFields)('架构页锚点「%s」选一份后，写进文件的键就是这个字段的注入点', async (fieldKey, label, purpose, sectionKey) => {
+    mockIpc({
+      skills: [
+        skill('fit-a', '甲档（本格）', { appliesTo: [purpose] }),
+        skill('fit-b', '乙档（本格）', { appliesTo: [purpose] }),
+      ],
+    })
+    await mountArchitecture()
+    const field = await expandAnchor(sectionKey, fieldKey)
+    const select = await openPicker(field, `架构页锚点「${label}」`)
+    await choose(select, 'user:fit-a')
+
+    await vi.waitFor(() => {
+      const write = invoke.mock.calls.find(([channel]) => channel === 'fs:write-file')
+      expect(write, '没有发起写文件').toBeTruthy()
+      const [, filePath, content] = write as [string, string, string]
+      expect(filePath).toContain('writing-skills.json')
+      expect(content).toContain(`"${purpose}"`)
+      expect(content).toContain('"user:fit-a"')
+    })
+    await vi.waitFor(() => {
+      expect(field.textContent).toContain('用「甲档（本格）」')
+    })
+  })
+
+  it('粗粒度 generate-field 的 Skill 出现在各字段格，但不再被标成「为这一步写的」', async () => {
+    mockIpc({
+      skills: [
+        skill('coarse-a', '粗粒度旧档甲', { appliesTo: ['generate-field'] }),
+        skill('coarse-b', '粗粒度旧档乙', { appliesTo: ['generate-field'] }),
+        skill('fit', '本格专用', { appliesTo: ['generate-field-golden-finger'] }),
+      ],
+    })
+    await mountArchitecture()
+
+    const first = await openPicker(await expandAnchor('premise', 'goldenFinger'), '架构页「金手指」')
     const coarseInFirst = [...first.options].find(o => o.textContent?.includes('粗粒度旧档甲'))
     expect(coarseInFirst, '粗粒度档不在候选里').toBeTruthy()
     expect(coarseInFirst!.textContent).not.toContain('（为这一步写的）')
@@ -307,36 +361,35 @@ describe('A. 设定页每一格的候选是否正确', () => {
     expect(fit, '本格专用的那份不在候选里').toBeTruthy()
     expect(fit!.textContent, '真正声明本格的那份应该带后缀').toContain('（为这一步写的）')
 
-    // 其余两格：粗粒度档同样不带后缀
-    for (const label of ['世界观 · 底稿', '文风']) {
-      const select = await openPicker(setupRow(label), `设定页「${label}」`)
-      const coarse = [...select.options].find(option => option.textContent?.includes('粗粒度旧档甲'))
-      expect(coarse, `「${label}」没有列出粗粒度档`).toBeTruthy()
-      expect(coarse!.textContent, `「${label}」把粗粒度档标成了为这一步写的`).not.toContain('（为这一步写的）')
-    }
+    const worldSelect = await openPicker(await expandAnchor('worldbuilding', 'worldSetting'), '架构页「世界观 · 底稿」')
+    const coarseWorld = [...worldSelect.options].find(option => option.textContent?.includes('粗粒度旧档甲'))
+    expect(coarseWorld, '「世界观 · 底稿」没有列出粗粒度档').toBeTruthy()
+    expect(coarseWorld!.textContent, '「世界观 · 底稿」把粗粒度档标成了为这一步写的').not.toContain('（为这一步写的）')
+
+    await act(async () => root!.unmount())
+    host!.innerHTML = ''
+    await mountSetup()
+    const styleSelect = await openPicker(setupRow('文风'), '设定页「文风」')
+    const coarseStyle = [...styleSelect.options].find(option => option.textContent?.includes('粗粒度旧档甲'))
+    expect(coarseStyle, '「文风」没有列出粗粒度档').toBeTruthy()
+    expect(coarseStyle!.textContent, '「文风」把粗粒度档标成了为这一步写的').not.toContain('（为这一步写的）')
   })
 
-  it('核心大纲现在有 Skill 入口（审计发现的缺口已补）', async () => {
+  it('核心大纲现在在架构页前提卡片锚点有 Skill 入口', async () => {
     mockIpc({
       skills: [
         skill('outline-skill', '核心大纲方法档', { appliesTo: ['generate-field-core-outline'] }),
         skill('outline-skill-2', '核心大纲方法档 2', { appliesTo: ['generate-field-core-outline'] }),
       ],
     })
-    await mountSetup()
+    await mountArchitecture()
 
-    // 核心大纲那一节（排除作品简介，它也复用 stage-setup-outline 这个类名）
-    const section = [...host!.querySelectorAll('.stage-setup-outline')]
-      .find(node => !node.classList.contains('stage-setup-blurb'))
-    expect(section, '找不到核心大纲那一节').toBeTruthy()
-
-    // 现在有选择器了
-    const select = await openPicker(section!, '核心大纲')
+    const field = await expandAnchor('premise', 'coreOutline')
+    const select = await openPicker(field, '核心大纲')
     expect([...select.options].map(o => o.textContent)).toEqual(
       expect.arrayContaining([expect.stringContaining('核心大纲方法档')]),
     )
 
-    // 而且注入点是合法绑定键
     const { WRITING_SKILL_PURPOSES } = await import('../../../../shared/writing-skills')
     expect(WRITING_SKILL_PURPOSES as readonly string[]).toContain('generate-field-core-outline')
   })
@@ -348,11 +401,10 @@ describe('A. 设定页每一格的候选是否正确', () => {
         skill('outline-skill-2', '核心大纲方法档 2', { appliesTo: ['generate-field-core-outline'] }),
       ],
     })
-    await mountSetup()
+    await mountArchitecture()
 
-    const section = [...host!.querySelectorAll('.stage-setup-outline')]
-      .find(node => !node.classList.contains('stage-setup-blurb'))!
-    const select = await openPicker(section, '核心大纲')
+    const field = await expandAnchor('premise', 'coreOutline')
+    const select = await openPicker(field, '核心大纲')
     await act(async () => {
       select.value = 'user:outline-skill'
       select.dispatchEvent(new Event('change', { bubbles: true }))
@@ -394,8 +446,8 @@ describe('B. 架构页四节的候选与绑定键', () => {
   const sectionSkills = [
     skill('premise-a', '前提甲', { appliesTo: ['generate-core-seed'] }),
     skill('premise-b', '前提乙', { appliesTo: ['generate-core-seed'] }),
-    skill('characters-a', '角色甲', { appliesTo: ['character-architecture-manifest'] }),
-    skill('characters-b', '角色乙', { appliesTo: ['character-architecture-manifest'] }),
+    skill('characters-a', '角色甲', { appliesTo: ['character-architecture-details'] }),
+    skill('characters-b', '角色乙', { appliesTo: ['character-architecture-details'] }),
     skill('world-a', '世界观甲', { appliesTo: ['generate-world-building'] }),
     skill('world-b', '世界观乙', { appliesTo: ['generate-world-building'] }),
     skill('outline-a', '章纲甲', { appliesTo: ['plot-outline:chapter'] }),
@@ -407,7 +459,7 @@ describe('B. 架构页四节的候选与绑定键', () => {
 
   it('四节的注入点映射与生产一致', () => {
     expect(STAGE_INJECTION_POINT['arch:premise']).toBe('generate-core-seed')
-    expect(STAGE_INJECTION_POINT['arch:characters']).toBe('character-architecture-manifest')
+    expect(STAGE_INJECTION_POINT['arch:characters']).toBe('character-architecture-details')
     expect(STAGE_INJECTION_POINT['arch:worldbuilding']).toBe('generate-world-building')
     // 重点：这是最近改过的一格
     expect(STAGE_INJECTION_POINT['arch:synopsis']).toBe('plot-outline:chapter')
@@ -471,7 +523,7 @@ describe('B. 架构页四节的候选与绑定键', () => {
     }
   })
 
-  it('（记录现状）「角色名单」那格只覆盖 manifest 一步；角色详情那一步拿不到这份绑定', async () => {
+  it('「角色名单」那格绑定的角色详情 Skill 在详档生成与双模式分流中真实命中', async () => {
     const { resolveWritingSkillSlot } = await import('../../../../services/workflows/commands/base-command')
     const key = STAGE_INJECTION_POINT['arch:characters']
     const snapshot = {
@@ -483,9 +535,9 @@ describe('B. 架构页四节的候选与绑定键', () => {
         },
       },
     }
-    // 「AI 生成此节」对角色名单会跑两步（见 architecture.command.ts:1138 / 1212）
-    expect(resolveWritingSkillSlot(snapshot, 'character-architecture-manifest')?.slot.guidance?.name).toBe('角色甲')
-    expect(resolveWritingSkillSlot(snapshot, 'character-architecture-details')).toBeUndefined()
+    expect(resolveWritingSkillSlot(snapshot, 'character-architecture-details')?.slot.guidance?.name).toBe('角色甲')
+    expect(resolveWritingSkillSlot(snapshot, 'character-architecture-details:mode-main')?.slot.guidance?.name).toBe('角色甲')
+    expect(resolveWritingSkillSlot(snapshot, 'character-architecture-details:mode-minor')?.slot.guidance?.name).toBe('角色甲')
   })
 
   it('（记录现状）同一件事有两个键：设置页 generate-plot-architecture 与架构页 plot-outline:chapter 可各绑一份', async () => {
@@ -507,9 +559,8 @@ describe('B. 架构页四节的候选与绑定键', () => {
   })
 
   it('「角色名单」一节没有专用候选时，不摆空下拉，但说清库里的通用 Skill 会在这一步注入', async () => {
-    // 真实数据里没有任何一份 Skill 声明 character-architecture-manifest（扫 data/prompt-skills 得到 0）。
     mockIpc({
-      skills: sectionSkills.filter(s => !s.content.includes('character-architecture-manifest')),
+      skills: sectionSkills.filter(s => !s.content.includes('character-architecture-details')),
     })
     await mountArchitecture()
 

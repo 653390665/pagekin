@@ -4,7 +4,7 @@
  * 角色的持久化事实仍只存在于 SQLite characters 表；本文件只定义读写
  * seam 的数据形状，不引入第二份 roster JSON 事实源。
  */
-import { CHARACTER_ROLES, type CharacterRole } from './character-role'
+import { CHARACTER_ROLES, type CharacterImportance, type CharacterRole } from './character-role'
 import type { FinalizedSourceIdentity } from './finalized-continuity'
 
 export const CHARACTER_ROSTER_SCHEMA_VERSION = 1 as const
@@ -87,6 +87,8 @@ export interface CharacterRosterEntry {
   relationships: CharacterRosterRelationship[]
   arc: string
   notes: string
+  dossierMarkdown?: string
+  importance?: CharacterImportance
   currentState?: CharacterRosterCharacterState
   /**
    * 旧 characters.relationships 的自由文本证据。只会由 read 返回，或由

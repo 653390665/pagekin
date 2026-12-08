@@ -11,8 +11,10 @@ import { useWindowCloseGuard } from './components/layout/use-window-close-guard'
 import ImportNovelDialog from './components/dialogs/ImportNovelDialog'
 import ExportDialog from './components/dialogs/ExportDialog'
 import { leaveSettingsThen, openProjectFolder } from './components/settings/unsaved-settings'
-import StageRoot from './components/stage/StageRoot'
+import { isCommand, isComposing, isModalOpen } from './components/stage/shortcut-keys'
 import StageShell from './components/stage/StageShell'
+import { ErrorBoundary } from './components/ErrorBoundary'
+import StageRoot from './components/stage/StageRoot'
 import { actionToast } from './components/ui/ActionToast'
 import { UpdateNotifier } from './components/updates/UpdateNotifier'
 import { globalEventBus } from './shared/event-bus'
@@ -39,8 +41,12 @@ export default function App() {
   useEffect(() => {
     initLocale()
     initTheme()
-    initLLM()
-    loadRecentProjects()
+    void initLLM().catch(error => {
+      console.warn('[App] 模型配置初始化失败:', error)
+    })
+    void loadRecentProjects().catch(error => {
+      console.warn('[App] 最近作品列表加载失败:', error)
+    })
     // 初始化 ProjectService — 注册全局事件监听（生命周期与 App 一致）
     import('./services/project-service').then(({ initProjectService }) => {
       initProjectService()
@@ -135,23 +141,26 @@ export default function App() {
   // 全局快捷键: Cmd+N 新建项目，Cmd+O 打开项目，Cmd+= / Cmd+- / Cmd+0 缩放
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      const mod = e.metaKey || e.ctrlKey
-      if (!mod) return
-      if (e.key === 'n' || e.key === 'N') {
+      if (e.defaultPrevented || isComposing(e)) return
+      if (isCommand(e, 'n')) {
+        if (isModalOpen()) return
         e.preventDefault()
         leaveSettingsThen(() => useLayoutStore.getState().openNewProject())
-      } else if (e.key === 'o' || e.key === 'O') {
+      } else if (isCommand(e, 'o')) {
+        if (isModalOpen()) return
         e.preventDefault()
         openProjectFolder()
-      } else if (e.key === '=' || e.key === '+') {
-        e.preventDefault()
-        useThemeStore.getState().zoomIn()
-      } else if (e.key === '-') {
-        e.preventDefault()
-        useThemeStore.getState().zoomOut()
-      } else if (e.key === '0') {
-        e.preventDefault()
-        useThemeStore.getState().zoomReset()
+      } else if ((e.metaKey || e.ctrlKey) && !e.altKey) {
+        if (e.key === '=' || e.key === '+') {
+          e.preventDefault()
+          useThemeStore.getState().zoomIn()
+        } else if (e.key === '-') {
+          e.preventDefault()
+          useThemeStore.getState().zoomOut()
+        } else if (e.key === '0' && !e.shiftKey) {
+          e.preventDefault()
+          useThemeStore.getState().zoomReset()
+        }
       }
     }
     window.addEventListener('keydown', handleKeyDown)
@@ -177,8 +186,12 @@ export default function App() {
       <StageRoot theme={resolvedTheme} exitGuard={exitGuard}>
         <StageShell theme={resolvedTheme} />
       </StageRoot>
-      <UpdateNotifier />
-      {globalDialogs}
+      <ErrorBoundary fallback={null}>
+        <UpdateNotifier />
+      </ErrorBoundary>
+      <ErrorBoundary fallback={null}>
+        {globalDialogs}
+      </ErrorBoundary>
     </>
   )
 }

@@ -57,3 +57,36 @@ export function normalizeCharacterRole(value: unknown): CharacterRole {
 export function getCharacterRoleLabels(value: unknown): CharacterRoleLabels {
   return CHARACTER_ROLE_LABELS[normalizeCharacterRole(value)]
 }
+
+export const CHARACTER_IMPORTANCE_LEVELS = [
+  'protagonist',
+  'major',
+  'supporting',
+  'minor',
+] as const
+
+export type CharacterImportance = typeof CHARACTER_IMPORTANCE_LEVELS[number]
+
+export const CHARACTER_IMPORTANCE_LABELS: Readonly<Record<CharacterImportance, CharacterRoleLabels>> = {
+  protagonist: { zhCN: '主角', enUS: 'Protagonist' },
+  major: { zhCN: '核心角色', enUS: 'Major character' },
+  supporting: { zhCN: '重要配角', enUS: 'Supporting character' },
+  minor: { zhCN: '次要 / 龙套', enUS: 'Minor character' },
+}
+
+export function defaultCharacterImportance(role: CharacterRole): CharacterImportance {
+  if (role === 'protagonist') return 'protagonist'
+  if (role === 'antagonist') return 'major'
+  if (role === 'minor') return 'minor'
+  return 'supporting'
+}
+
+export function normalizeCharacterImportance(value: unknown, fallbackRole: CharacterRole = 'supporting'): CharacterImportance {
+  if (typeof value === 'string') {
+    const trimmed = value.trim().toLowerCase()
+    if ((CHARACTER_IMPORTANCE_LEVELS as readonly string[]).includes(trimmed)) {
+      return trimmed as CharacterImportance
+    }
+  }
+  return defaultCharacterImportance(fallbackRole)
+}

@@ -15,6 +15,7 @@ import {
   isProjectSessionCurrent,
   isProjectSessionPath,
 } from '../project-session-gate'
+import { sameProjectPathKey } from '../../shared/project-session-context'
 import type { SaveOutcome } from './save-feedback'
 import { displayedErrorMessage } from '../../i18n/app-errors'
 
@@ -61,10 +62,21 @@ export function useNovelConfigForm(projectKey: string) {
    */
   const [brainstormResult, setBrainstormResult] = useState<{ field: GeneratableField; text: string } | null>(null)
 
-  const projectMatches = currentProject?.path === projectKey
-  const config = projectMatches ? currentProject.novelConfig : null
+  const [boundSessionKey, setBoundSessionKey] = useState(sessionKey)
+  if (boundSessionKey !== sessionKey) {
+    setBoundSessionKey(sessionKey)
+    setSaveOutcome('idle')
+    setShowGenerateConfig(false)
+    setGenerateSession(null)
+    setGeneratingField(null)
+    setGenerateError(null)
+    setBrainstormResult(null)
+  }
+
+  const projectMatches = sameProjectPathKey(currentProject?.path, projectKey)
+  const config = projectMatches && currentProject ? currentProject.novelConfig : null
   const dirty = useEditorStore(state => state.tabs.some(
-    tab => tab.type === 'config' && tab.projectKey === projectKey && tab.dirty,
+    tab => tab.type === 'config' && sameProjectPathKey(tab.projectKey, projectKey) && tab.dirty,
   ))
   const exitSaveRef = useRef<(propagateFailure?: boolean) => Promise<boolean>>(async () => false)
   useEffect(() => {
@@ -96,7 +108,7 @@ export function useNovelConfigForm(projectKey: string) {
       if (!saved) throw new Error(text('项目配置未能写入磁盘', 'The project configuration could not be written to disk.'))
       addLog('info', text('小说配置已保存', 'Novel configuration saved'))
       const stillDirty = useEditorStore.getState().tabs.some(
-        tab => tab.type === 'config' && tab.projectKey === projectKey && tab.dirty,
+        tab => tab.type === 'config' && sameProjectPathKey(tab.projectKey, projectKey) && tab.dirty,
       )
       setSaveOutcome(stillDirty ? 'idle' : 'saved')
       return true
@@ -171,7 +183,9 @@ export function useNovelConfigForm(projectKey: string) {
           cancelled: false,
         },
         callbacks: {
-          log: (msg: string) => useWorkflowStore.getState().addLog('info', msg),
+          log: (msg: string) => {
+            if (isProjectSessionCurrent(projectSession)) useWorkflowStore.getState().addLog('info', msg)
+          },
           setProgress: () => { },
           appendText: () => { },
         },

@@ -186,7 +186,7 @@ describe('写第 N 章时提示词里的人物状态和关系按时间线取', (
     for (const relation of ['同门', '债主', '旧友', '邻居', '同乡', '上司']) relate(relation, 1)
     writeState('location', '北'.repeat(120))
     writeState('keyItems', '钥匙', derivedAt(6))
-    const entries = entriesOf(await finalPrompt(7)).filter(entry => !entry.startsWith('notes:'))
+    const entries = entriesOf(await finalPrompt(7)).filter(entry => !entry.startsWith('notes:') && !entry.startsWith('importance:'))
     expect(entries).toHaveLength(8)
     expect(entries.filter(entry => entry.startsWith('定稿记录'))).toEqual([expect.stringContaining('第6章')])
     const longest = entries.find(entry => entry.includes('北北'))!

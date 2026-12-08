@@ -9,6 +9,7 @@ export interface RecoveryChapterSource {
   characters: string[]
   suspenseHook?: string
   userGuidance?: string
+  notes?: string
 }
 
 export interface RecoveryDraftSource {

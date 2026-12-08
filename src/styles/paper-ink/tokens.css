@@ -44,9 +44,9 @@
   --shadow-seg: 0 1px 2px rgba(23, 23, 26, .12);
   --scrim: rgba(23, 23, 26, .35);
 
-  --font-ui: "Noto Sans SC", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+  --font-ui: var(--font-sans-user, "Noto Sans SC", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif);
   --font-display: "Noto Serif SC", "Songti SC", "SimSun", serif;
-  --font-prose: "Noto Serif SC", "Songti SC", "SimSun", serif;
+  --font-prose: var(--font-writing-user, "Noto Serif SC", "Songti SC", "SimSun", serif);
   --font-num: "Instrument Serif", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
 
@@ -113,7 +113,7 @@
 }
 
 .paper-ink:lang(en) {
-  --font-ui: "Inter Latin Punctuation", "Noto Sans SC Latin Quotes", "Noto Sans SC", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+  --font-ui: var(--font-sans-user, "Inter Latin Punctuation", "Noto Sans SC Latin Quotes", "Noto Sans SC", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif);
   --font-display: "Instrument Serif Latin Punctuation", "Noto Serif SC Latin Quotes", "Noto Serif SC", "Songti SC", "SimSun", serif;
 }
 

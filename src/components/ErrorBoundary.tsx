@@ -1,5 +1,5 @@
-import { Component, createContext } from 'react'
-import type { ReactNode, ErrorInfo, ContextType } from 'react'
+import { Component } from 'react'
+import type { ReactNode, ErrorInfo } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { useLocaleStore } from '../stores/locale-store'
 
@@ -18,9 +18,6 @@ interface State {
 
 /** 全局 Error Boundary — 防止单个组件崩溃导致整个 React 树卸载 */
 export class ErrorBoundary extends Component<Props, State> {
-  static contextType = createContext(undefined)
-  declare context: ContextType<typeof ErrorBoundary.contextType>
-
   constructor(props: Props) {
     super(props)
     this.state = { hasError: false, error: null, componentStack: '' }
@@ -79,6 +76,7 @@ export class ErrorBoundary extends Component<Props, State> {
             {this.state.componentStack}
           </pre>
           <button
+            type="button"
             style={{
               marginTop: 8,
               padding: '6px 16px',

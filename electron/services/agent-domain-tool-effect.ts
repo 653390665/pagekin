@@ -3,8 +3,12 @@ import { ProjectCoreRepository, type ProjectCoreData } from '../repositories/pro
 import { BlueprintRepository, type BlueprintData } from '../repositories/blueprint-repository'
 import { textHash } from '../repositories/generation-run-repository'
 import type { AgentDomainToolReceipt } from '../../src/shared/agent-generation'
+import {
+  MAX_NARRATIVE_THREAD_DORMANT_THRESHOLD,
+  MIN_NARRATIVE_THREAD_DORMANT_THRESHOLD,
+} from '../../src/shared/narrative-thread'
 
-const configStrings = new Set(['genre', 'subGenre', 'targetAudience', 'coreOutline', 'worldSetting', 'goldenFinger', 'protagonistProfile', 'globalGuidance', 'writingStyle', 'referenceWorks'])
+const configStrings = new Set(['projectName', 'genre', 'subGenre', 'targetAudience', 'coreOutline', 'worldSetting', 'goldenFinger', 'protagonistProfile', 'supportingCharacters', 'globalGuidance', 'writingStyle', 'referenceWorks'])
 const configEnums: Record<string, readonly string[]> = { plotStructure: ['three_act', 'heros_journey', 'save_the_cat', 'kishotenketsu', 'multi_thread', 'freeform'],
   narrativePOV: ['third_limited', 'first_person', 'third_omniscient', 'multi_pov'], writingLanguage: ['zh-CN', 'en-US'] }
 const blueprintStrings = new Set(['title', 'role', 'purpose', 'keyEvents', 'suspenseHook', 'userGuidance', 'notes'])
@@ -23,11 +27,28 @@ export function commitAgentDomainTool(db: Database.Database, toolCallId: string,
   const changes: Record<string, unknown> = {}
   const config = name === 'propose_novel_config'
   for (const [original, raw] of Object.entries(candidate as Record<string, unknown>)) {
-    const field = config ? original === 'narrativePov' ? 'narrativePOV' : original : ['作者微操指导', '用户指引'].includes(original) ? 'userGuidance' : original
-    const value = field === 'writingLanguage' ? raw === '简体中文' ? 'zh-CN' : raw === 'English' ? 'en-US' : raw : raw
+    const field = config
+      ? original === 'narrativePov'
+        ? 'narrativePOV'
+        : original === 'bookTitle'
+          ? 'projectName'
+          : original
+      : ['作者微操指导', '用户指引'].includes(original) ? 'userGuidance' : original
+    let value = field === 'writingLanguage' ? raw === '简体中文' ? 'zh-CN' : raw === 'English' ? 'en-US' : raw : raw
     if (Object.hasOwn(changes, field)) fail()
-    if ((config ? configStrings : blueprintStrings).has(field)) { if (typeof value !== 'string') fail() }
+    if ((config ? configStrings : blueprintStrings).has(field)) {
+      if (typeof value !== 'string') fail()
+      if (config && field === 'projectName') {
+        const trimmed = (value as string).trim()
+        if (!trimmed) fail()
+        value = trimmed
+      }
+    }
     else if (config && ['totalChapters', 'wordsPerChapter'].includes(field)) { if (!Number.isSafeInteger(value) || Number(value) < 1) fail() }
+    else if (config && field === 'narrativeThreadDormantChapterThreshold') {
+      const numeric = Number(value)
+      if (!Number.isSafeInteger(numeric) || numeric < MIN_NARRATIVE_THREAD_DORMANT_THRESHOLD || numeric > MAX_NARRATIVE_THREAD_DORMANT_THRESHOLD) fail()
+    }
     else if (config && Object.hasOwn(configEnums, field)) { if (typeof value !== 'string' || !configEnums[field]!.includes(value)) fail() }
     else if (!config && field === 'characters') { if (!Array.isArray(value) || value.some(item => typeof item !== 'string')) fail() }
     else fail()

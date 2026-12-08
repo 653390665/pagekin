@@ -23,6 +23,7 @@ import {
   isProjectSessionCurrent,
   isProjectSessionPath,
 } from '../project-session-gate'
+import { sameProjectPathKey } from '../../shared/project-session-context'
 import type { ProjectSessionContext } from '../../shared/ipc-channels'
 import { sameProjectSessionContext } from '../../shared/project-session-context'
 import type { MainGenerationRunHandle } from '../../services/generation/generation-runtime'
@@ -46,9 +47,9 @@ export const ARCH_FILES: Array<{
   descEn: string
 }> = [
     { key: 'premise', fileName: 'premise.md', iconName: 'target', descZh: '故事钩子 · 核心冲突链 · 主角优势 · 悬念骨架', descEn: 'Story hook · core conflict · protagonist edge · suspense structure' },
-    { key: 'characters', fileName: 'characters.md', iconName: 'users', descZh: '角色弧光 · 关系网络 · 矛盾交织', descEn: 'Character arcs · relationships · interlocking tensions' },
     { key: 'worldbuilding', fileName: 'worldbuilding.md', iconName: 'globe', descZh: '核心规则 · 社会结构 · 深层危机', descEn: 'Core rules · social structure · underlying crisis' },
-    { key: 'synopsis', fileName: 'synopsis.md', iconName: 'map', descZh: '结构推进 · 转折节奏 · 伏笔闭环', descEn: 'Story progression · turning points · setup and payoff' },
+    { key: 'characters', fileName: 'characters.md', iconName: 'users', descZh: '角色弧光 · 关系网络 · 矛盾交织', descEn: 'Character arcs · relationships · interlocking tensions' },
+    { key: 'synopsis', fileName: 'synopsis.md', iconName: 'map', descZh: '宏观分卷 · 阶段目标 · 剧情走向', descEn: 'Macro volumes · arc goals · plot progression' },
   ]
 
 interface GenerateIntent {
@@ -64,9 +65,9 @@ export function useArchitectureOverview(projectKey: string) {
   const currentProject = useProjectStore(s => s.currentProject)
   const text = useLocaleStore(s => s.text)
   const locale = useLocaleStore(s => s.locale)
-  const projectMatches = currentProject?.path === projectKey
+  const projectMatches = sameProjectPathKey(currentProject?.path, projectKey)
   const latestArchitectureTerminalRunId = useWorkflowStore(state => (
-    state.history.find(run => run.type === 'architecture_generation' && run.projectPath === projectKey)?.id ?? null
+    state.history.find(run => run.type === 'architecture_generation' && sameProjectPathKey(run.projectPath, projectKey))?.id ?? null
   ))
   /** 前提、世界观、大纲三节；角色名单一节随名单快照另算，不必等名单读完再读一遍这三节。 */
   const [coreStatus, setCoreStatus] = useState<Record<string, boolean>>({})

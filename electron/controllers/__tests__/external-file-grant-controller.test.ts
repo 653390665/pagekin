@@ -33,6 +33,7 @@ import {
   secureFileSystemCodes,
 } from '../../../test/helpers/external-file-read-codes'
 import { repoSourceFiles } from '../../../test/helpers/repo-source-files'
+import { storedZip } from '../../services/__tests__/epub-test-fixture'
 
 const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-novel-external-grant-controller-'))
 
@@ -322,6 +323,24 @@ describe('external file grant refusals are explained by error code (#474)', () =
   it('rejects paths that leave the granted directory', async () => {
     await expect(read(issue(['read']), '../outside.txt')).resolves.toMatchObject({ success: false, error: invalidPath })
     await expect(read(issue(['read']), path.resolve(directory, 'grant-code.txt'))).resolves.toMatchObject({ success: false, error: invalidPath })
+  })
+
+  it('extracts text when reading a granted .docx file', async () => {
+    const docxPath = path.join(directory, 'worldbuilding.docx')
+    fs.writeFileSync(docxPath, storedZip({
+      'word/document.xml': '<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>深渊规则</w:t></w:r></w:p></w:body></w:document>',
+    }))
+    const docxGrant = grants.issueFile({
+      webContentsId: 17,
+      filePath: docxPath,
+      operations: ['read'],
+      ttlMs: 60_000,
+      maxUses: 1,
+    })
+    await expect(handler('fs:grant-read-file')(event(), docxGrant.grantId)).resolves.toEqual({
+      success: true,
+      content: '深渊规则',
+    })
   })
 })
 

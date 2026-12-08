@@ -62,9 +62,14 @@ describe('architecture workflow guard locale', () => {
 
     expect(result).toMatchObject({
       ok: false,
-      message: expect.stringContaining('Fill in the core outline or protagonist profile'),
+      message: expect.stringContaining('Add a short core outline in the story premise anchors'),
     })
     expect(result.message).not.toMatch(/[\u4e00-\u9fff]/u)
+  })
+
+  it('allows generating only the story premise when setup fields are still empty', () => {
+    const result = guardArchitectureGeneration(projectPath, projectSession, 'zh-CN', { selectedSteps: ['premise'] })
+    expect(result).toEqual({ ok: true })
   })
 })
 
@@ -163,7 +168,7 @@ describe('chapter workflow guard locale', () => {
 })
 
 describe('character regeneration guard locale', () => {
-  it('returns both character-regeneration failures in English', async () => {
+  it('returns project failure or incremental warning in English when blueprints exist', async () => {
     useLocaleStore.setState({ locale: 'en-US' })
     currentProject = null
     await expect(guardCharacterRegeneration()).resolves.toMatchObject({
@@ -173,13 +178,13 @@ describe('character regeneration guard locale', () => {
 
     currentProject = project
     vi.mocked(ipc.invokeWithProjectSession).mockResolvedValueOnce([{ chapterNumber: 1 }])
-    const blocked = await guardCharacterRegeneration(projectSession)
+    const allowed = await guardCharacterRegeneration(projectSession)
 
-    expect(blocked).toMatchObject({
-      ok: false,
-      message: expect.stringContaining('Character cards cannot be regenerated while chapter blueprints exist'),
+    expect(allowed).toMatchObject({
+      ok: true,
+      message: expect.stringContaining('Chapter blueprints already exist'),
     })
-    expect(blocked.message).not.toMatch(/[\u4e00-\u9fff]/u)
+    expect(allowed.message).not.toMatch(/[\u4e00-\u9fff]/u)
   })
 
   it('reads the interface language when the blueprint check returns, not when it started', async () => {
@@ -192,8 +197,8 @@ describe('character regeneration guard locale', () => {
     finish([{ chapterNumber: 1 }])
 
     await expect(pending).resolves.toMatchObject({
-      ok: false,
-      message: expect.stringContaining('Character cards cannot be regenerated while chapter blueprints exist'),
+      ok: true,
+      message: expect.stringContaining('Chapter blueprints already exist'),
     })
   })
 })

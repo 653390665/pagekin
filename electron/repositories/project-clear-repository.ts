@@ -4,6 +4,7 @@ import path from 'node:path'
 
 import { getCurrentProjectPath, getProjectDb } from '../database'
 import { clearBlueprintFactsWithinTransaction } from './blueprint-repository'
+import { VolumeRepository } from './volume-repository'
 import { getProjectDataRoot } from '../services/project-data-locator'
 import { commitAuthorCharacterRoster } from '../services/character-roster-author'
 import { adoptLegacyCards, readLegacyRosterSource } from '../services/legacy-roster-source'
@@ -132,6 +133,7 @@ export class ProjectClearRepository {
                         }
                         clearLegacyCharacterArchitecture(db)
                     }
+                    VolumeRepository.clearAllWithinTransaction(db)
                     db.prepare(`
                         UPDATE project_core
                         SET writing_style = '',

@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'node:util'
 import type { ApproveCharacterProposalRequest, CancelCharacterProposalRequest, CharacterIdentitySnapshot, CharacterProposalBatch, CharacterProposalItem, CharacterProposalSource, CharacterStaticFields, PendingFinalizedCharacterProposalSummary } from '../../src/shared/character-proposal'
 import { directoryProposalChapter } from '../../src/shared/character-proposal'
 import { resolveScopedCharacterIdentity, type CharacterStaticProvenance } from '../../src/shared/character-identity'
-import { CHARACTER_ROLES } from '../../src/shared/character-role'
+import { CHARACTER_IMPORTANCE_LEVELS, CHARACTER_ROLES, type CharacterImportance } from '../../src/shared/character-role'
 import { CharacterRosterRepository, commitCharacterIdentities, refreshCharacterIdentityProjection, type CharacterIdentityCommitRequest } from '../repositories/character-roster-repository'
 import { GenerationRunRepository, textHash } from '../repositories/generation-run-repository'
 import { SummaryRepository } from '../repositories/summary-repository'
@@ -29,7 +29,7 @@ interface Envelope {
   approvalProof?: { payloadHash: string; receiptHash: string }
   authorEditProof?: { payloadHash: string; receiptHash: string }
 }
-const fields = ['name', 'role', 'gender', 'age', 'appearance', 'personality', 'background', 'abilities', 'motivation', 'arc', 'notes'] as const
+const fields = ['name', 'role', 'importance', 'gender', 'age', 'appearance', 'personality', 'background', 'abilities', 'motivation', 'arc', 'notes', 'dossierMarkdown'] as const
 const nonempty = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0
 export class CharacterProposalService {
   constructor(private readonly db: Database.Database, private readonly projectId: string,
@@ -233,7 +233,8 @@ export class CharacterProposalService {
         const values = Object.entries(edit.fields)
         if (!values.length || values.some(([key, value]) => !fields.includes(key as typeof fields[number])
           || typeof value !== 'string' || key === 'name' && !value.trim()
-          || key === 'role' && !CHARACTER_ROLES.includes(value as typeof CHARACTER_ROLES[number])))
+          || key === 'role' && !CHARACTER_ROLES.includes(value as typeof CHARACTER_ROLES[number])
+          || key === 'importance' && !CHARACTER_IMPORTANCE_LEVELS.includes(value as CharacterImportance)))
           throw new Error('CHARACTER_PROPOSAL_EDIT_INVALID')
         return { selectionKey: edit.selectionKey, fields: Object.fromEntries(fields.filter(key => key in edit.fields)
           .map(key => [key, edit.fields[key]])) as Partial<CharacterStaticFields> }
@@ -332,9 +333,11 @@ export class CharacterProposalService {
     }).immediate()
   }
   identitySnapshot(): CharacterIdentitySnapshot {
+    const sqlColumn = (key: string) => key === 'dossierMarkdown' ? 'dossier_markdown' : key
     return this.db.transaction(() => ({ revision: this.revision(),
       characters: (this.db.prepare('SELECT * FROM characters ORDER BY character_id').all() as Record<string, unknown>[]).map(row => ({
-        characterId: row.character_id as string, fields: Object.fromEntries(fields.map(key => [key, String(row[key] ?? '')])) as unknown as CharacterStaticFields,
+        characterId: row.character_id as string,
+        fields: Object.fromEntries(fields.map(key => [key, String(row[sqlColumn(key)] ?? '')])) as unknown as CharacterStaticFields,
         retired: row.retired === 1, revision: row.identity_revision as number, provenance: JSON.parse(row.static_provenance as string) as CharacterStaticProvenance })),
       aliases: (this.db.prepare('SELECT * FROM character_aliases ORDER BY character_id,name,valid_from').all() as Record<string, unknown>[]).map(row => ({
         characterId: row.character_id as string, name: row.name as string, sourceKey: row.source_key as string, validFrom: row.valid_from as number, validThrough: row.valid_through as number | null })),

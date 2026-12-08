@@ -26,7 +26,8 @@ export function useStageShortcuts({ library, focus, mac = IS_MAC }: { library: b
       if (isComposing(event)) return
       const commands = isCommand(event, 'k', mac)
       const chapters = isCommand(event, 'p', mac)
-      if (!close && !commands && !chapters) return
+      const crossSearch = event.shiftKey && isCommand(event, 'f', mac)
+      if (!close && !commands && !chapters && !crossSearch) return
       if (useStageStore.getState().palette) {
         if (commands) {
           event.preventDefault()
@@ -39,7 +40,10 @@ export function useStageShortcuts({ library, focus, mac = IS_MAC }: { library: b
         leaveSettings(() => useLayoutStore.getState().closeSettings())
         return
       }
-      if (commands) {
+      if (crossSearch && !library) {
+        event.preventDefault()
+        useStageStore.setState({ crossSearchOpen: true })
+      } else if (commands) {
         event.preventDefault()
         useStageStore.setState({ palette: 'commands' })
       } else if (chapters && !library) {

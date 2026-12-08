@@ -4,9 +4,9 @@ import { plotOutlineLastChapter } from '../../../shared/plot-outline-contract'
 
 type Text = (zh: string, en: string) => string
 
-export const SECTION_ORDER: readonly ArchStepKey[] = ['premise', 'characters', 'worldbuilding', 'synopsis']
+export const SECTION_ORDER: readonly ArchStepKey[] = ['premise', 'worldbuilding', 'characters', 'synopsis']
 
-export const SECTION_NUMERALS: Record<ArchStepKey, string> = { premise: 'i', characters: 'ii', worldbuilding: 'iii', synopsis: 'iv' }
+export const SECTION_NUMERALS: Record<ArchStepKey, string> = { premise: 'i', worldbuilding: 'ii', characters: 'iii', synopsis: 'iv' }
 
 /**
  * 一节的状态徽标。「已确认」即 overview.confirmed（流程脊用同一判定，见 checkArchConfirmed）；

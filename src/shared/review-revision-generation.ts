@@ -67,6 +67,8 @@ export interface ReviewRevisionMaterials {
   uiLocale: Locale
   authorInputs: GenerationAuthorInput[]
   characterStates: string
+  premise?: string
+  rosterNames?: string[]
   worldbuilding: string
   history: ReviewFinalizedMaterial[]
   /** Exact saved predecessor bound by the source draft, never an inferred latest version. */
@@ -125,34 +127,31 @@ export function reviewRevisionAuthorMaterial(context: ReviewRevisionMaterials): 
    * 现在两边都调 `selectAuthoredConfigFacts`，审稿也知道「哪份让位」。
    */
   const arbitration = selectAuthoredConfigFacts(
-    /*
-     * 审稿材料里没有 premise（它只有 worldbuilding），所以只对世界观这一组仲裁。
-     * 核心大纲在审稿里没有对应的架构版本，保留原样。
-     */
-    { worldbuilding: context.worldbuilding },
-    { coreOutline: context.config.coreOutline, worldSetting: context.config.worldSetting },
+    {
+      ...(context.premise?.trim() ? { premise: context.premise } : {}),
+      worldbuilding: context.worldbuilding,
+      ...(context.rosterNames?.length ? { rosterNames: context.rosterNames } : {}),
+    },
+    {
+      coreOutline: context.config.coreOutline,
+      worldSetting: context.config.worldSetting,
+      goldenFinger: context.config.goldenFinger,
+      protagonistProfile: context.config.protagonistProfile,
+      supportingCharacters: context.config.supportingCharacters,
+    },
   )
-  /*
-   * 只让位 `worldSetting`。
-   *
-   * 不把 arbitration 整个搬过来，是因为这里还有一层**前缀去重**（`authorText`）：
-   * 当 worldSetting 以 worldbuilding 开头时，它本来就会被降级成
-   * 「与 worldbuilding 前缀相同，见原文」。那层去重是为「同一段文本被贴了两遍」
-   * 服务的，和「架构覆盖作者骨架」是两件事，混在一起会把 coreOutline 也误伤——
-   * 它常常正是 worldSetting 的前缀。
-   */
-  const yieldedFields = new Set(
-    arbitration.yielded.filter(entry => entry.field === 'worldSetting').map(entry => entry.field),
-  )
+  const yieldedFields = new Set(arbitration.yielded.map(entry => entry.field))
 
   // Keep each source label, but emit an identical text/prefix only at its longest source.
   // The frozen originals stay intact for recovery and source validation.
   //
-  // 被让位的 worldSetting 不参与前缀比较：它仍留在 `context.config` 里（冻结原文不能改），
-  // 但既然不再注入，就不能继续当「最长来源」把 coreOutline 和 worldbuilding
-  // 降级成「与它前缀相同」——那会把两份真正要用的内容一起弄没。
+  // 被让位的设定页字段不参与前缀比较：它们仍留在 `context.config` 里（冻结原文不能改），
+  // 但既然不再注入，就不能继续当「最长来源」把架构正文降级成「与它前缀相同」。
   const sources: [string, string | undefined][] = [
-    ['config.coreOutline', context.config.coreOutline],
+    ...(context.premise?.trim() ? [['premise', context.premise] as [string, string | undefined]] : []),
+    ...(yieldedFields.has('coreOutline')
+      ? []
+      : [['config.coreOutline', context.config.coreOutline] as [string, string | undefined]]),
     ['worldbuilding', context.worldbuilding],
     ...(yieldedFields.has('worldSetting')
       ? []
@@ -172,12 +171,15 @@ export function reviewRevisionAuthorMaterial(context: ReviewRevisionMaterials): 
       ...context.config,
       ...(context.operation === 'refine-draft' ? { writingStyle: undefined } : {}),
       globalGuidance: undefined,
-      // 让位的那两栏不再重复出现在 config JSON 里——它们的内容在【世界观设定】那边
+      // 让位的字段不再重复出现在 config JSON 里——架构正文与角色卡已有更完整版本
       coreOutline: yieldedFields.has('coreOutline') ? undefined : authorText('config.coreOutline', context.config.coreOutline),
       worldSetting: yieldedFields.has('worldSetting') ? undefined : authorText('config.worldSetting', context.config.worldSetting),
+      protagonistProfile: yieldedFields.has('protagonistProfile') ? undefined : context.config.protagonistProfile,
+      supportingCharacters: yieldedFields.has('supportingCharacters') ? undefined : context.config.supportingCharacters,
     }, null, 2),
     text('【作者全局创作指导｜约束而非已发生事实】', '[Author global creative guidance | constraints, not established history]'),
     context.config.globalGuidance,
+    ...(context.premise?.trim() ? [text('【故事前提】', '[Story premise]'), authorText('premise', context.premise)] : []),
     text('【世界观设定】', '[Worldbuilding]'), authorText('worldbuilding', context.worldbuilding),
     text('【作者角色状态｜以标注时点为准】', '[Author character state | scoped to its annotated time]'), context.characterStates,
     text('【本章作者指导｜约束】', '[Current chapter author guidance | constraints]'),

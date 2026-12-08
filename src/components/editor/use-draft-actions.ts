@@ -23,6 +23,7 @@ import { isRevisionSourceCurrent, refreshChapterFacts } from '../../stores/navig
 import { readDraftBody } from '../../stores/draft-store'
 import { markRestoredPublished, restoredPublicationKey, useRestoredPublicationStore } from '../../stores/restored-publication-store'
 import { ipc } from '../../services/ipc-client'
+import { sameProjectPathKey } from '../../shared/project-session-context'
 import { retryFinalizationPublication } from '../../services/finalization-client'
 import { captureFinalizationSnapshot } from '../../services/finalization-snapshot'
 import { countDraftUnits } from '../../shared/draft-units'
@@ -33,6 +34,8 @@ import { forgetMergeChoices, mergeChoicesKey } from './merge-segments'
 import type { EditorInlineAnnotation } from '../../shared/editor-inline-generation'
 import { guardRepairPostProcess } from '../../services/workflow-guards'
 import { LatestRequestGate } from '../../shared/latest-request-gate'
+import { readCrashRecoveryEntry } from '../../stores/crash-recovery-cache'
+import { clearCrashRecoveryEntry, useDebouncedAutoSave } from './use-debounced-auto-save'
 import {
   captureProjectSession,
   isProjectSessionCurrent,
@@ -150,11 +153,11 @@ interface DraftTarget {
 export function useDraftActions({ tabId, filePath, content, projectKey }: DraftTarget) {
   const [meta, setMeta] = useState<DraftChapterMeta | null>(null)
   const editorTab = useEditorStore(
-    state => state.tabs.find(tab => tab.id === tabId && tab.projectKey === projectKey),
+    state => state.tabs.find(tab => tab.id === tabId && sameProjectPathKey(tab.projectKey, projectKey)),
   )
   const currentProject = useProjectStore(s => s.currentProject)
   const text = useLocaleStore(s => s.text)
-  const projectMatches = currentProject?.path === projectKey
+  const projectMatches = sameProjectPathKey(currentProject?.path, projectKey)
   const tabDraftStatus = editorTab?.draftStatus
   const [pendingRevisions, setPendingRevisions] = useState<RevisionEntry[]>([])
   const [reviews, setReviews] = useState<ReviewEntry[]>([])
@@ -214,15 +217,16 @@ export function useDraftActions({ tabId, filePath, content, projectKey }: DraftT
   const status: DraftStatus = tabDraftStatus ?? meta?.status ?? 'draft'
   const isReadonly = DRAFT_STATUS_INFO[status].readOnly || !resourceWriteAllowed(filePath)
 
-  const activeRuns = useWorkflowStore(s => s.activeRuns)
-  // 按运行占用的章节资源判断归属；标题随界面语言变化，英文界面里没有「第N章」。
-  const activeChapterRun = activeRuns.find(r =>
-    r.projectPath === projectKey
-    && r.type === 'chapter_creation'
-    && meta
-    && r.resourceKeys?.includes(workflowResourceKey('chapter', meta.chapterNumber))
-  )
-  const isChapterBusy = !!activeChapterRun
+  const chapterNumber = meta?.chapterNumber
+  // 按运行占用的章节资源判断归属；只返回布尔值，避免工作流流式文本分片触发整章视图重渲染。
+  const isChapterBusy = useWorkflowStore(s => (
+    chapterNumber !== undefined
+    && s.activeRuns.some(r =>
+      r.projectPath === projectKey
+      && r.type === 'chapter_creation'
+      && r.resourceKeys?.includes(workflowResourceKey('chapter', chapterNumber)),
+    )
+  ))
   const isDirty = editorTab?.dirty ?? false
   const restoredKey = meta && currentProject?.sessionLease ? restoredPublicationKey(currentProject.sessionLease, meta.id) : null
   const restored = useRestoredPublicationStore(state => (restoredKey ? state[restoredKey] : undefined))
@@ -230,64 +234,88 @@ export function useDraftActions({ tabId, filePath, content, projectKey }: DraftT
   const finalizationPending = finalizationPublication === 'pending'
   const finalizationConflict = editorTab?.finalizationConflict
 
-  const onBodyChange = (body: string) => {
+  const onBodyChange = useCallback((body: string) => {
     currentBodyRef.current = body
     setSaveOutcome('idle')
     useEditorStore.getState().updateTabContent(tabId, body)
-  }
+  }, [tabId])
 
   const annotationCommitRef = useRef<Promise<void> | null>(null)
+  const saveInFlightRef = useRef<Promise<void> | null>(null)
+  const [committingAnnotations, setCommittingAnnotations] = useState(false)
 
-  /** 保存（ai-novel://draft/ 走 DB，其他走 FS） */
+  /** 保存（ai-novel://draft/ 走 DB，其他走 FS；单飞锁防止快捷键与自动保存并发重入） */
   const save = async (draftContent: string, propagateFailure = false) => {
-    await annotationCommitRef.current?.catch(() => undefined)
-    const projectSession = captureProjectSession(currentProject)
-    if (!projectMatches || !projectSession || !isProjectSessionPath(projectSession, projectKey)) return
-    const targetTab = useEditorStore.getState().tabs.find(
-      tab => tab.id === tabId && tab.projectKey === projectKey,
-    )
-    if (
-      !targetTab
-      || (targetTab.draftStatus && DRAFT_STATUS_INFO[targetTab.draftStatus].readOnly)
-      || DRAFT_STATUS_INFO[status].readOnly
-    ) return
-    const saveSnapshot = {
-      content: targetTab.content ?? draftContent,
-      contentRevision: targetTab.contentRevision ?? 0,
-    }
-    setSaving(true)
-    setSaveOutcome('idle')
-    try {
-      const resource = parseResourceUri(filePath)
-      if (!resourceWriteAllowed(filePath) || resource?.kind !== 'draft') throw new Error(text('资源只读或无效', 'This resource is read-only or invalid.'))
-      const result = await ipc.invokeWithProjectSession(
-        projectSession,
-        'db:draft-update-content',
-        resource.id,
-        saveSnapshot.content,
-        countDraftUnits(saveSnapshot.content),
-        projectSession.projectPath,
-      )
-      if (!result.success) throw new Error(result.error || text('草稿保存失败', 'Could not save the draft'))
-      if (!isProjectSessionCurrent(projectSession)) return
-      const currentTab = useEditorStore.getState().tabs.find(
+    if (saveInFlightRef.current) {
+      await saveInFlightRef.current.catch(() => undefined)
+      const settledTab = useEditorStore.getState().tabs.find(
         tab => tab.id === tabId && tab.projectKey === projectKey,
       )
-      if (currentTab) {
-        useEditorStore.getState().settleTabSave(currentTab.id, saveSnapshot)
-        const settledTab = useEditorStore.getState().tabs.find(tab => tab.id === currentTab.id)
-        setSaveOutcome(settledTab?.dirty ? 'idle' : 'saved')
+      if (!settledTab?.dirty) return
+    }
+    const run = (async () => {
+      await annotationCommitRef.current?.catch(() => undefined)
+      const projectSession = captureProjectSession(currentProject)
+      if (!projectMatches || !projectSession || !isProjectSessionPath(projectSession, projectKey)) return
+      const targetTab = useEditorStore.getState().tabs.find(
+        tab => tab.id === tabId && tab.projectKey === projectKey,
+      )
+      if (
+        !targetTab
+        || (targetTab.draftStatus && DRAFT_STATUS_INFO[targetTab.draftStatus].readOnly)
+        || DRAFT_STATUS_INFO[status].readOnly
+      ) return
+      const saveSnapshot = {
+        content: targetTab.content ?? draftContent,
+        contentRevision: targetTab.contentRevision ?? 0,
       }
-      // 待合并的修稿按保存的正文判断能否合并，正文变了就要重读。
-      if (pendingRevisions.length > 0) reload()
-    } catch (error) {
-      if (isProjectSessionCurrent(projectSession)) {
-        setSaveOutcome('failed')
-        toast.error(displayedErrorMessage(currentInterfaceLocale(), error, text('草稿保存失败', 'Could not save the draft')))
+      setSaving(true)
+      setSaveOutcome('idle')
+      try {
+        const resource = parseResourceUri(filePath)
+        if (!resourceWriteAllowed(filePath) || resource?.kind !== 'draft') throw new Error(text('资源只读或无效', 'This resource is read-only or invalid.'))
+        const result = await ipc.invokeWithProjectSession(
+          projectSession,
+          'db:draft-update-content',
+          resource.id,
+          saveSnapshot.content,
+          countDraftUnits(saveSnapshot.content),
+          projectSession.projectPath,
+        )
+        if (!result.success) throw new Error(result.error || text('草稿保存失败', 'Could not save the draft'))
+        if (!isProjectSessionCurrent(projectSession)) return
+        const currentTab = useEditorStore.getState().tabs.find(
+          tab => tab.id === tabId && tab.projectKey === projectKey,
+        )
+        if (currentTab) {
+          useEditorStore.getState().settleTabSave(currentTab.id, saveSnapshot)
+          const settledTab = useEditorStore.getState().tabs.find(tab => tab.id === currentTab.id)
+          const stillDirty = Boolean(settledTab?.dirty)
+          setSaveOutcome(stillDirty ? 'idle' : 'saved')
+          if (!stillDirty) clearCrashRecoveryEntry(projectKey, filePath)
+        }
+        globalEventBus.emit('REFRESH_RESOURCE', {
+          resources: ['drafts'],
+          projectPath: projectSession.projectPath,
+          projectSession,
+        })
+        // 待合并的修稿按保存的正文判断能否合并，正文变了就要重读。
+        if (pendingRevisions.length > 0) reload()
+      } catch (error) {
+        if (isProjectSessionCurrent(projectSession)) {
+          setSaveOutcome('failed')
+          toast.error(displayedErrorMessage(currentInterfaceLocale(), error, text('草稿保存失败', 'Could not save the draft')))
+        }
+        if (propagateFailure) throw error
+      } finally {
+        if (isProjectSessionCurrent(projectSession)) setSaving(false)
       }
-      if (propagateFailure) throw error
+    })()
+    saveInFlightRef.current = run
+    try {
+      await run
     } finally {
-      if (isProjectSessionCurrent(projectSession)) setSaving(false)
+      if (saveInFlightRef.current === run) saveInFlightRef.current = null
     }
   }
 
@@ -295,6 +323,7 @@ export function useDraftActions({ tabId, filePath, content, projectKey }: DraftT
     tab => tab.id === tabId && tab.projectKey === projectKey && (tab.draftId === undefined || tab.draftId === meta?.id),
   )
   const commitAnnotations = (before: string, after: string, annotations: EditorInlineAnnotation[]) => {
+    setCommittingAnnotations(true)
     const run = (async () => {
       const projectSession = captureProjectSession(useProjectStore.getState().currentProject)
       const savedTab = annotationTab()
@@ -307,11 +336,70 @@ export function useDraftActions({ tabId, filePath, content, projectKey }: DraftT
       if (!current || current.content !== before) return
       onBodyChange(after)
       const updated = annotationTab()
-      if (updated) useEditorStore.getState().settleTabSave(tabId, { content: after, contentRevision: updated.contentRevision ?? 0 })
+      if (updated) {
+        useEditorStore.getState().settleTabSave(tabId, { content: after, contentRevision: updated.contentRevision ?? 0 })
+        clearCrashRecoveryEntry(projectKey, filePath)
+      }
+      globalEventBus.emit('REFRESH_RESOURCE', {
+        resources: ['drafts'],
+        projectPath: projectSession.projectPath,
+        projectSession,
+      })
     })()
     annotationCommitRef.current = run
-    return run.finally(() => { if (annotationCommitRef.current === run) annotationCommitRef.current = null })
+    return run.finally(() => {
+      if (annotationCommitRef.current === run) annotationCommitRef.current = null
+      setCommittingAnnotations(false)
+    })
   }
+
+  const restoredCrashTabRef = useRef<string | null>(null)
+  useEffect(() => {
+    const baseSaved = editorTab?.savedContent
+    if (
+      !loaded
+      || !projectMatches
+      || !meta
+      || isReadonly
+      || isChapterBusy
+      || pendingRevisions.length > 0
+      || editorTab?.dirty
+      || typeof baseSaved !== 'string'
+    ) return
+    const restoreToken = `${tabId}:${baseSaved}`
+    if (restoredCrashTabRef.current === restoreToken) return
+    const recovery = readCrashRecoveryEntry(projectKey, filePath)
+    if (!recovery || recovery.baseSavedContent !== baseSaved || currentBodyRef.current !== baseSaved || recovery.content === currentBodyRef.current) return
+    restoredCrashTabRef.current = restoreToken
+    onBodyChange(recovery.content)
+    toast.info(text('已恢复上次意外关闭前未保存的草稿编辑。', 'Restored unsaved draft edits recovered from before the previous exit.'))
+  }, [editorTab?.dirty, editorTab?.savedContent, filePath, isChapterBusy, isReadonly, loaded, meta, onBodyChange, pendingRevisions.length, projectKey, projectMatches, tabId, text])
+
+  const projectSessionForAutoSave = captureProjectSession(currentProject)
+  useDebouncedAutoSave({
+    enabled: Boolean(
+      projectMatches
+      && loaded
+      && meta
+      && !isReadonly
+      && !isChapterBusy
+      && pendingRevisions.length === 0
+      && projectSessionForAutoSave
+      && isProjectSessionPath(projectSessionForAutoSave, projectKey),
+    ),
+    dirty: isDirty,
+    busy: saving || committingAnnotations,
+    revisionKey: `${tabId}:${editorTab?.contentRevision ?? 0}`,
+    onAutoSave: () => save(currentBodyRef.current, false),
+    crashRecovery: projectMatches && !isReadonly
+      ? {
+          projectKey,
+          entryKey: filePath,
+          baseSavedContent: editorTab?.savedContent ?? content,
+          content: editorTab?.content ?? content,
+        }
+      : null,
+  })
 
   const exitSaveRef = useRef(save)
   useEffect(() => {

@@ -1,12 +1,14 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { parseSkillMd, skillRegistry, type LoadedSkill } from '../../../../services/agent/skill-registry'
 import { useAgentStore } from '../../../../stores/agent-store'
 import { useLocaleStore } from '../../../../stores/locale-store'
 import { useMCPStore } from '../../../../stores/mcp-store'
+import { useProjectStore } from '../../../../stores/project-store'
 import { MenuItem } from '../../../ui/MenuItem'
+import AgentConversation from '../AgentConversation'
 import AgentHeader from '../AgentHeader'
 import MentionMenu from '../MentionMenu'
 import SlashCommandMenu from '../SlashCommandMenu'
@@ -17,6 +19,7 @@ let originalSkills: LoadedSkill[]
 const originalAgentState = useAgentStore.getState()
 const originalLocaleState = useLocaleStore.getState()
 const originalMCPState = useMCPStore.getState()
+const originalProjectState = useProjectStore.getState()
 
 ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -63,6 +66,8 @@ afterEach(async () => {
   useAgentStore.setState(originalAgentState, true)
   useLocaleStore.setState(originalLocaleState, true)
   useMCPStore.setState(originalMCPState, true)
+  useProjectStore.setState(originalProjectState, true)
+  vi.restoreAllMocks()
 })
 
 describe('Agent reachable UI locale', () => {
@@ -111,5 +116,40 @@ describe('Agent reachable UI locale', () => {
     expect(container.textContent).toContain('Scene Craft')
     expect(container.textContent).toContain('Build scenes around consequential choices.')
     expect(container.textContent).not.toMatch(/[\u3400-\u9fff]/u)
+  })
+
+  it('filters mismatched short-form brainstorm chips out when a long-form book is active', async () => {
+    const shortSeed = parseSkillMd(
+      '---\nname: short-paid-seed\ndisplay_name: 短篇盐选脑洞\ndescription: Short hook\nlanguage: bilingual\nstage: planning\nformat: short\napplies_to: [generate-core-seed]\n---\nShort.',
+      'short-paid-seed',
+      'user',
+      'managed://skills/short-paid-seed',
+      'managed://skills/short-paid-seed/SKILL.md',
+    )!
+    const longSeed = parseSkillMd(
+      '---\nname: long-serial-seed\ndisplay_name: 长篇连载脑洞\ndescription: Long hook\nlanguage: bilingual\nstage: planning\nformat: long\napplies_to: [generate-core-seed]\n---\nLong.',
+      'long-serial-seed',
+      'user',
+      'managed://skills/long-serial-seed',
+      'managed://skills/long-serial-seed/SKILL.md',
+    )!
+    skillRegistry.clear()
+    skillRegistry.register(shortSeed)
+    skillRegistry.register(longSeed)
+    vi.spyOn(skillRegistry, 'loadAllShared').mockResolvedValue(undefined)
+    useLocaleStore.setState({ locale: 'zh-CN', initialized: true })
+    useProjectStore.setState({
+      currentProject: {
+        id: 'long-book',
+        name: '雪景',
+        path: 'C:/novels/snow',
+        sessionLease: 'lease-snow',
+        novelConfig: { totalChapters: 100, wordsPerChapter: 3000, writingLanguage: 'zh-CN' },
+      } as never,
+    })
+
+    await act(async () => root.render(<AgentConversation />))
+    await vi.waitFor(() => expect(container.textContent).toContain('/长篇连载脑洞'))
+    expect(container.textContent).not.toContain('/短篇盐选脑洞')
   })
 })

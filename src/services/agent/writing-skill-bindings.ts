@@ -2,8 +2,10 @@ import { CANONICAL_PROJECT_DIRECTORY } from '../../shared/project-format'
 import type { ProjectSessionContext } from '../../shared/ipc-channels'
 import type { WritingLanguage } from '../../shared/writing-language'
 import {
+  PURPOSE_FALLBACK_ROUTES,
   WRITING_SKILL_PURPOSES,
   isWritingSkillPurpose,
+  resolvePairedModeSkillName,
   writingSkillPurposesOfStage,
   writingSkillStageOfPurpose,
   type WritingSkillKind,
@@ -12,7 +14,9 @@ import {
   type WritingSkillStage,
 } from '../../shared/writing-skills'
 import { ipc } from '../ipc-client'
-import { skillRegistry } from './skill-registry'
+import { globalEventBus } from '../../shared/event-bus'
+import { skillRegistry, type LoadedSkill } from './skill-registry'
+import { isAgentOnlyWritingSkill } from '../../shared/writing-skills'
 import { currentInterfaceLocale, useLocaleStore } from '../../stores/locale-store'
 import { workflowMainProcessError } from '../workflows/workflow-project-session'
 
@@ -331,6 +335,11 @@ export async function freezeWritingSkill(
   return freezeSkill(requireBoundSkill(skillId), skillId, writingSkillStageOfPurpose(purpose), kind, writingLanguage)
 }
 
+const PAIRED_MODE_PURPOSES = [
+  'chapter-blueprint-directory',
+  'character-architecture-details',
+] as const
+
 export async function freezeWritingSkillsSnapshot(
   projectSession: ProjectSessionContext,
   writingLanguage: WritingLanguage,
@@ -346,9 +355,12 @@ export async function freezeWritingSkillsSnapshot(
 ): Promise<FrozenWritingSkillSnapshot> {
   await skillRegistry.loadAll()
   const { bindings } = await loadWritingSkillBindings(projectSession)
+  const expandedOnlyPurposes = onlyPurposes
+    ? Array.from(new Set(onlyPurposes.flatMap(target => [target, ...(PURPOSE_FALLBACK_ROUTES[target] ?? [])])))
+    : undefined
   const snapshot: Record<string, Partial<Record<WritingSkillKind, FrozenWritingSkill>>> = {}
   for (const purpose of WRITING_SKILL_PURPOSES) {
-    if (onlyPurposes && !onlyPurposes.some(target =>
+    if (expandedOnlyPurposes && !expandedOnlyPurposes.some(target =>
       // 方向要和 resolveWritingSkillSlot 一致：绑定键是前缀，命中的是真实 purpose。
       purpose === target || target.startsWith(`${purpose}-`) || target.startsWith(`${purpose}:`))) continue
     const slot = bindings[purpose]
@@ -357,9 +369,239 @@ export async function freezeWritingSkillsSnapshot(
     for (const kind of ['guidance', 'style'] as const) {
       const skillId = slot[kind]
       if (!skillId) continue
-      frozen[kind] = freezeSkill(requireBoundSkill(skillId), skillId, writingSkillStageOfPurpose(purpose), kind, writingLanguage)
+      const frozenSkill = freezeSkill(requireBoundSkill(skillId), skillId, writingSkillStageOfPurpose(purpose), kind, writingLanguage)
+      frozen[kind] = frozenSkill
+      if ((PAIRED_MODE_PURPOSES as readonly string[]).includes(purpose)) {
+        const pairedMode = resolvePairedModeSkillName(skillId)
+        if (pairedMode) {
+          const selfKey = `${purpose}:mode-${pairedMode.mode}`
+          const siblingMode = pairedMode.mode === 'main' ? 'minor' : 'main'
+          const siblingKey = `${purpose}:mode-${siblingMode}`
+          snapshot[selfKey] = Object.freeze({ ...(snapshot[selfKey] ?? {}), [kind]: frozenSkill })
+          const sibling = skillRegistry.getById(pairedMode.paired)
+          const siblingLang = sibling?.writingSkill?.metadata.language
+          if (sibling?.writingSkill?.compatible && (siblingLang === 'bilingual' || siblingLang === writingLanguage)) {
+            snapshot[siblingKey] = Object.freeze({
+              ...(snapshot[siblingKey] ?? {}),
+              [kind]: freezeSkill(sibling, pairedMode.paired, writingSkillStageOfPurpose(purpose), kind, writingLanguage),
+            })
+          }
+        }
+      }
     }
     if (Object.keys(frozen).length) snapshot[purpose] = Object.freeze(frozen)
   }
+  for (const purpose of PAIRED_MODE_PURPOSES) {
+    for (const mode of ['main', 'minor'] as const) {
+      const modeKey = `${purpose}:mode-${mode}`
+      if (snapshot[modeKey]) snapshot[modeKey] = Object.freeze(snapshot[modeKey])
+    }
+  }
   return Object.freeze(snapshot) as FrozenWritingSkillSnapshot
+}
+
+export type PresetPackApplyMode = 'fill-empty' | 'replace'
+
+export interface PresetPackApplyResult {
+  appliedCount: number
+  replacedCount: number
+  skippedCount: number
+  nextBindings: WritingSkillBindingFileV3['bindings']
+}
+
+export interface PresetPackInspection {
+  totalSlots: number
+  matchedSlots: number
+  conflictingSlots: number
+  emptySlots: number
+}
+
+function isModeMainSkill(skill: LoadedSkill): boolean {
+  return skill.metadata.name.endsWith('-mode-main') || skill.skillId.endsWith('-mode-main')
+}
+
+const DEFAULT_DRAFTING_STYLE_TARGETS: readonly WritingSkillPurpose[] = ['chapter-draft', 'refine-draft']
+
+function resolvePackSkillTargets(skill: LoadedSkill): WritingSkillPurpose[] {
+  const meta = skill.writingSkill.metadata
+  const appliesTo = meta.appliesTo ?? []
+  if (appliesTo.length === 0) {
+    if ((meta.kind ?? 'guidance') === 'style' && meta.stage === 'drafting') {
+      return [...DEFAULT_DRAFTING_STYLE_TARGETS]
+    }
+    return []
+  }
+  const hasUnifiedOutline = appliesTo.includes('plot-outline:chapter')
+  const targets: WritingSkillPurpose[] = []
+  for (const entry of appliesTo) {
+    if (hasUnifiedOutline && entry === 'generate-plot-architecture') continue
+    if (isWritingSkillPurpose(entry) && !targets.includes(entry)) targets.push(entry)
+  }
+  return targets
+}
+
+function orderedPackStepSkills(
+  packSkillIds: readonly string[],
+  skills: readonly LoadedSkill[],
+  writingLanguage: WritingLanguage,
+): LoadedSkill[] {
+  const wanted = new Set(packSkillIds)
+  const matched = skills.filter(skill => {
+    if (!wanted.has(skill.metadata.name) && !wanted.has(skill.skillId)) return false
+    if (isAgentOnlyWritingSkill(skill.writingSkill)) return false
+    if (!skill.writingSkill.compatible) return false
+    const meta = skill.writingSkill.metadata
+    if (meta.retired || meta.supersededBy?.length) return false
+    if (meta.language !== 'bilingual' && meta.language !== writingLanguage) return false
+    if (meta.appliesTo?.length) return true
+    return (meta.kind ?? 'guidance') === 'style' && meta.stage === 'drafting'
+  })
+  const orderIndex = new Map(packSkillIds.map((id, index) => [id, index]))
+  return [...matched].sort((left, right) => {
+    const mainDiff = Number(isModeMainSkill(right)) - Number(isModeMainSkill(left))
+    if (mainDiff !== 0) return mainDiff
+    return (orderIndex.get(left.metadata.name) ?? Number.MAX_SAFE_INTEGER)
+      - (orderIndex.get(right.metadata.name) ?? Number.MAX_SAFE_INTEGER)
+  })
+}
+
+function packSkillIdentifierSet(packSkillIds: readonly string[]): Set<string> {
+  const ids = new Set<string>()
+  for (const id of packSkillIds) {
+    ids.add(id)
+    if (!id.includes(':')) ids.add(`user:${id}`)
+  }
+  return ids
+}
+
+/**
+ * 统计预设创作包在当前作品上的实时生效情况（总槽位 / 已命中 / 被其他 Skill 占用 / 空槽）。
+ */
+export function inspectPresetPackStatus(
+  packSkillIds: readonly string[],
+  skills: readonly LoadedSkill[],
+  existingBindings: WritingSkillBindingFileV3['bindings'],
+  writingLanguage: WritingLanguage,
+): PresetPackInspection {
+  const canonical = planPresetPackBindings(packSkillIds, skills, {}, writingLanguage, 'fill-empty')
+  const packIds = packSkillIdentifierSet(packSkillIds)
+  let totalSlots = 0
+  let matchedSlots = 0
+  let conflictingSlots = 0
+  let emptySlots = 0
+  for (const [purpose, slot] of Object.entries(canonical.nextBindings)) {
+    for (const kind of ['guidance', 'style'] as const) {
+      if (!slot[kind]) continue
+      totalSlots += 1
+      const existing = existingBindings[purpose]?.[kind]
+      if (!existing) {
+        emptySlots += 1
+      } else if (packIds.has(existing)) {
+        matchedSlots += 1
+      } else {
+        conflictingSlots += 1
+      }
+    }
+  }
+  return { totalSlots, matchedSlots, conflictingSlots, emptySlots }
+}
+
+/**
+ * 规划把预设创作包内的步骤专用 Skill 绑定到当前作品：
+ * - 仅处理声明了明确 `applies_to`、兼容、未退役/未被取代且语言匹配的已安装 Skill；
+ * - `fill-empty` 跳过已有绑定，`replace` 允许覆盖已有绑定；同包内成对变体优先 `-mode-main`。
+ */
+export function planPresetPackBindings(
+  packSkillIds: readonly string[],
+  skills: readonly LoadedSkill[],
+  existingBindings: WritingSkillBindingFileV3['bindings'],
+  writingLanguage: WritingLanguage,
+  mode: PresetPackApplyMode = 'fill-empty',
+): PresetPackApplyResult {
+  const ordered = orderedPackStepSkills(packSkillIds, skills, writingLanguage)
+
+  const nextBindings: WritingSkillBindingFileV3['bindings'] = {}
+  for (const [purpose, slot] of Object.entries(existingBindings)) {
+    nextBindings[purpose] = { ...slot }
+  }
+  const skippedSlots = new Set<string>()
+  const handledSlots = new Set<string>()
+  const changedSlots = new Set<string>()
+  const replacedSlots = new Set<string>()
+
+  for (const skill of ordered) {
+    const kind: WritingSkillKind = skill.writingSkill.metadata.kind ?? 'guidance'
+    const targets = resolvePackSkillTargets(skill)
+    for (const purpose of targets) {
+      const slotKey = `${purpose}:${kind}`
+      if (handledSlots.has(slotKey)) continue
+      const existing = existingBindings[purpose]?.[kind]
+      if (mode === 'fill-empty' && existing) {
+        skippedSlots.add(slotKey)
+        continue
+      }
+      handledSlots.add(slotKey)
+      if (purpose === 'plot-outline:chapter' && nextBindings['generate-plot-architecture']?.[kind] === skill.skillId) {
+        const legacySlot = { ...nextBindings['generate-plot-architecture'] }
+        delete legacySlot[kind]
+        if (Object.keys(legacySlot).length > 0) nextBindings['generate-plot-architecture'] = legacySlot
+        else delete nextBindings['generate-plot-architecture']
+      }
+      if (existing === skill.skillId) continue
+      nextBindings[purpose] = { ...(nextBindings[purpose] ?? {}), [kind]: skill.skillId }
+      changedSlots.add(slotKey)
+      if (existing) replacedSlots.add(slotKey)
+    }
+  }
+
+  return {
+    appliedCount: changedSlots.size,
+    replacedCount: replacedSlots.size,
+    skippedCount: skippedSlots.size,
+    nextBindings,
+  }
+}
+
+export async function applyWritingSkillPresetPack(
+  projectSession: ProjectSessionContext,
+  packSkillIds: readonly string[],
+  skills: readonly LoadedSkill[],
+  writingLanguage: WritingLanguage,
+  mode: PresetPackApplyMode = 'fill-empty',
+): Promise<PresetPackApplyResult> {
+  const current = await loadWritingSkillBindings(projectSession)
+  const plan = planPresetPackBindings(packSkillIds, skills, current.bindings, writingLanguage, mode)
+  if (plan.appliedCount === 0) return plan
+  const result = await ipc.invokeWithProjectSession(
+    projectSession,
+    'fs:write-file',
+    bindingPath(projectSession.projectPath),
+    `${JSON.stringify({ version: 3, bindings: plan.nextBindings }, null, 2)}\n`,
+    projectSession.projectPath,
+  )
+  if (!result.success) throw new Error(result.error || 'Could not save writing skill bindings')
+  globalEventBus.emit('REFRESH_RESOURCE', {
+    resources: ['writingSkills'],
+    projectPath: projectSession.projectPath,
+    projectSession,
+  })
+  return plan
+}
+
+export async function clearProjectWritingSkillBindings(
+  projectSession: ProjectSessionContext,
+): Promise<void> {
+  const result = await ipc.invokeWithProjectSession(
+    projectSession,
+    'fs:write-file',
+    bindingPath(projectSession.projectPath),
+    `${JSON.stringify(EMPTY_BINDINGS, null, 2)}\n`,
+    projectSession.projectPath,
+  )
+  if (!result.success) throw new Error(result.error || 'Could not clear writing skill bindings')
+  globalEventBus.emit('REFRESH_RESOURCE', {
+    resources: ['writingSkills'],
+    projectPath: projectSession.projectPath,
+    projectSession,
+  })
 }

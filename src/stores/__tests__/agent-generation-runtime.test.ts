@@ -5,7 +5,7 @@ import { useLocaleStore } from '../locale-store'
 import { useProjectStore } from '../project-store'
 import { useEditorStore } from '../editor-store'
 import { toolRegistry } from '../../services/agent/tool-registry'
-import { skillRegistry } from '../../services/agent/skill-registry'
+import { parseSkillMd, skillRegistry } from '../../services/agent/skill-registry'
 import { promptCatalog } from '../../services/prompt-templates'
 import { ipcPromptPersistence } from '../../services/prompt-catalog'
 import { useAgentStore } from '../agent-store'
@@ -234,5 +234,22 @@ describe('Agent GenerationRuntime boundary', () => {
     expect(lastMessage()?.mainGenerationHandle?.rootActionId).toBe(handle.rootActionId)
     expect(calls('agent-generation:round')).toHaveLength(1)
     expect(calls('agent-generation:resume')).toHaveLength(0)
+  })
+
+  it('rejects executing a /Skill whose projectSession belongs to another book', async () => {
+    skillRegistry.clear()
+    skillRegistry.register(parseSkillMd(
+      '---\nname: book-other-skill\ndescription: Other book skill\nstage: planning\n---\nSECRET_FROM_BOOK_B',
+      'book-other-skill',
+      'project',
+      'C:/synthetic/agent-b/.ai-novel/skills/book-other-skill',
+      'C:/synthetic/agent-b/.ai-novel/skills/book-other-skill/SKILL.md',
+      { projectId: 'project-b', leaseId: 'lease-b', projectPath: 'C:/synthetic/agent-b' },
+    )!)
+
+    await useAgentStore.getState().sendMessage('/book-other-skill 帮我设定')
+
+    expect(calls('agent-generation:begin')).toHaveLength(0)
+    expect(useAgentStore.getState().getActiveConversation()?.messages ?? []).toHaveLength(0)
   })
 })

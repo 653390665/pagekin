@@ -53,6 +53,27 @@
   text-wrap: pretty;
 }
 
+.stage-setup-head-actions {
+  margin-top: var(--s-3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.stage-setup-merge-banner {
+  margin-top: var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  border: 1px solid var(--rule-strong);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  font-size: var(--fs-12);
+  color: var(--ink-2);
+}
+
 /* ---------- 核心大纲 ---------- */
 .stage-setup-outline {
   padding: var(--s-5) var(--s-6) var(--s-4);

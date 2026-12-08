@@ -122,7 +122,7 @@ describe('architecture workflow project context', () => {
     await expect(workflow.steps[0].executor({ id: 'premise', name: '', description: '', status: 'running', logs: [] }, context, callbacks)).rejects.toThrow('captured-first-begin')
     expect(begins[0].operation).toBe('generate-core-seed')
     expect(JSON.parse(begins[0].authorInputs!.find(input => input.id === 'architecture:planning-intent')!.text)).toEqual({
-      version: 'architecture-action-v1', priorSteps: ['premise', 'characters', 'worldbuilding'], synopsisRange: { from: 11, to: 20 },
+      version: 'architecture-action-v1', priorSteps: ['premise', 'worldbuilding', 'characters'], synopsisRange: { from: 11, to: 20 },
     })
     const plot = new GeneratePlotArchitectureCommand(['synopsis'], { expectedProjectPath: projectSession.projectPath, novelConfig }, undefined,
       { synopsisRange: { from: 151, to: 160 } })

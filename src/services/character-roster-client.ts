@@ -54,6 +54,8 @@ export function characterRosterEntryFromCard(card: CharacterData): CharacterRost
     relationships: relationships ?? [],
     arc: card.arc,
     notes: card.notes,
+    ...(card.dossierMarkdown ? { dossierMarkdown: card.dossierMarkdown } : {}),
+    ...(card.importance ? { importance: card.importance } : {}),
     ...(card.currentState ? { currentState: card.currentState } : {}),
     ...(relationships === null && card.relationships.trim()
       ? { legacyRelationshipNotes: card.relationships.trim() }
@@ -76,6 +78,8 @@ export function characterCardFromRosterEntry(entry: CharacterRosterEntry): Chara
     relationships: entry.relationships.length > 0 ? JSON.stringify(entry.relationships) : entry.legacyRelationshipNotes ?? '',
     arc: entry.arc,
     notes: entry.notes,
+    ...(entry.dossierMarkdown ? { dossierMarkdown: entry.dossierMarkdown } : {}),
+    ...(entry.importance ? { importance: entry.importance } : {}),
     ...(entry.currentState ? { currentState: entry.currentState } : {}),
   }
 }

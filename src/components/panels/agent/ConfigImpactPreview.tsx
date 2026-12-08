@@ -20,8 +20,8 @@ import {
 } from './DomainProposalDiff'
 
 const STORY_FACT_FIELDS = new Set([
-  'genre', 'subGenre', 'totalChapters', 'plotStructure', 'narrativePOV', 'coreOutline',
-  'worldSetting', 'goldenFinger', 'protagonistProfile', 'globalGuidance',
+  'projectName', 'genre', 'subGenre', 'totalChapters', 'plotStructure', 'narrativePOV', 'coreOutline',
+  'worldSetting', 'goldenFinger', 'protagonistProfile', 'supportingCharacters', 'globalGuidance',
 ])
 
 interface ImpactBlueprint {

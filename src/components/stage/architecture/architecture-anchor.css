@@ -1,0 +1,141 @@
+/* ================= 内嵌作者灵感/铁律锚点 ================= */
+.arch-section .arch-anchor {
+  margin: 0 20px 18px 72px;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  box-sizing: border-box;
+}
+
+.arch-section .arch-anchor-bar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  min-height: 24px;
+}
+
+.arch-section .arch-anchor-toggle {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font: 500 var(--fs-13)/1.4 var(--font-ui);
+  cursor: pointer;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.arch-section .arch-anchor-toggle svg {
+  flex: none;
+}
+
+.arch-section .arch-anchor-toggle:hover {
+  color: var(--ink);
+}
+
+.arch-section .arch-anchor-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.arch-section .arch-anchor-meta {
+  flex: none;
+  color: var(--ink-3);
+  font: 400 var(--fs-12)/1.4 var(--font-ui);
+  white-space: nowrap;
+}
+
+.arch-section .arch-anchor-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--rule);
+}
+
+.arch-section .arch-anchor-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  width: 100%;
+  min-width: 0;
+}
+
+.arch-section .arch-anchor-field-head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  width: 100%;
+  min-width: 0;
+}
+
+.arch-section .arch-anchor-field-label {
+  font: 500 var(--fs-12)/1.4 var(--font-ui);
+  color: var(--ink-2);
+  flex: 0 1 auto;
+}
+
+.arch-section .arch-anchor-field-actions {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--s-1);
+  flex: none;
+}
+
+.arch-section .arch-anchor-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  field-sizing: content;
+  min-height: 76px;
+  max-height: 460px;
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 var(--fs-14)/1.6 var(--font-prose);
+  resize: vertical;
+  outline: none;
+}
+
+.arch-section .arch-anchor-input:focus-visible {
+  border-color: var(--accent-line);
+  box-shadow: var(--focus-ring);
+}
+
+.arch-section .arch-anchor-input::placeholder {
+  color: var(--ink-4);
+}
+
+.arch-section .arch-anchor-field-desc {
+  margin: 0;
+  color: var(--ink-3);
+  font: 400 var(--fs-12)/1.5 var(--font-ui);
+}
+
+@container (width < 560px) {
+  .arch-section .arch-anchor {
+    margin: 0 16px 16px;
+  }
+}

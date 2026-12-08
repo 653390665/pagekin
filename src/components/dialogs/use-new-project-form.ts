@@ -28,18 +28,23 @@ export function useNewProjectForm(open: boolean, onClose: () => void) {
 
   /** 类型与目标读者留空，在设定页填写。 */
   const create = async () => {
-    if (!name.trim() || !path) return
+    if (!name.trim() || !path || creating) return
     setCreating(true)
-    const success = await createProject({
-      name: name.trim(),
-      parentGrantId: path.grantId,
-      genre: '',
-      targetAudience: '',
-      writingLanguage: locale,
-    })
-    setPath(null)
-    setCreating(false)
-    if (success) onClose()
+    try {
+      const success = await createProject({
+        name: name.trim(),
+        parentGrantId: path.grantId,
+        genre: '',
+        targetAudience: '',
+        writingLanguage: locale,
+      })
+      if (success) {
+        setPath(null)
+        onClose()
+      }
+    } finally {
+      setCreating(false)
+    }
   }
 
   return { name, setName, path, selectFolder, creating, canCreate: !creating && Boolean(name.trim()) && path !== null, create }

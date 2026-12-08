@@ -19,6 +19,10 @@ function lastDirectory(kind: DialogDirectoryKind): string | undefined {
   }
 }
 
+export function lastRememberedDirectory(kind: DialogDirectoryKind): string | undefined {
+  return lastDirectory(kind)
+}
+
 function tryRememberDirectory(kind: DialogDirectoryKind, directory: string): void {
   try {
     updateGlobalConfig(config => ({

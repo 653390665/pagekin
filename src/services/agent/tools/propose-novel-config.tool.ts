@@ -1,4 +1,8 @@
 import type { NovelConfig } from '../../../shared/ipc-channels'
+import {
+  MAX_NARRATIVE_THREAD_DORMANT_THRESHOLD,
+  MIN_NARRATIVE_THREAD_DORMANT_THRESHOLD,
+} from '../../../shared/narrative-thread'
 import { useProjectStore } from '../../../stores/project-store'
 import { ipc } from '../../ipc-client'
 import { buildAgentTool, type AgentExecutionContext } from '../tool-registry'
@@ -6,11 +10,12 @@ import { agentToolText, assertAgentToolActive, requireAgentProject, agentToolErr
 import { containsHan } from '../../../i18n/app-errors'
 import { pluralEn } from '../../../shared/plural-en'
 
-const STRING_FIELDS = new Set<keyof NovelConfig>([
-  'genre', 'subGenre', 'targetAudience', 'coreOutline', 'worldSetting', 'goldenFinger',
-  'protagonistProfile', 'globalGuidance', 'writingStyle', 'referenceWorks',
+const PROJECT_NAME_FIELD = 'projectName'
+const STRING_FIELDS = new Set<string>([
+  PROJECT_NAME_FIELD, 'genre', 'subGenre', 'targetAudience', 'coreOutline', 'worldSetting', 'goldenFinger',
+  'protagonistProfile', 'supportingCharacters', 'globalGuidance', 'writingStyle', 'referenceWorks',
 ])
-const NUMBER_FIELDS = new Set<keyof NovelConfig>(['totalChapters', 'wordsPerChapter'])
+const NUMBER_FIELDS = new Set<string>(['totalChapters', 'wordsPerChapter', 'narrativeThreadDormantChapterThreshold'])
 const ENUM_FIELDS: Partial<Record<keyof NovelConfig, readonly string[]>> = {
   plotStructure: ['three_act', 'heros_journey', 'save_the_cat', 'kishotenketsu', 'multi_thread', 'freeform'],
   narrativePOV: ['third_limited', 'first_person', 'third_omniscient', 'multi_pov'],
@@ -24,7 +29,7 @@ export interface ProposalFieldDiff {
 }
 
 export type NovelConfigProposal =
-  | { valid: true; changes: Partial<NovelConfig>; diffs: ProposalFieldDiff[] }
+  | { valid: true; projectName?: string; changes: Partial<NovelConfig>; diffs: ProposalFieldDiff[] }
   | { valid: false; error: string }
 
 function plainChanges(args: Record<string, unknown>): Record<string, unknown> | undefined {
@@ -36,21 +41,45 @@ function plainChanges(args: Record<string, unknown>): Record<string, unknown> | 
 export function buildNovelConfigProposal(
   args: Record<string, unknown>,
   current: NovelConfig,
-  context?: AgentExecutionContext,
+  contextOrName?: AgentExecutionContext | string,
+  maybeContext?: AgentExecutionContext,
 ): NovelConfigProposal {
+  const currentProjectName = typeof contextOrName === 'string'
+    ? contextOrName
+    : useProjectStore.getState().currentProject?.name
+  const context = typeof contextOrName === 'string' ? maybeContext : contextOrName
   const candidate = plainChanges(args)
   if (!candidate || Object.keys(candidate).length === 0) return { valid: false, error: agentToolText(context, '缺少小说配置变更字段', 'No novel configuration changes were provided') }
+  const normalizedAll: Record<string, unknown> = {}
   const changes: Record<string, unknown> = {}
+  let projectName: string | undefined
   for (const [field, proposed] of Object.entries(candidate)) {
-    const canonicalField = field === 'narrativePov' ? 'narrativePOV' : field
-    if (Object.hasOwn(changes, canonicalField)) return { valid: false, error: agentToolText(context, `字段 ${canonicalField} 重复`, `Duplicate field: ${canonicalField}`) }
+    const canonicalField = field === 'narrativePov'
+      ? 'narrativePOV'
+      : field === 'bookTitle'
+        ? PROJECT_NAME_FIELD
+        : field
+    if (Object.hasOwn(normalizedAll, canonicalField)) return { valid: false, error: agentToolText(context, `字段 ${canonicalField} 重复`, `Duplicate field: ${canonicalField}`) }
     const normalizedValue = canonicalField === 'writingLanguage'
       ? proposed === '简体中文' ? 'zh-CN' : proposed === 'English' ? 'en-US' : proposed
       : proposed
-    if (STRING_FIELDS.has(canonicalField as keyof NovelConfig)) {
+    if (STRING_FIELDS.has(canonicalField)) {
       if (typeof normalizedValue !== 'string') return { valid: false, error: agentToolText(context, `字段 ${field} 必须是文本`, `Field ${field} must be text`) }
-    } else if (NUMBER_FIELDS.has(canonicalField as keyof NovelConfig)) {
+      if (canonicalField === PROJECT_NAME_FIELD) {
+        const trimmed = normalizedValue.trim()
+        if (!trimmed) return { valid: false, error: agentToolText(context, '书名不能为空', 'Book title cannot be empty') }
+        projectName = trimmed
+        normalizedAll[canonicalField] = trimmed
+        continue
+      }
+    } else if (NUMBER_FIELDS.has(canonicalField)) {
       if (!Number.isSafeInteger(normalizedValue) || (normalizedValue as number) <= 0) return { valid: false, error: agentToolText(context, `字段 ${field} 必须是正整数`, `Field ${field} must be a positive integer`) }
+      if (
+        canonicalField === 'narrativeThreadDormantChapterThreshold'
+        && ((normalizedValue as number) < MIN_NARRATIVE_THREAD_DORMANT_THRESHOLD || (normalizedValue as number) > MAX_NARRATIVE_THREAD_DORMANT_THRESHOLD)
+      ) {
+        return { valid: false, error: agentToolText(context, `伏笔沉寂提醒需在 ${MIN_NARRATIVE_THREAD_DORMANT_THRESHOLD}–${MAX_NARRATIVE_THREAD_DORMANT_THRESHOLD} 章之间`, `Dormant thread threshold must be between ${MIN_NARRATIVE_THREAD_DORMANT_THRESHOLD} and ${MAX_NARRATIVE_THREAD_DORMANT_THRESHOLD} chapters`) }
+      }
     } else if (canonicalField in ENUM_FIELDS) {
       const allowedValues = ENUM_FIELDS[canonicalField as keyof NovelConfig] ?? []
       if (typeof normalizedValue !== 'string' || !allowedValues.includes(normalizedValue)) {
@@ -59,14 +88,16 @@ export function buildNovelConfigProposal(
     } else {
       return { valid: false, error: agentToolText(context, `未知小说配置字段：${field}`, `Unknown novel configuration field: ${field}`) }
     }
+    normalizedAll[canonicalField] = normalizedValue
     changes[canonicalField] = normalizedValue
   }
   return {
     valid: true,
+    ...(projectName !== undefined ? { projectName } : {}),
     changes: changes as Partial<NovelConfig>,
-    diffs: Object.entries(changes).map(([field, proposed]) => ({
+    diffs: Object.entries(normalizedAll).map(([field, proposed]) => ({
       field,
-      current: current[field as keyof NovelConfig],
+      current: field === PROJECT_NAME_FIELD ? (currentProjectName ?? '') : current[field as keyof NovelConfig],
       proposed,
     })),
   }
@@ -74,16 +105,16 @@ export function buildNovelConfigProposal(
 
 export const proposeNovelConfigTool = buildAgentTool({
   name: 'propose_novel_config',
-  description: '提出小说配置字段变更。应用会展示当前值、建议值与一次性影响预览，必须由用户批准后才写入。可选 blueprint_changes 只提供未写章节的字段差异候选；用户选择后仍会逐项再次确认。',
-  descriptionEn: 'Propose changes to the novel configuration. The app shows a diff and impact preview, then writes only after user approval. Optional blueprint_changes remain separately confirmed.',
+  description: '提出小说基础宪章与配置字段变更。应用会展示当前值、建议值与一次性影响预览，必须由用户批准后才写入。可选 blueprint_changes 只提供未写章节的字段差异候选；用户选择后仍会逐项再次确认。',
+  descriptionEn: 'Propose changes to the novel charter and configuration. The app shows a diff and impact preview, then writes only after user approval. Optional blueprint_changes remain separately confirmed.',
   source: 'builtin',
   inputSchema: {
     type: 'object',
     properties: {
       changes: {
         type: 'object',
-        description: '允许字段：genre、subGenre、targetAudience、totalChapters、wordsPerChapter、plotStructure、narrativePOV、writingLanguage、coreOutline、worldSetting、goldenFinger、protagonistProfile、globalGuidance、writingStyle、referenceWorks。枚举值：writingLanguage=zh-CN|en-US；plotStructure=three_act|heros_journey|save_the_cat|kishotenketsu|multi_thread|freeform；narrativePOV=third_limited|first_person|third_omniscient|multi_pov。',
-        descriptionEn: 'Allowed fields: genre, subGenre, targetAudience, totalChapters, wordsPerChapter, plotStructure, narrativePOV, writingLanguage, coreOutline, worldSetting, goldenFinger, protagonistProfile, globalGuidance, writingStyle, referenceWorks. Canonical enum values: writingLanguage=zh-CN|en-US; plotStructure=three_act|heros_journey|save_the_cat|kishotenketsu|multi_thread|freeform; narrativePOV=third_limited|first_person|third_omniscient|multi_pov.',
+        description: '允许字段：projectName（或别名 bookTitle）、genre、subGenre、targetAudience、totalChapters、wordsPerChapter、plotStructure、narrativePOV、writingLanguage、narrativeThreadDormantChapterThreshold、coreOutline、writingStyle、globalGuidance、referenceWorks（以及兼容字段 worldSetting、goldenFinger、protagonistProfile、supportingCharacters）。枚举值：writingLanguage=zh-CN|en-US；plotStructure=three_act|heros_journey|save_the_cat|kishotenketsu|multi_thread|freeform；narrativePOV=third_limited|first_person|third_omniscient|multi_pov。',
+        descriptionEn: 'Allowed fields: projectName (alias bookTitle), genre, subGenre, targetAudience, totalChapters, wordsPerChapter, plotStructure, narrativePOV, writingLanguage, narrativeThreadDormantChapterThreshold, coreOutline, writingStyle, globalGuidance, referenceWorks (and legacy worldSetting, goldenFinger, protagonistProfile, supportingCharacters). Canonical enum values: writingLanguage=zh-CN|en-US; plotStructure=three_act|heros_journey|save_the_cat|kishotenketsu|multi_thread|freeform; narrativePOV=third_limited|first_person|third_omniscient|multi_pov.',
       },
       blueprint_changes: {
         type: 'array',
@@ -98,7 +129,7 @@ export const proposeNovelConfigTool = buildAgentTool({
   execute: async (args, context) => {
     const { project, projectSession } = requireAgentProject(context)
     const text = (zhCN: string, enUS: string) => agentToolText(context, zhCN, enUS)
-    const proposal = buildNovelConfigProposal(args, project.novelConfig, context)
+    const proposal = buildNovelConfigProposal(args, project.novelConfig, project.name, context)
     if (!proposal.valid) return { success: false, content: '', error: proposal.error }
     const nextConfig = { ...project.novelConfig, ...proposal.changes }
     assertAgentToolActive(context)
@@ -106,11 +137,27 @@ export const proposeNovelConfigTool = buildAgentTool({
     if (context?.agentToolAction) {
       const receipt = await ipc.invokeWithProjectSession(projectSession, 'agent-generation:commit-domain-tool', { ref: context.agentToolAction })
       if (receipt.kind !== 'config') throw new Error('GENERATION_AGENT_DOMAIN_RECEIPT_MISMATCH')
-      if (receipt.current !== false) useProjectStore.getState().updateNovelConfig(receipt.changes as Partial<NovelConfig>, projectSession)
+      if (receipt.current !== false) {
+        const committed = receipt.changes as Record<string, unknown>
+        const { projectName: committedName, ...committedConfig } = committed
+        if (typeof committedName === 'string') {
+          useProjectStore.getState().publishSavedProjectName(committedName, projectSession, 'unsaved-edits')
+        }
+        if (Object.keys(committedConfig).length > 0) {
+          useProjectStore.getState().publishSavedNovelConfig(committedConfig as Partial<NovelConfig>, projectSession, 'unsaved-edits')
+        }
+      }
       return { success: true, content: text(`小说配置已更新（${Object.keys(receipt.changes).length} 个字段）`, `Novel configuration updated (${Object.keys(receipt.changes).length} ${pluralEn(Object.keys(receipt.changes).length, 'field')})`) }
     }
     const result = await ipc.invokeWithProjectSession(
-      projectSession, 'project:update-config', project.id, { novelConfig: nextConfig }, project.path,
+      projectSession,
+      'project:update-config',
+      project.id,
+      {
+        ...(proposal.projectName !== undefined ? { name: proposal.projectName } : {}),
+        novelConfig: nextConfig,
+      },
+      project.path,
     )
     if (!result.success) {
       const detail = agentToolErrorDetail(context, result.error)
@@ -122,7 +169,12 @@ export const proposeNovelConfigTool = buildAgentTool({
           : detail ?? text('小说配置写入失败', 'Could not update the novel configuration'),
       }
     }
-    useProjectStore.getState().updateNovelConfig(proposal.changes, projectSession)
+    if (proposal.projectName !== undefined) {
+      useProjectStore.getState().publishSavedProjectName(proposal.projectName, projectSession, 'unsaved-edits')
+    }
+    if (Object.keys(proposal.changes).length > 0) {
+      useProjectStore.getState().publishSavedNovelConfig(proposal.changes, projectSession, 'unsaved-edits')
+    }
     return { success: true, content: text(`小说配置已更新（${proposal.diffs.length} 个字段）`, `Novel configuration updated (${proposal.diffs.length} ${pluralEn(proposal.diffs.length, 'field')})`) }
   },
 })

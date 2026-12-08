@@ -301,7 +301,7 @@ describe('ProjectBackupPanel', () => {
 
     await act(async () => button('从本地存档恢复副本').click())
     expect(invoke).toHaveBeenCalledWith('dialog:select-project-archive')
-    expect(invoke).toHaveBeenCalledWith('dialog:select-project-restore-target', '第一部小说-恢复副本')
+    expect(invoke).toHaveBeenCalledWith('dialog:select-project-restore-target', 'book-恢复副本')
     expect(invoke).toHaveBeenCalledWith('project:archive-restore', {
       archiveGrantId: 'archive-grant', targetGrantId: 'restore-target-grant',
     })

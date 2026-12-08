@@ -67,9 +67,15 @@ export default function RendererStartup({
   // A later preference write failure must not unmount editors or discard in-memory author work.
   if (Workspace) return <>
     <Workspace />
-    {phase === 'blocked' && <div role="alert" className="fixed inset-x-0 top-10 z-50 bg-[var(--color-panel)] px-4 py-2 text-center text-[var(--color-warning-text)]">{notice}</div>}
+    {phase === 'blocked' && (
+      <div className="paper-ink pi-overlay-host" data-theme={theme}>
+        <div role="alert" className="fixed inset-x-0 top-[46px] z-50 [-webkit-app-region:no-drag] border-b border-[var(--rule-strong)] bg-[var(--surface)] px-4 py-2 text-center text-[var(--warn)]">
+          {notice}
+        </div>
+      </div>
+    )}
     {phase !== 'blocked' && !noticeDismissed && migrationNotice && (migrationNotice.legacySourceIgnored || migrationNotice.preservedUnknownCount > 0) &&
-      <div className="paper-ink pi-overlay-host" data-theme={theme}><div role="status" className="startup-migration-notice fixed inset-x-0 top-10 z-50 [-webkit-app-region:no-drag] flex items-center justify-center gap-4 border-b border-[var(--rule-strong)] bg-[var(--surface)] px-4 py-2 text-[var(--ink)]">
+      <div className="paper-ink pi-overlay-host" data-theme={theme}><div role="status" className="startup-migration-notice fixed inset-x-0 top-[46px] z-50 [-webkit-app-region:no-drag] flex items-center justify-center gap-4 border-b border-[var(--rule-strong)] bg-[var(--surface)] px-4 py-2 text-[var(--ink)]">
         <span>{migrationNotice.legacySourceIgnored ? text('旧来源已保留，后续修改需明确导入，当前不会自动回灌。', 'The legacy source is preserved. Later changes require an explicit import and will not sync automatically. ') : ''}{migrationNotice.preservedUnknownCount > 0 ? text('未导入的内容已保留在原处。', 'Content that was not imported remains in its original location.') : ''}</span>
         <Button variant="secondary" size="sm" onClick={() => {
           setNoticeDismissed(true)

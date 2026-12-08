@@ -32,6 +32,7 @@ import {
   workflowMainProcessError,
 } from '../workflow-project-session'
 import { promptLanguageText } from '../../prompt-language'
+import { publishAdoptedArchitecture } from '../import-suggestions'
 import { GenerationAttemptError, TerminalProviderFailureError } from '../../generation/generation-harness'
 import { createStructuredBatchExecutor, type StructuredBatchContract } from '../structured-batch-executor'
 import type { ChapterBlueprint } from '../directory-workflow'
@@ -501,7 +502,6 @@ export class InferGlobalSettingsCommand extends BaseWorkflowCommand<void> {
           responseFormat: { type: 'json_object' },
           purpose: repairTask.purpose,
           reasoningStage: 'planning',
-          writingSkill: true,
           ...(repairTask.promptBudget ? { promptBudget: repairTask.promptBudget } : {}),
         },
         context,
@@ -645,6 +645,12 @@ export class InferGlobalSettingsCommand extends BaseWorkflowCommand<void> {
     const authoritativeNovelConfig = { ...baseConfig, ...savedFields }
     // 反推等待期间作者在设定页改过、还没保存的字段保持作者的值。
     useProjectStore.getState().publishSavedNovelConfig(savedFields, projectSession, 'unsaved-edits')
+    publishAdoptedArchitecture(
+      commitReceipt.core,
+      new Set(['premise', 'worldbuilding', 'synopsis']),
+      projectSession,
+      context.runId,
+    )
     const unknown = promptLanguageText(writingLanguage, '未知', 'Unknown')
     const none = promptLanguageText(writingLanguage, '（无）', '(none)')
     context.data.novelConfigSummary = promptLanguageText(

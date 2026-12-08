@@ -92,8 +92,8 @@ export default function ChapterView({ tab }: { tab: EditorTab }) {
     ? `${session.projectId}:${session.leaseId}`
     : `inactive:${tab.projectKey}`
   if (!tab.projectKey || tab.chapterNumber === undefined && !tab.filePath) return null
-  if (!tab.filePath) return <ChapterPlan key={sessionKey} tab={tab} chapterNumber={tab.chapterNumber!} projectKey={tab.projectKey} />
-  return <DraftChapter key={sessionKey} tab={tab} filePath={tab.filePath} projectKey={tab.projectKey} />
+  if (!tab.filePath) return <ChapterPlan key={`${sessionKey}:${tab.id}`} tab={tab} chapterNumber={tab.chapterNumber!} projectKey={tab.projectKey} />
+  return <DraftChapter key={`${sessionKey}:${tab.id}`} tab={tab} filePath={tab.filePath} projectKey={tab.projectKey} />
 }
 
 function DraftChapter({ tab, filePath, projectKey }: { tab: EditorTab; filePath: string; projectKey: string }) {
@@ -189,7 +189,7 @@ function DraftChapter({ tab, filePath, projectKey }: { tab: EditorTab; filePath:
           )}
           {draft.meta && stage && chapterNumber !== undefined && reviewReady && (
             <ChapterActions
-              key={review.sessionKey}
+              key={`${filePath}:${review.sessionKey}`}
               sheetSlot={sheetSlot}
               tab={tab}
               stage={stage}
@@ -215,6 +215,8 @@ function DraftChapter({ tab, filePath, projectKey }: { tab: EditorTab; filePath:
           {!draft.mergeData && (
             <div className="stage-ch-prose" data-readonly={!editable || undefined}>
               <CodeMirrorEditor
+                key={tab.id}
+                stateCacheKey={tab.id}
                 mode="prose"
                 fitContent
                 stickyTopInset={stickyActionsHeight}

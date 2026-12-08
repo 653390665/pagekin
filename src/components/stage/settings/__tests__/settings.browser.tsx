@@ -121,13 +121,13 @@ describe('设置页', () => {
     expect(heading()).toBe('关于与更新')
   })
 
-  it('AI 模型与检索模型标为必需，没配默认模型时导航和页头都标「未配置」', async () => {
+  it('AI 模型标为必需、没配默认模型时标「未配置」；检索模型为可选配置，不标必需或未配置', async () => {
     await mount()
     const mark = (name: string) => [...host!.querySelectorAll('.stage-set-link')]
       .find(link => link.querySelector('.stage-set-link-name')?.textContent === name)
       ?.querySelector('.stage-set-required')?.textContent ?? null
     expect(mark('AI 模型')).toBe('必需')
-    expect(mark('检索模型')).toBe('未配置')
+    expect(mark('检索模型')).toBeNull()
     expect(mark('外观')).toBeNull()
     expect(host!.querySelector('.stage-set-head .stage-set-required')?.textContent).toBe('必需')
 
@@ -136,7 +136,7 @@ describe('设置页', () => {
     expect(host!.querySelector('.stage-set-head .stage-set-required')?.textContent).toBe('未配置')
 
     await act(async () => useLLMStore.setState({ defaultModelId: 'flash', defaultEmbeddingModelId: 'local' }))
-    expect(mark('检索模型')).toBe('必需')
+    expect(mark('检索模型')).toBeNull()
   })
 
   it('检索模型页带当前作品的检索索引检查与重建', async () => {

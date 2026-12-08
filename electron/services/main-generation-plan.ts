@@ -62,16 +62,27 @@ function planningRange(from: unknown, to: unknown): { from: number; to: number }
 
 function architectureIntent(value: unknown): ArchitecturePlanningIntent {
   const record = planningRecord(value)
-  const order = ['premise', 'characters', 'worldbuilding'] as const
+  const orderNew = ['premise', 'worldbuilding', 'characters'] as const
+  const orderLegacy = ['premise', 'characters', 'worldbuilding'] as const
   const steps = record.priorSteps
-  if (record.version !== 'architecture-action-v1' || !Array.isArray(steps)
-    || !isDeepStrictEqual(steps, order.filter(step => steps.includes(step))))
+  const matchesNew = Array.isArray(steps) && isDeepStrictEqual(steps, orderNew.filter(step => steps.includes(step)))
+  const matchesLegacy = Array.isArray(steps) && isDeepStrictEqual(steps, orderLegacy.filter(step => steps.includes(step)))
+  if (record.version !== 'architecture-action-v1' || (!matchesNew && !matchesLegacy))
     throw new Error('GENERATION_PLANNING_INTENT_INVALID')
+  const outlineMode = record.outlineMode === 'macro-volume' || record.outlineMode === 'chapter-batch' ? record.outlineMode : undefined
+  if (record.outlineMode !== undefined && !outlineMode) throw new Error('GENERATION_PLANNING_INTENT_INVALID')
   const range = record.synopsisRange === null ? null : planningRecord(record.synopsisRange)
-  const intent = { version: 'architecture-action-v1' as const,
-    priorSteps: order.filter(step => steps.includes(step)),
-    synopsisRange: range === null ? null : planningRange(range.from, range.to) }
-  if (!isDeepStrictEqual(value, intent) || !intent.priorSteps.length && !intent.synopsisRange) throw new Error('GENERATION_PLANNING_INTENT_INVALID')
+  const canonicalSteps = (matchesNew ? orderNew : orderLegacy).filter(step => steps.includes(step))
+  const intent: ArchitecturePlanningIntent = {
+    version: 'architecture-action-v1' as const,
+    priorSteps: canonicalSteps,
+    synopsisRange: range === null ? null : planningRange(range.from, range.to),
+    ...(outlineMode ? { outlineMode } : {}),
+  }
+  if (!isDeepStrictEqual(value, intent) || (!intent.priorSteps.length && !intent.synopsisRange && intent.outlineMode !== 'macro-volume'))
+    throw new Error('GENERATION_PLANNING_INTENT_INVALID')
+  if (intent.outlineMode === 'macro-volume' && intent.synopsisRange !== null)
+    throw new Error('GENERATION_PLANNING_INTENT_INVALID')
   return Object.freeze({ ...intent, priorSteps: Object.freeze(intent.priorSteps) })
 }
 
@@ -97,11 +108,13 @@ export function planningGenerationScope(selection: Pick<BeginGenerationRequest, 
   const intent = architectureIntent(provided ?? { version: 'architecture-action-v1',
     priorSteps: step === 'synopsis' ? [] : [step],
     synopsisRange: step === 'synopsis' ? { from: 1, to: Math.min(Number(config?.totalChapters), DEFAULT_PLANNING_ACTION_CHAPTERS) } : null })
-  if (step === 'synopsis' ? !intent.synopsisRange : !intent.priorSteps.includes(step)) throw new Error('GENERATION_PLANNING_OPERATION_NOT_SELECTED')
+  const macroSynopsis = step === 'synopsis' && intent.outlineMode === 'macro-volume' && intent.synopsisRange === null
+  if (step === 'synopsis' ? (!intent.synopsisRange && !macroSynopsis) : !intent.priorSteps.includes(step)) throw new Error('GENERATION_PLANNING_OPERATION_NOT_SELECTED')
   if (intent.synopsisRange) {
     planningRange(intent.synopsisRange.to, config?.totalChapters)
     assertPlanningActionRange(intent.synopsisRange)
   }
+  if (macroSynopsis) return Object.freeze({ kind: 'architecture', intent, outlineProtocol: 'macro-volume-v1' as const })
   return Object.freeze({ kind: 'architecture', intent, outlineProtocol: PLOT_OUTLINE_PROTOCOL, outlineContent: PLOT_OUTLINE_CONTENT })
 }
 
@@ -125,7 +138,7 @@ function characterStepRequestBound(characters: number): number {
 
 function architectureRequestBound(intent: ArchitecturePlanningIntent, characters: number): number {
   return intent.priorSteps.reduce((sum, step) => sum + (step === 'premise' ? 1 : step === 'worldbuilding' ? 2 : characterStepRequestBound(characters)), 0)
-    + (intent.synopsisRange ? 2 * (intent.synopsisRange.to - intent.synopsisRange.from + 1) : 0)
+    + (intent.synopsisRange ? 2 * (intent.synopsisRange.to - intent.synopsisRange.from + 1) : intent.outlineMode === 'macro-volume' ? 2 : 0)
 }
 
 /**
@@ -173,7 +186,7 @@ export function readMainGenerationPolicy(value: unknown): MainGenerationPolicy {
   let planning: PlanningGenerationScope | undefined
   if (!scope) {
     if (record.version === 's07-planning-v1') throw new Error('GENERATION_POLICY_UNSUPPORTED')
-  } else if (scope.kind === 'architecture' && scope.outlineProtocol === 'legacy-range-v1') {
+  } else if (scope.kind === 'architecture' && (scope.outlineProtocol === 'legacy-range-v1' || scope.outlineProtocol === 'macro-volume-v1')) {
     planning = { kind: 'architecture', intent: architectureIntent(scope.intent), outlineProtocol: scope.outlineProtocol }
   } else if (scope.kind === 'architecture' && scope.outlineProtocol === PLOT_OUTLINE_PROTOCOL && isDeepStrictEqual(scope.outlineContent, PLOT_OUTLINE_CONTENT)) {
     planning = { kind: 'architecture', intent: architectureIntent(scope.intent), outlineProtocol: PLOT_OUTLINE_PROTOCOL, outlineContent: PLOT_OUTLINE_CONTENT }

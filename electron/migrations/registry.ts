@@ -17,9 +17,11 @@ export const MIGRATION_LANE = Object.freeze([
   Object.freeze({ id: 'M11', from: 11, to: 12, owner: 'review-proof-v2' }),
   Object.freeze({ id: 'M12', from: 12, to: 13, owner: 'book-synopsis' }),
   Object.freeze({ id: 'M13', from: 13, to: 14, owner: 'supporting-characters' }),
+  Object.freeze({ id: 'M14', from: 14, to: 15, owner: 'volumes-and-charter' }),
+  Object.freeze({ id: 'M15', from: 15, to: 16, owner: 'character-dossier' }),
 ] as const)
 
-export const LATEST_SCHEMA_VERSION = 14
+export const LATEST_SCHEMA_VERSION = 16
 export type { MigrationId } from '../../src/shared/project-storage'
 
 /** This adapter is supplied for an already authorized, exclusive staging DB by S04.

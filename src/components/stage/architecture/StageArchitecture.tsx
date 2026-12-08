@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRight, Ellipsis, Sparkles } from 'lucide-react'
+import { ArrowRight, Ellipsis, FileUp, Sparkles } from 'lucide-react'
 import { ARCH_STEP_NAMES, type ArchStepKey } from '../../../services/architecture-step-selection'
 import { useCharacterStore } from '../../../stores/character-store'
 import { useLocaleStore } from '../../../stores/locale-store'
@@ -9,6 +9,7 @@ import { useProjectStore } from '../../../stores/project-store'
 import { clearArchSection } from '../../editor/clear-arch-section'
 import { ARCH_FILES, useArchitectureOverview } from '../../editor/use-architecture-overview'
 import type { ProjectSessionContext } from '../../../shared/ipc-channels'
+import { sameProjectPathKey } from '../../../shared/project-session-context'
 import { captureProjectSession, isProjectSessionCurrent, isProjectSessionPath } from '../../project-session-gate'
 import { Button } from '../../ui/Button'
 import { DangerConfirm } from '../../ui/DangerConfirm'
@@ -17,13 +18,18 @@ import { toast } from '../../ui/Toast'
 import { refreshStageWork } from '../use-stage-work'
 import ArchitectureGenerateDialog from './ArchitectureGenerateDialog'
 import ArchitectureSection from './ArchitectureSection'
+import { SettingMaterialImportDialog } from './SettingMaterialImportDialog'
+import { ActiveSkillsStatusBar } from '../setup/ActiveSkillsStatusBar'
+import { FieldGenerationConfirmDialogs } from '../setup/SetupFieldControls'
+import { useFieldGenerationConfirm } from '../setup/use-field-generation-confirm'
+import { useNovelConfigForm } from '../../editor/use-novel-config-form'
 import { excerpt, mainAction, sectionBadge, SECTION_ORDER } from './architecture-sections'
 
 /** 角色名单一节的摘要。角色卡在打开作品后单独载入（角色多时要几百毫秒），载完之前只这一节写「正在读取」，其余三节照常可用。 */
 function useCastSummary(projectKey: string): { summary: string; loading: boolean; count: number } {
   const text = useLocaleStore(s => s.text)
   const characters = useCharacterStore(s => s.characters)
-  const loaded = useCharacterStore(s => s.dataProjectKey === projectKey && s.loadingProjectKey === null)
+  const loaded = useCharacterStore(s => sameProjectPathKey(s.dataProjectKey, projectKey) && s.loadingProjectKey === null)
   const error = useCharacterStore(s => s.lastError)
   if (!loaded) return { summary: text('正在读取角色名单…', 'Loading the cast…'), loading: true, count: 0 }
   if (error) return { summary: text(`角色名单读取失败：${error}`, 'Could not load the cast.'), loading: false, count: 0 }
@@ -40,12 +46,17 @@ function useCastSummary(projectKey: string): { summary: string; loading: boolean
 const openCast = (text: (zh: string, en: string) => string) => openBuiltinEditor('character-editor', text('角色名单', 'Cast'), 'character')
 
 /**
- * 架构阶段：故事前提、角色名单、世界观、情节大纲四节。编辑一节打开它的文档标签，角色名单打开名单页；
+ * 架构阶段：故事前提、世界观、角色名单、情节大纲四节。编辑一节打开它的文档标签，角色名单打开名单页；
  * 数据与操作来自 useArchitectureOverview。
  */
 export default function StageArchitecture({ projectKey }: { projectKey: string }) {
   const text = useLocaleStore(s => s.text)
   const overview = useArchitectureOverview(projectKey)
+  const anchorForm = useNovelConfigForm(projectKey)
+  const { requestGenerate: requestAnchorGenerate, dialogProps: anchorDialogProps } = useFieldGenerationConfirm(
+    anchorForm,
+    anchorForm.config,
+  )
   const badges = Object.fromEntries(SECTION_ORDER.map(key => [key, sectionBadge(key, overview)])) as Record<ArchStepKey, ReturnType<typeof sectionBadge>>
   /** 页头计数与主按钮只数已确认的节（徽标「已确认」）：部分完成、不完整、待处理都不算。 */
   const filled = overview.loading ? null : SECTION_ORDER.filter(key => overview.confirmed[key]).length
@@ -54,6 +65,7 @@ export default function StageArchitecture({ projectKey }: { projectKey: string }
   const castCount = cast.count
   /** 清空确认打开时冻结的会话：确认时作品已换就什么也不写。 */
   const [clearing, setClearing] = useState<{ key: ArchStepKey; session: ProjectSessionContext } | null>(null)
+  const [importOpen, setImportOpen] = useState(false)
 
   const total = SECTION_ORDER.length
   const action = mainAction(filled ?? 0, total)
@@ -101,7 +113,7 @@ export default function StageArchitecture({ projectKey }: { projectKey: string }
           <div className="arch-heading">
             <p className="arch-eyebrow">{text('架构', 'Architecture')}{filled !== null && <span className="arch-progress"> · {text(`${filled} / ${total} 已确认`, `${filled} / ${total} confirmed`)}</span>}</p>
             <h1 className="arch-title">{text('故事的骨架', 'The bones of the story')}</h1>
-            <p className="arch-lede">{text('前提、角色、世界观和情节大纲。四节都确认后，就可以逐章规划蓝图。', 'Premise, cast, world and outline. Once all four are confirmed, plan the chapters in the blueprint.')}</p>
+            <p className="arch-lede">{text('前提、世界观、角色和情节大纲。四节都确认后，就可以逐章规划蓝图。', 'Premise, world, cast and outline. Once all four are confirmed, plan the chapters in the blueprint.')}</p>
           </div>
           <div className="arch-header-actions">
             <Menu
@@ -110,9 +122,14 @@ export default function StageArchitecture({ projectKey }: { projectKey: string }
               align="end"
               groups={[{ id: 'page', items: [
                 { id: 'refresh', label: text('刷新状态', 'Refresh status'), onSelect: reload },
+                { id: 'import-settings', label: text('导入设定资料…', 'Import setting materials…'), onSelect: () => setImportOpen(true) },
                 ...(action === 'next' ? [{ id: 'generate', label: text('AI 生成架构…', 'Generate with AI…'), onSelect: () => overview.openGenerateDialog() }] : []),
               ] }]}
             />
+            <Button variant="secondary" onClick={() => setImportOpen(true)}>
+              <FileUp size={14} aria-hidden />
+              {text('导入设定资料', 'Import settings')}
+            </Button>
             {action === 'next'
               ? (
                 <Button variant="primary" onClick={() => navigate({ kind: 'stage', stage: 'blueprint' })}>
@@ -133,15 +150,22 @@ export default function StageArchitecture({ projectKey }: { projectKey: string }
           </div>
         </header>
 
+        <div className="mb-3">
+          <ActiveSkillsStatusBar />
+        </div>
+
         <div className="arch-sections">
           {SECTION_ORDER.map(key => (
             <ArchitectureSection
               key={key}
               sectionKey={key}
+              projectKey={projectKey}
               overview={overview}
               badge={badges[key]}
               summary={summary(key)}
               rosterCount={castCount}
+              anchorForm={anchorForm}
+              onRequestAnchorGenerate={requestAnchorGenerate}
               onEdit={() => editSection(key)}
               onGenerate={() => overview.openGenerateDialog([key])}
               onClear={() => {
@@ -156,6 +180,13 @@ export default function StageArchitecture({ projectKey }: { projectKey: string }
       </div>
 
       <ArchitectureGenerateDialog {...overview.generateDialog} />
+      <SettingMaterialImportDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        projectKey={projectKey}
+        initialMode="promote"
+        onCompleted={reload}
+      />
       <DangerConfirm
         open={clearing !== null}
         onOpenChange={open => { if (!open) setClearing(null) }}
@@ -166,6 +197,7 @@ export default function StageArchitecture({ projectKey }: { projectKey: string }
         cancelLabel={text('取消', 'Cancel')}
         onConfirm={() => { void confirmClear() }}
       />
+      <FieldGenerationConfirmDialogs {...anchorDialogProps} />
     </div>
   )
 }

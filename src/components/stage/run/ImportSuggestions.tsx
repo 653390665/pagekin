@@ -25,11 +25,11 @@ const FIELD_NAMES: Record<ImportFillField, Pair> = {
   goldenFinger: ['金手指', 'Core hook'],
   globalGuidance: ['全局写作要求', 'Global guidance'],
   coreOutline: ['核心大纲', 'Core outline'],
-  worldSetting: ['世界观（设定）', 'World (setup)'],
+  worldSetting: ['世界观 · 底稿', 'Worldbuilding · Draft'],
   protagonistProfile: ['主角人设', 'Protagonist'],
   supportingCharacters: ['配角与人设补充', 'Supporting cast'],
   premise: ['故事前提', 'Premise'],
-  worldbuilding: ['世界观（架构）', 'World (architecture)'],
+  worldbuilding: ['世界观 · 完整版', 'Worldbuilding · Full'],
   synopsis: ['情节大纲', 'Plot outline'],
   writingStyle: ['文风', 'Writing style'],
 }

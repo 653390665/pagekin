@@ -58,6 +58,7 @@ export interface ArchitectureWorkflowParams {
   stepGuidance?: Record<string, string>
   /** 情节大纲本次生成范围 [from..to]（缺省 = 第 1 章到全书）。 */
   synopsisRange?: { from: number; to: number } | null
+  outlineMode?: 'macro-volume' | 'chapter-batch'
   /** 从上次输出长度中断的检查点续写情节大纲（工作流只包含 synopsis 一步）。 */
   resumeSynopsis?: boolean
   /** 从上次输出长度中断的候选续写世界观（工作流只包含 worldbuilding 一步）。 */
@@ -94,7 +95,7 @@ export function createArchitectureWorkflow(
     ? ['synopsis' as const]
     : resumingWorldBuilding
       ? ['worldbuilding' as const]
-      : [...(params.selectedSteps ?? ['premise', 'characters', 'worldbuilding', 'synopsis'])]
+      : [...(params.selectedSteps ?? ['premise', 'worldbuilding', 'characters', 'synopsis'])]
   const expectedProjectPath = params.projectPath
   const project = useProjectStore.getState().currentProject
   const currentProjectSession = projectSessionContextFromProject(project)
@@ -108,14 +109,17 @@ export function createArchitectureWorkflow(
   }
   // 工厂在捕获配置快照的同一时刻绑定 lease，防止同路径重新打开后复用旧快照。
   const projectSession = Object.freeze({ ...params.projectSession })
-  const synopsisRange = sel.includes('synopsis')
+  const hasExplicitSynopsisRange = Boolean(params.synopsisRange)
+  const useMacroVolume = params.outlineMode === 'macro-volume' || (params.outlineMode !== 'chapter-batch' && !hasExplicitSynopsisRange && !resumingSynopsis)
+  const synopsisRange = sel.includes('synopsis') && !useMacroVolume
     ? Object.freeze({ ...(params.synopsisRange ?? { from: 1, to: Math.min(project.novelConfig.totalChapters, DEFAULT_PLANNING_ACTION_CHAPTERS) }) }) : null
   if (synopsisRange && !resumingSynopsis) assertPlanningActionRange(synopsisRange)
   const targetUnits = parsePlanningTargetUnits(params.targetUnits)
   const planningIntent: ArchitecturePlanningIntent | undefined = resumingSynopsis || resumingWorldBuilding ? undefined : Object.freeze({
     version: 'architecture-action-v1',
-    priorSteps: Object.freeze((['premise', 'characters', 'worldbuilding'] as const).filter(step => sel.includes(step))),
+    priorSteps: Object.freeze((['premise', 'worldbuilding', 'characters'] as const).filter(step => sel.includes(step))),
     synopsisRange,
+    ...(sel.includes('synopsis') && !synopsisRange ? { outlineMode: 'macro-volume' as const } : {}),
   })
   const projectSnapshot: ArchitectureProjectSnapshot = Object.freeze({
     targetUnits,
@@ -157,16 +161,6 @@ export function createArchitectureWorkflow(
       },
     },
     {
-      name: text(...ARCH_STEP_NAMES.characters),
-      key: 'characters',
-      description: stepDesc('characters', '构建核心角色关系网与角色弧光', 'Build core character relationships and arcs'),
-      executor: async (step: unknown, context: WorkflowContext, callbacks: StepCallbacks) => {
-        context.data.stepGuidance = guidance
-        const { GenerateCharactersCommand } = await import('./commands/architecture.command')
-        return new GenerateCharactersCommand(projectSnapshot).execute({ step, context, callbacks })
-      },
-    },
-    {
       name: text('世界观', 'World building'),
       key: 'worldbuilding',
       description: resumingWorldBuilding
@@ -179,6 +173,16 @@ export function createArchitectureWorkflow(
           resumeWorldBuilding: params.resumeWorldBuilding,
           ...(resumingWorldBuilding ? { resumeHandle: await recoveryHandle(context, 'worldbuilding') } : {}),
         }).execute({ step, context, callbacks })
+      },
+    },
+    {
+      name: text(...ARCH_STEP_NAMES.characters),
+      key: 'characters',
+      description: stepDesc('characters', '构建核心角色关系网与角色弧光', 'Build core character relationships and arcs'),
+      executor: async (step: unknown, context: WorkflowContext, callbacks: StepCallbacks) => {
+        context.data.stepGuidance = guidance
+        const { GenerateCharactersCommand } = await import('./commands/architecture.command')
+        return new GenerateCharactersCommand(projectSnapshot, undefined, { autoAdopt: true }).execute({ step, context, callbacks })
       },
     },
     {
@@ -195,21 +199,13 @@ export function createArchitectureWorkflow(
           restartHandle: params.restartFrom,
           ...(resumingSynopsis ? { resumeHandle: await recoveryHandle(context, 'synopsis') } : {}),
           synopsisRange,
+          outlineMode: useMacroVolume ? 'macro-volume' : 'chapter-batch',
         }).execute({ step, context, callbacks })
       },
     },
   ]
 
-  const finalSteps = allSteps.filter(s => sel.includes(s.key as never)).flatMap(step => step.key === 'characters'
-    ? [step, {
-      name: text('确认采用角色提议', 'Confirm character adoption'), key: 'adopt-characters',
-      description: text('按预览采用明确身份，未明确的候选继续保留', 'Adopt clear identities from the preview and keep unresolved candidates'),
-      requiresConfirmation: true,
-      executor: async (step: unknown, context: WorkflowContext, callbacks: StepCallbacks) => {
-        const { AdoptGeneratedCharactersCommand } = await import('./commands/architecture.command')
-        return new AdoptGeneratedCharactersCommand().execute({ step, context, callbacks })
-      },
-    }] : [step])
+  const finalSteps = allSteps.filter(s => sel.includes(s.key as never))
 
   return {
     type: 'architecture_generation',

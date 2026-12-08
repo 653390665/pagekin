@@ -30,6 +30,9 @@ export interface CharacterProfilesRead {
    * 拼写错误把作者写的人设整段丢掉。
    */
   rosterNames: readonly string[]
+  /** 全部未退休角色卡的备注与档案正文，供必现标签收集使用。 */
+  characterNotes?: readonly string[]
+  characterDossiers?: readonly string[]
 }
 
 async function readCharacterTimeline(
@@ -49,7 +52,8 @@ async function readCharacterTimeline(
       currentNames: new Map(entries.flatMap(card => card.characterId ? [[card.characterId, card.name] as const] : [])),
       language,
     })
-  } catch {
+  } catch (error) {
+    console.warn('[character-timeline] 读取人物时间线失败:', error)
     return null
   }
 }
@@ -112,7 +116,9 @@ export async function readCharacterProfiles(
     let timelineUnits = 0
     for (const card of selected) {
       const timelineLines = card.characterId ? timeline[card.characterId] : undefined
+      const dossier = card.dossierMarkdown?.trim()
       const facts = [
+        card.importance && `importance: ${card.importance}`,
         card.gender && `gender: ${card.gender}`,
         card.age && `age: ${card.age}`,
         card.appearance && `appearance: ${card.appearance}`,
@@ -122,6 +128,7 @@ export async function readCharacterProfiles(
         card.motivation && `motivation: ${card.motivation}`,
         card.arc && `arc: ${card.arc}`,
         card.notes && `notes: ${card.notes}`,
+        dossier && `dossierMarkdown: ${dossier}`,
       ].filter(Boolean)
       if (!timelineLines) for (const relationship of card.relationships ?? []) {
         const target = relationship.target?.trim()
@@ -153,6 +160,8 @@ export async function readCharacterProfiles(
       timeline, timelineUnits, timelineUnavailable: read === null, rosterRevision: roster.revision,
       // 全部角色名（不只本章选中的），供「自由文本 vs 角色卡」仲裁用
       rosterNames: roster.entries.map(entry => entry.name).filter(Boolean),
+      characterNotes: roster.entries.map(entry => entry.notes?.trim() ?? '').filter(Boolean),
+      characterDossiers: roster.entries.map(entry => entry.dossierMarkdown?.trim() ?? '').filter(Boolean),
     }
   } catch {
     return unavailable(promptLanguageText(
@@ -176,7 +185,8 @@ export async function listRelevantNarrativeThreads(
       { chapterNumber: chapter.chapterNumber, title: chapter.title, keyEvents: chapter.keyEvents, characters: [...chapter.characters] },
       projectPath,
     )
-  } catch {
+  } catch (error) {
+    console.warn('[character-timeline] 读取人物时间线失败:', error)
     return null
   }
 }

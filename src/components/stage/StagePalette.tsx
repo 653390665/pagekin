@@ -76,33 +76,42 @@ function PaletteBody({ mode, items, onClose }: { mode: PaletteMode; items: reado
       </div>
       <div className="stage-palette-list" id={listId} role="listbox" aria-label={text('结果', 'Results')}>
         {results.length === 0 && <p className="stage-palette-empty">{text('没有找到匹配的内容', 'No matches')}</p>}
-        {groups.map(group => {
-          const groupItems = results.filter(item => item.group === group)
-          if (groupItems.length === 0) return null
-          return (
-            <div key={group} role="group" aria-label={text(...GROUP_LABELS[group])} className="stage-palette-group">
-              {mode !== 'chapters' && <div className="stage-palette-group-label" aria-hidden="true">{text(...GROUP_LABELS[group])}</div>}
-              {groupItems.map(item => {
-                const position = results.indexOf(item)
-                return (
-                  <div
-                    key={item.id}
-                    id={optionId(position)}
-                    role="option"
-                    aria-selected={position === current}
-                    className="stage-palette-option"
-                    onPointerMove={() => setActive(position)}
-                    onClick={() => choose(item)}
-                  >
-                    <span className="stage-palette-no" aria-hidden={item.chapter === undefined}>{item.chapter ?? ''}</span>
-                    <span className="stage-palette-label">{item.label}</span>
-                    {item.meta && <span className="stage-palette-meta">{item.meta}</span>}
-                  </div>
-                )
-              })}
-            </div>
-          )
-        })}
+        {(() => {
+          const indexByItem = new Map(results.map((item, idx) => [item, idx]))
+          const byGroup = new Map<typeof groups[number], typeof results>()
+          for (const item of results) {
+            const list = byGroup.get(item.group as typeof groups[number])
+            if (list) list.push(item)
+            else byGroup.set(item.group as typeof groups[number], [item])
+          }
+          return groups.map(group => {
+            const groupItems = byGroup.get(group)
+            if (!groupItems?.length) return null
+            return (
+              <div key={group} role="group" aria-label={text(...GROUP_LABELS[group])} className="stage-palette-group">
+                {mode !== 'chapters' && <div className="stage-palette-group-label" aria-hidden="true">{text(...GROUP_LABELS[group])}</div>}
+                {groupItems.map(item => {
+                  const position = indexByItem.get(item) ?? 0
+                  return (
+                    <div
+                      key={item.id}
+                      id={optionId(position)}
+                      role="option"
+                      aria-selected={position === current}
+                      className="stage-palette-option"
+                      onPointerMove={() => setActive(position)}
+                      onClick={() => choose(item)}
+                    >
+                      <span className="stage-palette-no" aria-hidden={item.chapter === undefined}>{item.chapter ?? ''}</span>
+                      <span className="stage-palette-label">{item.label}</span>
+                      {item.meta && <span className="stage-palette-meta">{item.meta}</span>}
+                    </div>
+                  )
+                })}
+              </div>
+            )
+          })
+        })()}
       </div>
       <div className="stage-palette-foot" aria-hidden="true">
         <span><kbd><ArrowUpDown size={11} /></kbd>{text('选择', 'Move')}</span>

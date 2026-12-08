@@ -1,4 +1,5 @@
 import type { GenerationOwnerChannels, GenerationOwnerEvents } from './generation-owner-contract'
+import type { VolumeData, VolumeInput } from './volume-plan'
 import type { AiSources } from './novel-config-ai-sources'
 import type { DamagedReviewCycle } from './damaged-review-cycle'
 import type { CharacterProposalChannels } from './character-proposal'
@@ -765,6 +766,16 @@ export interface AppPromptLoadReceipt {
   diagnostics: PromptLoadDiagnostic[]
 }
 
+export interface WritingSkillPresetPackSummary {
+  id: 'style-essentials' | 'serial-long' | 'short-burst' | 'cthulhu-ms'
+  title: { zhCN: string; enUS: string }
+  description: { zhCN: string; enUS: string }
+  skillIds: readonly string[]
+  totalCount: number
+  installedCount: number
+  outdatedCount?: number
+}
+
 export interface AppDataChannels {
   'prompt:load-global': { args: []; return: AppPromptLoadReceipt }
   'prompt:save-global': { args: [template: AppPromptTemplate]; return: { success: boolean; error?: string } }
@@ -773,6 +784,14 @@ export interface AppDataChannels {
     args: []
     /** bundle：按安装清单读到的附带文本；没有清单的 Skill 为 none，只看 SKILL.md。 */
     return: Array<{ name: string; content: string; baseDir: string; filePath: string; bundle: import('./writing-skills').InstalledWritingSkillBundle }>
+  }
+  'skills:list-presets': {
+    args: []
+    return: WritingSkillPresetPackSummary[]
+  }
+  'skills:install-preset-pack': {
+    args: [packId: WritingSkillPresetPackSummary['id']]
+    return: { success: boolean; installedCount?: number; updatedCount?: number; skippedCount?: number; error?: string }
   }
   'skills:inspect-github': {
     args: [sourceUrl: string]
@@ -1058,6 +1077,12 @@ export interface DatabaseChannels {
   'db:blueprint-delete': { args: [chapterNumber: number, expectedProjectPath: string]; return: { success: boolean; error?: string } }
   'db:blueprint-clear-all': { args: [expectedProjectPath: string]; return: { success: boolean; error?: string } }
 
+  // 2.5. volumes
+  'db:volume-list': { args: [expectedProjectPath: string]; return: VolumeData[] }
+  'db:volume-upsert': { args: [data: VolumeInput, expectedProjectPath: string]; return: { success: boolean; volume?: VolumeData; error?: string } }
+  'db:volume-replace-all': { args: [volumes: VolumeInput[], expectedProjectPath: string]; return: { success: boolean; volumes?: VolumeData[]; error?: string } }
+  'db:volume-delete': { args: [id: string, expectedProjectPath: string]; return: { success: boolean; error?: string } }
+
   // 3. characters
   'db:character-get-all': { args: [expectedProjectPath: string]; return: CharacterData[] }
   /**
@@ -1283,6 +1308,10 @@ export interface KnowledgeBaseChannels {
   }
   'kb:search': { args: [query: string, topK: number | undefined, expectedProjectPath: string]; return: AppResult<KnowledgeSearchHit[]> }
   'kb:search-writing-context': { args: [query: string, topK: number | undefined, expectedProjectPath: string]; return: AppResult<Array<{ text: string; score: number; fileName: string }>> }
+  'kb:search-annotated': {
+    args: [query: string, topK: number | undefined, expectedProjectPath: string, options?: { excludeReference?: boolean }]
+    return: AppResult<Array<KnowledgeSearchHit & { corpusKind?: 'reference' | 'project-knowledge' | 'unknown'; finalizedChapter?: number }>>
+  }
   'kb:list-documents': { args: [expectedProjectPath: string]; return: AppResult<Array<{ id: string; fileName: string; importedAt: string; chunkCount: number; filePath: string; finalizedChapter?: number }>> }
   'kb:read-document-copy': {
     args: [docId: string, expectedProjectPath: string]

@@ -163,6 +163,128 @@ export const EMPTY_SLOT_BINDABLE: ReadonlySet<WritingSkillPurpose> = new Set<Wri
   'import-chapter-blueprints',
 ])
 
+/**
+ * 创作者视角的 8 个核心槽位（按实际创作流程：脑洞→世界观→角色详档→大纲→章纲→正文→审稿→精修）。
+ * 其余内部合同步骤或导入反推折叠在「高级注入点」后，避免设置页平铺 30+ 个下拉框造成理解负担。
+ */
+export const CREATOR_PRIMARY_PURPOSES: readonly WritingSkillPurpose[] = [
+  'generate-core-seed',
+  'generate-world-building',
+  'character-architecture-details',
+  'plot-outline:chapter',
+  'chapter-blueprint-directory',
+  'chapter-draft',
+  'review-chapter',
+  'refine-draft',
+] as const
+
+/** 次级 / 导入 / 细分微调注入点（设置页默认折叠到「高级注入点」）。 */
+export const CREATOR_SECONDARY_PURPOSES: readonly WritingSkillPurpose[] = [
+  'refine-from-review',
+  'planning-material-character-extraction',
+  'import-inference',
+  'import-chapter-blueprints',
+] as const
+
+/**
+ * 后端执行时的槽位回退路由：当内部细粒度步骤（或旧批处理通道）未单独绑定 Skill 时，
+ * 自动继承对应主创作者槽位的绑定。
+ */
+export const PURPOSE_FALLBACK_ROUTES: Readonly<Record<string, readonly WritingSkillPurpose[]>> = {
+  'generate-plot-architecture': ['plot-outline:chapter'],
+  'generate-field-core-outline': ['generate-core-seed'],
+}
+
+/**
+ * 步骤候选共享映射（只读候选 / 运行时注入匹配）：
+ * 「核心大纲」（generate-field-core-outline）位于开书起点，同步接纳声明了
+ * `generate-core-seed`（故事前提/开书脑洞）的 Skill，让作者在设定页第一步就能选中
+ * 脑洞 Skill，并在点「AI 生成」/「我还没想法」时真实注入。
+ */
+export const SHARED_CANDIDATE_PURPOSES: Readonly<Record<string, readonly string[]>> = {
+  'generate-field-core-outline': ['generate-core-seed'],
+}
+
+export function purposeAcceptsSkillAppliesTo(
+  appliesTo: readonly string[],
+  purpose: string,
+): boolean {
+  if (appliesTo.some(entry => writingSkillPurposeMatches(entry, purpose))) return true
+  const shared = SHARED_CANDIDATE_PURPOSES[purpose]
+  if (!shared) return false
+  return shared.some(alias => appliesTo.some(entry => writingSkillPurposeMatches(entry, alias)))
+}
+
+export type BookLengthCategory = 'long' | 'short'
+
+const LONG_SKILL_LINES = new Set(['xfj-long', 'ms-cthulhu', 'fire-en', 'xfj-pkm', 'fh-volume'])
+const SHORT_SKILL_LINES = new Set(['xfj-short', 'fh-short-paid', 'fh-private'])
+
+/** 根据章节数与每章字数推断作品预期篇幅（仅在明确为长篇或短篇时返回结果）。 */
+export function inferProjectLengthCategory(
+  totalChapters: unknown,
+  wordsPerChapter: unknown,
+): BookLengthCategory | null {
+  const chapters = Number(totalChapters)
+  const words = Number(wordsPerChapter)
+  const totalWords = Number.isFinite(chapters) && chapters > 0 && Number.isFinite(words) && words > 0
+    ? chapters * words
+    : 0
+  if (totalWords > 0) {
+    if (totalWords <= 50_000) return 'short'
+    if (totalWords >= 100_000) return 'long'
+    return null
+  }
+  if (Number.isFinite(chapters) && chapters > 0) {
+    if (chapters <= 15) return 'short'
+    if (chapters >= 30) return 'long'
+  }
+  return null
+}
+
+/** 识别 Skill 声明的篇幅倾向（优先 format 字段，其次已知产品线）。 */
+export function inferWritingSkillLengthCategory(
+  metadata: Pick<WritingSkillMetadata, 'format' | 'line'>,
+): BookLengthCategory | 'universal' {
+  if (metadata.format === 'long' || metadata.format === 'short' || metadata.format === 'universal') {
+    return metadata.format
+  }
+  if (metadata.line && LONG_SKILL_LINES.has(metadata.line)) return 'long'
+  if (metadata.line && SHORT_SKILL_LINES.has(metadata.line)) return 'short'
+  return 'universal'
+}
+
+/** 篇幅匹配排序权重：0 = 精确匹配当前篇幅，1 = 通用，2 = 跨篇幅冲突。 */
+export function writingSkillLengthSortRank(
+  skillLength: BookLengthCategory | 'universal',
+  projectLength: BookLengthCategory | null,
+): number {
+  if (!projectLength) return 0
+  if (skillLength === projectLength) return 0
+  if (skillLength === 'universal') return 1
+  return 2
+}
+
+export const DIRECTORY_OPENING_MAX_CHAPTER = 10
+
+/** 识别「开书前十章 (-mode-main)」与「十章后长线循环 (-mode-minor)」成对变体。 */
+export function resolvePairedModeSkillName(skillNameOrId: string): { mode: 'main' | 'minor'; paired: string } | null {
+  const match = skillNameOrId.match(/^(.*)-mode-(main|minor)$/u)
+  if (!match) return null
+  const mode = match[2] as 'main' | 'minor'
+  return {
+    mode,
+    paired: `${match[1]}-mode-${mode === 'main' ? 'minor' : 'main'}`,
+  }
+}
+
+export function directorySkillPurpose(chapterNumber: number, suffix?: string): string {
+  const mode = chapterNumber <= DIRECTORY_OPENING_MAX_CHAPTER ? 'mode-main' : 'mode-minor'
+  return suffix
+    ? `chapter-blueprint-directory:${mode}:${suffix}`
+    : `chapter-blueprint-directory:${mode}`
+}
+
 /** 注入点属于哪个写作阶段。绑定文件 v1/v2 只有阶段，迁移时按它展开。 */
 export function writingSkillStageOfPurpose(purpose: WritingSkillPurpose): WritingSkillStage {
   return PURPOSE_STAGE[purpose]
@@ -228,6 +350,8 @@ export interface WritingSkillMetadata {
   version?: string
   language: WritingSkillLanguage
   stage?: WritingSkillStage
+  /** Agent 对话专用技能（依赖聊天工具或分析报告类资产，不列入工作流注入下拉）。 */
+  agentOnly?: boolean
   /** 缺省按 guidance 处理：旧 Skill 全部是创作方法。 */
   kind?: WritingSkillKind
   /**
@@ -742,6 +866,7 @@ function inspectSkill(raw: string, parsed: {
       ...(fields.advisory_reason?.trim() === 'report' || fields.advisory_reason?.trim() === 'shape-conflict'
         ? { advisoryReason: fields.advisory_reason.trim() as 'report' | 'shape-conflict' }
         : {}),
+      ...(fields.agent_only?.trim().toLowerCase() === 'true' ? { agentOnly: true as const } : {}),
       ...(fields.dossier_field?.trim() === 'protagonistProfile' || fields.dossier_field?.trim() === 'supportingCharacters'
         ? { dossierField: fields.dossier_field.trim() as 'protagonistProfile' | 'supportingCharacters' }
         : {}),
@@ -778,24 +903,31 @@ export function inspectWritingSkillMarkdown(raw: string): WritingSkillInspection
 }
 
 /**
- * 内置 Skill 专用：跳过「依赖工具」与「引用相对路径」两条判据。
+ * 这份 Skill 是否属于写作助手（Agent）专用技能（而非工作流正文/大纲槽位）：
+ * - 显式标记 `agent_only: true`（如需要调用聊天工具读取上下文的内置技能）
+ * - 分析报告型拆书技能（`bind_recommendation: advisory` 且 `advisory_reason: report`）
+ */
+export function isAgentOnlyWritingSkill(
+  skillOrMeta: WritingSkillInspection | WritingSkillMetadata,
+): boolean {
+  const meta = 'metadata' in skillOrMeta ? skillOrMeta.metadata : skillOrMeta
+  return Boolean(
+    meta.agentOnly
+    || (meta.bindRecommendation === 'advisory' && meta.advisoryReason === 'report'),
+  )
+}
+
+/**
+ * 内置 Skill 检验：仅豁免内置包内部引用（`relative-reference`），不再对 `tool-dependency` 放行。
  *
- * 这两条是给**外部导入**的 Skill 设的门槛：导入的提示词一旦要求运行脚本、
- * 调用工具、或引用随包文件，Pagekin 装不动它，装进去也会静默失效。
- *
- * 但内置 Skill 不一样——它和 Pagekin 自己的工具是同一套东西：
- * `read_architecture` / `read_drafts` / `read_project_state` / `list_chapters`
- * 都是 Pagekin 真实注册的工具（见 src/services/agent/tools）。用外部导入的
- * 门槛去卡它们，会把「写作教练」这类本该可用的内置 Skill 判成不兼容。
- *
- * 体积与防转载尾巴仍然要查：那两条与来源无关，内置文件写坏了同样会出事。
+ * 需要调用工具的内置助手技能（`review-chapter` / `brainstorm` / `writing-coach` 等）
+ * 标有 `agent_only: true`，仅在 Agent 对话面板里启用，不再混入工作流写作 Skill 槽位。
  */
 export function inspectBuiltinWritingSkill(raw: string): WritingSkillInspection {
   if (typeof raw !== 'string') throw new Error('SKILL.md content must be text')
   const { fields, content } = parseFrontmatter(raw, false)
   const inspection = inspectSkill(raw, { fields, body: content, files: [], relativeReference: false })
-  const reasons = inspection.reasons.filter(reason =>
-    reason !== 'tool-dependency' && reason !== 'relative-reference')
+  const reasons = inspection.reasons.filter(reason => reason !== 'relative-reference')
   return { ...inspection, compatible: reasons.length === 0, reasons }
 }
 

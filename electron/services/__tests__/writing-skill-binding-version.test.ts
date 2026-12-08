@@ -213,4 +213,53 @@ describe('writing-skills.json：v1、v2、v3 都必须能过主进程', () => {
     f.write('writing-skills.json', JSON.stringify({ version: 2, bindings: { drafting: { guidance: 'project:en-only' } } }))
     expect(() => buildGenerationSourceBinding(f.deps, f.input)).toThrow('GENERATION_SKILL_INCOMPATIBLE')
   })
+
+  it('按具体操作收窄哈希范围：generate-world-building 不受无关 generate-core-seed 改绑影响', () => {
+    const f = fixture()
+    f.input.operation = 'generate-world-building'
+    f.input.skillStages = ['planning']
+    f.write('skills/world-rule/SKILL.md', '---\nname: world-rule\nlanguage: zh-CN\nstage: planning\nkind: guidance\n---\n世界规则。')
+    f.write('skills/seed-a/SKILL.md', '---\nname: seed-a\nlanguage: zh-CN\nstage: planning\nkind: guidance\n---\n脑洞甲。')
+    f.write('skills/seed-b/SKILL.md', '---\nname: seed-b\nlanguage: zh-CN\nstage: planning\nkind: guidance\n---\n脑洞乙。')
+
+    f.write('writing-skills.json', JSON.stringify({
+      version: 3,
+      bindings: {
+        'generate-world-building': { guidance: 'project:world-rule' },
+        'generate-core-seed': { guidance: 'project:seed-a' },
+      },
+    }))
+    const before = buildGenerationSourceBinding(f.deps, f.input).binding.fingerprint.skillSnapshotHash
+
+    f.write('writing-skills.json', JSON.stringify({
+      version: 3,
+      bindings: {
+        'generate-world-building': { guidance: 'project:world-rule' },
+        'generate-core-seed': { guidance: 'project:seed-b' },
+      },
+    }))
+    const after = buildGenerationSourceBinding(f.deps, f.input).binding.fingerprint.skillSnapshotHash
+    expect(after).toBe(before)
+  })
+
+  it('章纲与角色详情的双模式配对 -mode-minor 一并进快照，被改动时变更 skillSnapshotHash', () => {
+    const f = fixture()
+    f.input.operation = 'chapter-blueprint-directory'
+    f.input.skillStages = ['planning']
+    f.write('skills/beats-mode-main/SKILL.md', '---\nname: beats-mode-main\nlanguage: zh-CN\nstage: planning\nkind: guidance\n---\n前十章详细规则。')
+    f.write('skills/beats-mode-minor/SKILL.md', '---\nname: beats-mode-minor\nlanguage: zh-CN\nstage: planning\nkind: guidance\n---\n后续卷循环规则。')
+    f.write('writing-skills.json', JSON.stringify({
+      version: 3,
+      bindings: { 'chapter-blueprint-directory': { guidance: 'project:beats-mode-main' } },
+    }))
+    const before = buildGenerationSourceBinding(f.deps, f.input).binding.fingerprint.skillSnapshotHash
+
+    f.write('skills/beats-mode-minor/SKILL.md', '---\nname: beats-mode-minor\nlanguage: zh-CN\nstage: planning\nkind: guidance\n---\n后续卷改版规则。')
+    const edited = buildGenerationSourceBinding(f.deps, f.input).binding.fingerprint.skillSnapshotHash
+    expect(edited).not.toBe(before)
+
+    fs.rmSync(path.join(f.deps.projectStorageRoot, 'skills/beats-mode-minor'), { recursive: true, force: true })
+    const deleted = buildGenerationSourceBinding(f.deps, f.input).binding.fingerprint.skillSnapshotHash
+    expect(deleted).not.toBe(before)
+  })
 })

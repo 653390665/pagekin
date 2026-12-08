@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback, useMemo, useLayoutEffect } from 'react'
+import { useState, useRef, useEffect, useCallback, useMemo, useLayoutEffect, useId } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import CodeMirror, { ReactCodeMirrorRef, EditorView, ViewUpdate } from '@uiw/react-codemirror'
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown'
@@ -32,10 +32,19 @@ import { networkFailureText } from '../../services/generation/prompt-budget-fail
 import { getActiveProjectSessionContext, sameProjectSessionContext } from '../../shared/project-session-context'
 import { livePreview, paperHeadFacet, type PaperHead } from './live-preview'
 import InlineAnnotationReview from './InlineAnnotationReview'
-import { commandKeyLabel, isComposing } from '../stage/shortcut-keys'
+import { commandKeyLabel, isCommand, isComposing } from '../stage/shortcut-keys'
+import {
+  deleteCachedEditorSessionState,
+  getCachedEditorSessionState,
+  setCachedEditorSessionState,
+} from './editor-state-cache'
 
 export type CodeMirrorEditorProps = {
   content: string
+  /** 外部显式重载或放弃草稿时递增，确保内容回到初值时也能同步进底层文档。 */
+  contentSyncKey?: number
+  /** 按标签 ID 缓存 EditorState（撤销栈、选区）与滚动位置，切换标签再回来时恢复。 */
+  stateCacheKey?: string
   filePath?: string
   /** 章内正文才有；有它时选区生成带上本章材料。 */
   chapterNumber?: number
@@ -74,6 +83,8 @@ export type AnnotationRevisionPhase = 'preview' | 'review'
 export type AnnotationRevision = { phase: AnnotationRevisionPhase; reveal?: () => void }
 
 type Label = readonly [string, string]
+
+const stickyInsetReaders = new Map<string, ((editor: HTMLElement) => number) | undefined>()
 
 function clampBubbleLeft(centerLeft: number, halfWidth: number): number {
   if (!halfWidth) return centerLeft
@@ -123,6 +134,8 @@ const annotationDecorationField = StateField.define<DecorationSet>({
 
 export default function CodeMirrorEditor({
   content,
+  contentSyncKey,
+  stateCacheKey,
   filePath,
   chapterNumber,
   recoveryHandle,
@@ -149,6 +162,7 @@ export default function CodeMirrorEditor({
   const inkThemeName = useThemeStore(s => s.resolvedTheme)
   const uiText = useLocaleStore(s => s.text)
   const uiLocale = useLocaleStore(s => s.locale)
+  const editorInstanceId = useId()
   const editorRef = useRef<ReactCodeMirrorRef>(null)
 
   // 避免状态回路
@@ -163,11 +177,46 @@ export default function CodeMirrorEditor({
   const composingRef = useRef(false)
   const pendingExternalContentRef = useRef<string | null>(null)
   const latestContentPropRef = useRef(content)
+  const stateCacheKeyRef = useRef(stateCacheKey)
+  const fitContentRef = useRef(fitContent)
+  const scrollDomTopRef = useRef(0)
+  const scrollContainerTopRef = useRef<number | null>(null)
+  const scrollCleanupRef = useRef<(() => void) | null>(null)
+  const onChangeRef = useRef(onChange)
   const charCountHandlerRef = useRef(onCharCountChange)
+  const onSaveRef = useRef(onSave)
+  const stickyTopInsetRef = useRef(stickyTopInset)
   useLayoutEffect(() => {
     latestContentPropRef.current = content
+    stateCacheKeyRef.current = stateCacheKey
+    fitContentRef.current = fitContent
+    onChangeRef.current = onChange
     charCountHandlerRef.current = onCharCountChange
-  }, [content, onCharCountChange])
+    onSaveRef.current = onSave
+    stickyTopInsetRef.current = stickyTopInset
+    stickyInsetReaders.set(editorInstanceId, stickyTopInset)
+  }, [content, stateCacheKey, fitContent, onChange, onCharCountChange, onSave, stickyTopInset, editorInstanceId])
+
+  useEffect(() => () => {
+    stickyInsetReaders.delete(editorInstanceId)
+  }, [editorInstanceId])
+
+  const applyExternalContent = useCallback((nextContent: string) => {
+    pendingExternalContentRef.current = null
+    lastEmittedContentRef.current = nextContent
+    setAnnotations([])
+    setNoteDraft(null)
+    setEditorContent(nextContent)
+    const view = editorRef.current?.view
+    if (view && view.state.doc.toString() !== nextContent) {
+      view.dispatch({
+        changes: { from: 0, to: view.state.doc.length, insert: nextContent },
+      })
+    } else if (stateCacheKeyRef.current) {
+      deleteCachedEditorSessionState(stateCacheKeyRef.current)
+    }
+    charCountHandlerRef.current?.(countDraftUnits(nextContent))
+  }, [])
 
   const handleCompositionStart = useCallback(() => {
     composingRef.current = true
@@ -179,36 +228,29 @@ export default function CodeMirrorEditor({
       if (pending === null) return
       pendingExternalContentRef.current = null
       if (pending !== latestContentPropRef.current) return
-      lastEmittedContentRef.current = pending
-      setAnnotations([])
-      setNoteDraft(null)
-      setEditorContent(pending)
-      charCountHandlerRef.current?.(countDraftUnits(pending))
+      applyExternalContent(pending)
     })
-  }, [])
+  }, [applyExternalContent])
 
-  // 更新内容
+  // 更新内容（外部切文件、撤销恢复或强制重载时直接与视图同步，避免初值相等被 Object.is 短路）
   useEffect(() => {
     // 首次挂载时主动汇报一次字数
     if (!hasEmittedInitialCount.current) {
-      onCharCountChange?.(countDraftUnits(content))
+      charCountHandlerRef.current?.(countDraftUnits(content))
       hasEmittedInitialCount.current = true
     }
 
-    if (content !== lastEmittedContentRef.current) {
+    const doc = editorRef.current?.view?.state.doc.toString()
+    const needsSync = content !== lastEmittedContentRef.current
+      || (contentSyncKey !== undefined && doc !== undefined && doc !== content)
+    if (needsSync) {
       if (composingRef.current) {
         pendingExternalContentRef.current = content
         return
       }
-      pendingExternalContentRef.current = null
-      lastEmittedContentRef.current = content
-      setAnnotations([])
-      setNoteDraft(null)
-      setEditorContent(content)
-      // 内容经由外部变动（例如打开新文件）
-      onCharCountChange?.(countDraftUnits(content))
+      applyExternalContent(content)
     }
-  }, [content, onCharCountChange])
+  }, [content, contentSyncKey, applyExternalContent])
 
   // ===== Bubble Menu 逻辑 =====
   const [bubbleOpen, setBubbleOpen] = useState(false)
@@ -346,9 +388,67 @@ export default function CodeMirrorEditor({
   }, [annotated, onAnnotationsCleared])
 
   useEffect(() => () => {
+    scrollCleanupRef.current?.()
+    scrollCleanupRef.current = null
     inlineRef.current?.detach()
     aiRequestSequenceRef.current += 1
     aiTargetRef.current = null
+  }, [])
+
+  const handleCreateEditor = useCallback((view: EditorView, freshState: EditorState) => {
+    scrollCleanupRef.current?.()
+    const key = stateCacheKeyRef.current
+    const outerScroll = fitContentRef.current ? scrollParentOf(view.dom) : null
+    if (key) {
+      const cached = getCachedEditorSessionState(key)
+      if (cached && cached.state.doc.toString() === latestContentPropRef.current) {
+        const freshBase = (freshState as unknown as { config?: { base?: Extension } }).config?.base
+        const nextState = freshBase !== undefined
+          ? cached.state.update({ effects: StateEffect.reconfigure.of(freshBase) }).state
+          : cached.state
+        view.setState(nextState)
+        scrollDomTopRef.current = cached.scrollDomTop
+        scrollContainerTopRef.current = cached.scrollContainerTop
+        view.scrollDOM.scrollTop = cached.scrollDomTop
+        requestAnimationFrame(() => {
+          if (!view.dom.isConnected) return
+          view.scrollDOM.scrollTop = cached.scrollDomTop
+          if (cached.scrollContainerTop !== null) {
+            const container = scrollParentOf(view.dom)
+            if (container) container.scrollTop = cached.scrollContainerTop
+          }
+        })
+      } else {
+        if (cached) deleteCachedEditorSessionState(key)
+        scrollDomTopRef.current = view.scrollDOM.scrollTop
+        scrollContainerTopRef.current = outerScroll ? outerScroll.scrollTop : null
+        setCachedEditorSessionState(key, {
+          state: freshState,
+          scrollDomTop: scrollDomTopRef.current,
+          scrollContainerTop: scrollContainerTopRef.current,
+        })
+      }
+    }
+
+    const recordScroll = () => {
+      scrollDomTopRef.current = view.scrollDOM.scrollTop
+      const currentOuter = fitContentRef.current ? scrollParentOf(view.dom) : null
+      scrollContainerTopRef.current = currentOuter ? currentOuter.scrollTop : null
+      const activeKey = stateCacheKeyRef.current
+      if (!activeKey) return
+      const existing = getCachedEditorSessionState(activeKey)
+      setCachedEditorSessionState(activeKey, {
+        state: existing?.state ?? view.state,
+        scrollDomTop: scrollDomTopRef.current,
+        scrollContainerTop: scrollContainerTopRef.current,
+      })
+    }
+    view.scrollDOM.addEventListener('scroll', recordScroll, { passive: true })
+    outerScroll?.addEventListener('scroll', recordScroll, { passive: true })
+    scrollCleanupRef.current = () => {
+      view.scrollDOM.removeEventListener('scroll', recordScroll)
+      outerScroll?.removeEventListener('scroll', recordScroll)
+    }
   }, [])
 
   useEffect(() => {
@@ -357,6 +457,13 @@ export default function CodeMirrorEditor({
       return () => clearInterval(timer)
     }
   }, [aiResult])
+
+  const aiResultRef = useRef(aiResult)
+  const activeAIActionRef = useRef(activeAIAction)
+  useLayoutEffect(() => {
+    aiResultRef.current = aiResult
+    activeAIActionRef.current = activeAIAction
+  }, [aiResult, activeAIAction])
 
   const handleUpdate = useCallback((v: ViewUpdate) => {
     if (v.docChanged) {
@@ -368,25 +475,33 @@ export default function CodeMirrorEditor({
         const to = v.changes.mapPos(annotation.to, -1)
         return to > from ? [{ ...annotation, from, to, selectedText: newText.slice(from, to) }] : []
       }))
-      if (changedByAuthor) onChange?.(newText)
+      if (changedByAuthor) onChangeRef.current?.(newText)
 
       const cnt = countDraftUnits(newText)
-      onCharCountChange?.(cnt)
+      charCountHandlerRef.current?.(cnt)
+    }
+
+    if (stateCacheKeyRef.current) {
+      setCachedEditorSessionState(stateCacheKeyRef.current, {
+        state: v.state,
+        scrollDomTop: scrollDomTopRef.current,
+        scrollContainerTop: scrollContainerTopRef.current,
+      })
     }
 
     if (v.selectionSet || v.docChanged || v.geometryChanged) {
       const sel = v.state.selection.main
       if (sel.empty || sel.to - sel.from < 1) {
-        if (aiResult === null) { setBubbleOpen(false); setSelectionRange(null); setNoteDraft(null) }
+        if (aiResultRef.current === null) { setBubbleOpen(false); setSelectionRange(null); setNoteDraft(null) }
       } else {
         setSelectionRange({ from: sel.from, to: sel.to })
         // 交由下方的 useEffect 进行精准防越界座标计算与位置同步。
-        if (!aiResult && (v.selectionSet || v.docChanged)) {
+        if (!aiResultRef.current && (v.selectionSet || v.docChanged)) {
           setBubbleOpen(true)
         }
       }
     }
-  }, [onChange, onCharCountChange, aiResult])
+  }, [])
 
   // 监听滚动与缩放，实时更新 Bubble Menu 坐标
   useEffect(() => {
@@ -403,7 +518,7 @@ export default function CodeMirrorEditor({
       if (!sel || sel.rangeCount === 0 || sel.isCollapsed) {
         const start = view.coordsAtPos(selectionRange.from)
         if (!start) {
-          setBubbleOpen(false)
+          if (aiResultRef.current === null || activeAIActionRef.current === 'batch-instruct') setBubbleOpen(false)
           return
         }
         const viewRect = scrollDOM.getBoundingClientRect()
@@ -418,9 +533,9 @@ export default function CodeMirrorEditor({
       const rect = range.getBoundingClientRect()
       const viewRect = scrollDOM.getBoundingClientRect()
 
-      // 判断选区是否整体完全在视口之外
+      // 判断选区是否整体完全在视口之外（非批量审修的单段 AI 预览保持浮层可见，避免滚出视口后无法取消或应用）
       if (rect.bottom < viewRect.top || rect.top > viewRect.bottom || rect.width === 0) {
-        setBubbleOpen(false)
+        if (aiResultRef.current === null || activeAIActionRef.current === 'batch-instruct') setBubbleOpen(false)
         return
       }
 
@@ -514,6 +629,8 @@ export default function CodeMirrorEditor({
     view.dispatch({ effects: setAnnotationDecorations.of(builder.finish()) })
   }, [annotations])
 
+  const hasStickyTopInset = Boolean(stickyTopInset)
+
   // 构建扩展
   const extensions = useMemo(() => {
     const exts: Extension[] = [
@@ -562,10 +679,12 @@ export default function CodeMirrorEditor({
     if (mode === 'prose') exts.push(...livePreview())
     if (indentParagraphs) exts.push(paragraphIndent)
     exts.push(annotationDecorationField)
-    if (stickyTopInset) exts.push(EditorView.scrollMargins.of(view => ({ top: stickyTopInset(view.dom) })))
+    if (hasStickyTopInset) {
+      exts.push(EditorView.scrollMargins.of(view => ({ top: stickyInsetReaders.get(editorInstanceId)?.(view.dom) ?? 0 })))
+    }
     exts.push(paperHeadFacet.of(stablePaperHead))
     return exts
-  }, [mode, stablePaperHead, uiLocale, indentParagraphs, stickyTopInset])
+  }, [mode, stablePaperHead, uiLocale, indentParagraphs, hasStickyTopInset, editorInstanceId])
 
   // AI 菜单处理（流式调用，实时显示生成内容）
   const handleAIAction = async (request: EditorInlineRequest, targetRange = selectionRange) => {
@@ -820,10 +939,10 @@ export default function CodeMirrorEditor({
         }
       }}
       onKeyDown={(e) => {
-        // 捕获 Cmd+S 保存
-        if ((e.metaKey || e.ctrlKey) && e.key === 's') {
+        // 捕获 Cmd+S / Ctrl+S 保存（排除 Alt/Shift 组合和输入法组字）
+        if (!isComposing(e.nativeEvent) && isCommand(e.nativeEvent, 's')) {
           e.preventDefault()
-          void Promise.resolve(onSave?.(lastEmittedContentRef.current)).catch(() => undefined)
+          void Promise.resolve(onSaveRef.current?.(lastEmittedContentRef.current)).catch(() => undefined)
         }
       }}>
       <div hidden={Boolean(inlineReview)} className={fitContent ? 'relative' : 'flex-1 relative min-h-0 min-w-0 overflow-hidden'}>
@@ -839,6 +958,7 @@ export default function CodeMirrorEditor({
             readOnly={!editable}
             editable={editable}
             basicSetup={cmBasicSetup}
+            onCreateEditor={handleCreateEditor}
             onUpdate={handleUpdate}
           />
         </div>

@@ -1645,6 +1645,39 @@ describe('durable directory commit and remaining stage', () => {
     expect(reopened.listDirectoryProgress().progress[0].continuationHandle).toEqual(next.handle)
     expect(f.dispatch).toHaveBeenCalledTimes(2)
   })
+
+  it('rejects directory continuation with GENERATION_DIRECTORY_SKILL_CHANGED when the directory skill changes on disk', async () => {
+    const f = directoryFixture('chapter-blueprint-directory')
+    const projectDir = path.join(f.root, 'project')
+    fs.mkdirSync(path.join(projectDir, 'skills', 'beats-a'), { recursive: true })
+    fs.writeFileSync(
+      path.join(projectDir, 'skills', 'beats-a', 'SKILL.md'),
+      '---\nname: beats-a\nlanguage: zh-CN\nstage: planning\nkind: guidance\n---\n原版章纲方法。',
+    )
+    fs.writeFileSync(
+      path.join(projectDir, 'writing-skills.json'),
+      JSON.stringify({ version: 3, bindings: { 'chapter-blueprint-directory': { guidance: 'project:beats-a' } } }),
+    )
+    const stagedSelection = { ...f.selection, skillStages: ['planning'] as ('planning')[], uiActionNonce: 'skill-dir-1' }
+    const initialRun = f.owner.begin(stagedSelection)
+    await f.owner.execute({ handle: initialRun.handle, invocationNonce: 'first', task: directoryTask })
+    f.commit(f.owner, initialRun.handle, f.request('skill-dir-prefix', 1, 2), { startChapter: 1, endChapter: 3 })
+
+    fs.writeFileSync(
+      path.join(projectDir, 'skills', 'beats-a', 'SKILL.md'),
+      '---\nname: beats-a\nlanguage: zh-CN\nstage: planning\nkind: guidance\n---\n中途改动过的章纲方法。',
+    )
+    const reopened = f.reopen()
+    expect(() => reopened.begin({
+      ...stagedSelection,
+      uiActionNonce: 'remaining-after-skill-edit',
+      selectedBlueprintChapterNumbers: [3, 1, 2],
+      continueDirectoryOperationId: 'skill-dir-prefix',
+      authorInputs: stagedSelection.authorInputs.map(input => input.id === 'directory:requested-range'
+        ? { ...input, text: JSON.stringify({ mode: 'append', startChapter: 3, endChapter: 3 }) }
+        : input),
+    })).toThrow('GENERATION_DIRECTORY_SKILL_CHANGED')
+  })
   it('rolls back formal rows and their operation when durable progress cannot be recorded', async () => {
     const f = directoryFixture()
     await f.owner.execute({ handle: f.run.handle, invocationNonce: 'first', task: directoryTask })
@@ -3581,6 +3614,65 @@ describe('main draft persistence and batch lineage', () => {
     const resumed = await reopened.resume(next.handle)
     expect(resumed.handle.rootActionId).toBe(batch.rootHandle.rootActionId)
     expect(resumed.ledger?.physicalRequests).toBe(1)
+  })
+
+  it('rejects advancing a batch chapter with GENERATION_BATCH_SKILL_CHANGED if the drafting skill changed mid-batch', async () => {
+    const f = drafting()
+    const projectDir = path.join(f.root, 'project')
+    fs.mkdirSync(path.join(projectDir, 'skills', 'draft-a'), { recursive: true })
+    fs.writeFileSync(
+      path.join(projectDir, 'skills', 'draft-a', 'SKILL.md'),
+      '---\nname: draft-a\nlanguage: zh-CN\nstage: drafting\nkind: guidance\n---\n原版正文方法。',
+    )
+    fs.writeFileSync(
+      path.join(projectDir, 'writing-skills.json'),
+      JSON.stringify({ version: 3, bindings: { 'chapter-draft': { guidance: 'project:draft-a' } } }),
+    )
+    f.db.exec("INSERT INTO blueprints(chapter_number,title) VALUES(2,'第二章')")
+    const batch = f.owner.beginBatch({
+      mode: 'draft_review',
+      range: { startChapter: 1, endChapter: 2 },
+      targetUnits: 20,
+      uiActionNonce: 'batch-skill-guard',
+      modelId: f.model.id,
+      authorInputs,
+      promptKeys: f.begin.promptKeys,
+      skillStages: ['drafting'],
+    })
+    const selection = {
+      ...f.begin,
+      skillStages: ['drafting'] as ('drafting')[],
+      authorInputs,
+      batchId: batch.batchId,
+      parentRootActionId: batch.rootHandle.rootActionId,
+    }
+    const first = await generate(f, selection)
+    const saved = f.owner.commitDraft(first.request)
+
+    fs.writeFileSync(
+      path.join(projectDir, 'skills', 'draft-a', 'SKILL.md'),
+      '---\nname: draft-a\nlanguage: zh-CN\nstage: drafting\nkind: guidance\n---\n中途改动过的正文方法。',
+    )
+    const materialDecision: NonNullable<BeginGenerationRequest['materialDecision']> = {
+      version: 1, verdict: 'admitted', promptHash: 'b'.repeat(64),
+      capacity: { maxInputUnits: 18_000, methodVersion: 'utf8-bytes-v1', admittedUnits: 24 },
+      coverage: { required: 2, included: 2, complete: true },
+      included: [
+        { sourceId: 'author:required', revision: 1, contentHash: 'a'.repeat(64), category: 'author', required: true, units: 12 },
+        {
+          sourceId: `candidate:${saved.id}`, revision: saved.version, contentHash: saved.contentHash,
+          category: 'finalized-history', required: true, units: 12,
+        },
+      ],
+      omitted: [],
+    }
+    expect(() => f.owner.begin({
+      ...selection,
+      chapterNumber: 2,
+      uiActionNonce: 'chapter2-after-skill-edit',
+      selectedDraftIds: [saved.id],
+      materialDecision,
+    })).toThrow('GENERATION_BATCH_SKILL_CHANGED')
   })
   it('saves all 1350 units and advances the batch after the single condense remains over target', async () => {
     const initial = `${'长'.repeat(1400)}。`, condensed = `${'缩'.repeat(1350)}。`

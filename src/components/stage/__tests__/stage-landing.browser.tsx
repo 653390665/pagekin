@@ -73,11 +73,11 @@ afterEach(async () => {
 
 describe('打开作品时的落点', () => {
   it('同一部作品重新打开（新的项目会话）时再落一次', async () => {
-    await open(session('first'), { ...READY, coreOutline: '' })
+    await open(session('first'), { ...READY, genre: '' })
     await act(async () => root!.render(<Landing />))
     expect(tabTypes()).toEqual(['config'])
 
-    await open(session('reopened'), { ...READY, coreOutline: '' })
+    await open(session('reopened'), { ...READY, genre: '' })
     expect(tabTypes()).toEqual(['config'])
   })
 

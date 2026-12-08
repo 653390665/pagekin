@@ -35,6 +35,7 @@ interface ExportOptions {
   /** 由主进程选择目录后签发的受限授权，绝不是绝对路径。 */
   grantId: string
   includeOutline?: boolean
+  includeBlurb?: boolean
   includeCharacters?: boolean
 }
 
@@ -264,18 +265,25 @@ export async function exportNovel(
     ), text)
     const authorityReceipt = exportAuthorityReceipt(frozenDrafts)
     if (!isProjectSessionCurrent(projectSession)) return staleExportResult(uiLocale)
-    const chapterContents = frozenDrafts.map(draft => ({
-      chapterNumber: draft.chapterNumber,
-      title: draft.title.trim(),
-      name: `chapter_${draft.chapterNumber}.md`,
-      content: draft.content,
-      markdownContent: renderMarkdownChapter(
-        draft.chapterNumber,
-        draft.title.trim(),
-        draft.content,
-        project.novelConfig.writingLanguage,
-      ),
-    }))
+    const maxChapterNumber = Math.max(0, ...frozenDrafts.map(draft => draft.chapterNumber))
+    const chapterPadWidth = maxChapterNumber >= 10 ? String(maxChapterNumber).length : 0
+    const chapterContents = frozenDrafts.map(draft => {
+      const paddedNumber = chapterPadWidth > 0
+        ? String(draft.chapterNumber).padStart(chapterPadWidth, '0')
+        : String(draft.chapterNumber)
+      return {
+        chapterNumber: draft.chapterNumber,
+        title: draft.title.trim(),
+        name: `chapter_${paddedNumber}.md`,
+        content: draft.content,
+        markdownContent: renderMarkdownChapter(
+          draft.chapterNumber,
+          draft.title.trim(),
+          draft.content,
+          project.novelConfig.writingLanguage,
+        ),
+      }
+    })
 
     if (chapterContents.length === 0) {
       return {
@@ -292,24 +300,36 @@ export async function exportNovel(
 
     let outputPath = ''
     const projectFileStem = exportFileStem(project.name)
+    let outlineSynopsis = ''
+    let bookBlurb = ''
+    if (options.includeOutline || options.includeBlurb) {
+      const core = await ipc.invokeWithProjectSession(
+        projectSession,
+        'db:project-core-get',
+        projectSession.projectPath,
+      )
+      if (!isProjectSessionCurrent(projectSession)) return staleExportResult(uiLocale)
+      if (options.includeOutline) outlineSynopsis = core?.synopsis?.trim() ?? ''
+      if (options.includeBlurb) bookBlurb = core?.bookSynopsis?.trim() ?? ''
+    }
+    const bookMetaLine = [project.novelConfig.genre?.trim(), project.novelConfig.targetAudience?.trim()]
+      .filter(Boolean)
+      .join(' · ')
 
     switch (options.format) {
       case 'merged-md': {
         // 合并为单个 Markdown
         let content = `# ${project.name}\n\n`
-        content += `> ${project.novelConfig.genre} · ${project.novelConfig.targetAudience}\n\n---\n\n`
+        if (bookMetaLine) content += `> ${bookMetaLine}\n\n---\n\n`
+        else content += '---\n\n'
+
+        if (bookBlurb) {
+          content += `${bookBlurb}\n\n---\n\n`
+        }
 
         // 可选：包含大纲
-        if (options.includeOutline) {
-          const core = await ipc.invokeWithProjectSession(
-            projectSession,
-            'db:project-core-get',
-            projectSession.projectPath,
-          )
-          if (!isProjectSessionCurrent(projectSession)) return staleExportResult(uiLocale)
-          if (core?.synopsis) {
-            content += core.synopsis + '\n\n---\n\n'
-          }
+        if (outlineSynopsis) {
+          content += outlineSynopsis + '\n\n---\n\n'
         }
 
         // 章节内容
@@ -359,6 +379,36 @@ export async function exportNovel(
           text('创建导出目录失败', 'Failed to create the export directory.'),
         )
 
+        if (bookBlurb) {
+          activeWritePath = `${splitDir}/000_blurb.md`
+          const blurbWrite = await ipc.invoke('fs:grant-write-file', options.grantId, activeWritePath, bookBlurb)
+          requireExportWriteSuccess(
+            blurbWrite,
+            text('导出作品简介', 'Export book blurb'),
+            text('导出作品简介失败', 'Failed to export the book blurb.'),
+          )
+          writtenSplitFiles.push(activeWritePath)
+          activeWritePath = undefined
+          if (!isProjectSessionCurrent(projectSession)) {
+            return staleSplitExportResult(uiLocale, writtenSplitFiles)
+          }
+        }
+
+        if (outlineSynopsis) {
+          activeWritePath = `${splitDir}/000_outline.md`
+          const outlineWrite = await ipc.invoke('fs:grant-write-file', options.grantId, activeWritePath, outlineSynopsis)
+          requireExportWriteSuccess(
+            outlineWrite,
+            text('导出故事大纲', 'Export story outline'),
+            text('导出故事大纲失败', 'Failed to export the story outline.'),
+          )
+          writtenSplitFiles.push(activeWritePath)
+          activeWritePath = undefined
+          if (!isProjectSessionCurrent(projectSession)) {
+            return staleSplitExportResult(uiLocale, writtenSplitFiles)
+          }
+        }
+
         for (const ch of chapterContents) {
           const stillCurrent = await ipc.invokeWithProjectSession(
             projectSession,
@@ -391,6 +441,8 @@ export async function exportNovel(
       case 'txt': {
         // 纯文本（去除 Markdown 格式）
         let content = `${project.name}\n${'='.repeat(project.name.length * 2)}\n\n`
+        if (bookBlurb) content += `${bookBlurb}\n\n`
+        if (outlineSynopsis) content += `${outlineSynopsis}\n\n`
 
         for (const ch of chapterContents) {
           // 简单去除 Markdown 标记
@@ -399,7 +451,7 @@ export async function exportNovel(
             .replace(/\*\*(.*?)\*\*/g, '$1')  // 去掉加粗
             .replace(/\*(.*?)\*/g, '$1')  // 去掉斜体
             .replace(/`(.*?)`/g, '$1')  // 去掉代码标记
-            .replace(/---+/g, '\n')  // 分隔线
+            .replace(/^\s*---+\s*$/gm, '')  // 只移除独立 Markdown 分隔线，不误伤正文里的破折号
             .trim()
 
           content += `${plainText}\n\n`

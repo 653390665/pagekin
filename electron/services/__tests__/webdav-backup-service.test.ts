@@ -391,7 +391,7 @@ describe('WebDavBackupService', () => {
     dav.files.set(remoteArchive, Buffer.concat([original.subarray(0, -1), Buffer.from('!')]))
 
     await expect(new WebDavBackupService().listGenerations({ account: account(dav), cloudBookId: BOOK }))
-      .resolves.toEqual([])
+      .resolves.toMatchObject([{ generationId: GEN_A }])
 
     await expect(new WebDavBackupService().downloadGeneration({
       account: account(dav), cloudBookId: BOOK, generationId: GEN_A, targetArchivePath: source.target,

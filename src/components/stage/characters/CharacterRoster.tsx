@@ -41,35 +41,43 @@ export default function CharacterRoster({ projectKey }: { projectKey: string }) 
         </div>
       </div>
       <ul className="cast-list">
-        {pageCharacters.map(character => {
-          const key = characterSelectionKey(character, characters.indexOf(character))
-          const avatar = character.characterId ? list.avatarUrls[character.characterId] : undefined
-          const duplicate = visibleCharacters.filter(item => item.name === character.name).length > 1
-          return (
-            <li key={key}>
-              <button
-                type="button"
-                className="cast-row pi-focusable"
-                data-character-id={character.characterId}
-                aria-pressed={selectedId === key}
-                onClick={() => useCharacterStore.getState().setSelectedId(key)}
-              >
-                {avatar
-                  ? <img className="cast-avatar" src={avatar} alt="" />
-                  : <span className="cast-avatar" aria-hidden>{Array.from(character.name || '?')[0]}</span>}
-                <span className="cast-row-name">{character.name || text('未命名', 'Untitled')}</span>
-                <span className="cast-row-role">
-                  {roleLabel(character.role)}{duplicate ? ` · ${character.background || character.characterId?.slice(-8)}` : ''}
-                </span>
-              </button>
-            </li>
-          )
-        })}
+        {(() => {
+          const nameCounts = new Map<string, number>()
+          for (const item of visibleCharacters) {
+            nameCounts.set(item.name, (nameCounts.get(item.name) ?? 0) + 1)
+          }
+          return pageCharacters.map(character => {
+            const key = characterSelectionKey(character, characters.indexOf(character))
+            const avatar = character.characterId ? list.avatarUrls[character.characterId] : undefined
+            const duplicate = (nameCounts.get(character.name) ?? 0) > 1
+            return (
+              <li key={key}>
+                <button
+                  type="button"
+                  className="cast-row pi-focusable"
+                  data-character-id={character.characterId}
+                  aria-pressed={selectedId === key}
+                  onClick={() => useCharacterStore.getState().setSelectedId(key)}
+                >
+                  {avatar
+                    ? <img className="cast-avatar" src={avatar} alt="" />
+                    : <span className="cast-avatar" aria-hidden>{Array.from(character.name || '?')[0]}</span>}
+                  <span className="cast-row-name">{character.name || text('未命名', 'Untitled')}</span>
+                  <span className="cast-row-role">
+                    {roleLabel(character.role)}{duplicate ? ` · ${character.background || character.characterId?.slice(-8)}` : ''}
+                  </span>
+                </button>
+              </li>
+            )
+          })
+        })()}
         {visibleCharacters.length === 0 && (
           <li className="cast-list-empty">
             {list.lastError
               ? text(`角色列表读取失败：${list.lastError}`, 'Could not load character list.')
-              : text('还没有角色。新建一位，或导入角色卡。', 'No characters yet. Add one or import character cards.')}
+              : list.loadingProjectKey !== null
+                ? text('正在读取角色名单…', 'Loading cast…')
+                : text('还没有角色。新建一位，或导入角色卡。', 'No characters yet. Add one or import character cards.')}
           </li>
         )}
         {visibleCharacters.length > 0 && filteredCharacters.length === 0 && (

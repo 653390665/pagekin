@@ -81,7 +81,7 @@ export function isGenerationModel(model: RoutableModel): boolean {
 }
 
 export function availableGenerationModelId(models: readonly RoutableModel[], modelId: string | null | undefined): string | null {
-  const id = modelId?.trim()
+  const id = typeof modelId === 'string' ? modelId.trim() : ''
   return id && models.some(model => model.id === id && isGenerationModel(model)) ? id : null
 }
 

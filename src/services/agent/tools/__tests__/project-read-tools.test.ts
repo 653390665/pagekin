@@ -6,6 +6,8 @@ import { readArchitectureTool } from '../read-architecture.tool'
 import { readFileTool } from '../read-file.tool'
 import { searchKnowledgeTool } from '../search-knowledge.tool'
 import { listChaptersTool } from '../list-chapters.tool'
+import { openEditorTool } from '../open-editor.tool'
+import { startWorkflowTool } from '../start-workflow.tool'
 import { createAgentExecutionContext } from '../project-context'
 import { builtinTools } from '..'
 
@@ -332,5 +334,48 @@ describe('agent project read tools', () => {
       content: '',
       error: expect.stringContaining('当前项目已切换，本次工具结果已丢弃'),
     })
+  })
+
+  it('excludes reference corpus by default in search_knowledge and labels canon vs reference hits', async () => {
+    const invoke = vi.fn().mockResolvedValue([
+      { text: '主角推开铁门。', score: 0.9, fileName: 'ch1.txt', corpusKind: 'project-knowledge', finalizedChapter: 1 },
+      { text: '拆书片段。', score: 0.7, fileName: 'ref-book.txt', corpusKind: 'reference' },
+    ])
+    vi.stubGlobal('window', { aiNovelAPI: { invoke } })
+    const context = createAgentExecutionContext()
+
+    const defaultResult = await searchKnowledgeTool.execute({ query: '铁门' }, context)
+    expect(invoke).toHaveBeenCalledWith(
+      'kb:search-annotated',
+      '铁门',
+      5,
+      projectAPath,
+      { excludeReference: true },
+      expect.objectContaining({ leaseId: 'lease-A' }),
+    )
+    expect(defaultResult.content).toContain('【本书已定稿正史 · 第1章】')
+    expect(defaultResult.content).toContain('【作者导入参考作品（非本书已发生正史）】')
+
+    await searchKnowledgeTool.execute({ query: '铁门', include_reference: true }, context)
+    expect(invoke).toHaveBeenLastCalledWith(
+      'kb:search-annotated',
+      '铁门',
+      5,
+      projectAPath,
+      { excludeReference: false },
+      expect.objectContaining({ leaseId: 'lease-A' }),
+    )
+  })
+
+  it('shrinks start_workflow schema enum and marks open_editor as read-only preview', async () => {
+    const workflowEnum = (startWorkflowTool.inputSchema.properties.workflow as { enum?: string[] }).enum
+    expect(workflowEnum).toEqual(['generate_architecture', 'generate_blueprint', 'generate_draft'])
+    expect(openEditorTool.isReadOnly).toBe(true)
+    expect(openEditorTool.requiresConfirmation).toBe(false)
+
+    const { preferredGenerationModelId } = await import('../../../workflows/chapter-write-launch')
+    expect(preferredGenerationModelId([
+      { id: 'm1', name: 'M1', provider: 'openai', modelName: 'gpt', apiKey: 'k', baseUrl: 'https://x', purposes: ['generation'] } as never,
+    ], null)).toBeNull()
   })
 })

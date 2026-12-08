@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import { parseSkillMd } from '../services/agent/skill-registry'
 import { injectWritingSkillIntoTask } from '../services/workflows/commands/base-command'
-import { writingSkillPurposeMatches } from '../shared/writing-skills'
+import { purposeAcceptsSkillAppliesTo, writingSkillPurposeMatches } from '../shared/writing-skills'
 import type { WorkflowContext } from '../stores/workflow-store'
 import type { GenerationTask } from '../services/generation/generation-harness'
 
@@ -218,7 +218,7 @@ describe('全链路：122 份 SKILL.md 从磁盘到提示词', () => {
       for (const purpose of INJECTION_POINTS) {
         const injected = injectWritingSkillIntoTask(task(purpose), context)
         // 与注入函数用同一个共享判断，不在这里各写一份前缀规则。
-        const shouldInject = appliesTo.some((entry: string) => writingSkillPurposeMatches(entry, purpose))
+        const shouldInject = purposeAcceptsSkillAppliesTo(appliesTo, purpose)
         const didInject = Boolean(injected.skillName)
         if (shouldInject !== didInject) {
           wrong.push(`${skillId} @ ${purpose}：应注入=${shouldInject} 实际=${didInject}`)
@@ -271,9 +271,10 @@ describe('全链路：122 份 SKILL.md 从磁盘到提示词', () => {
     for (const purpose of INJECTION_POINTS) {
       const injected = injectWritingSkillIntoTask(task(purpose), context)
       const expected = bound.filter(entry => {
-        const onAnchor = writingSkillPurposeMatches(entry.anchor, purpose)
+        const fallbackAnchor = purpose === 'generate-field-core-outline' ? 'generate-core-seed' : purpose
+        const onAnchor = writingSkillPurposeMatches(entry.anchor, purpose) || writingSkillPurposeMatches(entry.anchor, fallbackAnchor)
         const declared = entry.skill.writingSkill.metadata.appliesTo
-        return onAnchor && (!declared || declared.some(entryPoint => writingSkillPurposeMatches(entryPoint, purpose)))
+        return onAnchor && (!declared || purposeAcceptsSkillAppliesTo(declared, purpose))
       })
       if (injected.skillName || injected.styleName) {
         if (!expected.length) wrong.push(`${purpose}：注入了 ${injected.skillName ?? injected.styleName}，但没有任何一格锚在这里`)

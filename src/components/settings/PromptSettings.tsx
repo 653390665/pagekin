@@ -80,8 +80,8 @@ export default function PromptSettings() {
     ? languageSelection.writingLanguage
     : projectWritingLanguage
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
-  // 强制刷新用（保存/恢复后 getPromptSource 的结果会变）
-  const [refreshKey, setRefreshKey] = useState(0)
+  // 强制刷新用（保存/恢复后重渲染以同步 getPromptSource 的结果，同时保留子卡片展开/提示状态）
+  const [, setRefreshKey] = useState(0)
   const [globalLoadError, setGlobalLoadError] = useState<string | null>(null)
   const [projectLoadError, setProjectLoadError] = useState<{
     projectId: string
@@ -143,9 +143,9 @@ export default function PromptSettings() {
   const triggerRefresh = useCallback(() => setRefreshKey((k) => k + 1), [])
 
   return (
-    <div className="space-y-2" key={refreshKey}>
+    <div className="space-y-2">
       {globalLoadError && (
-        <div className="px-3 py-2 rounded-lg text-xs bg-red-500/10 text-[var(--color-error-text)] border border-red-500/20">
+        <div className="px-3 py-2 rounded-lg text-xs border border-[var(--danger-line)] bg-[var(--danger-soft)] text-[var(--color-error-text)]">
           <AlertTriangle size={13} className="inline mr-1" />
           {globalLoadError}
         </div>
@@ -153,7 +153,7 @@ export default function PromptSettings() {
       {projectLoadError
         && projectLoadError.projectId === projectSession?.projectId
         && projectLoadError.leaseId === projectSession.leaseId && (
-        <div className="px-3 py-2 rounded-lg text-xs bg-red-500/10 text-[var(--color-error-text)] border border-red-500/20">
+        <div className="px-3 py-2 rounded-lg text-xs border border-[var(--danger-line)] bg-[var(--danger-soft)] text-[var(--color-error-text)]">
           <AlertTriangle size={13} className="inline mr-1" />
           {projectLoadError.message}
         </div>
@@ -368,7 +368,8 @@ function TemplateItem({
     >
       {/* 折叠头部 */}
       <button
-        className="w-full flex items-center gap-2.5 px-4 py-3 text-left transition-colors hover:bg-[var(--color-hover)] outline-none focus:outline-none"
+        type="button"
+        className="w-full flex items-center gap-2.5 px-4 py-3 text-left transition-colors hover:bg-[var(--color-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] focus-visible:-outline-offset-2"
         onClick={onToggle}
       >
         {isExpanded ? (
@@ -408,9 +409,10 @@ function TemplateItem({
                 return (
                   <button
                     key={varName}
+                    type="button"
                     onClick={() => insertVariable(varName)}
                     title={text(desc, englishDescription)}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[0.68rem] transition-colors hover:bg-[var(--color-accent)] hover:text-white outline-none focus:outline-none"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[0.68rem] transition-colors hover:bg-[var(--color-accent)] hover:text-[var(--accent-ink)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] focus-visible:outline-offset-1"
                     style={{
                       backgroundColor: 'var(--color-hover)',
                       color: 'var(--color-text-secondary)',
@@ -432,7 +434,7 @@ function TemplateItem({
             <textarea
               value={editRole}
               onChange={(event) => setEditRole(event.target.value)}
-              className="w-full rounded-lg px-3 py-2.5 text-xs resize-y outline-none focus:border-[var(--color-accent)]"
+              className="w-full rounded-lg px-3 py-2.5 text-xs resize-y focus-visible:outline-none focus-visible:border-[var(--color-accent)] focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
               style={{
                 backgroundColor: 'var(--color-editor-bg)',
                 color: 'var(--color-text)',
@@ -455,7 +457,7 @@ function TemplateItem({
               value={editGuidance}
               onChange={(e) => setEditGuidance(e.target.value)}
               placeholder={text('例如：优先通过角色行动体现冲突，避免概括式说明。', 'For example: reveal conflict through character action instead of summary.')}
-              className="w-full rounded-lg px-3 py-2.5 text-xs font-mono resize-y outline-none focus:outline-none"
+              className="w-full rounded-lg px-3 py-2.5 text-xs font-mono resize-y focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
               style={{
                 backgroundColor: 'var(--color-editor-bg)',
                 color: 'var(--color-text)',

@@ -234,7 +234,10 @@ describe('运行侧页浮起时盖在内容区上面，被它盖住的东西点�
     expect(document.activeElement).toBe(rightmost)
     host!.style.width = '790px'
     const slot = host!.querySelector<HTMLElement>('.stage-sheet-slot')!
-    await vi.waitFor(() => expect(getComputedStyle(slot).position).toBe('absolute'))
+    await vi.waitFor(() => {
+      expect(getComputedStyle(slot).position).toBe('absolute')
+      expect(slot.getBoundingClientRect().width).toBeLessThanOrEqual(400)
+    })
     const sheet = slot.getBoundingClientRect()
     expect(coveredBy(sheet)(rightmost), '变窄后原来的焦点控件被侧页盖住').toBe(true)
     await vi.waitFor(() => expect(document.activeElement).not.toBe(rightmost))

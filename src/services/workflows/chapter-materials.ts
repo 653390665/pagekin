@@ -60,6 +60,7 @@ export interface ChapterMaterialReference {
   readonly rendered: string
   readonly deduplicateAgainstFinalized?: boolean
   readonly knowledgeRank?: number
+  readonly priority?: 'high' | 'normal'
 }
 
 export interface ChapterMaterialBundle {
@@ -493,6 +494,7 @@ export async function assembleChapterMaterials(input: {
     required: boolean
     staleLocator?: false
     knowledgeRank?: number
+    priority?: 'high' | 'normal'
   }): Promise<MaterialCandidate | undefined> => {
     // 没有材料文本的来源贡献不了任何东西；如果给它建候选，只会在省略清单里
     // 冒出一个成本为 0 的假纳入。
@@ -507,6 +509,7 @@ export async function assembleChapterMaterials(input: {
       text: material.text,
       ...(material.staleLocator === undefined ? {} : { staleLocator: material.staleLocator }),
       ...(material.knowledgeRank === undefined ? {} : { knowledgeRank: material.knowledgeRank }),
+      ...(material.priority === undefined ? {} : { priority: material.priority }),
     }
     candidates.push(candidate)
     familyBySourceId.set(material.sourceId, family)
@@ -674,6 +677,7 @@ export async function assembleChapterMaterials(input: {
       provenance: 'author',
       required: false,
       ...(reference.knowledgeRank === undefined ? {} : { knowledgeRank: reference.knowledgeRank }),
+      ...(reference.priority === undefined ? {} : { priority: reference.priority }),
     })
     if (candidate) referenceCandidates.push({ candidate, reference })
     else {

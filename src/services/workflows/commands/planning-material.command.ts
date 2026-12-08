@@ -10,7 +10,7 @@ import { characterRosterEntriesFromCards } from '../../character-roster-client'
 import {
   type CharacterRosterEntry,
 } from '../../../shared/character-roster'
-import { CHARACTER_ROLES } from '../../../shared/character-role'
+import { CHARACTER_IMPORTANCE_LEVELS, CHARACTER_ROLES } from '../../../shared/character-role'
 import { projectSessionContextFromProject, sameProjectSessionContext } from '../../../shared/project-session-context'
 import { useProjectStore } from '../../../stores/project-store'
 import { promptLanguageText } from '../../prompt-language'
@@ -98,6 +98,9 @@ export class ExtractPlanningMaterialCharactersCommand extends BaseWorkflowComman
           if (typeof card.name !== 'string' || !card.name.trim()) return '角色卡必须包含姓名'
           if (typeof card.role !== 'string' || !CHARACTER_ROLES.some(role => role === card.role)) {
             return '角色卡必须包含合法角色定位'
+          }
+          if (card.importance !== undefined && (typeof card.importance !== 'string' || !CHARACTER_IMPORTANCE_LEVELS.some(level => level === card.importance))) {
+            return '角色卡重要度不合法'
           }
         }
         return undefined

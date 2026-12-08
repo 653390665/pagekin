@@ -182,7 +182,7 @@
 }
 
 .stage-set-row > div:first-child {
-  flex: 1;
+  flex: 1 1 14em;
   min-width: 0;
 }
 
@@ -616,4 +616,10 @@
 .stage-shell .stage-set-legacy .relative:has(> input) > svg.absolute {
   top: 50%;
   transform: translateY(-50%);
+}
+
+@container (width < 520px) {
+  .stage-set-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

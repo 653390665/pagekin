@@ -11,7 +11,9 @@ import {
   initProjectService,
   onProjectClosed,
   onProjectOpened,
+  onProjectOpening,
 } from '../project-service'
+import { parseSkillMd, skillRegistry } from '../agent/skill-registry'
 
 const mocks = vi.hoisted(() => ({
   invoke: vi.fn(),
@@ -318,5 +320,26 @@ describe('ProjectService 刷新不列作品根目录', () => {
     })
     await new Promise(resolve => setTimeout(resolve, 20))
     expect(mocks.invoke.mock.calls.map(([channel]) => channel)).not.toContain('fs:list-dir')
+  })
+
+  it('clears project-scoped skills on project opening and closing', async () => {
+    const projectSkill = parseSkillMd(
+      '---\nname: book-a-secret\ndescription: A secret\nstage: planning\n---\nSecret rule',
+      'book-a-secret',
+      'project',
+      `${projectAPath}/.ai-novel/skills/book-a-secret`,
+      `${projectAPath}/.ai-novel/skills/book-a-secret/SKILL.md`,
+      { projectId: 'A', leaseId: 'lease-A', projectPath: projectAPath },
+    )!
+    skillRegistry.clear()
+    skillRegistry.register(projectSkill)
+    expect(skillRegistry.getById('project:book-a-secret')).toBeDefined()
+
+    onProjectOpening({ projectId: 'B', leaseId: 'lease-B', projectPath: projectBPath })
+    expect(skillRegistry.getById('project:book-a-secret')).toBeUndefined()
+
+    skillRegistry.register(projectSkill)
+    await onProjectClosed(projectAPath)
+    expect(skillRegistry.getById('project:book-a-secret')).toBeUndefined()
   })
 })

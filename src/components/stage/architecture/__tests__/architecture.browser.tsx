@@ -16,6 +16,11 @@ import { useLocaleStore } from '../../../../stores/locale-store'
 import { useStageStore } from '../../../../stores/navigation/stage-store'
 import { useProjectStore } from '../../../../stores/project-store'
 import { useWorkflowStore } from '../../../../stores/workflow-store'
+import { useLLMStore } from '../../../../stores/llm-store'
+import { createAgentExecutionContext } from '../../../../services/agent/tools/project-context'
+import { proposeNovelConfigTool } from '../../../../services/agent/tools/propose-novel-config.tool'
+import { skillRegistry } from '../../../../services/agent/skill-registry'
+import { shown } from '../../../../i18n/__tests__/shown-locale'
 import RunSheet from '../../run/RunSheet'
 import StageArchitecture from '../StageArchitecture'
 
@@ -28,7 +33,7 @@ function snapshot<T>(store: StoreApi<T>): () => void {
   const state = store.getState()
   return () => store.setState(state, true)
 }
-const restores = [useProjectStore, useWorkflowStore, useStageStore, useLocaleStore, useEditorStore, useCharacterStore].map(store => snapshot(store as StoreApi<unknown>))
+const restores = [useProjectStore, useWorkflowStore, useStageStore, useLocaleStore, useEditorStore, useCharacterStore, useLLMStore].map(store => snapshot(store as StoreApi<unknown>))
 
 let root: Root | undefined
 let host: HTMLDivElement | undefined
@@ -85,7 +90,7 @@ async function typeInto(label: string, value: string) {
 
 async function render() {
   await act(async () => root!.render(<StageArchitecture projectKey={session.projectPath} />))
-  await vi.waitFor(() => expect(host!.querySelector('.arch-page[data-loading], .arch-page[data-cast-loading]')).toBeNull())
+  await vi.waitFor(() => expect(host!.querySelector('.arch-page[data-loading], .arch-page[data-cast-loading], .arch-page[data-status-unread]')).toBeNull())
 }
 
 beforeEach(() => {
@@ -209,7 +214,8 @@ describe('架构阶段', () => {
     await click('「故事前提」的更多操作')
     await click('清空此节…')
     await act(async () => {
-      useProjectStore.setState({ currentProject: { id: other.projectId, path: other.projectPath, sessionLease: other.leaseId, name: '另一部', novelConfig: { totalChapters: 24 } } as unknown as ProjectData })
+      core = { premise: '', worldbuilding: '', synopsis: '', totalChapters: 24, writingLanguage: 'zh-CN' }
+    useProjectStore.setState({ currentProject: { id: other.projectId, path: other.projectPath, sessionLease: other.leaseId, name: '另一部', novelConfig: { totalChapters: 24 } } as unknown as ProjectData })
       setActiveProjectSessionContext(other)
     })
     if (document.querySelector('[role="dialog"]')) await click('清空此节')
@@ -378,12 +384,12 @@ describe('架构阶段', () => {
     expect(submit().disabled).toBe(false)
   })
 
-  it('还没有大纲时把起始章改成 2：提示从第 1 章起，不说「已有大纲没有按章的标题」', async () => {
+  it('还没有大纲时默认按全书章数走宏观分卷大纲模式，不渲染按章起止输入框', async () => {
     await render()
     await click('继续生成架构')
-    await range(2, 4)
-    expect(issue()).toBe('还没有情节大纲，请从第 1 章起生成。')
-    expect(submit().disabled).toBe(true)
+    expect(inputValue('本次生成范围的起始章')).toBeUndefined()
+    expect(effect()).toContain('按全书 24 章生成宏观分卷')
+    expect(submit().disabled).toBe(false)
   })
 
   it('大纲分批写满全书后仍可重写其中一段', async () => {
@@ -923,5 +929,428 @@ describe('架构页一次刷新里恢复稿刚好变成不再给作者（#608）
     const names = buttons.map(item => item.textContent)
     expect(names.includes('断点续写大纲') && !names.includes('编辑恢复稿')).toBe(false)
     expect(buttons.some(item => ['编辑恢复稿', '续写第 6 章起'].includes(item.textContent ?? '') && !item.disabled)).toBe(true)
+  })
+})
+
+describe('架构页生效 Skill 状态条', () => {
+  afterEach(async () => {
+    const { useLayoutStore } = await import('../../../../stores/layout-store')
+    useLayoutStore.setState({ settingsOpen: false })
+  })
+
+  it('展示当前作品已启用 Skill 数量并在点击后跳转到设置页 skills 分区', async () => {
+    const fallback = invoke.getMockImplementation()!
+    invoke.mockImplementation(async (channel: string, ...args: unknown[]) => {
+      if (channel === 'fs:list-dir') return []
+      if (channel === 'fs:check-exists') return String(args[0]).endsWith('writing-skills.json')
+      if (channel === 'fs:read-file' && String(args[0]).endsWith('writing-skills.json')) {
+        return {
+          success: true,
+          content: JSON.stringify({
+            version: 3,
+            bindings: {
+              'generate-core-seed': { guidance: 'builtin:long-form-continuity' },
+              'chapter-draft': { style: 'builtin:natural-prose-refinement' },
+            },
+          }),
+        }
+      }
+      if (channel === 'skills:list-presets') return []
+      return fallback(channel, ...args)
+    })
+    await render()
+    const bar = host!.querySelector('[data-active-skills-bar]')
+    expect(bar).toBeTruthy()
+    await vi.waitFor(() => expect(bar!.textContent).toContain('当前作品已启用 2 项写作 Skill'))
+    await click('查看 / 切换')
+    const { useLayoutStore } = await import('../../../../stores/layout-store')
+    expect(useLayoutStore.getState()).toMatchObject({ settingsOpen: true, settingsSection: 'skills' })
+  })
+})
+
+describe('Checkpoint B：故事种子锚点归位至架构页（单对象、零 DB 迁移）', () => {
+  async function writeTextarea(fieldKey: string, value: string) {
+    const textarea = host!.querySelector<HTMLTextAreaElement>(`[data-anchor-field="${fieldKey}"] textarea`)!
+    expect(textarea, `找不到锚点输入框：${fieldKey}`).toBeTruthy()
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(textarea, value)
+      textarea.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+  }
+
+  async function toggleAnchor(sectionKey: 'premise' | 'worldbuilding') {
+    const btn = host!.querySelector<HTMLButtonElement>(`[data-arch-anchor="${sectionKey}"] .arch-anchor-toggle`)!
+    expect(btn, `找不到锚点折叠开关：${sectionKey}`).toBeTruthy()
+    await act(async () => { btn.click() })
+  }
+
+  it('1. 架构页展开锚点编辑核心大纲、金手指与世界观底稿并点击保存，重挂载后仍保留', async () => {
+    let savedConfig: Record<string, unknown> | null = null
+    const fallback = invoke.getMockImplementation()!
+    invoke.mockImplementation(async (channel: string, ...args: unknown[]) => {
+      if (channel === 'project:save') {
+        const plain = args[1] as { novelConfig?: Record<string, unknown> }
+        savedConfig = plain.novelConfig ?? null
+        return { success: true }
+      }
+      return fallback(channel, ...args)
+    })
+
+    core = { premise: '', worldbuilding: '', synopsis: '', totalChapters: 24, writingLanguage: 'zh-CN' }
+    useProjectStore.setState({
+      currentProject: {
+        id: session.projectId,
+        path: session.projectPath,
+        sessionLease: session.leaseId,
+        name: '雨夜列车',
+        novelConfig: { totalChapters: 24, wordsPerChapter: 3000, genre: '悬疑', targetAudience: '成人', coreOutline: '', goldenFinger: '', worldSetting: '', writingLanguage: 'zh-CN' },
+      } as unknown as ProjectData,
+    })
+
+    await render()
+    expect(host!.querySelector('[data-arch-anchor="premise"] .arch-anchor-toggle')?.getAttribute('aria-expanded')).toBe('false')
+    expect(host!.querySelector('[data-arch-anchor="worldbuilding"] .arch-anchor-toggle')?.getAttribute('aria-expanded')).toBe('false')
+
+    await toggleAnchor('premise')
+    await writeTextarea('coreOutline', '旧港每到涨潮就会出现一班不存在的列车。')
+    await writeTextarea('goldenFinger', '主角能通过怀表倒听十秒钟的铁轨回声。')
+
+    await toggleAnchor('worldbuilding')
+    await writeTextarea('worldSetting', '全城电力由潮汐钟楼统一分配。')
+
+    await click('保存锚点')
+    await vi.waitFor(() => expect(savedConfig).not.toBeNull())
+    expect(savedConfig).toMatchObject({
+      coreOutline: '旧港每到涨潮就会出现一班不存在的列车。',
+      goldenFinger: '主角能通过怀表倒听十秒钟的铁轨回声。',
+      worldSetting: '全城电力由潮汐钟楼统一分配。',
+    })
+
+    await act(async () => root!.unmount())
+    root = createRoot(host!)
+    await render()
+    expect(host!.querySelector('[data-arch-anchor="premise"] .arch-anchor-toggle')?.getAttribute('aria-expanded')).toBe('true')
+    expect(host!.querySelector('[data-arch-anchor="worldbuilding"] .arch-anchor-toggle')?.getAttribute('aria-expanded')).toBe('true')
+    expect(host!.querySelector<HTMLTextAreaElement>('[data-anchor-field="coreOutline"] textarea')?.value).toBe('旧港每到涨潮就会出现一班不存在的列车。')
+    expect(host!.querySelector<HTMLTextAreaElement>('[data-anchor-field="goldenFinger"] textarea')?.value).toBe('主角能通过怀表倒听十秒钟的铁轨回声。')
+    expect(host!.querySelector<HTMLTextAreaElement>('[data-anchor-field="worldSetting"] textarea')?.value).toBe('全城电力由潮汐钟楼统一分配。')
+  })
+
+  it('2. 在架构页补全 coreOutline 与 goldenFinger 后单步生成「故事前提」，提示词直接读取刚输入的内容', async () => {
+    core = { premise: '', worldbuilding: '既有世界观设定。'.repeat(12), synopsis: outlineBody(1, 24), totalChapters: 24, writingLanguage: 'zh-CN' }
+    rosterStatus = 'ready'
+    filledSpine(['worldbuilding', 'characters', 'synopsis'])
+    useLLMStore.setState({ loaded: true, models: [{ id: 'planner', purposes: ['generation'] }] as never, defaultModelId: 'planner' })
+    const fallback = invoke.getMockImplementation()!
+    let beginPayload: Record<string, unknown> | null = null
+    let executePayload: unknown = null
+    let runStarted = false
+    const runView = {
+      handle: { projectId: session.projectId, epoch: session.leaseId, rootActionId: 'r', runId: 'run-1', attemptId: 'a1' },
+      artifacts: [],
+      status: 'running',
+      ledger: { physicalRequests: 0 },
+    }
+    invoke.mockImplementation(async (channel: string, ...args: unknown[]) => {
+      if (channel === 'prompt:load-global') return { templates: [], diagnostics: [] }
+      if (channel === 'fs:check-exists') return false
+      if (channel === 'generation:begin') {
+        beginPayload = args[0] as Record<string, unknown>
+        runStarted = true
+        return runView
+      }
+      if (channel === 'generation:read') return runStarted ? runView : null
+      if (channel === 'generation:execute') {
+        executePayload = args[0]
+        return {
+          run: { ...runView, status: 'completed', ledger: { physicalRequests: 1 } },
+          outcome: { status: 'completed', content: '站台钟声停摆之后的故事前提正文。', finishReason: 'stop', receipt: { finishReason: 'stop' } },
+        }
+      }
+      if (channel === 'generation:mark-applied' || channel === 'generation:finish' || channel === 'generation:commit' || channel === 'db:project-core-commit-generated' || channel === 'fs:write-json') return { success: true }
+      return fallback(channel, ...args)
+    })
+
+    core = { premise: '', worldbuilding: '', synopsis: '', totalChapters: 24, writingLanguage: 'zh-CN' }
+    useProjectStore.setState({
+      currentProject: {
+        id: session.projectId,
+        path: session.projectPath,
+        sessionLease: session.leaseId,
+        name: '雨夜列车',
+        novelConfig: { totalChapters: 24, wordsPerChapter: 3000, genre: '悬疑', targetAudience: '成人', coreOutline: '', goldenFinger: '', worldSetting: '', writingLanguage: 'zh-CN' },
+      } as unknown as ProjectData,
+    })
+
+    await render()
+    await toggleAnchor('premise')
+    await writeTextarea('coreOutline', '旧港每到涨潮就会出现一班不存在的列车。')
+    await writeTextarea('goldenFinger', '主角能通过怀表倒听十秒钟的铁轨回声。')
+
+    await click('「故事前提」的更多操作')
+    await click('AI 生成此节…')
+    for (const stepKey of ['worldbuilding', 'characters', 'synopsis']) {
+      const box = document.querySelector<HTMLInputElement>(`[data-step="${stepKey}"] input[type="checkbox"]`)
+      if (box?.checked) await act(async () => { box.click() })
+    }
+    await click(/开始生成 \d 项/)
+    await vi.waitFor(() => expect(started).toHaveBeenCalledTimes(1))
+
+    const workflowDef = started.mock.calls[0][0] as unknown as {
+      steps: Array<{ key: string; executor: (step: unknown, context: unknown, callbacks: unknown) => Promise<unknown> }>
+    }
+    expect(workflowDef.steps.map(step => step.key)).toEqual(['premise'])
+    await workflowDef.steps[0].executor(
+      workflowDef.steps[0],
+      {
+        runId: 'run-premise',
+        projectPath: session.projectPath,
+        projectSession: session,
+        generationModelId: 'planner',
+        writingLanguage: 'zh-CN',
+        uiLocale: 'zh-CN',
+        interfaceLocale: shown('zh-CN'),
+        data: {},
+        cancelled: false,
+      },
+      { log: vi.fn(), setProgress: vi.fn(), appendText: vi.fn(), setPromptBudgetReport: vi.fn() },
+    )
+
+    const authorConfig = ((beginPayload as { authorInputs?: Array<{ id: string; text: string }> } | null)?.authorInputs ?? [])
+      .find(item => item.id === 'architecture:author-config')?.text ?? ''
+    expect(authorConfig).toContain('旧港每到涨潮就会出现一班不存在的列车。')
+    expect(authorConfig).toContain('主角能通过怀表倒听十秒钟的铁轨回声。')
+    const joinedPrompt = JSON.stringify(executePayload)
+    expect(joinedPrompt).toContain('旧港每到涨潮就会出现一班不存在的列车。')
+    expect(joinedPrompt).toContain('主角能通过怀表倒听十秒钟的铁轨回声。')
+  })
+
+  it('3. AI 助手调用 propose_novel_config 回写 coreOutline 与 worldSetting 后，架构页实时同步并自动展开原本折叠的锚点', async () => {
+    const fallback = invoke.getMockImplementation()!
+    invoke.mockImplementation(async (channel: string, ...args: unknown[]) => {
+      if (channel === 'project:update-config') return { success: true }
+      return fallback(channel, ...args)
+    })
+
+    core = { premise: '', worldbuilding: '', synopsis: '', totalChapters: 24, writingLanguage: 'zh-CN' }
+    useProjectStore.setState({
+      currentProject: {
+        id: session.projectId,
+        path: session.projectPath,
+        sessionLease: session.leaseId,
+        name: '雨夜列车',
+        novelConfig: { totalChapters: 24, wordsPerChapter: 3000, genre: '悬疑', targetAudience: '成人', coreOutline: '', goldenFinger: '', worldSetting: '', writingLanguage: 'zh-CN' },
+      } as unknown as ProjectData,
+    })
+
+    await render()
+    expect(host!.querySelector('[data-arch-anchor="premise"] .arch-anchor-toggle')?.getAttribute('aria-expanded')).toBe('false')
+    expect(host!.querySelector('[data-arch-anchor="worldbuilding"] .arch-anchor-toggle')?.getAttribute('aria-expanded')).toBe('false')
+
+    await act(async () => {
+      const result = await proposeNovelConfigTool.execute(
+        {
+          changes: {
+            coreOutline: '书童回写核心：末班车会在午夜零点把乘客送回十年前的火灾夜。',
+            worldSetting: '书童回写世界观：每一座钟楼都存储着一座街区的时间债务。',
+          },
+        },
+        createAgentExecutionContext(),
+      )
+      expect(result.success).toBe(true)
+    })
+
+    await vi.waitFor(() => {
+      expect(host!.querySelector('[data-arch-anchor="premise"] .arch-anchor-toggle')?.getAttribute('aria-expanded')).toBe('true')
+      expect(host!.querySelector('[data-arch-anchor="worldbuilding"] .arch-anchor-toggle')?.getAttribute('aria-expanded')).toBe('true')
+    })
+    expect(host!.querySelector<HTMLTextAreaElement>('[data-anchor-field="coreOutline"] textarea')?.value)
+      .toBe('书童回写核心：末班车会在午夜零点把乘客送回十年前的火灾夜。')
+    expect(host!.querySelector<HTMLTextAreaElement>('[data-anchor-field="worldSetting"] textarea')?.value)
+      .toBe('书童回写世界观：每一座钟楼都存储着一座街区的时间债务。')
+  })
+
+  it('4. 锚点区版式、列对齐、单行标题、两端对齐字段头与 <textarea> 全宽在真实浏览器渲染正确', async () => {
+    const prevWidth = host!.style.width
+    host!.style.width = '1120px'
+    core = { premise: '', worldbuilding: '', synopsis: '', totalChapters: 24, writingLanguage: 'zh-CN' }
+    try {
+      useProjectStore.setState({
+        currentProject: {
+          id: session.projectId,
+          path: session.projectPath,
+          sessionLease: session.leaseId,
+          name: '雨夜列车',
+          novelConfig: {
+            totalChapters: 24,
+            wordsPerChapter: 3000,
+            genre: '悬疑',
+            targetAudience: '成人',
+            coreOutline: Array.from({ length: 8 }, (_, idx) => `第${idx + 1}条：旧港每到涨潮就会出现一班不存在的列车。`).join('\n'),
+            goldenFinger: '怀表回声',
+            worldSetting: '全城电力由潮汐钟楼统一分配。',
+            writingLanguage: 'zh-CN',
+          },
+        } as unknown as ProjectData,
+      })
+
+      await render()
+      const section = host!.querySelector<HTMLElement>('[data-section="premise"]')!
+      const heading = section.querySelector<HTMLElement>('.arch-section-heading')!
+      const anchor = section.querySelector<HTMLElement>('[data-arch-anchor="premise"]')!
+      const toggle = anchor.querySelector<HTMLButtonElement>('.arch-anchor-toggle')!
+      const toggleIcon = toggle.querySelector('svg')!
+      const toggleTitle = toggle.querySelector<HTMLElement>('.arch-anchor-title')!
+      const field = anchor.querySelector<HTMLElement>('[data-anchor-field="coreOutline"]')!
+      const fieldHead = field.querySelector<HTMLElement>('.arch-anchor-field-head')!
+      const fieldLabel = fieldHead.querySelector<HTMLElement>('.arch-anchor-field-label')!
+      const fieldActions = fieldHead.querySelector<HTMLElement>('.arch-anchor-field-actions')!
+      const textarea = field.querySelector<HTMLTextAreaElement>('textarea')!
+
+      const sectionRect = section.getBoundingClientRect()
+      const headingRect = heading.getBoundingClientRect()
+      const anchorRect = anchor.getBoundingClientRect()
+      const toggleRect = toggle.getBoundingClientRect()
+      const iconRect = toggleIcon.getBoundingClientRect()
+      const titleRect = toggleTitle.getBoundingClientRect()
+      const fieldRect = field.getBoundingClientRect()
+      const labelRect = fieldLabel.getBoundingClientRect()
+      const actionsRect = fieldActions.getBoundingClientRect()
+      const textareaRect = textarea.getBoundingClientRect()
+
+      expect(Math.abs(anchorRect.left - headingRect.left)).toBeLessThanOrEqual(2)
+      expect(sectionRect.bottom - anchorRect.bottom).toBeGreaterThanOrEqual(14)
+      expect(toggleRect.height).toBeLessThan(40)
+      expect(Math.abs(iconRect.top - titleRect.top)).toBeLessThan(10)
+      expect(Math.abs(labelRect.top - actionsRect.top)).toBeLessThan(16)
+      expect(actionsRect.left).toBeGreaterThanOrEqual(labelRect.right)
+      expect(textareaRect.width).toBeGreaterThanOrEqual(fieldRect.width - 4)
+      expect(textareaRect.width).toBeGreaterThan(300)
+      expect(textareaRect.height).toBeGreaterThanOrEqual(140)
+      expect(getComputedStyle(textarea).borderTopStyle).toBe('solid')
+    } finally {
+      host!.style.width = prevWidth
+    }
+  })
+
+  it('5. 主内容已生成/已确认时锚点默认收起，仅在待生成且有内容或本轮外部回写时自动展开', async () => {
+    core = { premise: PREMISE, worldbuilding: '', synopsis: '', totalChapters: 24, writingLanguage: 'zh-CN' }
+    filledSpine(['premise'])
+    useProjectStore.setState({
+      currentProject: {
+        id: session.projectId,
+        path: session.projectPath,
+        sessionLease: session.leaseId,
+        name: '雨夜列车',
+        novelConfig: {
+          totalChapters: 24,
+          wordsPerChapter: 3000,
+          genre: '悬疑',
+          targetAudience: '成人',
+          coreOutline: '已有旧大纲草稿',
+          goldenFinger: '',
+          worldSetting: '已有旧世界观草稿',
+          writingLanguage: 'zh-CN',
+        },
+      } as unknown as ProjectData,
+    })
+
+    await render()
+    // 前提已确认 → 即使核心大纲有内容也默认收起；世界观待生成且有底稿 → 自动展开
+    expect(host!.querySelector('[data-arch-anchor="premise"] .arch-anchor-toggle')?.getAttribute('aria-expanded')).toBe('false')
+    expect(host!.querySelector('[data-arch-anchor="premise"]')?.textContent).toContain('已填 1 项')
+    expect(host!.querySelector('[data-arch-anchor="worldbuilding"] .arch-anchor-toggle')?.getAttribute('aria-expanded')).toBe('true')
+
+    // 若前提已确认且锚点原本为空，本轮收到 propose_novel_config 回写时自动展开露出
+    await act(async () => root!.unmount())
+    root = createRoot(host!)
+    core = { premise: PREMISE, worldbuilding: '完整世界观。'.repeat(15), synopsis: '', totalChapters: 24, writingLanguage: 'zh-CN' }
+    filledSpine(['premise', 'worldbuilding'])
+    useProjectStore.setState({
+      currentProject: {
+        id: session.projectId,
+        path: session.projectPath,
+        sessionLease: session.leaseId,
+        name: '雨夜列车',
+        novelConfig: {
+          totalChapters: 24,
+          wordsPerChapter: 3000,
+          genre: '悬疑',
+          targetAudience: '成人',
+          coreOutline: '',
+          goldenFinger: '',
+          worldSetting: '',
+          writingLanguage: 'zh-CN',
+        },
+      } as unknown as ProjectData,
+    })
+    const fallback = invoke.getMockImplementation()!
+    invoke.mockImplementation(async (channel: string, ...args: unknown[]) => {
+      if (channel === 'project:update-config') return { success: true }
+      return fallback(channel, ...args)
+    })
+
+    await render()
+    expect(host!.querySelector('[data-arch-anchor="premise"] .arch-anchor-toggle')?.getAttribute('aria-expanded')).toBe('false')
+    await act(async () => {
+      await proposeNovelConfigTool.execute(
+        { changes: { coreOutline: '书童新写入的核心灵感' } },
+        createAgentExecutionContext(),
+      )
+    })
+    await vi.waitFor(() => {
+      expect(host!.querySelector('[data-arch-anchor="premise"] .arch-anchor-toggle')?.getAttribute('aria-expanded')).toBe('true')
+    })
+  })
+
+  it('6. 世界观卡片冲突告警对同一 Skill 去重，不重复打印两次相同名称', async () => {
+    skillRegistry.clear()
+    const fallback = invoke.getMockImplementation()!
+    invoke.mockImplementation(async (channel: string, ...args: unknown[]) => {
+      if (channel === 'skills:list-presets') return []
+      if (channel === 'skills:list-user') {
+        return [
+          {
+            name: 'xfj-world',
+            path: 'user://xfj-world',
+            content: '---\nname: xfj-world\ndisplay_name: 【小飞鸡】长篇世界观\ndescription: world\nlanguage: zh-CN\nstage: planning\nkind: guidance\napplies_to: [generate-world-building]\n---\nBody',
+          },
+          {
+            name: 'asset-xfj-outline-arch',
+            path: 'user://asset-xfj-outline-arch',
+            content: '---\nname: asset-xfj-outline-arch\ndisplay_name: 【小飞鸡】长篇通用大纲-万字版\ndescription: outline\nlanguage: zh-CN\nstage: planning\nkind: guidance\napplies_to: [generate-plot-architecture, plot-outline:chapter]\n---\nBody',
+          },
+        ]
+      }
+      if (channel === 'fs:list-dir') return []
+      if (channel === 'fs:check-exists') return String(args[0]).endsWith('writing-skills.json')
+      if (channel === 'fs:read-file' && String(args[0]).endsWith('writing-skills.json')) {
+        return {
+          success: true,
+          content: JSON.stringify({
+            version: 3,
+            bindings: {
+              'generate-world-building': { guidance: 'user:xfj-world' },
+              'plot-outline:chapter': { guidance: 'user:asset-xfj-outline-arch' },
+              'generate-plot-architecture': { guidance: 'user:asset-xfj-outline-arch' },
+            },
+          }),
+        }
+      }
+      return fallback(channel, ...args)
+    })
+
+    try {
+      await render()
+      const rival = await vi.waitFor(() => {
+        const node = host!.querySelector('[data-section="worldbuilding"] [data-rival-skill]')
+        expect(node).not.toBeNull()
+        return node!
+      })
+      const matches = rival.textContent?.match(/【小飞鸡】长篇通用大纲-万字版/g) ?? []
+      expect(matches).toHaveLength(1)
+    } finally {
+      skillRegistry.clear()
+    }
   })
 })

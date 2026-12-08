@@ -13,6 +13,7 @@ import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
 import { DangerConfirm } from '../ui/DangerConfirm'
 import RunSheet from './run/RunSheet'
+import AIPanel from '../panels/AIPanel'
 import StageArchitecture from './architecture/StageArchitecture'
 import StageCharacters from './characters/StageCharacters'
 import StageLibrary from './library/StageLibrary'
@@ -35,24 +36,24 @@ import { cancelCloseTab, closeCleanTabs, confirmCloseTab, requestCloseTab, STAGE
 function TabContent({ tab, project }: { tab: EditorTab; project: ProjectData }) {
   const text = useLocaleStore(s => s.text)
   const sameProject = sameProjectPathKey(tab.projectKey, project.path)
-  if (tab.type === 'config' && tab.projectKey) return <SetupPage projectKey={tab.projectKey} />
-  if (tab.type === 'world-building' && tab.projectKey) return <StageArchitecture projectKey={tab.projectKey} />
-  if (tab.type === 'character' && tab.projectKey) return <StageCharacters projectKey={tab.projectKey} />
-  if (isChapterViewTab(tab)) return <ChapterView tab={tab} />
+  if (tab.type === 'config' && sameProject) return <SetupPage projectKey={tab.projectKey!} />
+  if (tab.type === 'world-building' && sameProject) return <StageArchitecture projectKey={tab.projectKey!} />
+  if (tab.type === 'character' && sameProject) return <StageCharacters projectKey={tab.projectKey!} />
+  if (isChapterViewTab(tab) && sameProject) return <ChapterView tab={tab} />
   if (isProseDocumentTab(tab) && sameProject) return <ProseDocument tab={tab} project={project} />
-  if (tab.type === 'chapter-card' && tab.projectKey && tab.planningRecovery) {
-    return <BlueprintRecovery key={`${tab.id}:${project.sessionLease}`} tab={tab} projectKey={tab.projectKey} />
+  if (tab.type === 'chapter-card' && sameProject && tab.planningRecovery) {
+    return <BlueprintRecovery key={`${tab.id}:${project.sessionLease}`} tab={tab} projectKey={tab.projectKey!} />
   }
-  if (tab.type === 'chapter-card' && tab.projectKey) {
-    return <StageBlueprint projectKey={tab.projectKey} initialChapterNumber={tab.chapterNumber} selectRequest={tab.chapterSelectRequest} />
+  if (tab.type === 'chapter-card' && sameProject) {
+    return <StageBlueprint projectKey={tab.projectKey!} initialChapterNumber={tab.chapterNumber} selectRequest={tab.chapterSelectRequest} />
   }
   if (tab.type === 'version-history' && sameProject) return <StageHistory projectKey={project.path} />
   if (tab.type === 'knowledge' && sameProject) return <StageKnowledge tabId={tab.id} />
   if (tab.type === 'narrative-thread' && sameProject) {
     return <StagePlot projectKey={project.path} initialView={tab.narrativeThreadView ?? 'plans'} viewRequest={tab.narrativeThreadViewRequest} />
   }
-  if (tab.type === 'arch-file' && tab.filePath && tab.projectKey) {
-    return <ArchFileViewer key={tab.id} tabId={tab.id} filePath={tab.filePath} projectKey={tab.projectKey} content={tab.content ?? ''} savedContent={tab.savedContent ?? tab.content ?? ''} />
+  if (tab.type === 'arch-file' && tab.filePath && sameProject) {
+    return <ArchFileViewer key={tab.id} tabId={tab.id} filePath={tab.filePath} projectKey={tab.projectKey!} content={tab.content ?? ''} savedContent={tab.savedContent ?? tab.content ?? ''} />
   }
   return (
     <EmptyState
@@ -127,7 +128,7 @@ export default function StageWorkspace({ library, focus }: { library: boolean; f
   const activeTab = tabs.find(tab => tab.id === activeTabId)
   useEffect(() => installChapterTabRouting(), [])
   // 窗口变窄让侧页浮起时没有焦点事件，焦点可能还停在刚被盖住的控件上：主区域尺寸变化时查一次。
-  const sheetMounted = sheet?.kind === 'run' && !focus && !library && project !== null
+  const sheetMounted = (sheet?.kind === 'run' || sheet?.kind === 'agent') && !focus && !library && project !== null
   useEffect(() => {
     const slot = sheetSlotRef.current
     const body = slot?.parentElement
@@ -138,16 +139,22 @@ export default function StageWorkspace({ library, focus }: { library: boolean; f
       if (sheetSlot && active && body.contains(active)) moveFocusOffSheet(body, active, sheetSlot, false)
     })
     observer.observe(body)
+    observer.observe(slot)
     return () => observer.disconnect()
   }, [sheetMounted])
   useEffect(() => {
-    if (tabs.length > 0 && !activeTab) useEditorStore.getState().setActiveTab(tabs[0].id)
-  }, [tabs, activeTab])
+    if (tabs.length > 0 && !activeTab) {
+      const preferred = project ? tabs.find(tab => sameProjectPathKey(tab.projectKey, project.path)) : undefined
+      useEditorStore.getState().setActiveTab((preferred ?? tabs[0]).id)
+    }
+  }, [tabs, activeTab, project])
 
   if (library || !project) {
     return (
       <main className="stage-panel" data-page={settingsOpen ? 'settings' : 'library'}>
-        {settingsOpen ? <SettingsPage library /> : <div className="stage-library"><StageLibrary /></div>}
+        <ErrorBoundary>
+          {settingsOpen ? <SettingsPage library /> : <div className="stage-library"><StageLibrary /></div>}
+        </ErrorBoundary>
       </main>
     )
   }
@@ -197,6 +204,13 @@ export default function StageWorkspace({ library, focus }: { library: boolean; f
           <div ref={sheetSlotRef} className="stage-sheet-slot" data-wide={sheet.tab === 'diagnostics' || undefined}>
             <ErrorBoundary fallbackLabel={text('运行侧页渲染失败', 'Run sheet failed to render')}>
               <RunSheet sheet={sheet} />
+            </ErrorBoundary>
+          </div>
+        )}
+        {sheet?.kind === 'agent' && !focus && (
+          <div ref={sheetSlotRef} className="stage-sheet-slot">
+            <ErrorBoundary fallbackLabel={text('写作助手侧页渲染失败', 'Writing assistant sheet failed to render')}>
+              <AIPanel onClose={() => useStageStore.setState({ sheet: null })} />
             </ErrorBoundary>
           </div>
         )}

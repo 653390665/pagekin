@@ -22,6 +22,8 @@ import {
   BlueprintData,
   type BlueprintRangeCommitRequest,
 } from '../repositories/blueprint-repository'
+import { VolumeRepository } from '../repositories/volume-repository'
+import type { VolumeInput } from '../../src/shared/volume-plan'
 import { CharacterRepository } from '../repositories/character-repository'
 import { commitAuthorCharacterRoster } from '../services/character-roster-author'
 import { readCharacterContinuityTimeline } from '../repositories/character-continuity-repository'
@@ -103,6 +105,9 @@ const MUTATING_DATABASE_CHANNELS = new Set([
   'db:blueprint-update-notes',
   'db:blueprint-delete',
   'db:blueprint-clear-all',
+  'db:volume-upsert',
+  'db:volume-replace-all',
+  'db:volume-delete',
   'db:character-roster-commit',
   'db:draft-import-finalized-batch',
   'db:draft-create',
@@ -673,6 +678,42 @@ export function registerDatabaseController() {
     try {
       assertRequiredExpectedProjectPath(getCurrentProjectPath(), expectedProjectPath)
       BlueprintRepository.clearAll()
+      return { success: true }
+    } catch (err) {
+      return { success: false, error: String(err) }
+    }
+  })
+
+  // ============================================================
+  // 2.5. volumes — 分卷规划
+  // ============================================================
+  ipcMain.handle('db:volume-list', async (_event, expectedProjectPath: string) => {
+    assertRequiredExpectedProjectPath(getCurrentProjectPath(), expectedProjectPath)
+    return VolumeRepository.list()
+  })
+
+  ipcMain.handle('db:volume-upsert', async (_event, data: VolumeInput, expectedProjectPath: string) => {
+    try {
+      assertRequiredExpectedProjectPath(getCurrentProjectPath(), expectedProjectPath)
+      return { success: true, volume: VolumeRepository.upsert(data) }
+    } catch (err) {
+      return { success: false, error: String(err) }
+    }
+  })
+
+  ipcMain.handle('db:volume-replace-all', async (_event, volumes: VolumeInput[], expectedProjectPath: string) => {
+    try {
+      assertRequiredExpectedProjectPath(getCurrentProjectPath(), expectedProjectPath)
+      return { success: true, volumes: VolumeRepository.replaceAll(volumes) }
+    } catch (err) {
+      return { success: false, error: String(err) }
+    }
+  })
+
+  ipcMain.handle('db:volume-delete', async (_event, id: string, expectedProjectPath: string) => {
+    try {
+      assertRequiredExpectedProjectPath(getCurrentProjectPath(), expectedProjectPath)
+      VolumeRepository.delete(id)
       return { success: true }
     } catch (err) {
       return { success: false, error: String(err) }

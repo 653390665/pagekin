@@ -34,7 +34,7 @@ export default function ArchitectureGenerateDialog(props: ArchitectureConfirmFor
           <Button
             variant="primary"
             onClick={() => { void form.handleConfirm() }}
-            disabled={form.noneSelected || form.isConfirming || form.synopsisRangeIssue !== null || (checked.synopsis && form.preferenceLoading)}
+            disabled={form.noneSelected || form.isConfirming || form.synopsisRangeIssue !== null || (checked.synopsis && form.isBatchSynopsisMode && form.preferenceLoading)}
           >
             <Sparkles size={14} aria-hidden />
             {form.isConfirming ? text('校验中…', 'Checking…') : text(`开始生成 ${selectedSteps.length} 项`, `Generate ${selectedSteps.length}`)}
@@ -62,28 +62,32 @@ export default function ArchitectureGenerateDialog(props: ArchitectureConfirmFor
                 </div>
                 {key === 'synopsis' && checked.synopsis && totalChapters > 0 && (
                   <div className="arch-range">
-                    <label className="arch-range-field">
-                      {text('章节范围 第', 'Chapters')}
-                      <input className="pi-input" type="number" min={1} max={totalChapters} value={form.synopsisFrom}
-                        aria-label={text('本次生成范围的起始章', 'First chapter of this batch')}
-                        onChange={event => form.setSynopsisFrom(event.target.value)} />
-                    </label>
-                    <label className="arch-range-field">
-                      {text('章至第', 'to')}
-                      <input className="pi-input" type="number" min={1} max={totalChapters} value={form.synopsisTo}
-                        aria-label={text('本次生成范围的结束章', 'Last chapter of this batch')}
-                        onChange={event => form.setSynopsisTo(event.target.value)} />
-                    </label>
-                    <label className="arch-range-field">
-                      {text('每章大纲约', 'About')}
-                      <input className="pi-input" type="number" min={1} max={PLANNING_TARGET_UNITS_LIMIT} step={1} value={form.targetUnits}
-                        disabled={form.preferenceLoading} aria-label={text(`每章大纲目标${unit}数`, `Outline target ${unit} per chapter`)}
-                        onChange={event => form.setTargetUnits(event.target.value)} />
-                      {unit}
-                    </label>
-                    <p className="arch-range-note">
-                      {text(`全书 ${totalChapters} 章，每次最多 ${PLANNING_ACTION_CHAPTER_LIMIT} 章；目标字数只作参考。`, `${totalChapters} ${pluralEn(totalChapters, 'chapter')} in all, up to ${PLANNING_ACTION_CHAPTER_LIMIT} per run; the target is a guide.`)}
-                    </p>
+                    {form.isBatchSynopsisMode ? (
+                      <>
+                        <label className="arch-range-field">
+                          {text('章节范围 第', 'Chapters')}
+                          <input className="pi-input" type="number" min={1} max={totalChapters} value={form.synopsisFrom}
+                            aria-label={text('本次生成范围的起始章', 'First chapter of this batch')}
+                            onChange={event => form.setSynopsisFrom(event.target.value)} />
+                        </label>
+                        <label className="arch-range-field">
+                          {text('章至第', 'to')}
+                          <input className="pi-input" type="number" min={1} max={totalChapters} value={form.synopsisTo}
+                            aria-label={text('本次生成范围的结束章', 'Last chapter of this batch')}
+                            onChange={event => form.setSynopsisTo(event.target.value)} />
+                        </label>
+                        <label className="arch-range-field">
+                          {text('每章大纲约', 'About')}
+                          <input className="pi-input" type="number" min={1} max={PLANNING_TARGET_UNITS_LIMIT} step={1} value={form.targetUnits}
+                            disabled={form.preferenceLoading} aria-label={text(`每章大纲目标${unit}数`, `Outline target ${unit} per chapter`)}
+                            onChange={event => form.setTargetUnits(event.target.value)} />
+                          {unit}
+                        </label>
+                        <p className="arch-range-note">
+                          {text(`全书 ${totalChapters} 章，每次最多 ${PLANNING_ACTION_CHAPTER_LIMIT} 章；目标字数只作参考。`, `${totalChapters} ${pluralEn(totalChapters, 'chapter')} in all, up to ${PLANNING_ACTION_CHAPTER_LIMIT} per run; the target is a guide.`)}
+                        </p>
+                      </>
+                    ) : null}
                     {form.synopsisEffectNote && <p className="arch-range-effect">{form.synopsisEffectNote}</p>}
                     {form.synopsisRangeIssue && <p className="arch-range-issue" role="alert">{form.synopsisRangeIssue}</p>}
                   </div>

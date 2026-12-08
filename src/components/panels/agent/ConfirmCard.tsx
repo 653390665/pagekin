@@ -19,7 +19,8 @@ interface Props {
 }
 
 export default function ConfirmCard({ toolCall }: Props) {
-  const { resolveToolConfirmation, cancelGeneration } = useAgentStore()
+  const resolveToolConfirmation = useAgentStore(s => s.resolveToolConfirmation)
+  const cancelGeneration = useAgentStore(s => s.cancelGeneration)
   const text = useLocaleStore(s => s.text)
   const writingLanguage = useProjectStore(state => resolveWritingLanguage(state.currentProject?.novelConfig.writingLanguage))
   const { id, toolName, arguments: args } = toolCall

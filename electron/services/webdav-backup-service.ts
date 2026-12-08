@@ -263,7 +263,9 @@ function generationHrefs(xml: string, generationsUrl: URL): string[] {
     if (decoded === rootPath || decoded === rootPath.slice(0, -1)) continue
     if (!decoded.startsWith(rootPath)) fail('WEBDAV_DAV_RESPONSE_INVALID')
     const relative = decoded.slice(rootPath.length).replace(/\/$/u, '')
-    if (!UUID.test(relative) || relative.includes('/')) fail('WEBDAV_DAV_RESPONSE_INVALID')
+    // 目录中如存在 .DS_Store / Thumbs.db 等非 UUID 辅助条目直接跳过，跨目录或越界路径仍照常拒绝。
+    if (relative.includes('/')) fail('WEBDAV_DAV_RESPONSE_INVALID')
+    if (!UUID.test(relative)) continue
     generations.push(relative)
   }
   return [...new Set(generations)]
@@ -363,8 +365,10 @@ export class WebDavBackupService {
     const generationIds = generationHrefs(xmlText, generationsUrl)
     const manifests: GenerationManifest[] = []
     for (const generationId of generationIds) {
+      if (input.signal?.aborted) fail('WEBDAV_CANCELLED')
       try {
-        const manifest = await this.inspectGeneration(input.account, input.cloudBookId, generationId, input.signal, true)
+        // 列表阶段只用 HEAD 校验元数据与 archive 长度；真正下载恢复时才流式读取并核对 SHA-256。
+        const manifest = await this.inspectGeneration(input.account, input.cloudBookId, generationId, input.signal, false)
         manifests.push(manifest)
       } catch (error) {
         if (error instanceof WebDavBackupError
@@ -504,7 +508,8 @@ export class WebDavBackupService {
 
   private async ensureCollection(account: WebDavAccount, url: URL, signal?: AbortSignal): Promise<void> {
     const response = await this.request(account, url, { method: 'MKCOL', headers: { 'If-None-Match': '*' } }, signal)
-    if (![201, 405].includes(response.status)) responseFailure(response)
+    // 部分 WebDAV 服务端对带 If-None-Match: * 且已存在的集合返回 412 Precondition Failed。
+    if (![201, 405, 412].includes(response.status)) responseFailure(response)
     await response.body?.cancel().catch(() => {})
   }
 

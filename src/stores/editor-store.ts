@@ -7,6 +7,10 @@ import { useLocaleStore } from './locale-store'
 import { canonicalResourceUri } from '../shared/project-paths'
 import type { GenerationRecoveryContext } from '../shared/generation-owner-contract'
 import type { AllInvokeChannels } from '../shared/ipc-channels'
+import {
+  clearCachedEditorSessionStates,
+  deleteCachedEditorSessionState,
+} from '../components/editor/editor-state-cache'
 
 export interface EditorTabSaveSnapshot {
   content: string
@@ -186,6 +190,8 @@ interface EditorState {
   clearTabs: () => void
   /** 只清理指定项目的 Tab 与后台草稿，保留其他项目的未保存内容。 */
   clearProjectTabs: (projectKey: string) => void
+  /** 清理不属于当前作品的干净旧标签（保留仍有未保存修改的跨作品标签）。 */
+  pruneCleanForeignTabs: (keepProjectKey: string) => void
 }
 
 const BACKGROUND_LEDGER_BY_EDITOR_TYPE: Partial<Record<EditorTab['type'], string>> = {
@@ -269,7 +275,7 @@ function hasBackgroundProjectDraft(
   try {
     const parsed = JSON.parse(content) as { projects?: Array<{ projectKey?: unknown }> }
     return Array.isArray(parsed.projects)
-      && parsed.projects.some(project => project.projectKey === tab.projectKey)
+      && parsed.projects.some(project => typeof project.projectKey === 'string' && sameProjectPathKey(project.projectKey, tab.projectKey))
   } catch {
     return false
   }
@@ -303,11 +309,15 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
     const idOnly = tab.type === 'diff' || Boolean(tab.planningRecovery)
     const existing = get().tabs.find((t) =>
       t.id === tabWithDraftState.id ||
-      (!idOnly
-        && tabWithDraftState.filePath !== undefined
-        && canonical(t.filePath) === tabWithDraftState.filePath
-        && t.type === tabWithDraftState.type && !t.planningRecovery
-        && t.projectKey === tabWithDraftState.projectKey)
+      (Boolean(tabWithDraftState.projectKey)
+        && sameProjectPathKey(t.projectKey, tabWithDraftState.projectKey)
+        && (
+          t.id === createProjectScopedEditorTabId(tab.id, tab.type, t.projectKey)
+          || (!idOnly
+            && tabWithDraftState.filePath !== undefined
+            && canonical(t.filePath) === tabWithDraftState.filePath
+            && t.type === tabWithDraftState.type && !t.planningRecovery)
+        ))
     )
     if (existing) {
       if (existing.dirty && existing.filePath !== canonical(existing.filePath)) {
@@ -386,7 +396,7 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
   setProjectEditorDirty: (type, projectKey, dirty) => {
     set((state) => ({
       tabs: state.tabs.map(tab => (
-        tab.type === type && tab.projectKey === projectKey && !tab.planningRecovery
+        tab.type === type && sameProjectPathKey(tab.projectKey, projectKey) && !tab.planningRecovery
           ? { ...tab, dirty }
           : tab
       )),
@@ -405,6 +415,7 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
     const target = tabs.find((t) => t.id === tabId)
     if (target?.pinned) return
     if (target) removeEditorExitSaveHandlers(target)
+    deleteCachedEditorSessionState(tabId)
     const newTabs = tabs.filter((t) => t.id !== tabId)
     set({
       tabs: newTabs,
@@ -508,15 +519,21 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
 
   clearTabs: () => {
     exitSaveHandlers.clear()
+    clearCachedEditorSessionStates()
     set({ tabs: [], activeTabId: null })
   },
 
   clearProjectTabs: (projectKey) => {
+    const removedTabIds: string[] = []
     for (const tab of get().tabs) {
-      if (tab.projectKey === projectKey) removeEditorExitSaveHandlers(tab)
+      if (sameProjectPathKey(tab.projectKey, projectKey)) {
+        removeEditorExitSaveHandlers(tab)
+        removedTabIds.push(tab.id)
+      }
     }
+    clearCachedEditorSessionStates(removedTabIds)
     set((state) => {
-      const tabs = state.tabs.filter(tab => tab.projectKey !== projectKey)
+      const tabs = state.tabs.filter(tab => !sameProjectPathKey(tab.projectKey, projectKey))
       const draftLedgers = Object.fromEntries(
         Object.entries(state.draftLedgers).map(([key, content]) => {
           try {
@@ -527,7 +544,8 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
             if (parsed.version !== 1 || !Array.isArray(parsed.projects)) return [key, content]
             return [key, JSON.stringify({
               ...parsed,
-              projects: parsed.projects.filter(project => project.projectKey !== projectKey),
+              projects: parsed.projects.filter(project =>
+                typeof project.projectKey !== 'string' || !sameProjectPathKey(project.projectKey, projectKey)),
             })]
           } catch {
             return [key, content]
@@ -538,6 +556,29 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
         ? state.activeTabId
         : (tabs.at(-1)?.id ?? null)
       return { tabs, activeTabId, draftLedgers }
+    })
+  },
+
+  pruneCleanForeignTabs: (keepProjectKey) => {
+    const removedTabIds: string[] = []
+    for (const tab of get().tabs) {
+      if (!tab.dirty && !sameProjectPathKey(tab.projectKey, keepProjectKey)) {
+        removeEditorExitSaveHandlers(tab)
+        removedTabIds.push(tab.id)
+      }
+    }
+    if (removedTabIds.length === 0) return
+    clearCachedEditorSessionStates(removedTabIds)
+    set((state) => {
+      const removedSet = new Set(removedTabIds)
+      const tabs = state.tabs.filter(tab => !removedSet.has(tab.id))
+      const active = state.activeTabId ? tabs.find(tab => tab.id === state.activeTabId) : undefined
+      const activeTabId = active && sameProjectPathKey(active.projectKey, keepProjectKey)
+        ? active.id
+        : (tabs.filter(tab => sameProjectPathKey(tab.projectKey, keepProjectKey)).at(-1)?.id
+          ?? tabs.at(-1)?.id
+          ?? null)
+      return { tabs, activeTabId }
     })
   },
 }))
@@ -555,7 +596,7 @@ export async function saveDirtyEditorChangesForExit(
   const handlers = new Set<EditorExitSaveHandler>()
   for (const tab of initial.tabs) {
     if (!tab.dirty) continue
-    if (scope === 'project' && tab.projectKey !== currentProjectKey) continue
+    if (scope === 'project' && !sameProjectPathKey(tab.projectKey, currentProjectKey)) continue
     if (!tab.projectKey || !currentProjectKey || !sameProjectPathKey(tab.projectKey, currentProjectKey)) {
       throw new Error(text('另一个项目仍有未保存内容，请切回该项目后再保存或取消退出', 'Another book has unsaved changes. Switch back to it to save them, or cancel exiting.'))
     }
@@ -579,7 +620,7 @@ export async function saveDirtyEditorChangesForExit(
     }
     for (const project of projects) {
       if (typeof project.projectKey !== 'string') continue
-      if (scope === 'project' && project.projectKey !== currentProjectKey) continue
+      if (scope === 'project' && !sameProjectPathKey(project.projectKey, currentProjectKey)) continue
       if (!currentProjectKey || !sameProjectPathKey(project.projectKey, currentProjectKey)) {
         throw new Error(text('另一个项目仍有未保存内容，请切回该项目后再保存或取消退出', 'Another book has unsaved changes. Switch back to it to save them, or cancel exiting.'))
       }

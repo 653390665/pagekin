@@ -69,22 +69,17 @@ describe('style-presets 已删除', () => {
   })
 })
 
-describe('blueprints.notes 不进正文 prompt', () => {
-  it('正文链路不读 notes', () => {
-    /*
-     * 界面文案已经改成「手写只用于一致性检查，不会进入正文提示词」。
-     * 如果哪天有人把 notes 接进写稿 prompt，那句文案就变成谎言，
-     * 而这个测试会红——提醒他同时把文案改回去。
-     */
+describe('blueprints.notes 注入正文 prompt 与文案一致性', () => {
+  it('正文链路接入 chapterInfo.notes 且界面文案不再否认它进入提示词', () => {
     const draft = readFileSync(
       path.join(ROOT, 'src/services/workflows/commands/generate-draft.command.ts'),
       'utf8',
     )
-    const materials = readFileSync(
-      path.join(ROOT, 'src/services/workflows/chapter-materials.ts'),
+    const blueprintCard = readFileSync(
+      path.join(ROOT, 'src/components/stage/blueprint/BlueprintCard.tsx'),
       'utf8',
     )
-    expect(draft).not.toMatch(/blueprint\w*\.notes/)
-    expect(materials).not.toMatch(/blueprint\w*\.notes/)
+    expect(draft).toContain('chapterInfo.notes')
+    expect(blueprintCard).not.toContain('不会进入正文提示词')
   })
 })

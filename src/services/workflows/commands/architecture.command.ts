@@ -1,7 +1,9 @@
 import { parsePlanningTargetUnits, planningTargetInstruction, DEFAULT_PLANNING_ACTION_CHAPTERS } from '../../../shared/plot-outline-contract'
-import { adoptedRelationships, type CharacterProposalChoices } from '../../character-proposal-choices'
+import { parseMacroVolumeOutline } from '../../../shared/volume-plan'
+import { adoptedRelationships, createCharacterProposalChoices, type CharacterProposalChoices } from '../../character-proposal-choices'
 import { decodeCharacterIdentityManifest, decodeCharacterDetails, validateCharacterDetail, type CharacterIdentitySlot, type CharacterDetailOutput } from '../../../shared/character-proposal-parser'
 import { extractAuthoredNames } from '../../../shared/authored-names'
+import { normalizeCharacterRole } from '../../../shared/character-role'
 import type { CharacterProposalBatch } from '../../../shared/character-proposal'
 import { defaultCharacterProposalSelections, formatCharacterProposalPreview } from '../character-proposal-preview'
 import type { MainGenerationRunHandle } from '../../generation/generation-runtime'
@@ -60,11 +62,16 @@ import { WorkflowCancelledError } from '../workflow-cancellation'
 // --- 基础工具库 ---
 
 function stepAuthorInputs(context: WorkflowContext, key: 'premise' | 'characters' | 'worldbuilding' | 'synopsis',
-  snapshot: ArchitectureProjectSnapshot, synopsisRange?: PlotOutlineChapterRange | null, resuming = false): { id: string; text: string }[] {
+  snapshot: ArchitectureProjectSnapshot, synopsisRange?: PlotOutlineChapterRange | null, resuming = false, outlineMode?: 'macro-volume' | 'chapter-batch'): { id: string; text: string }[] {
   const value = (context.data.stepGuidance as Record<string, unknown> | undefined)?.[key]
+  const resolvedRange = key === 'synopsis'
+    ? (outlineMode === 'macro-volume' ? null : (synopsisRange ?? { from: 1, to: Math.min(snapshot.novelConfig.totalChapters, DEFAULT_PLANNING_ACTION_CHAPTERS) }))
+    : null
   const intent: ArchitecturePlanningIntent | undefined = snapshot.planningIntent ?? (resuming || context.mainGenerationRootHandle ? undefined : {
-    version: 'architecture-action-v1', priorSteps: key === 'synopsis' ? [] : [key],
-    synopsisRange: key === 'synopsis' ? synopsisRange ?? { from: 1, to: Math.min(snapshot.novelConfig.totalChapters, DEFAULT_PLANNING_ACTION_CHAPTERS) } : null,
+    version: 'architecture-action-v1',
+    priorSteps: key === 'synopsis' ? [] : [key],
+    synopsisRange: resolvedRange,
+    ...(key === 'synopsis' && outlineMode === 'macro-volume' ? { outlineMode: 'macro-volume' as const } : {}),
   })
   return [{ id: 'planning:target-units', text: String(parsePlanningTargetUnits(snapshot.targetUnits)) }, { id: 'architecture:author-config', text: JSON.stringify(snapshot.novelConfig) },
     ...(intent ? [{ id: 'architecture:planning-intent', text: JSON.stringify(intent) }] : []),
@@ -1071,6 +1078,7 @@ export class GenerateCharactersCommand extends BaseWorkflowCommand<string> {
   constructor(
     private snapshot: ArchitectureProjectSnapshot,
     generationDependencies?: WorkflowGenerationRuntimeDependencies,
+    private readonly options: { autoAdopt?: boolean } = {},
   ) {
     super(generationDependencies)
   }
@@ -1188,6 +1196,10 @@ export class GenerateCharactersCommand extends BaseWorkflowCommand<string> {
       ...extractAuthoredNames(config.protagonistProfile),
       ...extractAuthoredNames(config.supportingCharacters),
     ]
+    const worldbuildingText = core?.worldbuilding?.trim() && !core.worldbuilding.includes('待生成')
+      ? core.worldbuilding.trim()
+      : ''
+    const resolvedWorldSetting = worldbuildingText || config.worldSetting || missingValue
     const manifestContext = {
       premise: premise_result,
       genre: modelFacts.genre,
@@ -1196,7 +1208,7 @@ export class GenerateCharactersCommand extends BaseWorkflowCommand<string> {
       // 这里随上下文交给角色名单步骤，避免规划时看不见作者已定好的配角。
       supportingCharacters: config.supportingCharacters || '',
       goldenFinger: config.goldenFinger || missingValue,
-      worldSetting: config.worldSetting || missingValue,
+      worldSetting: resolvedWorldSetting,
       coreOutline: config.coreOutline || missingValue,
       globalGuidance: config.globalGuidance || missingValue,
       stepGuidance: ((context.data.stepGuidance as Record<string, string>) || {}).characters || missingValue,
@@ -1229,7 +1241,7 @@ export class GenerateCharactersCommand extends BaseWorkflowCommand<string> {
       reference_works: manifestContext.referenceWorks,
       number_of_chapters: String(config.totalChapters),
       golden_finger: config.goldenFinger || missingValue,
-      world_building: config.worldSetting || missingValue,
+      world_building: resolvedWorldSetting,
     }
     const creativeSystem = composePromptSystemRole(creativeTemplate, writingLanguage)
     const creativeGuidance = renderPromptTaskGuidance(creativeTemplate, templateVariables, writingLanguage)
@@ -1254,7 +1266,7 @@ export class GenerateCharactersCommand extends BaseWorkflowCommand<string> {
         reasoningStage: 'planning',
         writingSkill: true,
         promptBudget: {
-          limitUtf8Bytes: MAX_CHARACTER_STRUCTURED_CONTEXT_UTF8_BYTES,
+          limitUtf8Bytes: MAX_CHARACTER_STRUCTURED_CONTEXT_UTF8_BYTES + promptUtf8Bytes(worldbuildingText),
           sections: [
             {
               sectionName: 'system-instructions',
@@ -1299,7 +1311,9 @@ export class GenerateCharactersCommand extends BaseWorkflowCommand<string> {
     this.assertNotCancelled(context)
     assertArchitectureProjectSessionCurrent(projectSession, context)
     const manifestById = new Map(manifest.map(slot => [slot.slotId, slot]))
-    const detailContract: StructuredBatchContract<CharacterIdentitySlot, CharacterDetailOutput> = {
+    const buildDetailContract = (
+      writingSkillPurpose: 'character-architecture-details:mode-main' | 'character-architecture-details:mode-minor',
+    ): StructuredBatchContract<CharacterIdentitySlot, CharacterDetailOutput> => ({
       buildTask: ({ items, validatedPrefix }) => {
         this.assertNotCancelled(context)
         assertArchitectureProjectSessionCurrent(projectSession, context)
@@ -1325,6 +1339,7 @@ export class GenerateCharactersCommand extends BaseWorkflowCommand<string> {
         const fixedDetailRequestBytes = detailRequestBytes - promptUtf8Bytes(prefix)
         return {
           purpose: 'character-architecture-details',
+          writingSkillPurpose,
           output: 'structured-data',
           messages: [
             { role: 'system', content: detailSystem },
@@ -1379,48 +1394,73 @@ export class GenerateCharactersCommand extends BaseWorkflowCommand<string> {
         if (!slot || slot.name !== entry.name || slot.role !== entry.role) return '角色详情身份与冻结清单不一致'
         return undefined
       },
-    }
-    const generationExecution = this.requireGenerationExecution()
-    const detailExecution = await createStructuredBatchExecutor({
-      contract: detailContract,
-      session: injectWritingSkillIntoSession(generationExecution.session, context),
-      writingLanguage,
-      onAttempt: receipt => this.reportGenerationPromptBudget(callbacks, receipt),
-    }).execute({
-      items: manifest,
-      limits: { maxBatchItems: CHARACTER_DETAIL_BATCH_SIZE },
-      signal: generationExecution.signal,
     })
-    context.data.characterDetailArtifacts = detailExecution.receipt.attempts.flatMap(receipt => receipt.visibleArtifact
+    const generationExecution = this.requireGenerationExecution()
+    const skillSession = injectWritingSkillIntoSession(generationExecution.session, context)
+    const mainSlots = manifest.filter(slot => normalizeCharacterRole(slot.role) !== 'minor')
+    const minorSlots = manifest.filter(slot => normalizeCharacterRole(slot.role) === 'minor')
+    const detailGroups: Array<{
+      items: CharacterIdentitySlot[]
+      writingSkillPurpose: 'character-architecture-details:mode-main' | 'character-architecture-details:mode-minor'
+    }> = [
+      ...(mainSlots.length > 0 ? [{ items: mainSlots, writingSkillPurpose: 'character-architecture-details:mode-main' as const }] : []),
+      ...(minorSlots.length > 0 ? [{ items: minorSlots, writingSkillPurpose: 'character-architecture-details:mode-minor' as const }] : []),
+    ]
+    const allAttempts: GenerationAttemptReceipt[] = []
+    const acceptedArtifacts: Array<{ artifact: NonNullable<GenerationAttemptReceipt['visibleArtifact']> }> = []
+    const detailItemsCount = { total: 0 }
+    let failedExecution: Extract<Awaited<ReturnType<ReturnType<typeof createStructuredBatchExecutor<CharacterIdentitySlot, CharacterDetailOutput>>['execute']>>, { ok: false }> | null = null
+
+    for (const group of detailGroups) {
+      const detailExecution = await createStructuredBatchExecutor({
+        contract: buildDetailContract(group.writingSkillPurpose),
+        session: skillSession,
+        writingLanguage,
+        onAttempt: receipt => this.reportGenerationPromptBudget(callbacks, receipt),
+      }).execute({
+        items: group.items,
+        limits: { maxBatchItems: CHARACTER_DETAIL_BATCH_SIZE },
+        signal: generationExecution.signal,
+      })
+      allAttempts.push(...detailExecution.receipt.attempts)
+      if (!detailExecution.ok) {
+        failedExecution = detailExecution
+        break
+      }
+      detailItemsCount.total += detailExecution.items.length
+      acceptedArtifacts.push(...(detailExecution.receipt.acceptedArtifacts ?? []))
+    }
+
+    context.data.characterDetailArtifacts = allAttempts.flatMap(receipt => receipt.visibleArtifact
       ? [{ ...receipt.visibleArtifact, purpose: receipt.purpose, finishReason: receipt.finishReason }] : [])
-    if (!detailExecution.ok) {
-      if (detailExecution.failure.terminal) throw detailExecution.failure.terminal
-      if (detailExecution.failure.reason === 'root_budget') {
+    if (failedExecution) {
+      if (failedExecution.failure.terminal) throw failedExecution.failure.terminal
+      if (failedExecution.failure.reason === 'root_budget') {
         throw new Error(text(
           '已有角色没有变动。人物太多，这次生成的额度（请求次数与时长）用完了：到「设置」里模型的「高级设置」调大「最大输出 Tokens」再生成，或在角色名单用「粘贴 / 导入角色卡」补上。',
           'Your existing characters are unchanged. The cast used up this run’s request and time budget: raise Max output tokens in the model’s Advanced settings and generate again, or add people with Paste or import cards on the Cast page.',
         ))
       }
-      const diagnostic = detailExecution.failure.diagnostic
-      const attempts = detailExecution.receipt.attempts.length > 0
-        ? detailExecution.receipt.attempts
+      const diagnostic = failedExecution.failure.diagnostic
+      const attempts = allAttempts.length > 0
+        ? allAttempts
             .map(attempt => `purpose=${attempt.purpose ?? 'unknown'} finishReason=${attempt.finishReason}`)
             .join('; ')
         : 'none'
       const failureReceipt = [
-        `code=${detailExecution.failure.code}`,
-        `reason=${detailExecution.failure.reason ?? 'unknown'}`,
+        `code=${failedExecution.failure.code}`,
+        `reason=${failedExecution.failure.reason ?? 'unknown'}`,
         ...(diagnostic
           ? [`diagnosticCode=${diagnostic.code} diagnosticPath=${diagnostic.path} diagnosticField=${diagnostic.field}`]
           : []),
         `attempts=${attempts}`,
       ].join(' ')
       throw new Error(text(
-        `${displayedErrorMessage(context.interfaceLocale, detailExecution.failure.message)}；角色详情失败收据：${failureReceipt}`,
-        `${knownAppErrorMessage(context.interfaceLocale, detailExecution.failure.message) ?? englishWithReason(context.interfaceLocale, 'Character details failed structural validation and were not saved.', displayedErrorMessage(context.interfaceLocale, detailExecution.failure.message))} Receipt: ${failureReceipt}`,
+        `${displayedErrorMessage(context.interfaceLocale, failedExecution.failure.message)}；角色详情失败收据：${failureReceipt}`,
+        `${knownAppErrorMessage(context.interfaceLocale, failedExecution.failure.message) ?? englishWithReason(context.interfaceLocale, 'Character details failed structural validation and were not saved.', displayedErrorMessage(context.interfaceLocale, failedExecution.failure.message))} Receipt: ${failureReceipt}`,
       ))
     }
-    if (detailExecution.items.length !== manifest.length) {
+    if (detailItemsCount.total !== manifest.length) {
       throw new Error(text(
         '角色详情未完整覆盖冻结身份清单',
         'Character details did not fully cover the frozen identity manifest.',
@@ -1429,14 +1469,32 @@ export class GenerateCharactersCommand extends BaseWorkflowCommand<string> {
     this.assertNotCancelled(context)
     assertArchitectureProjectSessionCurrent(projectSession, context)
     const handle = context.mainGenerationRunHandle
-    const detailArtifacts = (detailExecution.receipt.acceptedArtifacts ?? []).map(({ artifact }) => artifact)
+    const detailArtifacts = acceptedArtifacts.map(({ artifact }) => artifact)
     if (!handle || !manifestArtifact || detailArtifacts.length === 0) throw new Error('CHARACTER_PROPOSAL_GENERATION_ARTIFACT_REQUIRED')
     const artifacts = [...new Map([manifestArtifact, ...detailArtifacts].map(artifact => [artifact.artifactId,
       { artifactId: artifact.artifactId, revision: artifact.revision, textHash: artifact.textHash }])).values()]
+    const existingIdentities = (existingCast?.entries ?? [])
+      .filter((entry): entry is typeof entry & { characterId: string } => typeof entry.characterId === 'string' && entry.characterId.trim().length > 0)
+      .map(entry => ({ characterId: entry.characterId, name: entry.name, role: entry.role }))
     const batch = await ipc.invokeWithProjectSession(projectSession, 'character-proposal:stage', {
       source: { kind: 'generation', inputKind: 'architecture', handle, artifacts, manifestArtifactId: manifestArtifact.artifactId },
     })
     context.data.characterProposalBatch = batch
+    if (this.options.autoAdopt && batch.status === 'pending-approval') {
+      const choices = createCharacterProposalChoices(batch, existingIdentities)
+      const result = await ipc.invokeWithProjectSession(projectSession, 'character-proposal:approve', {
+        proposalBatchId: batch.proposalBatchId,
+        expectedRevision: batch.revision,
+        operationId: `character-adoption:${context.runId}`,
+        selections: choices.selections,
+        relationships: choices.relationships,
+      })
+      context.data.characterProposalBatch = result.batch
+      this.notifyRefresh(['characterCards'], expectedProjectPath, projectSession)
+      callbacks.setProgress(100)
+      callbacks.log(text('角色名单与关系已自动采纳并保存；存在歧义的候选可在角色页继续处理。', 'Character cast and relationships were automatically adopted; any ambiguous candidates remain on the Cast page.'))
+      return formatCharacterProposalPreview(result.batch, text)
+    }
     callbacks.setProgress(100)
     callbacks.log(text('角色提议已保存，等待明确采用；尚未写入正式角色。', 'Character proposals saved for explicit adoption; no formal characters were written.'))
     return formatCharacterProposalPreview(batch, text)
@@ -1562,15 +1620,14 @@ export class GenerateWorldBuildingCommand extends BaseWorkflowCommand<string> {
 
     const factsFingerprint = synopsisFactsFingerprint([
       premise_result,
-      JSON.stringify(core?.charactersArch || ''),
       JSON.stringify(config),
       stepGuidance,
       JSON.stringify(template),
     ])
     if (resumeRequested && partial.world_building_facts_fingerprint !== factsFingerprint) {
       throw new Error(text(
-        '故事前提、小说配置、角色图谱或世界观模板在候选保存后变了，旧候选不能接着生成，仍可查看或复制。',
-        'The premise, novel configuration, character map, or worldbuilding template changed after the candidate was saved, so it cannot be continued. You can still view or copy it.',
+        '故事前提、小说配置或世界观模板在候选保存后变了，旧候选不能接着生成，仍可查看或复制。',
+        'The premise, novel configuration, or worldbuilding template changed after the candidate was saved, so it cannot be continued. You can still view or copy it.',
       ))
     }
 
@@ -1581,7 +1638,6 @@ export class GenerateWorldBuildingCommand extends BaseWorkflowCommand<string> {
     const promptBuilder = new ArchitecturePromptBuilder(template, writingLanguage)
       .withCoreSeed(premise_result)
       .withTopic(config.coreOutline || '')
-      .withCharacterDynamics(core?.charactersArch || '')
       .withGenre(modelFacts.genre)
       .withCoreSetting(config.worldSetting || missingValue)
       .withGoldenFinger(config.goldenFinger || missingValue)
@@ -1692,7 +1748,6 @@ export class GenerateWorldBuildingCommand extends BaseWorkflowCommand<string> {
     const latestFactsFingerprint = latestProject && latestTemplate
       ? synopsisFactsFingerprint([
           latestCore?.premise || '',
-          JSON.stringify(latestCore?.charactersArch || ''),
           JSON.stringify(latestProject.novelConfig),
           stepGuidance,
           JSON.stringify(latestTemplate),
@@ -1714,10 +1769,10 @@ export class GenerateWorldBuildingCommand extends BaseWorkflowCommand<string> {
       )
       throw new WorldBuildingResumeAvailableError(text(
         sourceFactsChanged
-          ? '生成期间故事前提、小说配置、角色图谱或模板变了，本次结果已保留为候选，没写入正式世界观，可查看或复制。'
+          ? '生成期间故事前提、小说配置或模板变了，本次结果已保留为候选，没写入正式世界观，可查看或复制。'
           : '世界观生成期间正式内容已被修改，本次结果已保留为候选且未覆盖作者修改；可查看或复制候选。',
         sourceFactsChanged
-          ? 'The premise, novel configuration, character map, or template changed during generation. This result was kept as a candidate and not written to worldbuilding; you can view or copy it.'
+          ? 'The premise, novel configuration, or template changed during generation. This result was kept as a candidate and not written to worldbuilding; you can view or copy it.'
           : 'The formal worldbuilding changed while generation was running. This result was kept as a candidate and did not overwrite the author edit; you can view or copy it.',
       ))
     }
@@ -1802,6 +1857,7 @@ export class GeneratePlotArchitectureCommand extends BaseWorkflowCommand<string>
         restartHandle?: MainGenerationRunHandle
       /** 本次生成范围 [from..to]；缺省 = 第 1 章到全书（显式覆盖重写）。 */
       synopsisRange?: PlotOutlineChapterRange | null
+      outlineMode?: 'macro-volume' | 'chapter-batch'
     } = {},
   ) {
     super(generationDependencies)
@@ -1814,11 +1870,12 @@ export class GeneratePlotArchitectureCommand extends BaseWorkflowCommand<string>
       'This legacy candidate has no persistent run record. It remains available to view or copy; explicitly restart generation.',
     ))
     return this.executeWithGenerationRuntime('text', params, () => this.executeWithinGeneration(params), {
-      authorInputs: stepAuthorInputs(params.context, 'synopsis', this.snapshot, this.options.synopsisRange, this.options.resumeSynopsis),
+      authorInputs: stepAuthorInputs(params.context, 'synopsis', this.snapshot, this.options.synopsisRange, this.options.resumeSynopsis, this.options.outlineMode),
       operation: 'generate-plot-outline', promptKeys: ['synopsis'], skillStages: ['planning'], output: 'visible-text',
       ...(this.options.resumeSynopsis ? { resumeHandle: this.options.resumeHandle } : {}),
         ...(this.options.restartHandle ? { restartHandle: this.options.restartHandle } : {}),
       onRunOpened: async handle => {
+        if (this.options.outlineMode === 'macro-volume' && !this.options.resumeSynopsis && !this.options.synopsisRange) return
         const session = requireWorkflowProjectSession(params.context)
         const partial = (params.context.data.partial as PartialArchData) || await loadPartialData(this.snapshot.expectedProjectPath, session)
         partial.synopsis_generation_handle = handle
@@ -1832,6 +1889,9 @@ export class GeneratePlotArchitectureCommand extends BaseWorkflowCommand<string>
     if (this.requireGenerationExecution().mainOwned && context.mainGenerationRunHandle) {
       const recovery = await ipc.invokeWithProjectSession(requireWorkflowProjectSession(context), 'generation:read-context', { handle: context.mainGenerationRunHandle })
       if (recovery.plotOutline) return this.executeChapterOutline({ context, callbacks }, recovery, recovery.plotOutline)
+    }
+    if (this.options.outlineMode === 'macro-volume' && !this.options.resumeSynopsis && !this.options.synopsisRange) {
+      return this.executeMacroVolumeOutline({ context, callbacks })
     }
     const text = (zhCNText: string, enUSText: string) => workflowUiText(context, zhCNText, enUSText)
     const projectSession = requireWorkflowProjectSession(context)
@@ -2327,6 +2387,183 @@ export class GeneratePlotArchitectureCommand extends BaseWorkflowCommand<string>
             : `Batch chapters ${from}-${to} generated; chapters ${to + 1}+ are still pending.`),
     ))
     return confirmedBody
+  }
+
+  /**
+   * 宏观分卷 / 幕次大纲默认路径：按全书总章数一次生成分卷脉络并持久化到 volumes + project_core.synopsis，
+   * 不再逐章循环生成 `plot-outline:chapter:<n>`。逐章细纲由章节蓝图阶段负责。
+   */
+  private async executeMacroVolumeOutline({ context, callbacks }: Pick<CommandExecuteParams, 'context' | 'callbacks'>): Promise<string> {
+    const text = (zhCNText: string, enUSText: string) => workflowUiText(context, zhCNText, enUSText)
+    const projectSession = requireWorkflowProjectSession(context)
+    assertArchitectureProjectSessionCurrent(projectSession, context)
+    const writingLanguage = workflowWritingLanguage(context)
+    const { expectedProjectPath, novelConfig: config } = this.snapshot
+    const modelFacts = localizeNovelConfigFacts(config, writingLanguage)
+
+    const core = await ipc.invokeWithProjectSession(projectSession, 'db:project-core-get', expectedProjectPath)
+    const premise = core?.premise || ''
+    let char_dyn = core?.charactersArch || ''
+    if (!char_dyn || char_dyn.includes('待生成')) {
+      const roster = await ipc.invokeWithProjectSession(projectSession, 'db:character-roster-read', expectedProjectPath).catch(() => null)
+      if (roster?.status === 'ready' && roster.renderedMarkdown?.trim()) {
+        char_dyn = roster.renderedMarkdown
+      }
+    }
+    const world_b = core?.worldbuilding || ''
+
+    if (!premise || premise.includes('待生成')) throw new Error(text('故事前提未生成', 'The story premise has not been generated.'))
+    if (!char_dyn || char_dyn.includes('待生成')) throw new Error(text('角色名单未生成', 'The cast has not been generated.'))
+    if (!world_b || world_b.includes('待生成')) throw new Error(text('世界观未生成', 'Worldbuilding has not been generated.'))
+
+    const totalChapters = Number(config.totalChapters) > 0 ? Number(config.totalChapters) : 0
+    if (totalChapters <= 0) {
+      throw new Error(text(
+        '小说配置的总章数无效，无法生成情节大纲',
+        'The total chapter count in the novel configuration is invalid; the plot outline cannot be generated.',
+      ))
+    }
+
+    callbacks.log(text('生成情节大纲...', 'Generating plot outline...'))
+    const template = await resolvePromptTemplate('synopsis', projectSession, writingLanguage)
+    if (!template) throw new Error(text('模板丢失', 'The plot-outline template is missing.'))
+
+    const { getPlotStructureGuide, getNarrativePOVLabel } = await import('../architecture-workflow')
+    const guide = getPlotStructureGuide(config.plotStructure || 'three_act', totalChapters, writingLanguage)
+    const pov = getNarrativePOVLabel(config.narrativePOV || 'third_limited', writingLanguage)
+    const stepGuidance = ((context.data.stepGuidance as Record<string, string>) || {}).synopsis || ''
+
+    const promptBuilder = new ArchitecturePromptBuilder(template, writingLanguage)
+      .withCoreSeed(premise)
+      .withCharacterDynamics(char_dyn)
+      .withWorldBuilding(world_b)
+      .withGenre(modelFacts.genre)
+      .withNumberOfChapters(totalChapters)
+      .withWordNumber(config.wordsPerChapter)
+      .withPlotStructureGuide(guide)
+      .withNarrativePov(pov)
+      .withGlobalGuidance(config.globalGuidance || promptLanguageText(writingLanguage, '（未填写）', '(not provided)'))
+      .withStepGuidance(stepGuidance)
+
+    const generated = await this.callLLMWithAppendContinuation({
+      taskPrompt: promptBuilder.build(),
+      systemPrompt: promptBuilder.getSystemRole(),
+      callbacks,
+      context,
+      llmOptions: {
+        purpose: 'generate-plot-architecture',
+        reasoningStage: 'planning',
+        writingSkill: true,
+      },
+      maxContinuations: 2,
+    })
+    const cleanGenerated = stripThinkingTags(generated).trim()
+    if (!cleanGenerated) {
+      throw new Error(text('情节大纲生成失败，AI 返回空内容', 'Plot outline generation failed because the AI returned empty content.'))
+    }
+
+    this.assertNotCancelled(context)
+    assertArchitectureProjectSessionCurrent(projectSession, context)
+
+    const parsed = parseMacroVolumeOutline(cleanGenerated, totalChapters, writingLanguage)
+    if (parsed.volumes.length > 0) {
+      await ipc.invokeWithProjectSession(projectSession, 'db:volume-replace-all', parsed.volumes, expectedProjectPath).catch(() => null)
+    } else {
+      await ipc.invokeWithProjectSession(projectSession, 'db:volume-replace-all', [], expectedProjectPath).catch(() => null)
+    }
+
+    const heading = promptLanguageText(writingLanguage, '情节大纲', 'Plot Outline')
+    const dbOutlineText = `# ${heading}\n\n${parsed.markdown}`
+
+    const sourceExpected: ProjectCoreSynopsisExpected = {
+      synopsis: core?.synopsis || '',
+      premise,
+      charactersArch: char_dyn,
+      worldbuilding: world_b,
+      genre: config.genre || '',
+      totalChapters,
+      wordsPerChapter: Number(config.wordsPerChapter) || 0,
+      writingLanguage,
+      plotStructure: config.plotStructure || '',
+      narrativePov: config.narrativePOV || '',
+      globalGuidance: config.globalGuidance || '',
+    }
+
+    const partial = (context.data.partial as PartialArchData) || await loadPartialData(expectedProjectPath, projectSession)
+    partial.synopsis_result = parsed.markdown
+    partial.synopsis_incomplete = false
+    delete partial.synopsis_covered_to
+    delete partial.synopsis_range
+    delete partial.synopsis_protocol
+    delete partial.synopsis_generation_handle
+    partial.synopsis_body_hash = synopsisFactsFingerprint([parsed.markdown])
+    partial.synopsis_db_hash = synopsisFactsFingerprint([dbOutlineText])
+    partial.synopsis_step_guidance = stepGuidance
+    context.data.partial = partial
+
+    if (this.requireGenerationExecution().mainOwned && context.mainGenerationRunHandle) {
+      const committed = await ipc.invokeWithProjectSession(
+        projectSession,
+        'db:project-core-commit-generated',
+        { data: { synopsis: dbOutlineText }, generationRunHandle: context.mainGenerationRunHandle },
+        expectedProjectPath,
+      )
+      if (!committed.success) {
+        throw workflowMainProcessError(context.interfaceLocale, committed.error, '故事架构写入数据库失败', 'Failed to write story architecture to the database.')
+      }
+    } else {
+      const committed = await ipc.invokeWithProjectSession(
+        projectSession,
+        'db:project-core-synopsis-commit',
+        { synopsis: dbOutlineText, expected: sourceExpected },
+        expectedProjectPath,
+      )
+      if (!committed.success) {
+        throw workflowMainProcessError(context.interfaceLocale, committed.error, '故事架构写入数据库失败', 'Failed to write story architecture to the database.')
+      }
+    }
+
+    if (
+      this.selectedSteps.includes('premise')
+      && this.selectedSteps.includes('worldbuilding')
+      && this.selectedSteps.includes('characters')
+      && this.selectedSteps.includes('synopsis')
+    ) {
+      requireIpcSuccess(
+        await ipc.invokeWithProjectSession(
+          projectSession,
+          'fs:write-file',
+          `${expectedProjectPath}/${CANONICAL_PROJECT_DIRECTORY}/partial_arch.json`,
+          '{}',
+          expectedProjectPath,
+        ),
+        text('清理架构生成检查点', 'Clear architecture-generation checkpoint'),
+        text('清理架构生成检查点失败', 'Failed to clear the architecture-generation checkpoint.'),
+      )
+    } else {
+      await savePartialData(
+        expectedProjectPath,
+        partial,
+        projectSession,
+        text('保存情节大纲检查点', 'Save plot-outline checkpoint'),
+      )
+    }
+
+    const { globalEventBus } = await import('../../../shared/event-bus')
+    globalEventBus.emit('ARCH_FILE_UPDATED', {
+      fileName: 'synopsis.md',
+      projectPath: expectedProjectPath,
+      projectSession,
+      runId: context.runId,
+    })
+
+    callbacks.log(text(
+      parsed.volumes.length > 0
+        ? `情节大纲已生成，全书共 ${parsed.volumes.length} 卷已就绪`
+        : '情节大纲已生成，全书大纲已就绪',
+      'Plot outline generated; the full outline is ready.',
+    ))
+    return parsed.markdown
   }
 
   private async executeChapterOutline({ context, callbacks }: Pick<CommandExecuteParams, 'context' | 'callbacks'>, recovery: GenerationRecoveryContext, initial: PlotOutlineProgress): Promise<string> {

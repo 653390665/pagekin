@@ -126,23 +126,40 @@ afterEach(async () => {
 })
 
 describe('设定页', () => {
-  it('必填未齐时下一步不可用，提示写明还缺哪几项；补齐后才能往下走', async () => {
+  it('必填未齐时仍可点击下一步前往架构页起脑洞，同时保留底部「还差 X 项」温和提示', async () => {
     project({})
     await mount()
-    expect(next().disabled).toBe(true)
-    expect(hint()).toBe('还差 3 项：核心大纲、类型、目标读者')
+    expect(next().disabled).toBe(false)
+    expect(hint()).toBe('还差 2 项：类型、目标读者')
     expect(next().getAttribute('aria-describedby')).toBe(host!.querySelector('.stage-setup-foot [role="status"]')!.id)
 
-    await write(field(/^核心大纲/) as HTMLTextAreaElement, '一个收到匿名信的年轻人登上末班车。')
     await choose(field(/^类型/) as HTMLSelectElement, '悬疑')
     expect(hint()).toBe('选好目标读者就能继续')
-    expect(next().disabled).toBe(true)
+    expect(next().disabled).toBe(false)
     expect(host!.querySelector('[data-missing]')?.textContent).toBe('目标读者 · 必填')
 
     await choose(field(/^目标读者/) as HTMLSelectElement, '全龄')
     expect(hint()).toBe('设定已齐，可以往下走')
     expect(next().disabled).toBe(false)
     expect([...host!.querySelectorAll('.pi-btn--primary')]).toHaveLength(1)
+
+    await click(next())
+    expect(useEditorStore.getState().tabs.map(tab => tab.type)).toContain('world-building')
+  })
+
+  it('用 AI 助手对话构思的引导文案不暴露底层工具函数名', async () => {
+    project({})
+    await mount()
+    await click(byName('用 AI 助手对话构思'))
+    const sheet = useLayoutStore.getState()
+    void sheet
+    const { useStageStore } = await import('../../../../stores/navigation/stage-store')
+    const seed = useStageStore.getState().sheet
+    expect(seed?.kind).toBe('agent')
+    if (seed?.kind === 'agent') {
+      expect(seed.promptSeed).toBeTruthy()
+      expect(seed.promptSeed).not.toContain('propose_novel_config')
+    }
   })
 
   it('下一步先保存设定再去架构', async () => {
@@ -223,13 +240,13 @@ describe('设定页', () => {
   it('新作品三项必填先用中性的「必填」；离开空着的一项或只差最后一项时才标红', async () => {
     project({})
     await mount()
-    const labels = () => ['核心大纲', '类型', '篇幅', '目标读者'].map(name => [requiredLabel(name).textContent, requiredLabel(name).hasAttribute('data-missing')])
-    expect(labels()).toEqual([['核心大纲 · 必填', false], ['类型 · 必填', false], ['篇幅', false], ['目标读者 · 必填', false]])
+    const labels = () => ['类型', '篇幅', '目标读者'].map(name => [requiredLabel(name).textContent, requiredLabel(name).hasAttribute('data-missing')])
+    expect(labels()).toEqual([['类型 · 必填', false], ['篇幅', false], ['目标读者 · 必填', false]])
 
-    const outline = field(/^核心大纲/) as HTMLTextAreaElement
-    await act(async () => { outline.focus(); outline.blur() })
-    expect(labels()[0]).toEqual(['核心大纲 · 必填', true])
-    expect(labels()[1]).toEqual(['类型 · 必填', false])
+    const genreSelect = field(/^类型/) as HTMLSelectElement
+    await act(async () => { genreSelect.focus(); genreSelect.blur() })
+    expect(labels()[0]).toEqual(['类型 · 必填', true])
+    expect(labels()[2]).toEqual(['目标读者 · 必填', false])
   })
 
   it('篇幅没填全时，焦点离开篇幅也标红，与其他必填项同一时机', async () => {
@@ -249,51 +266,50 @@ describe('设定页', () => {
     expect(requiredLabel('篇幅').textContent).toBe('篇幅 · 必填')
   })
 
-  it('新书：基本设定与设定细则都排在核心大纲之上，六项细则都标「未填」，底栏写明还差的必填项', async () => {
+  it('新书：基本设定排在写作规约之上，细则都标「未填」，底栏写明还差的必填项', async () => {
     project({})
     await mount()
-    const order = ['.stage-setup-basics', '.stage-setup-sheet', '.stage-setup-outline'].map(selector => host!.querySelector(selector)!)
+    const order = ['.stage-setup-basics', '.stage-setup-sheet'].map(selector => host!.querySelector(selector)!)
     expect(order[0].compareDocumentPosition(order[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(order[1].compareDocumentPosition(order[2]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(sheetCount()).toBe('7 项 · 7 项未填')
-    expect(Object.values(sheetMarks())).toEqual(['未填', '未填', '未填', '未填', '未填', '未填', '未填'])
-    expect(hint()).toBe('还差 3 项：核心大纲、类型、目标读者')
+    expect(sheetCount()).toBe('3 项 · 3 项未填')
+    expect(Object.values(sheetMarks())).toEqual(['未填', '未填', '未填'])
+    expect(hint()).toBe('还差 2 项：类型、目标读者')
   })
 
   it('AI 按钮不可用时读屏能听到原因', async () => {
     useLLMStore.setState({ loaded: true, defaultModelId: null })
-    project({ coreOutline: '雾钟提前一刻响起。' })
+    project({ genre: '悬疑' })
     await mount()
     const reason = (button: HTMLButtonElement | undefined) => document.getElementById(button!.getAttribute('aria-describedby') ?? '')?.textContent
     expect(reason(byName('AI 补全其余设定'))).toBe('先在设置里添加 AI 模型')
-    expect(reason(byName('AI 生成「核心大纲」'))).toBe('先在设置里添加 AI 模型')
+    expect(reason(byName('AI 生成「文风」'))).toBe('先在设置里添加 AI 模型')
     await act(async () => root!.unmount())
     host!.remove()
 
     useLLMStore.setState({ loaded: true, models: [{ id: 'model', purposes: ['generation'] }] as never, defaultModelId: 'model' })
     project({})
     await mount()
-    expect(reason(byName('AI 补全其余设定'))).toBe('先写核心大纲，AI 按它补全其余设定')
-    expect(byName('AI 生成「核心大纲」')?.hasAttribute('aria-describedby')).toBe(false)
+    expect(reason(byName('AI 补全其余设定'))).toBe('先选好类型或在架构页写下核心灵感，AI 才能补全其余设定')
+    expect(byName('AI 生成「文风」')?.hasAttribute('aria-describedby')).toBe(false)
   })
 
   it('AI 按钮按规划环节实际能用的模型判断，和点下去时的门槛一致', async () => {
     const reason = (button: HTMLButtonElement | undefined) => document.getElementById(button!.getAttribute('aria-describedby') ?? '')?.textContent
     useLLMStore.setState({ loaded: true, models: [{ id: 'model', purposes: ['refinement'] }] as never, defaultModelId: 'model', stageModelIds: {} })
-    project({ coreOutline: '雾钟提前一刻响起。' })
+    project({ genre: '悬疑' })
     await mount()
-    expect(reason(byName('AI 生成「核心大纲」'))).toBe('先在设置里添加 AI 模型')
+    expect(reason(byName('AI 生成「文风」'))).toBe('先在设置里添加 AI 模型')
     await act(async () => root!.unmount())
     host!.remove()
 
     useLLMStore.setState({ loaded: true, models: [{ id: 'planner', purposes: ['generation'] }] as never, defaultModelId: null, stageModelIds: { planning: 'planner' } })
-    project({ coreOutline: '雾钟提前一刻响起。' })
+    project({ genre: '悬疑' })
     await mount()
-    expect(byName('AI 生成「核心大纲」')?.hasAttribute('aria-describedby')).toBe(false)
+    expect(byName('AI 生成「文风」')?.hasAttribute('aria-describedby')).toBe(false)
   })
 
   it('保存失败时页面写明设定还在、可以再保存；点保存、Ctrl S 都一样', async () => {
-    project({ coreOutline: '雾钟提前一刻响起。', genre: '悬疑', targetAudience: '全龄' })
+    project({ writingStyle: '短句为主。', genre: '悬疑', targetAudience: '全龄' })
     dirtyConfigTab()
     useProjectStore.setState({ saveProject: vi.fn(async () => false) } as never)
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
@@ -304,7 +320,7 @@ describe('设定页', () => {
     await expect.poll(alertText).toBe(SAVE_FAILED)
     expect(byName(/^保存/)?.disabled).toBe(false)
 
-    await write(field(/^核心大纲/) as HTMLTextAreaElement, '雾钟提前两刻响起。')
+    await write(sheetRow('文风').querySelector('textarea')!, '冷静白描，多用短句。')
     expect(alertText()).toBe('')
     await act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', code: 'KeyS', ...COMMAND, bubbles: true, cancelable: true })) })
     await expect.poll(alertText).toBe(SAVE_FAILED)
@@ -312,7 +328,7 @@ describe('设定页', () => {
   })
 
   it('下一步保存失败时留在设定页并写明原因', async () => {
-    project({ coreOutline: '雾钟提前一刻响起。', genre: '悬疑', targetAudience: '全龄' })
+    project({ genre: '悬疑', targetAudience: '全龄' })
     dirtyConfigTab()
     useProjectStore.setState({ saveProject: vi.fn(async () => { throw new Error('磁盘已满') }) } as never)
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
@@ -323,21 +339,20 @@ describe('设定页', () => {
   })
 
   it('单项 AI 生成失败时在那一项下面写明原因', async () => {
-    project({ coreOutline: '雾钟提前一刻响起。' })
+    project({ writingStyle: '短句为主。', genre: '悬疑' })
     await mount()
-    await click(byName('AI 生成「核心大纲」'))
+    await click(byName('AI 生成「文风」'))
     /*
-     * 核心大纲是「成段叙述」，有内容时点生成会整段替换，所以先弹确认。
-     * 这是有意的：以前这一下什么都不问就把原文换掉了。
+     * 文风是「成段叙述」，有内容时点生成会整段替换，所以先弹确认。
      */
     await confirmReplace()
-    await expect.poll(alertText).toBe('「核心大纲」没有生成：桌面接口 aiNovelAPI 未就绪，请重新启动应用。原来的内容没有改动。')
-    expect(host!.querySelector('.stage-setup-outline [role="alert"]')).not.toBeNull()
-    expect((field(/^核心大纲/) as HTMLTextAreaElement).value).toBe('雾钟提前一刻响起。')
+    await expect.poll(alertText).toBe('「文风」没有生成：桌面接口 aiNovelAPI 未就绪，请重新启动应用。原来的内容没有改动。')
+    expect(host!.querySelector('.stage-setup-sheet [role="alert"]')).not.toBeNull()
+    expect(sheetRow('文风').querySelector('textarea')!.value).toBe('短句为主。')
 
-    await choose(field(/^类型/) as HTMLSelectElement, '悬疑')
+    await choose(field(/^类型/) as HTMLSelectElement, '推理')
     expect(alertText()).not.toBe('')
-    await write(field(/^核心大纲/) as HTMLTextAreaElement, '雾钟提前两刻响起。')
+    await write(sheetRow('文风').querySelector('textarea')!, '冷静克制的短句。')
     expect(alertText()).toBe('')
   })
 
@@ -373,10 +388,10 @@ describe('设定页', () => {
     expect([...dialog.querySelectorAll('li')].map(item => item.textContent)).toEqual(['文风', '参考作品'])
   })
 
-  it('设定细则的计数是读屏会播报的状态', async () => {
+  it('写作规约的计数是读屏会播报的状态', async () => {
     project({ coreOutline: '雾钟提前一刻响起。', writingStyle: '短句为主。', referenceWorks: '《白鲸》' })
     await mount()
-    expect([...document.querySelectorAll('[role="status"]')].map(node => node.textContent)).toContain('7 项 · 5 项未填')
+    expect([...document.querySelectorAll('[role="status"]')].map(node => node.textContent)).toContain('3 项 · 1 项未填')
   })
 
   it('另一个任务占着设定时 AI 补全不启动，补全确认留着', async () => {
@@ -400,7 +415,7 @@ describe('设定页', () => {
     project({ coreOutline: '雾钟提前一刻响起。' })
     await mount()
     expect(byName('AI 补全其余设定')?.disabled).toBe(true)
-    expect(byName('AI 生成「核心大纲」')?.disabled).toBe(true)
+    expect(byName('AI 生成「文风」')?.disabled).toBe(true)
     expect(host!.textContent).toContain('还没有连接 AI 模型')
     await click(byName('添加模型'))
     expect(useLayoutStore.getState()).toMatchObject({ settingsOpen: true, settingsSection: 'llm' })
@@ -421,48 +436,48 @@ describe('设定页', () => {
     expect(host!.querySelector<HTMLInputElement>('input[placeholder^="如：修仙"]')?.value).toBe('海港悬疑')
   })
 
-  it('设定细则的行内标记与表头计数一致：AI 整项写的标「AI 填写」，在作者原文后补写的标「AI 扩写」，作者一改就消失', async () => {
-    const before: Partial<NovelConfig> = { worldSetting: '旧港以潮汐计时。' }
-    const written = { protagonistProfile: '林岚，测绘师。', worldSetting: '旧港以潮汐计时。\n\n灯塔归港务局。', goldenFinger: '读潮位刻痕。' }
-    project({ ...before, ...written, writingStyle: '短句。' }, recordAiSources(before, {}, written))
+  it('写作规约的行内标记与表头计数一致：AI 整项写的标「AI 填写」，在作者原文后补写的标「AI 扩写」，作者一改就消失', async () => {
+    const before: Partial<NovelConfig> = { writingStyle: '短句为主。' }
+    const written = { writingStyle: '短句为主。\n\n留白多些。', globalGuidance: '每章保留钩子。' }
+    project({ ...before, ...written }, recordAiSources(before, {}, written))
     await mount()
-    expect(sheetMarks()).toEqual({ 主角人设: 'AI 填写', 配角与人设补充: '未填', '世界观 · 底稿': 'AI 扩写', 金手指: 'AI 填写', 文风: null, 全局写作要求: '未填', 参考作品: '未填' })
-    expect(sheetCount()).toBe('7 项 · 3 项未填 · 2 项 AI 填写 · 1 项 AI 扩写')
+    expect(sheetMarks()).toEqual({ 文风: 'AI 扩写', 全局写作要求: 'AI 填写', 参考作品: '未填' })
+    expect(sheetCount()).toBe('3 项 · 1 项未填 · 1 项 AI 填写 · 1 项 AI 扩写')
 
-    await write(sheetRow('金手指').querySelector('textarea')!, '读潮位刻痕，误差一个朔望月。')
-    expect(sheetMarks().金手指).toBeNull()
-    expect(sheetCount()).toBe('7 项 · 3 项未填 · 1 项 AI 填写 · 1 项 AI 扩写')
+    await write(sheetRow('全局写作要求').querySelector('textarea')!, '每章保留钩子，节奏紧凑。')
+    expect(sheetMarks().全局写作要求).toBeNull()
+    expect(sheetCount()).toBe('3 项 · 1 项未填 · 1 项 AI 扩写')
   })
 
-  it('长内容的设定细则与核心大纲都随内容长高，不在框里滚动', async () => {
+  it('长内容的写作规约都随内容长高，不在框里滚动', async () => {
     const long = Array.from({ length: 14 }, (_, line) => `第 ${line + 1} 行：旧港的雾钟每晚报时，一天比一天早一刻。`).join('\n')
-    project({ coreOutline: long, protagonistProfile: long, supportingCharacters: long, worldSetting: long, goldenFinger: long, writingStyle: long, globalGuidance: long, referenceWorks: long })
+    project({ writingStyle: long, globalGuidance: long, referenceWorks: long })
     await mount()
     const textareas = [...host!.querySelectorAll<HTMLTextAreaElement>('.stage-setup textarea')]
-    // 7 项设定细则 + 核心大纲 + 作品简介
-    expect(textareas).toHaveLength(9)
+    // 3 项全局写作规约（coreOutline / worldSetting / goldenFinger 已归位至「架构」）
+    expect(textareas).toHaveLength(3)
     expect(textareas.filter(node => node.scrollHeight > node.clientHeight + 1).map(node => node.labels?.[0]?.textContent)).toEqual([])
   })
 
-  it('窄窗口（1024 宽、缩放 150% 时主区约 420px）：设定细则的输入框仍占满一行，名字与状态移到上面', async () => {
-    project({ worldSetting: '旧港以潮汐计时。' })
+  it('窄窗口（1024 宽、缩放 150% 时主区约 420px）：写作规约的输入框仍占满一行，名字与状态移到上面', async () => {
+    project({ writingStyle: '短句为主。' })
     await mount()
     host!.style.width = '420px'
     const sheet = host!.querySelector<HTMLElement>('.stage-setup-sheet')!
     const widths = [...sheet.querySelectorAll<HTMLTextAreaElement>('.stage-setup-row-input')].map(node => node.getBoundingClientRect().width)
-    expect(widths).toHaveLength(7)
+    expect(widths).toHaveLength(3)
     expect(widths.filter(width => width < sheet.clientWidth * 0.6)).toEqual([])
   })
 
   it('某项设定读出的不是文本时，这一行显示为空、可以照常填写，整页不崩；视角不在选项里时留着原值', async () => {
-    project({ worldSetting: 42 as never, genre: 7 as never, narrativePOV: 'second_person' as never, coreOutline: null as never })
+    project({ writingStyle: 42 as never, genre: 7 as never, narrativePOV: 'second_person' as never, coreOutline: null as never })
     await mount()
-    expect(sheetMarks()['世界观 · 底稿']).toBe('未填')
+    expect(sheetMarks()['文风']).toBe('未填')
     expect((field(/^叙事视角$/) as HTMLSelectElement).value).toBe('second_person')
     expect(requiredLabel('类型').textContent).toBe('类型 · 必填')
-    await write(sheetRow('世界观 · 底稿').querySelector('textarea')!, '旧港以潮汐计时。')
-    expect(useProjectStore.getState().currentProject?.novelConfig.worldSetting).toBe('旧港以潮汐计时。')
-    expect(sheetMarks()['世界观 · 底稿']).toBeNull()
+    await write(sheetRow('文风').querySelector('textarea')!, '冷静白描，多用短句。')
+    expect(useProjectStore.getState().currentProject?.novelConfig.writingStyle).toBe('冷静白描，多用短句。')
+    expect(sheetMarks()['文风']).toBeNull()
   })
 
   it('伏笔沉寂提醒清空后重新输入：退格删掉 5 再输 7 得 7，不是 17；空着离开回到默认的 3 章', async () => {

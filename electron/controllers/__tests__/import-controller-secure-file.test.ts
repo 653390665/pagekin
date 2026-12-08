@@ -451,9 +451,15 @@ describe('拆书导入读不了文件时说出原因（#763）', () => {
   })
 
   describe.runIf(process.platform === 'win32')('真实的 Windows 安全读文件层', () => {
-    it('GBK 编码的 .txt 说不是 UTF-8，办法是另存为 UTF-8', async () => {
-      const gbk = Buffer.from('b5da31d5c220d3eed2b90a', 'hex')
-      await expect(importFailure(fixture('gbk.txt', gbk))).resolves.toEqual({
+    it('GBK 编码的 .txt 能正常解码导入，非法二进制数据仍拒绝', async () => {
+      const gbk = Buffer.from('b5da31d5c220bfaacabc0ad5fdc4dac8ddc8dd', 'hex')
+      await expect(importFailure(fixture('gbk.txt', gbk))).resolves.toMatchObject({
+        success: true,
+        inspection: expect.objectContaining({ chapterCount: 1 }),
+      })
+
+      const binary = Buffer.from([0x00, 0x01, 0xff, 0xfe, 0x02, 0x03, 0x80, 0x9f])
+      await expect(importFailure(fixture('binary.txt', binary))).resolves.toEqual({
         success: false,
         error: READ_FAILURE_TEXT.SECURE_FS_INVALID_TEXT,
       })

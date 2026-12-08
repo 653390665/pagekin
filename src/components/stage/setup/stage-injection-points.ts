@@ -11,7 +11,7 @@
 export const STAGE_INJECTION_POINT: Readonly<Record<string, string>> = {
   // 架构页四节
   'arch:premise': 'generate-core-seed',
-  'arch:characters': 'character-architecture-manifest',
+  'arch:characters': 'character-architecture-details',
   'arch:worldbuilding': 'generate-world-building',
   /**
    * 情节大纲那一格绑的是**生产实际走的注入点**。
@@ -32,12 +32,26 @@ export const STAGE_INJECTION_POINT: Readonly<Record<string, string>> = {
 
   // 蓝图页（逐章规划）
   'blueprint:directory': 'chapter-blueprint-directory',
+  // 架构页内嵌作者锚点（原设定页故事种子字段）
+  'arch:anchor:coreOutline': 'generate-field-core-outline',
+  'arch:anchor:goldenFinger': 'generate-field-golden-finger',
+  'arch:anchor:worldSetting': 'generate-field-world-setting',
   /*
    * 这里原来还有一行 `'blueprint:plot-continuation': 'plot-outline:chapter'`。
    * 全仓库没有任何界面引用它（`StageBlueprint.tsx` 只用 `blueprint:directory`），
    * 而它和 `arch:synopsis` 指向同一个键——同一件事两行映射，改一行漏一行。
    * 删掉。
    */
+}
+
+/** 各单栏字段注入点在 UI 中所属的舞台归属，供设置/审计识别。 */
+export const FIELD_PURPOSE_DISPLAY_STAGE: Readonly<Record<string, 'setup' | 'architecture'>> = {
+  'generate-field-core-outline': 'architecture',
+  'generate-field-golden-finger': 'architecture',
+  'generate-field-world-setting': 'architecture',
+  'generate-field-writing-style': 'setup',
+  'generate-field-global-guidance': 'setup',
+  'generate-field-reference-works': 'setup',
 }
 
 /**
@@ -69,11 +83,12 @@ export function mutualRedefinitionNote(
   boundNames: readonly string[],
   text: (zh: string, en: string) => string,
 ): string | null {
-  if (boundNames.length === 0) return null
+  const uniqueNames = [...new Set(boundNames.filter(Boolean))]
+  if (uniqueNames.length === 0) return null
   const rivals = RIVAL_INJECTION_POINTS[purpose]
   if (!rivals?.length) return null
   return text(
-    `同一段链路上还有「${boundNames.join('、')}」也绑了方法档。两份都会重新定义金手指和世界规则，实测容易对不上（同一件事出现两个版本）。建议只在一处绑。`,
-    `“${boundNames.join('”, “')}” on the same chain also has a skill bound. Both redefine the central advantage and world rules, and they tend to disagree in practice. Bind one, not both.`,
+    `同一段链路上还有「${uniqueNames.join('、')}」也绑了方法档。两份都会重新定义金手指和世界规则，实测容易对不上（同一件事出现两个版本）。建议只在一处绑。`,
+    `“${uniqueNames.join('”, “')}” on the same chain also has a skill bound. Both redefine the central advantage and world rules, and they tend to disagree in practice. Bind one, not both.`,
   )
 }

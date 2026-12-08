@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
+import { useLayoutStore } from '../../../../stores/layout-store'
 import { useLocaleStore } from '../../../../stores/locale-store'
 import { useProjectStore } from '../../../../stores/project-store'
 import { skillRegistry, parseSkillMd } from '../../../../services/agent/skill-registry'
+import { ActiveSkillsStatusBar } from '../ActiveSkillsStatusBar'
 import { FieldSkillPicker } from '../FieldSkillPicker'
 
 /**
@@ -20,6 +22,7 @@ let container: HTMLDivElement | undefined
 const invoke = vi.fn()
 const originalProjectState = useProjectStore.getState()
 const originalLocaleState = useLocaleStore.getState()
+const originalLayoutState = useLayoutStore.getState()
 
 const userSkill = (name: string, displayName: string, extra: string[], language = 'bilingual') => ({
   name,
@@ -74,6 +77,7 @@ afterEach(() => {
   container = undefined
   useProjectStore.setState(originalProjectState, true)
   useLocaleStore.setState(originalLocaleState, true)
+  useLayoutStore.setState(originalLayoutState, true)
   vi.restoreAllMocks()
 })
 
@@ -189,7 +193,7 @@ describe('设定页字段级 Skill 选择器', () => {
     const select = await selectAfterOpen()
 
     const groups = [...select.querySelectorAll('optgroup')].map(g => g.getAttribute('label') ?? '')
-    expect(groups.join(' '), '通用 Skill 应该单独一组并说明会在每一步注入').toContain('绑上会注入到每一步')
+    expect(groups.join(' '), '通用 Skill 应该单独一组并说明会在每一步注入').toContain('系统兜底 / 每步通用')
     expect([...select.querySelectorAll('option')].map(o => o.textContent)).toContain('generic-craft')
     // 具体措辞：文案说的是「为它写的」，不是「为这一格写的」。
     expect(container?.textContent).toContain('没有专门为它写的 Skill')
@@ -329,5 +333,247 @@ describe('设定页字段级 Skill 选择器', () => {
     // 这里至少不能崩，且不该凭空冒出「选一份 Skill」误导作者。
     await vi.waitFor(() => expect(invoke).toHaveBeenCalled())
     await act(async () => { await Promise.resolve() })
+  })
+
+  it('核心大纲同步纳入声明 generate-core-seed 的脑洞 Skill 并保存绑定到 generate-field-core-outline', async () => {
+    invoke.mockImplementation(async (channel: string) => {
+      if (channel === 'skills:list-user') {
+        return [
+          userSkill('seed-idea-a', '开书脑洞甲', ['applies_to: [generate-core-seed]']),
+          userSkill('seed-idea-b', '开书脑洞乙', ['applies_to: [generate-core-seed]']),
+        ]
+      }
+      if (channel === 'fs:list-dir') return []
+      if (channel === 'fs:check-exists') return false
+      return { success: true }
+    })
+    mount('generate-field-core-outline')
+    await clickButtonContaining('选一份 Skill')
+    const select = await selectAfterOpen()
+    const labels = [...select.querySelectorAll('option')].map(o => o.textContent ?? '')
+    expect(labels.some(l => l.includes('开书脑洞甲'))).toBe(true)
+    expect(labels.some(l => l.includes('开书脑洞乙'))).toBe(true)
+
+    await act(async () => {
+      select.value = 'user:seed-idea-a'
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith(
+      'fs:write-file',
+      expect.stringContaining('writing-skills.json'),
+      expect.stringContaining('"generate-field-core-outline"'),
+      expect.anything(),
+      expect.anything(),
+    ))
+  })
+
+  it('按作品预期篇幅把匹配 Skill 排在前面，跨篇幅 Skill 折叠进次要分组且不硬删', async () => {
+    useProjectStore.setState({
+      currentProject: {
+        id: 'project-length-test',
+        name: '长篇连载',
+        path: 'C:/novels/long-project',
+        sessionLease: 'lease-length-test',
+        novelConfig: { writingLanguage: 'zh-CN', totalChapters: 120, wordsPerChapter: 3000 },
+      },
+    } as never, true)
+    invoke.mockImplementation(async (channel: string) => {
+      if (channel === 'skills:list-user') {
+        return [
+          userSkill('short-only', '短篇反转法', ['applies_to: [generate-core-seed]', 'format: short']),
+          userSkill('uni-craft', '通用脑洞法', ['applies_to: [generate-core-seed]', 'format: universal']),
+          userSkill('long-serial', '长篇连载法', ['applies_to: [generate-core-seed]', 'format: long']),
+        ]
+      }
+      if (channel === 'fs:list-dir') return []
+      if (channel === 'fs:check-exists') return false
+      return { success: true }
+    })
+
+    mount('generate-field-core-outline')
+    await clickButtonContaining('选一份 Skill')
+    const select = await selectAfterOpen()
+
+    const directOptions = [...select.children]
+      .filter((el): el is HTMLOptionElement => el instanceof HTMLOptionElement && el.value !== '')
+      .map(o => o.textContent ?? '')
+    expect(directOptions.map(text => text.trim())).toEqual(['长篇连载法', '通用脑洞法'])
+
+    const otherGroup = [...select.querySelectorAll('optgroup')]
+      .find(group => group.getAttribute('label')?.includes('其他篇幅 Skill'))
+    expect(otherGroup).toBeTruthy()
+    expect([...otherGroup!.querySelectorAll('option')].map(o => o.textContent?.trim())).toEqual(['短篇反转法'])
+  })
+
+  it('supports kind="style" with prefixLabel, writes style binding, and emits REFRESH_RESOURCE', async () => {
+    const { globalEventBus } = await import('../../../../shared/event-bus')
+    const refreshEvents: unknown[] = []
+    const off = globalEventBus.on('REFRESH_RESOURCE', (payload) => refreshEvents.push(payload))
+    try {
+      invoke.mockImplementation(async (channel: string) => {
+        if (channel === 'skills:list-user') {
+          return [{
+            name: 'style-restrained',
+            baseDir: 'managed://skills/style-restrained',
+            filePath: 'managed://skills/style-restrained/SKILL.md',
+            content: [
+              '---',
+              'name: style-restrained',
+              'display_name: 克制写实',
+              'description: 克制白描语体',
+              'language: bilingual',
+              'stage: drafting',
+              'kind: style',
+              '---',
+              '少形容词，多动作。',
+            ].join('\n'),
+            bundle: { status: 'none' },
+          }]
+        }
+        if (channel === 'fs:list-dir') return []
+        if (channel === 'fs:check-exists') return false
+        return { success: true }
+      })
+
+      act(() => {
+        root = createRoot(container!)
+        root.render(<FieldSkillPicker purpose="chapter-draft" kind="style" prefixLabel="语体" />)
+      })
+
+      await vi.waitFor(() => expect(container?.textContent).toContain('语体'))
+      expect(container?.textContent).not.toContain('没有专门为它写的 Skill')
+
+      await clickButtonContaining('选一份语体风格')
+      const select = await selectAfterOpen()
+      await act(async () => {
+        select.value = 'user:style-restrained'
+        select.dispatchEvent(new Event('change', { bubbles: true }))
+      })
+
+      await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith(
+        'fs:write-file',
+        expect.stringContaining('writing-skills.json'),
+        expect.stringContaining('"style": "user:style-restrained"'),
+        expect.anything(),
+        expect.anything(),
+      ))
+      expect(refreshEvents).toContainEqual(expect.objectContaining({
+        resources: ['writingSkills'],
+        projectPath: 'C:/novels/skill-project',
+      }))
+    } finally {
+      off()
+    }
+  })
+
+  it('内置通用 Skill 在中文下显示中文标题，英文下显示英文标题', async () => {
+    invoke.mockImplementation(async (channel: string) => {
+      if (channel === 'skills:list-user') return []
+      if (channel === 'fs:list-dir') return []
+      if (channel === 'fs:check-exists') return false
+      return { success: true }
+    })
+
+    mount('character-architecture-details')
+    await clickButtonContaining('选一份 Skill')
+    const selectZh = await selectAfterOpen()
+    expect([...selectZh.querySelectorAll('option')].map(o => o.textContent)).toContain('长篇连续性与场景推进')
+
+    await act(async () => {
+      root?.unmount()
+      useLocaleStore.getState().setLocale('en-US')
+    })
+
+    mount('character-architecture-details')
+    await clickButtonContaining('Pick a general skill…')
+    const selectEn = await selectAfterOpen()
+    expect([...selectEn.querySelectorAll('option')].map(o => o.textContent)).toContain('Long-form Continuity and Scene Progression')
+  })
+
+  it('没有专属 Skill 时点「装入预设包…」直接跳转到设置的 Skill 页', async () => {
+    invoke.mockImplementation(async (channel: string) => {
+      if (channel === 'skills:list-user') return []
+      if (channel === 'fs:list-dir') return []
+      if (channel === 'fs:check-exists') return false
+      return { success: true }
+    })
+    vi.spyOn(skillRegistry, 'listAll').mockReturnValue([
+      parseSkillMd(
+        '---\nname: elsewhere\ndescription: Declares another step\nlanguage: bilingual\nstage: planning\nkind: guidance\napplies_to: [chapter-draft]\n---\nDraft only.',
+        'elsewhere',
+        'user',
+        'managed://skills/elsewhere',
+        'managed://skills/elsewhere/SKILL.md',
+      )!,
+    ])
+
+    mount('character-architecture-details')
+    await clickButtonContaining('装入预设包…')
+
+    expect(useLayoutStore.getState()).toMatchObject({ settingsOpen: true, settingsSection: 'skills' })
+  })
+
+  it('单个候选勾选绑定失败时不保留假勾选状态、保留 prefixLabel 且报出错误', async () => {
+    invoke.mockImplementation(async (channel: string) => {
+      if (channel === 'skills:list-user') return []
+      if (channel === 'fs:list-dir') return []
+      if (channel === 'fs:check-exists') return false
+      if (channel === 'fs:write-file') return { success: false, error: 'disk read-only' }
+      return { success: true }
+    })
+    vi.spyOn(skillRegistry, 'listAll').mockReturnValue([
+      parseSkillMd(
+        '---\nname: solo-draft\ndisplay_name: 唯一起草法\ndescription: Solo\nlanguage: bilingual\nstage: drafting\nkind: guidance\napplies_to: [chapter-draft]\n---\nBody.',
+        'solo-draft',
+        'user',
+        'managed://skills/solo-draft',
+        'managed://skills/solo-draft/SKILL.md',
+      )!,
+    ])
+
+    act(() => {
+      root = createRoot(container!)
+      root.render(<FieldSkillPicker purpose="chapter-draft" prefixLabel="方法" />)
+    })
+
+    const checkbox = await vi.waitFor(() => {
+      const box = container?.querySelector<HTMLInputElement>('input[type="checkbox"]')
+      expect(box).not.toBeNull()
+      return box!
+    })
+    expect(container?.textContent).toContain('方法：用「唯一起草法」')
+
+    await act(async () => { checkbox.click() })
+    await vi.waitFor(() => expect(container?.querySelector('[role="alert"]')).not.toBeNull())
+    expect(checkbox.checked).toBe(false)
+  })
+
+  it('ActiveSkillsStatusBar 在修改作品正文配置时不重复触发 IPC 重读', async () => {
+    invoke.mockImplementation(async (channel: string) => {
+      if (channel === 'skills:list-user') return []
+      if (channel === 'fs:list-dir') return []
+      if (channel === 'fs:check-exists') return false
+      if (channel === 'skills:list-presets') return []
+      return { success: true }
+    })
+
+    act(() => {
+      root = createRoot(container!)
+      root.render(<ActiveSkillsStatusBar />)
+    })
+
+    await vi.waitFor(() => expect(container?.querySelector('[data-active-skills-bar]')).not.toBeNull())
+    await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith('skills:list-presets'))
+    const callsBeforeEdit = invoke.mock.calls.filter(([channel]) => channel === 'skills:list-presets').length
+
+    await act(async () => {
+      const cur = useProjectStore.getState().currentProject!
+      useProjectStore.setState({
+        currentProject: { ...cur, novelConfig: { ...cur.novelConfig, coreOutline: '打字中' } },
+      } as never)
+    })
+    await act(async () => { await Promise.resolve() })
+
+    expect(invoke.mock.calls.filter(([channel]) => channel === 'skills:list-presets').length).toBe(callsBeforeEdit)
   })
 })

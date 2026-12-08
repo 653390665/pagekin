@@ -134,7 +134,7 @@ function useActiveLocation(projectPath: string | undefined): StageLocation | nul
   const type = useEditorStore(s => s.tabs.find(tab => tab.id === s.activeTabId)?.type)
   const chapterNumber = useEditorStore(s => s.tabs.find(tab => tab.id === s.activeTabId)?.chapterNumber)
   const projectKey = useEditorStore(s => s.tabs.find(tab => tab.id === s.activeTabId)?.projectKey)
-  return useMemo(() => projectPath && type && projectKey === projectPath ? locate({ type, chapterNumber }) : null,
+  return useMemo(() => projectPath && type && sameProjectPathKey(projectKey, projectPath) ? locate({ type, chapterNumber }) : null,
     [projectPath, type, chapterNumber, projectKey])
 }
 
@@ -187,7 +187,7 @@ export function useLandingPage(view: StageView): void {
     if (!project || !session) return
     const key = `${session.projectId}\n${session.leaseId}`
     if (landed.current === key) return
-    if (useEditorStore.getState().tabs.some(tab => tab.projectKey === session.projectPath)) {
+    if (useEditorStore.getState().tabs.some(tab => sameProjectPathKey(tab.projectKey, session.projectPath))) {
       landed.current = key
       return
     }

@@ -68,8 +68,9 @@ export default function SlashCommandMenu({ query, onSelect, onClose, position }:
       style={{
         bottom: position?.bottom ?? 'calc(100% + 4px)',
         left: position?.left ?? 0,
-        width: 280,
-        maxHeight: 300,
+        width: 340,
+        maxWidth: 'calc(100vw - 24px)',
+        maxHeight: 320,
         overflowY: 'auto',
         backgroundColor: 'var(--color-sidebar)',
         border: '1px solid var(--color-border)',
@@ -81,7 +82,7 @@ export default function SlashCommandMenu({ query, onSelect, onClose, position }:
       </div>
       {results.map((cmd, i) => (
         <button
-          key={cmd.name}
+          key={`${cmd.source}:${cmd.name}`}
           onClick={() => onSelect(cmd)}
           className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left transition-colors"
           style={{
@@ -94,7 +95,17 @@ export default function SlashCommandMenu({ query, onSelect, onClose, position }:
             {cmd.source === 'skill' ? <Sparkles size={13} /> : <Zap size={13} />}
           </span>
           <div className="flex-1 min-w-0">
-            <div className="font-medium">/{cmd.name}</div>
+            <div className="font-medium truncate">
+              {cmd.source === 'skill' ? cmd.displayName : `/${cmd.name}`}
+            </div>
+            {cmd.source === 'skill' && cmd.displayName !== cmd.name && (
+              <div
+                className="text-[0.62rem] truncate"
+                style={{ color: 'var(--color-text-muted)' }}
+              >
+                /{cmd.name}
+              </div>
+            )}
             <div
               className="text-[0.68rem] truncate"
               style={{ color: 'var(--color-text-muted)' }}

@@ -45,8 +45,6 @@ export function availableGenerationModelId(
 
 export function preferredGenerationModelId(models: ModelProfile[], defaultModelId: string | null): string | null {
   return availableGenerationModelId(models, defaultModelId)
-    ?? models.find(isGenerationModel)?.id
-    ?? null
 }
 
 export function chapterDefaultWordsTarget(wordsPerChapter: number | undefined): number {
@@ -165,9 +163,16 @@ export async function launchChapterWrite({
     return { kind: guard.pending ? 'pending' : 'blocked', message: guard.message || text('前置条件未满足', 'Prerequisites are not met.') }
   }
 
+  let persistedBlueprint: Awaited<ReturnType<typeof ipc.invokeWithProjectSession<'db:blueprint-get'>>> | null = null
+  try {
+    persistedBlueprint = await ipc.invokeWithProjectSession(session, 'db:blueprint-get', targetChapter, projectPath)
+  } catch {
+    persistedBlueprint = null
+  }
+  if (!isProjectSessionCurrent(session)) return { kind: 'stale' }
+
   if (!ignoreFindingsOnce) {
     try {
-      const persisted = await ipc.invokeWithProjectSession(session, 'db:blueprint-get', targetChapter, projectPath)
       const preflight = await readConsistencyPreflight(session, [{
         chapterNumber: targetChapter,
         title: form.title,
@@ -175,9 +180,9 @@ export async function launchChapterWrite({
         purpose: form.purpose,
         keyEvents: form.keyEvents,
         characters: form.characters.split(/[、,，]/u).map(value => value.trim()).filter(Boolean),
-        suspenseHook: persisted?.suspenseHook ?? '',
+        suspenseHook: persistedBlueprint?.suspenseHook ?? '',
         userGuidance: form.userGuidance,
-        notes: persisted?.notes ?? '',
+        notes: persistedBlueprint?.notes ?? '',
       }])
       if (!isProjectSessionCurrent(session)) return { kind: 'stale' }
       if (preflight.findings.length > 0) return { kind: 'preflight', preflight }
@@ -203,6 +208,7 @@ export async function launchChapterWrite({
     keyEvents: form.keyEvents,
     characters: form.characters,
     userGuidance: form.userGuidance,
+    notes: persistedBlueprint?.notes,
     knowledgeQueryHint: form.knowledgeHint,
     wordsTarget,
     defaultWordsTarget: wordsPerChapter ?? DEFAULT_CHAPTER_WORDS_TARGET,

@@ -5,7 +5,9 @@ import {
   persistChapterCardDraftLedger,
 } from '../components/editor/chapter-card-draft-ledger'
 import { useCharacterStore } from './character-store'
+import { clearCrashRecoveryEntry } from './crash-recovery-cache'
 import { useEditorStore } from './editor-store'
+import { deleteCachedEditorSessionState } from '../components/editor/editor-state-cache'
 import { useProjectStore } from './project-store'
 import {
   CHARACTER_DRAFT_TAB,
@@ -32,6 +34,12 @@ function isExpectedProjectSessionCurrent(
 }
 
 function discardDirtyTabs(dirtyTabIds: ReadonlySet<string>): void {
+  const previousTabs = useEditorStore.getState().tabs
+  for (const tab of previousTabs) {
+    if (!dirtyTabIds.has(tab.id)) continue
+    deleteCachedEditorSessionState(tab.id)
+    if (tab.projectKey && tab.filePath) clearCrashRecoveryEntry(tab.projectKey, tab.filePath)
+  }
   useEditorStore.setState((state) => {
     const tabs = state.tabs
       .filter(tab => !dirtyTabIds.has(tab.id) || tab.pinned)
@@ -89,6 +97,7 @@ export function discardAndCloseEditorTab(
     }
   }
 
+  if (tab.projectKey && tab.filePath) clearCrashRecoveryEntry(tab.projectKey, tab.filePath)
   useEditorStore.getState().closeTab(tabId)
 }
 

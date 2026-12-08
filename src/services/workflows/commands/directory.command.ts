@@ -12,7 +12,7 @@ import {
 import type { BlueprintRangeCommitReceipt } from '../../../../electron/repositories/blueprint-repository'
 import { composePromptSystemRole, resolvePromptTemplate } from '../../prompt-templates'
 import { DirectoryPromptBuilder } from '../../prompts/prompt-builder'
-import { type GenerationTask } from '../../generation/generation-harness'
+import { type GenerationAttemptReceipt, type GenerationTask } from '../../generation/generation-harness'
 import {
   createStructuredBatchExecutor,
   type StructuredBatchContract,
@@ -44,8 +44,10 @@ import {
 } from '../blueprint-batch-policy'
 import { readWritableChapters } from '../../authoritative-chapter-sequence'
 import { localizeNovelConfigFacts } from '../../../shared/novel-config-localization'
+import { findVolumeForChapter, formatVolumeGuidanceForRange, type VolumeData } from '../../../shared/volume-plan'
 import { normalizeChapterWordsTarget } from '../chapter-creation-parameters'
 import { draftTargetUnitRange } from '../../../shared/draft-units'
+import { DIRECTORY_OPENING_MAX_CHAPTER, directorySkillPurpose } from '../../../shared/writing-skills'
 
 type CreateDirectoryGenerationRuntime = NonNullable<WorkflowGenerationRuntimeDependencies['createRuntime']>
 
@@ -258,6 +260,7 @@ export class GenerateDirectoryCommand extends BaseWorkflowCommand<ChapterBluepri
      * 裁剪只读不改：范围外的原文一个字都不动，认不出结构的原样返回。
      */
     const plotOutline = (context.data.plotOutlineText as string | undefined) ?? ''
+    const volumes = Array.isArray(context.data.volumes) ? (context.data.volumes as VolumeData[]) : []
     const existingBlueprints = (context.data.existingBlueprints || []) as ChapterBlueprint[]
     const { expectedProjectPath, novelConfig } = this.projectSnapshot
     const modelFacts = localizeNovelConfigFacts(novelConfig, writingLanguage)
@@ -321,14 +324,20 @@ export class GenerateDirectoryCommand extends BaseWorkflowCommand<ChapterBluepri
      * 没有章节结构（作者写的是整段散文）或范围对不上时原样返回：
      * 宁可给整篇，也不因为解析失败把大纲丢掉。
      */
-    const outlineForRange = (from: number, to: number) =>
-      plotOutline ? slicePlotOutlineRange(plotOutline, { from, to }) : ''
+    const outlineForRange = (from: number, to: number) => [
+      volumes.length > 0 ? formatVolumeGuidanceForRange(volumes, from, to, writingLanguage) : '',
+      plotOutline ? slicePlotOutlineRange(plotOutline, { from, to }) : '',
+    ].filter(Boolean).join('\n\n---\n\n')
+    const hasModeRouting = Boolean(
+      context.writingSkills?.['chapter-blueprint-directory:mode-main']
+      || context.writingSkills?.['chapter-blueprint-directory:mode-minor'],
+    )
     const compactTaskFor = (
       item: number,
       validatedPrefix: readonly ChapterBlueprint[],
       diagnostic?: { code: string; path: string; field: string },
-    ) => (
-      buildCompactBlueprintTask({
+    ) => {
+      const task = buildCompactBlueprintTask({
         chapterNumber: item,
         targetUnits,
         // 单章任务：只给它自己那一章的大纲。
@@ -343,7 +352,10 @@ export class GenerateDirectoryCommand extends BaseWorkflowCommand<ChapterBluepri
         writingLanguage,
         diagnostic,
       })
-    )
+      return hasModeRouting
+        ? { ...task, writingSkillPurpose: directorySkillPurpose(item, `compact-single:chapter-${item}`) }
+        : task
+    }
     const contract: StructuredBatchContract<number, ChapterBlueprint> = {
       buildTask: ({ items, validatedPrefix }) => {
         const batchStart = items[0]
@@ -386,6 +398,7 @@ export class GenerateDirectoryCommand extends BaseWorkflowCommand<ChapterBluepri
 
         return {
           purpose: 'chapter-blueprint-directory',
+          ...(hasModeRouting ? { writingSkillPurpose: directorySkillPurpose(batchEnd) } : {}),
           output: 'structured-data',
           messages: [
             {
@@ -441,19 +454,67 @@ export class GenerateDirectoryCommand extends BaseWorkflowCommand<ChapterBluepri
           writingLanguage,
           onAttempt: receipt => this.reportGenerationPromptBudget(callbacks, receipt),
         })
-        return executor.execute({
-          items: chapterNumbers,
-          limits: {
-            maxBatchItems: MAX_BLUEPRINT_ITEMS_PER_BATCH,
-            maxCompactSingleFallbacks: costPlan.maxCompactSingleFallbacks,
-          },
-          signal: cancellation.signal,
-        })
+        const segments = hasModeRouting
+          ? [
+              chapterNumbers.filter(n => n <= DIRECTORY_OPENING_MAX_CHAPTER),
+              chapterNumbers.filter(n => n > DIRECTORY_OPENING_MAX_CHAPTER),
+            ].filter(segment => segment.length > 0)
+          : [chapterNumbers]
+        if (segments.length <= 1) {
+          return executor.execute({
+            items: chapterNumbers,
+            limits: {
+              maxBatchItems: MAX_BLUEPRINT_ITEMS_PER_BATCH,
+              maxCompactSingleFallbacks: costPlan.maxCompactSingleFallbacks,
+            },
+            signal: cancellation.signal,
+          })
+        }
+        const combinedItems: ChapterBlueprint[] = []
+        const combinedAttempts: GenerationAttemptReceipt[] = []
+        for (const segment of segments) {
+          const modePurpose = directorySkillPurpose(segment[0]!)
+          const modeSlot = resolveWritingSkillSlot(context.writingSkills, modePurpose)?.slot
+          const modeLabel = [modeSlot?.guidance?.name, modeSlot?.style?.name].filter(Boolean).join(' + ')
+          if (modeLabel) {
+            callbacks.log(workflowUiText(
+              context,
+              `第 ${segment[0]}–${segment.at(-1)} 章自动切换写作 Skill 模式：${modeLabel}`,
+              `Chapters ${segment[0]}–${segment.at(-1)} switched writing skill mode: ${modeLabel}`,
+            ))
+          }
+          const segmentResult = await executor.execute({
+            items: segment,
+            limits: {
+              maxBatchItems: MAX_BLUEPRINT_ITEMS_PER_BATCH,
+              maxCompactSingleFallbacks: costPlan.maxCompactSingleFallbacks,
+            },
+            signal: cancellation.signal,
+          })
+          combinedAttempts.push(...segmentResult.receipt.attempts)
+          if (!segmentResult.ok) {
+            return {
+              ok: false as const,
+              validatedItems: [...combinedItems, ...segmentResult.validatedItems],
+              failure: segmentResult.failure,
+              receipt: { ...segmentResult.receipt, attempts: combinedAttempts },
+            }
+          }
+          combinedItems.push(...segmentResult.items)
+        }
+        return {
+          ok: true as const,
+          items: combinedItems,
+          receipt: { attempts: combinedAttempts },
+        }
       })()
       if (!batchResult.ok) {
         // 只有取消造成的中止才按取消抛出；作者已取消后的真实失败照常报出原因和错误码，只是不再写入已校验的前缀。
         if (batchResult.failure.terminal instanceof WorkflowCancelledError) throw batchResult.failure.terminal
-        const prefix = context.cancelled ? [] : [...batchResult.validatedItems]
+        const prefix = context.cancelled ? [] : batchResult.validatedItems.map(item => {
+          const matchedVolume = volumes.length > 0 ? findVolumeForChapter(volumes, item.chapterNumber, item.volumeId) : undefined
+          return matchedVolume && !item.volumeId ? { ...item, volumeId: matchedVolume.id } : item
+        })
         if (prefix.length) {
           if (prefix.some((item, index) => item.chapterNumber !== startChapter + index)) throw new Error('DIRECTORY_VALIDATED_PREFIX_NOT_CONTIGUOUS')
           const prefixEnd = startChapter + prefix.length - 1
@@ -499,7 +560,10 @@ export class GenerateDirectoryCommand extends BaseWorkflowCommand<ChapterBluepri
       }
 
       this.assertNotCancelled(context)
-      const generatedBlueprints = [...batchResult.items]
+      const generatedBlueprints = batchResult.items.map(item => {
+        const matchedVolume = volumes.length > 0 ? findVolumeForChapter(volumes, item.chapterNumber, item.volumeId) : undefined
+        return matchedVolume && !item.volumeId ? { ...item, volumeId: matchedVolume.id } : item
+      })
       const commitReceipt = await commitDirectoryBlueprintRange(
         generatedBlueprints,
         expectedProjectPath,

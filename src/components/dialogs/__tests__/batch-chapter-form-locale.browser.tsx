@@ -8,6 +8,7 @@ import { setActiveProjectSessionContext } from '../../../shared/project-session-
 import { useLLMStore } from '../../../stores/llm-store'
 import { useLocaleStore } from '../../../stores/locale-store'
 import { useProjectStore } from '../../../stores/project-store'
+import BatchWriteDialog from '../../stage/blueprint/BatchWriteDialog'
 import { useBatchChapterForm } from '../use-batch-chapter-form'
 
 ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -74,4 +75,64 @@ it('日文界面下写作前置条件没满足：报出守卫给的具体原因�
   await act(async () => host!.querySelector('button')!.click())
 
   await expect.poll(() => host!.querySelector('p')!.textContent).toBe('No chapter blueprints have been generated.\n\nGenerate chapter blueprints first, then return to draft the chapter.')
+})
+
+it('批量创作弹窗打开时展示当前章写作配方摘要（chapter-draft 绑定 Skill）', async () => {
+  useLocaleStore.setState({ interfaceLocale: 'zh-CN', locale: 'zh-CN' })
+  win.aiNovelAPI = {
+    invoke: async (channel: string, ...args: unknown[]) => {
+      if (channel === 'skills:list-user') {
+        return [
+          {
+            name: 'draft-rhythm',
+            baseDir: 'managed://skills/draft-rhythm',
+            filePath: 'managed://skills/draft-rhythm/SKILL.md',
+            content: '---\nname: draft-rhythm\ndisplay_name: 章节推进节奏\ndescription: d\nlanguage: bilingual\nstage: drafting\nkind: guidance\napplies_to: [chapter-draft]\n---\nBody.',
+            bundle: { status: 'none' },
+          },
+          {
+            name: 'restrained-tone',
+            baseDir: 'managed://skills/restrained-tone',
+            filePath: 'managed://skills/restrained-tone/SKILL.md',
+            content: '---\nname: restrained-tone\ndisplay_name: 克制白描\ndescription: d\nlanguage: bilingual\nstage: drafting\nkind: style\napplies_to: [chapter-draft]\n---\nBody.',
+            bundle: { status: 'none' },
+          },
+        ]
+      }
+      if (channel === 'fs:list-dir') return []
+      if (channel === 'fs:check-exists') {
+        const target = String(args[0] ?? '')
+        return target.includes('writing-skills.json')
+      }
+      if (channel === 'fs:read-file') {
+        const target = String(args[0] ?? '')
+        if (target.includes('writing-skills.json')) {
+          return {
+            success: true,
+            content: JSON.stringify({
+              version: 3,
+              bindings: {
+                'chapter-draft': {
+                  guidance: 'user:draft-rhythm',
+                  style: 'user:restrained-tone',
+                },
+              },
+            }),
+          }
+        }
+        return { success: false }
+      }
+      if (channel in replies) return replies[channel]
+      throw new Error(`unexpected ${channel}`)
+    },
+    on: () => () => undefined,
+  }
+
+  host = document.createElement('div')
+  document.body.append(host)
+  root = createRoot(host)
+  await act(async () => root!.render(<BatchWriteDialog isOpen startChapterNumber={1} onClose={() => undefined} />))
+
+  await expect.poll(() => document.querySelector('[data-batch-skill-summary]')?.textContent ?? '').toContain('章节推进节奏')
+  expect(document.querySelector('[data-batch-skill-summary]')?.textContent).toContain('克制白描')
 })

@@ -83,21 +83,25 @@ function builtinCommands(locale: Locale): SlashCommand[] {
 export function getAllSlashCommands(locale: Locale = 'zh-CN'): SlashCommand[] {
   const commands = builtinCommands(locale)
 
-  // 把所有 Skill 也注册为 / 命令
+  // 把所有可用 Skill 注册为 / 命令（过滤退役、被取代或不兼容的条目）
   for (const skill of skillRegistry.listAll()) {
-    if (skill.metadata.userInvocable !== false) {
-      commands.push({
-        name: skill.metadata.name,
-        displayName: locale === 'en-US'
-          ? (skill.writingSkill.metadata.displayName ?? skill.metadata.name)
-          : (skill.metadata.displayName ?? skill.metadata.name),
-        description: locale === 'en-US'
-          ? skill.writingSkill.metadata.description
-          : skill.metadata.description,
-        source: 'skill',
-        skill,
-      })
-    }
+    if (
+      skill.metadata.userInvocable === false
+      || !skill.writingSkill.compatible
+      || skill.writingSkill.metadata.retired
+      || skill.writingSkill.metadata.supersededBy?.length
+    ) continue
+    commands.push({
+      name: skill.metadata.name,
+      displayName: locale === 'en-US'
+        ? (skill.writingSkill.metadata.displayName ?? skill.metadata.name)
+        : (skill.metadata.displayName ?? skill.metadata.name),
+      description: locale === 'en-US'
+        ? skill.writingSkill.metadata.description
+        : skill.metadata.description,
+      source: 'skill',
+      skill,
+    })
   }
 
   return commands
@@ -139,9 +143,22 @@ export function parseSlashCommand(input: string, locale: Locale = 'zh-CN'): {
   const cmdName = spaceIndex > -1 ? withoutSlash.slice(0, spaceIndex) : withoutSlash
   const args = spaceIndex > -1 ? withoutSlash.slice(spaceIndex + 1).trim() : ''
 
-  const command = getAllSlashCommands(locale).find(c => c.name === cmdName) ?? null
+  const commands = getAllSlashCommands(locale)
+  let command = commands.find(c => c.name === cmdName) ?? null
+  let resolvedArgs = args
 
-  return { command, args }
+  if (!command) {
+    // 兼容用户手输/粘贴中文 displayName（displayName 本身可能含空格，按最长前缀匹配）。
+    const displayMatch = [...commands]
+      .filter(c => c.displayName && (withoutSlash === c.displayName || withoutSlash.startsWith(`${c.displayName} `)))
+      .sort((a, b) => b.displayName.length - a.displayName.length)[0]
+    if (displayMatch) {
+      command = displayMatch
+      resolvedArgs = withoutSlash.slice(displayMatch.displayName.length).trim()
+    }
+  }
+
+  return { command, args: resolvedArgs }
 }
 
 // ===== @ 提及管理 =====
@@ -177,20 +194,31 @@ export function searchMentionTargets(query: string, locale: Locale = 'zh-CN'): M
  */
 export function parseMentions(input: string, locale: Locale = 'zh-CN'): ParsedMention[] {
   const mentions: ParsedMention[] = []
-  const regex = /@(\S+)/g
-  let match: RegExpExecArray | null = null
+  const targets = getAllMentionTargets(locale)
+  const candidates = targets
+    .flatMap(target => [
+      { label: target.displayName, target },
+      ...(target.value !== target.displayName ? [{ label: target.value, target }] : []),
+    ])
+    .sort((left, right) => right.label.length - left.label.length)
 
-  while ((match = regex.exec(input)) !== null) {
-    const value = match[1]
-    const target = getAllMentionTargets(locale).find(t =>
-      t.value === value || t.displayName === value
-    )
-    if (target) {
-      mentions.push({
-        target,
-        start: match.index,
-        end: match.index + match[0].length,
-      })
+  const boundary = (ch: string | undefined) => !ch || /[\s,，.。!！?？;；:：、)）\]】}」]/u.test(ch)
+  let index = 0
+  while (index < input.length) {
+    if (input[index] !== '@') {
+      index += 1
+      continue
+    }
+    const rest = input.slice(index + 1)
+    const matched = candidates.find(candidate => (
+      rest.startsWith(candidate.label) && boundary(rest[candidate.label.length])
+    ))
+    if (matched) {
+      const end = index + 1 + matched.label.length
+      mentions.push({ target: matched.target, start: index, end })
+      index = end
+    } else {
+      index += 1
     }
   }
 
@@ -201,26 +229,64 @@ export function parseMentions(input: string, locale: Locale = 'zh-CN'): ParsedMe
  * 将提及转换为 Tool 调用上下文
  * 返回需要预先调用的 Tool 名称和参数列表
  */
-export function mentionsToToolCalls(mentions: ParsedMention[]): Array<{
+export function mentionsToToolCalls(
+  mentions: ParsedMention[],
+  options?: { activeChapterNumber?: number },
+): Array<{
   toolName: string
   args: Record<string, unknown>
 }> {
-  return mentions.map(m => {
-    switch (m.target.type) {
+  const calls: Array<{ toolName: string; args: Record<string, unknown> }> = []
+  for (const mention of mentions) {
+    switch (mention.target.type) {
       case 'architecture':
-        return { toolName: 'read_architecture', args: {} }
+        calls.push({ toolName: 'read_architecture', args: {} })
+        break
       case 'character':
-        return { toolName: 'read_characters', args: {} }
+        calls.push({ toolName: 'read_characters', args: {} })
+        break
       case 'blueprint':
-        return { toolName: 'read_blueprint', args: {} }
-      case 'knowledge':
-        return { toolName: 'search_knowledge', args: { query: '' } }
+        calls.push({
+          toolName: 'read_blueprint',
+          args: typeof options?.activeChapterNumber === 'number' && options.activeChapterNumber > 0
+            ? { chapter_number: options.activeChapterNumber }
+            : {},
+        })
+        break
       case 'chapter':
-        return { toolName: 'list_chapters', args: {} }
+        if (typeof options?.activeChapterNumber === 'number' && options.activeChapterNumber > 0) {
+          calls.push({
+            toolName: 'read_drafts',
+            args: { chapter_number: options.activeChapterNumber, draft_type: 'latest' },
+          })
+        } else {
+          calls.push({ toolName: 'list_chapters', args: {} })
+        }
+        break
+      case 'knowledge':
       case 'file':
-        return { toolName: 'read_file', args: { file_path: '' } }
+        // @知识库 / @项目文件 无参数时不发起必然报错的空参调用，交由助手按用户正文语义自行带参检索。
+        break
       default:
-        return { toolName: 'read_project_state', args: {} }
+        calls.push({ toolName: 'read_project_state', args: {} })
+        break
     }
-  })
+  }
+  return calls
+}
+
+export function unresolvedMentionHints(mentions: ParsedMention[], locale: Locale = 'zh-CN'): string[] {
+  const hints: string[] = []
+  for (const mention of mentions) {
+    if (mention.target.type === 'knowledge') {
+      hints.push(locale === 'en-US'
+        ? 'User referenced @Knowledge base: call search_knowledge with specific keywords extracted from the prompt.'
+        : '用户提及了 @知识库：请根据用户问题提取关键词后调用 search_knowledge。')
+    } else if (mention.target.type === 'file') {
+      hints.push(locale === 'en-US'
+        ? 'User referenced @Project file: call read_file with the exact relative path or list_chapters if needed.'
+        : '用户提及了 @项目文件：请根据用户提供的相对路径调用 read_file 读取文件内容。')
+    }
+  }
+  return hints
 }

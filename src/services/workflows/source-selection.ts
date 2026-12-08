@@ -24,6 +24,8 @@ export interface MaterialCandidate {
   renderedCopies?: number
   /** 知识库片段在快照里的最终排名，从 1 起；升级前冻结的快照没有。 */
   knowledgeRank?: number
+  /** 可选材料之间的优先级：high 优先于普通可选片段（用于保护活跃伏笔不被知识库片段挤掉）。 */
+  priority?: 'high' | 'normal'
   /** 未定稿候选材料；只有通过准入的白名单项才可能入选。 */
   candidate?: { source: CandidateSource; admission: CandidateAdmission }
 }
@@ -196,10 +198,13 @@ export function selectChapterSources(input: SourceSelectionInput): SourceSelecti
     admissible.push(candidate)
   }
 
+  const priorityWeight = (candidate: MaterialCandidate) => candidate.priority === 'high' ? 1 : 0
   const relevanceFirst = [...admissible].sort((left, right) => {
     if (left.required !== right.required) return Number(right.required) - Number(left.required)
-    // 先必需后可选；可选材料之间按本章相关词命中数排序，再按稳定全序收口。
+    // 先必需后可选；可选材料之间优先保留显式高优材料（如活跃伏笔），再按本章相关词命中数与稳定全序收口。
     if (!left.required) {
+      const priorityDelta = priorityWeight(right) - priorityWeight(left)
+      if (priorityDelta !== 0) return priorityDelta
       const delta = relevanceOf(right.text, input.relevanceTerms) - relevanceOf(left.text, input.relevanceTerms)
       if (delta !== 0) return delta
     }

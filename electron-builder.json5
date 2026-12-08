@@ -34,6 +34,14 @@
       {
         "from": "electron/security/darwin-safe-file-system",
         "to": "security/darwin-safe-file-system"
+      },
+      {
+        "from": "data/prompt-skills/index.json",
+        "to": "presets/skills/index.json"
+      },
+      {
+        "from": "data/prompt-skills/individual",
+        "to": "presets/skills/individual"
       }
     ]
   },
@@ -59,6 +67,14 @@
       {
         "from": "electron/security/windows-safe-file-system.exe",
         "to": "security/windows-safe-file-system.exe"
+      },
+      {
+        "from": "data/prompt-skills/index.json",
+        "to": "presets/skills/index.json"
+      },
+      {
+        "from": "data/prompt-skills/individual",
+        "to": "presets/skills/individual"
       }
     ]
   },
@@ -77,6 +93,16 @@
   "linux": {
     "target": ["AppImage"],
     "artifactName": "${productName}-Linux-${version}.${ext}",
-    "category": "Office"
+    "category": "Office",
+    "extraResources": [
+      {
+        "from": "data/prompt-skills/index.json",
+        "to": "presets/skills/index.json"
+      },
+      {
+        "from": "data/prompt-skills/individual",
+        "to": "presets/skills/individual"
+      }
+    ]
   }
 }

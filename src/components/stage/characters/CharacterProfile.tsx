@@ -1,6 +1,13 @@
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { Ellipsis, Save, UserRound } from 'lucide-react'
-import { CHARACTER_ROLES, getCharacterRoleLabels } from '../../../shared/character-role'
+import {
+  CHARACTER_IMPORTANCE_LABELS,
+  CHARACTER_IMPORTANCE_LEVELS,
+  CHARACTER_ROLES,
+  defaultCharacterImportance,
+  getCharacterRoleLabels,
+  normalizeCharacterImportance,
+} from '../../../shared/character-role'
 import { relationshipStorageFromEditor } from '../../../shared/relationship-presentation'
 import { useCharacterStore, type CharacterCard } from '../../../stores/character-store'
 import { useLocaleStore } from '../../../stores/locale-store'
@@ -18,7 +25,7 @@ import CharacterTimeline, { StateChapterNote } from './CharacterTimeline'
 import { useCharacterTimeline } from './use-character-timeline'
 
 type ProfileView = 'edit' | 'state' | 'graph'
-type TextField = Exclude<keyof CharacterCard, 'name' | 'characterId' | 'role' | 'currentState'>
+type TextField = Exclude<keyof CharacterCard, 'name' | 'characterId' | 'role' | 'importance' | 'currentState'>
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: (id: string) => ReactNode }) {
   const id = useId()
@@ -159,9 +166,17 @@ export default function CharacterProfile({ projectKey }: { projectKey: string })
         ) : !card ? (
           <EmptyState
             icon={<UserRound size={22} aria-hidden />}
-            heading={profile.lastError ? text('角色读取失败', 'Could not load characters') : text('选一位角色', 'Pick a character')}
-            description={profile.lastError ?? text('在左侧名单里选一位角色查看和编辑档案，或新建一位。', 'Choose someone from the cast on the left, or add a new character.')}
-            action={<Button variant="secondary" disabled={identityBusy || !dataReady} onClick={() => useCharacterStore.getState().addCharacter()}>{text('新建角色', 'New character')}</Button>}
+            heading={profile.lastError
+              ? text('角色读取失败', 'Could not load characters')
+              : !dataReady
+                ? text('正在读取角色档案…', 'Loading character profile…')
+                : text('选一位角色', 'Pick a character')}
+            description={profile.lastError ?? (!dataReady
+              ? text('正在加载当前作品的角色数据。', 'Loading cast data for this book.')
+              : text('在左侧名单里选一位角色查看和编辑档案，或新建一位。', 'Choose someone from the cast on the left, or add a new character.'))}
+            action={profile.lastError
+              ? <Button variant="secondary" disabled={identityBusy} onClick={() => { void useCharacterStore.getState().load(projectKey) }}>{text('重试读取', 'Retry')}</Button>
+              : <Button variant="secondary" disabled={identityBusy || !dataReady} onClick={() => useCharacterStore.getState().addCharacter()}>{text('新建角色', 'New character')}</Button>}
           />
         ) : view === 'state' ? (
           <>
@@ -211,6 +226,22 @@ export default function CharacterProfile({ projectKey }: { projectKey: string })
                 )}
               </Field>
             </div>
+            <Field label={text('重要度', 'Importance')}>
+              {id => (
+                <select
+                  id={id}
+                  className="pi-input cast-input cast-select"
+                  value={card.importance ?? defaultCharacterImportance(card.role)}
+                  onChange={event => profile.updateCurrentField(selectedId!, 'importance', normalizeCharacterImportance(event.target.value, card.role))}
+                >
+                  {CHARACTER_IMPORTANCE_LEVELS.map(level => (
+                    <option key={level} value={level}>
+                      {text(CHARACTER_IMPORTANCE_LABELS[level].zhCN, CHARACTER_IMPORTANCE_LABELS[level].enUS)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
             {textArea('appearance', text('外貌', 'Appearance'), 3)}
             {textArea('personality', text('性格', 'Personality'), 3)}
             {textArea('background', text('背景', 'Background'), 4)}
@@ -227,6 +258,7 @@ export default function CharacterProfile({ projectKey }: { projectKey: string })
             </Field>
             {textArea('arc', text('成长轨迹', 'Character arc'), 3)}
             {textArea('notes', text('备注', 'Notes'), 3, text('须在某章正文里明示的，另起一行写【第N章必现】具体要求', 'For a must-show requirement, use its own line: 【第N章必现】specific requirement'))}
+            {textArea('dossierMarkdown', text('角色完整档案（Markdown）', 'Full character dossier (Markdown)'), 8, text('用于存放 11 栏长篇人设、深层心理或系统机制等完整档案；不再截断长度，AI 规划与正文写作会直接使用。', 'Store long-form character sheets, psychological profiles, or system rules without length caps. Used directly by planning and drafting.'))}
           </div>
         )}
       </div>

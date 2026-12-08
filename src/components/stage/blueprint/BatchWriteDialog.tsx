@@ -1,10 +1,15 @@
-import { useId } from 'react'
+import { useEffect, useId, useState } from 'react'
 import type { ChapterGap } from '../../../shared/chapter-sequence'
+import { resolveWritingLanguage } from '../../../shared/writing-language'
+import { isAgentOnlyWritingSkill, purposeAcceptsSkillAppliesTo } from '../../../shared/writing-skills'
 import {
   MAX_BATCH_CHAPTERS,
   MIN_BATCH_CHAPTERS,
   normalizeBatchChapterCount,
 } from '../../../services/workflows/batch-chapter-workflow'
+import { skillRegistry, type LoadedSkill } from '../../../services/agent/skill-registry'
+import { loadWritingSkillBindings } from '../../../services/agent/writing-skill-bindings'
+import { localizedSkillLabel } from '../../settings/skill-settings-helpers'
 import { CHAPTER_WORDS_TARGET_MAX, CHAPTER_WORDS_TARGET_MIN, normalizeChapterWordsTarget } from '../../../services/workflows/chapter-creation-parameters'
 import { useLLMStore } from '../../../stores/llm-store'
 import { useProjectStore } from '../../../stores/project-store'
@@ -31,11 +36,83 @@ export default function BatchWriteDialog(props: BatchChapterProps) {
   return <BatchWriteDialogSession key={`${sessionKey}:${props.isOpen ? 'open' : 'closed'}`} {...props} />
 }
 
+function useChapterDraftSkillSummary(isOpen: boolean, text: (zhCN: string, enUS: string) => string): {
+  loaded: boolean
+  guidanceName: string | null
+  styleName: string | null
+  skippedNames: string[]
+} {
+  const currentProject = useProjectStore(s => s.currentProject)
+  const projectId = currentProject?.id
+  const projectPath = currentProject?.path
+  const sessionLease = currentProject?.sessionLease
+  const writingLanguage = resolveWritingLanguage(currentProject?.novelConfig?.writingLanguage)
+  const [summary, setSummary] = useState<{
+    loaded: boolean
+    guidanceName: string | null
+    styleName: string | null
+    skippedNames: string[]
+  }>({
+    loaded: false,
+    guidanceName: null,
+    styleName: null,
+    skippedNames: [],
+  })
+
+  useEffect(() => {
+    if (!isOpen || !projectId || !projectPath || !sessionLease) return
+    let cancelled = false
+    const session = { projectId, projectPath, leaseId: sessionLease }
+    void (async () => {
+      try {
+        await skillRegistry.loadAllShared().catch(() => undefined)
+        const loaded = await loadWritingSkillBindings(session)
+        if (cancelled) return
+        const skills = skillRegistry.listAll()
+        const skippedNames: string[] = []
+        const resolveName = (id: string | undefined): string | null => {
+          if (!id) return null
+          const found: LoadedSkill | undefined = skills.find(item => item.skillId === id)
+          if (!found) {
+            skippedNames.push(id)
+            return null
+          }
+          const meta = found.writingSkill.metadata
+          const skillLang = meta.language
+          const fitsLang = skillLang === 'bilingual' || skillLang === writingLanguage
+          const fitsPurpose = !meta.appliesTo?.length || purposeAcceptsSkillAppliesTo(meta.appliesTo, 'chapter-draft')
+          if (isAgentOnlyWritingSkill(found.writingSkill) || !found.writingSkill.compatible || meta.retired || !fitsLang || !fitsPurpose) {
+            skippedNames.push(localizedSkillLabel(found, text))
+            return null
+          }
+          return localizedSkillLabel(found, text)
+        }
+        setSummary({
+          loaded: true,
+          guidanceName: resolveName(loaded.bindings['chapter-draft']?.guidance),
+          styleName: resolveName(loaded.bindings['chapter-draft']?.style),
+          skippedNames,
+        })
+      } catch {
+        if (!cancelled) setSummary({ loaded: false, guidanceName: null, styleName: null, skippedNames: [] })
+      }
+    })()
+    return () => { cancelled = true }
+  }, [isOpen, projectId, projectPath, sessionLease, writingLanguage, text])
+
+  return summary
+}
+
 function BatchWriteDialogSession(props: BatchChapterProps) {
   const form = useBatchChapterForm(props)
   const defaultModelId = useLLMStore(s => s.defaultModelId)
   const ids = { count: useId(), words: useId(), model: useId(), mode: useId() }
   const { text, start, end, normalizedCount, starting, completionMode } = form
+  const draftSkills = useChapterDraftSkillSummary(props.isOpen, text)
+  const skillParts = [
+    draftSkills.guidanceName ? text(`方法「${draftSkills.guidanceName}」`, `Method “${draftSkills.guidanceName}”`) : null,
+    draftSkills.styleName ? text(`语体「${draftSkills.styleName}」`, `Style “${draftSkills.styleName}”`) : null,
+  ].filter((item): item is string => Boolean(item))
   const auto = completionMode === 'auto_finalize'
   const message = form.modelSelectionError ?? form.authorityError ?? form.error
   const showPreflight = form.consistencyPreflight
@@ -134,6 +211,24 @@ function BatchWriteDialogSession(props: BatchChapterProps) {
           {text(`将写第 ${start}～${end} 章，共 ${normalizedCount} 章。暂停会在当前章写完后生效，取消会阻止下一章开始。`,
             `Chapters ${start}–${end} (${normalizedCount}). Pausing takes effect after the current chapter; cancelling stops the next one from starting.`)}
         </p>
+        {draftSkills.loaded && (
+          <p className="stage-bp-dialog-hint" data-batch-skill-summary>
+            {skillParts.length > 0
+              ? text(
+                `本批沿用写作配方：${skillParts.join(' · ')}（可在单章「写作配方」或设置中调整）`,
+                `Writing skills for this batch: ${skillParts.join(' · ')} (adjust in Writing skills or Settings)`,
+              )
+              : draftSkills.skippedNames.length > 0
+                ? text(
+                  `已绑定「${draftSkills.skippedNames.join('、')}」，但当前已退役或不适用于本步骤/语言，本批将按系统默认要求起草`,
+                  `Bound skill(s) “${draftSkills.skippedNames.join(', ')}” are retired or inactive for this step/language; drafting with system defaults`,
+                )
+                : text(
+                  '本批写作配方：未绑定专属 Skill，按系统默认要求起草（可在单章「写作配方」或设置中配置）',
+                  'Writing skills: none bound; drafting with system defaults (configure in Writing skills or Settings)',
+                )}
+          </p>
+        )}
         {form.gaps.length > 0 && (
           <p className="stage-bp-dialog-hint">
             {text(...gapHint(form.gaps))}

@@ -2,8 +2,11 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { page } from 'vitest/browser'
+import { useEditorStore } from '../../../stores/editor-store'
+import { useLayoutStore } from '../../../stores/layout-store'
 import { useLocaleStore } from '../../../stores/locale-store'
 import { useProjectStore } from '../../../stores/project-store'
+import { useWorkflowStore } from '../../../stores/workflow-store'
 import { parseSkillMd, skillRegistry } from '../../../services/agent/skill-registry'
 import SkillSettings, { VISIBLE_WRITING_SKILL_SLOT_COUNT } from '../SkillSettings'
 import { leaveSettings } from '../unsaved-settings'
@@ -15,6 +18,8 @@ let container: HTMLDivElement | undefined
 const invoke = vi.fn()
 const originalProjectState = useProjectStore.getState()
 const originalLocaleState = useLocaleStore.getState()
+const originalLayoutState = useLayoutStore.getState()
+const originalEditorState = useEditorStore.getState()
 
 const localInspection = {
   candidateId: 'candidate-1',
@@ -33,6 +38,7 @@ const localInspection = {
 
 function ipcResult(channel: string) {
   if (channel === 'skills:list-user') return []
+  if (channel === 'skills:list-presets') return []
   if (channel === 'fs:list-dir') return []
   if (channel === 'fs:check-exists') return false
   if (channel === 'fs:read-file') return { success: false, content: '', error: 'missing' }
@@ -298,9 +304,14 @@ describe('writing skill settings', () => {
     await act(async () => root?.render(<SkillSettings />))
 
     const library = page.getByRole('region', { name: 'Skill library' })
+    expect(container?.querySelector('option[value="user:cast-parent"]')).toBeNull()
+    expect(library.query()?.textContent).not.toContain('Both branches.')
+    await act(async () => {
+      await page.getByRole('button', { name: /Show archived \(1\)/ }).click()
+    })
     await expect.element(library.getByText(/pre-split parent/u)).toBeVisible()
     await expect.element(library.getByText(/user:cast-main, user:cast-minor/u)).toBeVisible()
-    // 下拉里不出现——否则作者在三个几乎同名的选项里选，选错就退回拆分前。
+    // 下拉里仍然不出现——否则作者在三个几乎同名的选项里选，选错就退回拆分前。
     expect(container?.querySelector('option[value="user:cast-parent"]')).toBeNull()
   })
 
@@ -317,7 +328,7 @@ describe('writing skill settings', () => {
       }]
       if (channel === 'fs:check-exists') return true
       if (channel === 'fs:read-file') {
-        return { success: true, content: JSON.stringify({ version: 3, bindings: { 'generate-plot-architecture': { guidance: 'user:cast-parent' } } }) }
+        return { success: true, content: JSON.stringify({ version: 3, bindings: { 'plot-outline:chapter': { guidance: 'user:cast-parent' } } }) }
       }
       return ipcResult(channel)
     })
@@ -473,7 +484,7 @@ describe('writing skill settings', () => {
       ]
       if (channel === 'fs:check-exists') return true
       if (channel === 'fs:read-file') {
-        return { success: true, content: JSON.stringify({ version: 3, bindings: { 'generate-plot-architecture': { guidance: 'user:pokemon-beats' } } }) }
+        return { success: true, content: JSON.stringify({ version: 3, bindings: { 'plot-outline:chapter': { guidance: 'user:pokemon-beats' } } }) }
       }
       return ipcResult(channel)
     })
@@ -771,8 +782,12 @@ describe('writing skill settings', () => {
     // 新版在下拉里，旧版不在。
     expect(container?.querySelector('option[value="user:old-beats"]')).toBeNull()
 
-    // 旧版卡片仍在库里，并且说清「已有更新版本」而不是「拆分前父本」。
+    // 旧版卡片默认隐藏在归档切换后，展开「Show archived」后说清「已有更新版本」而不是「拆分前父本」。
     const library = container?.querySelector('section[aria-labelledby="writing-skill-library-title"]')
+    expect(library?.textContent).not.toContain('Old beats')
+    await act(async () => {
+      await page.getByRole('button', { name: /Show archived \(1\)/ }).click()
+    })
     expect(library?.textContent).toContain('Old beats')
     expect(library?.textContent).toContain('newer version exists')
     expect(library?.textContent).not.toContain('pre-split parent')
@@ -857,14 +872,11 @@ describe('writing skill settings', () => {
     expect(container?.querySelector('div[data-purpose="chapter-draft"]')).not.toBeNull()
   })
 
-  it('a deliberately empty slot explains itself instead of blaming the author', async () => {
-    // 说明：库里其实没有「真正的空槽」——内置 Skill 没有 applies_to，会通过兜底
-    // 进到每一步。所以这条不测具体某一步，只测**说明函数**本身说得对：
-    // 「按字段整理」那类步骤不该被说成「绑了也会跳过」。
-    const row = () => container?.querySelector('div[data-purpose="generate-global-config"]')
-    await vi.waitFor(() => expect(row()).not.toBeNull())
-    // 有内置 Skill 兜底时它不为空；为空时才显示「刻意留空」的说明。
-    // 两种情况下都不该出现「绑了也会跳过」这种甩锅文案。
+  it('simplifies bindings to 8 primary creator slots and hides legacy internal contract rows by default', async () => {
+    expect(VISIBLE_WRITING_SKILL_SLOT_COUNT).toBe(16)
+    expect(container?.querySelector('div[data-purpose="generate-global-config"]')).toBeNull()
+    expect(container?.querySelector('div[data-purpose="character-architecture-manifest"]')).toBeNull()
+    expect(container?.querySelector('div[data-purpose="plot-outline:chapter"]')).not.toBeNull()
     expect(container?.textContent ?? '').not.toContain('binding one is skipped')
   })
 
@@ -974,7 +986,7 @@ describe('writing skill settings', () => {
       expect(inactive?.closest('optgroup')?.getAttribute('label')).toContain('Others (inactive at this step)')
     })
     // 展开的只是这一格，别的格子不受影响。
-    expect(row('generate-plot-architecture')?.textContent).not.toContain('Show')
+    expect(row('plot-outline:chapter')?.textContent).not.toContain('Show')
   })
 
   it('still shows a skill bound here even when it does not apply, so it can be unbound', async () => {
@@ -1025,16 +1037,15 @@ describe('writing skill settings', () => {
     root = createRoot(container!)
     await act(async () => root?.render(<SkillSettings />))
 
-    const row = () => container?.querySelector('div[data-purpose="generate-global-config"]')
+    const row = () => container?.querySelector('div[data-purpose="generate-core-seed"]')
     await vi.waitFor(() => expect(row()?.textContent).toContain('No applicable skill'))
-    // 说明说的是「这一步刻意留空」，不是「绑了也会跳过」——后者会让人以为系统坏了。
-    expect(row()?.textContent).toContain('deliberately empty')
+    expect(row()?.textContent).toContain('No installed skill declares this step.')
     // 一行说明 + 一个 disabled 的下拉，不是并排两个空框。
     const selects = [...(row()?.querySelectorAll('select') ?? [])]
     expect(selects).toHaveLength(1)
     expect((selects[0] as HTMLSelectElement).disabled).toBe(true)
     // 有适用候选的那一格不受影响。
-    const plotOutlineRow = container?.querySelector('div[data-purpose="generate-plot-architecture"]')
+    const plotOutlineRow = container?.querySelector('div[data-purpose="plot-outline:chapter"]')
     expect(plotOutlineRow?.textContent).not.toContain('No applicable skill')
     expect(plotOutlineRow?.querySelector('option[value="user:plot-outline"]')).not.toBeNull()
   })
@@ -1222,5 +1233,405 @@ describe('writing skill settings', () => {
       expect(library()?.textContent).toContain('long-a')
       expect(library()?.textContent).toContain('any-c')
     })
+  })
+
+  it('excludes tool-calling builtin skills and report-type analysis skills from workflow writing-skill slots', async () => {
+    invoke.mockImplementation(async (channel: string) => channel === 'skills:list-user'
+      ? [{
+          name: 'analysis-report',
+          baseDir: 'managed://skills/analysis-report',
+          filePath: 'managed://skills/analysis-report/SKILL.md',
+          content: '---\nname: analysis-report\ndescription: Analysis report\nlanguage: bilingual\nstage: planning\nkind: guidance\nbind_recommendation: advisory\nadvisory_reason: report\n---\nWrite an analysis report.',
+          bundle: { status: 'none' },
+        }]
+      : ipcResult(channel))
+    await act(async () => root?.unmount())
+    root = createRoot(container!)
+    await act(async () => root?.render(<SkillSettings />))
+
+    await vi.waitFor(() => expect(container?.querySelector('option[value="builtin:long-form-continuity"]')).not.toBeNull())
+    const allOptions = [...(container?.querySelectorAll('select option') ?? [])].map(option => (option as HTMLOptionElement).value)
+    expect(allOptions).toContain('builtin:long-form-continuity')
+    expect(allOptions).toContain('builtin:natural-prose-refinement')
+    for (const agentOnly of ['builtin:review-chapter', 'builtin:brainstorm', 'builtin:character-analysis', 'builtin:continuity-check', 'builtin:writing-coach', 'user:analysis-report']) {
+      expect(allOptions).not.toContain(agentOnly)
+    }
+  })
+
+  it('lists and installs curated preset skill packs and warns about active run snapshots', async () => {
+    useWorkflowStore.setState({
+      activeRuns: [{
+        id: 'active-run-1',
+        title: 'Generate Story Architecture',
+        projectPath: 'C:\\novels\\skill-project',
+        status: 'running',
+      } as never],
+    })
+    invoke.mockImplementation(async (channel: string) => {
+      if (channel === 'skills:list-presets') {
+        return [{
+          id: 'style-essentials',
+          title: { zhCN: '去 AI 腔与文风基础包', enUS: 'Style & Craft Essentials' },
+          description: { zhCN: '防膨胀与文风。', enUS: 'Craft & prose essentials.' },
+          skillIds: ['style-deslop-restrained'],
+          totalCount: 1,
+          installedCount: 0,
+        }]
+      }
+      if (channel === 'skills:install-preset-pack') {
+        return { success: true, installedCount: 1, skippedCount: 0 }
+      }
+      return ipcResult(channel)
+    })
+    await act(async () => root?.unmount())
+    root = createRoot(container!)
+    await act(async () => root?.render(<SkillSettings />))
+
+    await expect.element(page.getByText('Style & Craft Essentials')).toBeVisible()
+    await expect.element(page.getByRole('status')).toHaveTextContent(/active runs keep the Skill & model snapshot frozen/i)
+
+    await act(async () => {
+      await page.getByRole('button', { name: 'Install pack' }).click()
+    })
+    await expect.element(page.getByRole('dialog')).toBeVisible()
+    await act(async () => {
+      await page.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click()
+    })
+    await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith('skills:install-preset-pack', 'style-essentials'))
+    useWorkflowStore.setState({ activeRuns: [] })
+  })
+
+  it('shows read-only book skill overview, fills empty or replaces conflicts, and clears book bindings', async () => {
+    const worldSkill = {
+      name: 'world-conflict',
+      baseDir: 'managed://skills/world-conflict',
+      filePath: 'managed://skills/world-conflict/SKILL.md',
+      content: [
+        '---',
+        'name: world-conflict',
+        'display_name: World Conflict',
+        'description: World rules',
+        'language: bilingual',
+        'stage: planning',
+        'kind: guidance',
+        'applies_to: [generate-world-building]',
+        '---',
+        'Build world tension.',
+      ].join('\n'),
+      bundle: { status: 'none' },
+    }
+    const seedSkill = {
+      name: 'seed-hook',
+      baseDir: 'managed://skills/seed-hook',
+      filePath: 'managed://skills/seed-hook/SKILL.md',
+      content: [
+        '---',
+        'name: seed-hook',
+        'display_name: Seed Hook',
+        'description: Premise hook',
+        'language: bilingual',
+        'stage: planning',
+        'kind: guidance',
+        'applies_to: [generate-core-seed]',
+        '---',
+        'Build premise.',
+      ].join('\n'),
+      bundle: { status: 'none' },
+    }
+    let storedBindings: Record<string, { guidance?: string; style?: string }> = {
+      'generate-core-seed': { guidance: 'user:existing-seed' },
+    }
+    invoke.mockImplementation(async (channel: string, ...args: unknown[]) => {
+      if (channel === 'skills:list-user') return [worldSkill, seedSkill]
+      if (channel === 'skills:list-presets') {
+        return [{
+          id: 'serial-long',
+          title: { zhCN: '中文长篇通用包', enUS: 'Chinese Serial Long-Form Pack' },
+          description: { zhCN: '长篇包', enUS: 'Long pack' },
+          skillIds: ['world-conflict', 'seed-hook'],
+          totalCount: 2,
+          installedCount: 2,
+        }]
+      }
+      if (channel === 'fs:check-exists') return true
+      if (channel === 'fs:read-file') {
+        return {
+          success: true,
+          content: JSON.stringify({ version: 3, bindings: storedBindings }),
+        }
+      }
+      if (channel === 'fs:write-file') {
+        storedBindings = (JSON.parse(String(args[1])) as { bindings: typeof storedBindings }).bindings
+        return { success: true }
+      }
+      return ipcResult(channel)
+    })
+
+    await act(async () => root?.unmount())
+    root = createRoot(container!)
+    await act(async () => root?.render(<SkillSettings />))
+
+    await expect.element(page.getByText('Chinese Serial Long-Form Pack')).toBeVisible()
+    const overview = container?.querySelector('[data-book-skills-overview]')
+    expect(overview).toBeTruthy()
+    expect(overview?.textContent).toContain('Active skills for “Skill project”')
+    expect(overview?.textContent).toContain('1 bound')
+    expect(overview?.querySelectorAll('select')).toHaveLength(0)
+
+    const packCard = container?.querySelector('[data-preset-pack="serial-long"]')
+    expect(packCard?.querySelector('[data-pack-book-status]')?.textContent).toContain('1/2 slots bound elsewhere')
+
+    // 1) 仅补齐空位：不覆盖 existing-seed，只补上 world-conflict
+    invoke.mockClear()
+    await act(async () => {
+      await page.getByRole('button', { name: 'Fill empty' }).click()
+    })
+    await vi.waitFor(() => {
+      const write = invoke.mock.calls.find(([ch]) => ch === 'fs:write-file')
+      expect(write).toBeTruthy()
+      const written = JSON.parse(String(write![2])) as { bindings: Record<string, { guidance?: string }> }
+      expect(written.bindings['generate-core-seed']?.guidance).toBe('user:existing-seed')
+      expect(written.bindings['generate-world-building']?.guidance).toBe('user:world-conflict')
+    })
+
+    // 2) 替换当前绑定：把 existing-seed 替换为 seed-hook
+    invoke.mockClear()
+    await act(async () => {
+      await page.getByRole('button', { name: 'Replace bindings' }).click()
+    })
+    await vi.waitFor(() => {
+      const write = invoke.mock.calls.find(([ch]) => ch === 'fs:write-file')
+      expect(write).toBeTruthy()
+      const written = JSON.parse(String(write![2])) as { bindings: Record<string, { guidance?: string }> }
+      expect(written.bindings['generate-core-seed']?.guidance).toBe('user:seed-hook')
+      expect(written.bindings['generate-world-building']?.guidance).toBe('user:world-conflict')
+    })
+    await vi.waitFor(() => {
+      expect(overview?.textContent).toContain('2 bound')
+      expect(packCard?.querySelector('[data-pack-book-status]')?.textContent).toContain('2/2 active')
+    })
+
+    // 3) 清空本书绑定（带二次确认）
+    invoke.mockClear()
+    await act(async () => {
+      const clearButtons = [...(container?.querySelectorAll('button') ?? [])].filter(b => b.textContent?.includes('Clear book bindings'))
+      clearButtons[0]?.click()
+    })
+    await expect.element(page.getByRole('dialog')).toBeVisible()
+    await act(async () => {
+      await page.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click()
+    })
+    await vi.waitFor(() => {
+      const write = invoke.mock.calls.find(([ch]) => ch === 'fs:write-file')
+      expect(write).toBeTruthy()
+      expect(JSON.parse(String(write![2]))).toEqual({ version: 3, bindings: {} })
+    })
+  })
+
+  it('shows Update pack when outdatedCount > 0, refreshes outdated skills before apply, and wraps line filter cleanly', async () => {
+    const staleCast = {
+      name: 'asset-xfj-setting-cast-mode-main',
+      baseDir: 'managed://skills/asset-xfj-setting-cast-mode-main',
+      filePath: 'managed://skills/asset-xfj-setting-cast-mode-main/SKILL.md',
+      content: '---\nname: asset-xfj-setting-cast-mode-main\ndisplay_name: Cast Main\ndescription: cast\nlanguage: bilingual\nstage: planning\nkind: guidance\nline: "xfj-long"\nline_label: "XFJ"\napplies_to: [generate-field-protagonist-profile]\n---\nBody',
+      bundle: { status: 'none' },
+    }
+    const freshCast = {
+      ...staleCast,
+      content: staleCast.content.replace('generate-field-protagonist-profile', 'character-architecture-details'),
+    }
+    let refreshed = false
+    let storedBindings: Record<string, { guidance?: string; style?: string }> = {}
+    invoke.mockImplementation(async (channel: string, ...args: unknown[]) => {
+      if (channel === 'skills:list-user') return [refreshed ? freshCast : staleCast]
+      if (channel === 'skills:list-presets') {
+        return [{
+          id: 'serial-long',
+          title: { zhCN: '中文长篇通用包', enUS: 'Chinese Serial Long-Form Pack' },
+          description: { zhCN: '长篇包', enUS: 'Long pack' },
+          skillIds: ['asset-xfj-setting-cast-mode-main'],
+          totalCount: 1,
+          installedCount: 1,
+          outdatedCount: refreshed ? 0 : 1,
+        }]
+      }
+      if (channel === 'skills:install-preset-pack') {
+        refreshed = true
+        return { success: true, installedCount: 0, updatedCount: 1, skippedCount: 0 }
+      }
+      if (channel === 'fs:check-exists') return true
+      if (channel === 'fs:read-file') return { success: true, content: JSON.stringify({ version: 3, bindings: storedBindings }) }
+      if (channel === 'fs:write-file') {
+        storedBindings = (JSON.parse(String(args[1])) as { bindings: typeof storedBindings }).bindings
+        return { success: true }
+      }
+      return ipcResult(channel)
+    })
+
+    await act(async () => root?.unmount())
+    root = createRoot(container!)
+    await act(async () => root?.render(<SkillSettings />))
+
+    const packCard = container?.querySelector('[data-preset-pack="serial-long"]')
+    expect(packCard?.textContent).toContain('Update pack (1)')
+    const lineFilterGroup = container?.querySelector('[role="group"][aria-label="Filter by product line"]')
+    expect(lineFilterGroup?.getAttribute('data-wrap')).toBe('true')
+
+    await act(async () => {
+      await page.getByRole('button', { name: 'Apply to book' }).click()
+    })
+    await vi.waitFor(() => {
+      expect(invoke).toHaveBeenCalledWith('skills:install-preset-pack', 'serial-long')
+      expect(storedBindings['character-architecture-details']?.guidance).toBe('user:asset-xfj-setting-cast-mode-main')
+    })
+  })
+
+  it('toggles advanced injection points even with bound secondary slots and removes orphaned overview bindings', async () => {
+    let storedBindings: Record<string, { guidance?: string; style?: string }> = {
+      'import-inference': { guidance: 'user:gone-import-skill' },
+      'generate-plot-architecture': { guidance: 'user:legacy-outline' },
+      'generate-core-seed': { guidance: 'user:valid-seed' },
+    }
+    const validSeed = {
+      name: 'valid-seed',
+      baseDir: 'managed://skills/valid-seed',
+      filePath: 'managed://skills/valid-seed/SKILL.md',
+      content: '---\nname: valid-seed\ndisplay_name: Valid Seed\ndescription: seed\nlanguage: bilingual\nstage: planning\nkind: guidance\napplies_to: [generate-core-seed]\n---\nBody',
+      bundle: { status: 'none' },
+    }
+    invoke.mockImplementation(async (channel: string, ...args: unknown[]) => {
+      if (channel === 'skills:list-user') return [validSeed]
+      if (channel === 'fs:check-exists') return true
+      if (channel === 'fs:read-file') return { success: true, content: JSON.stringify({ version: 3, bindings: storedBindings }) }
+      if (channel === 'fs:write-file') {
+        storedBindings = (JSON.parse(String(args[1])) as { bindings: typeof storedBindings }).bindings
+        return { success: true }
+      }
+      return ipcResult(channel)
+    })
+
+    await act(async () => root?.unmount())
+    root = createRoot(container!)
+    await act(async () => root?.render(<SkillSettings />))
+
+    const toggleButton = await vi.waitFor(() => {
+      const btn = [...(container?.querySelectorAll('button') ?? [])].find(b =>
+        b.getAttribute('aria-expanded') !== null && b.textContent?.includes('advanced injection points'),
+      )
+      expect(btn).toBeTruthy()
+      return btn!
+    })
+    await vi.waitFor(() => {
+      expect(toggleButton.getAttribute('aria-expanded')).toBe('true')
+    })
+
+    await act(async () => {
+      toggleButton.click()
+    })
+    expect(toggleButton.getAttribute('aria-expanded')).toBe('false')
+
+    const overview = container?.querySelector('[data-book-skills-overview]')
+    expect(overview?.querySelectorAll('select')).toHaveLength(0)
+
+    const removeLegacyBtn = [...(overview?.querySelectorAll('button') ?? [])].find(btn =>
+      btn.getAttribute('aria-label')?.includes('Remove'),
+    )
+    expect(removeLegacyBtn).toBeTruthy()
+    await act(async () => {
+      removeLegacyBtn!.click()
+    })
+
+    await vi.waitFor(() => {
+      expect(storedBindings['generate-core-seed']?.guidance).toBe('user:valid-seed')
+      expect(
+        !storedBindings['import-inference']?.guidance || !storedBindings['generate-plot-architecture']?.guidance,
+      ).toBe(true)
+    })
+  })
+
+  it('Skill 仓库卡片显示本书生效态徽章，并可滚动聚焦到设置页注入点或直达业务舞台页（且卡片内不渲染 select）', async () => {
+    try {
+      useLocaleStore.setState({ locale: 'zh-CN' })
+      useLayoutStore.setState({ settingsOpen: true, settingsSection: 'skills' })
+      invoke.mockImplementation(async (channel: string, ...args: unknown[]) => {
+        if (channel === 'skills:list-user') {
+          return [
+            {
+              name: 'draft-bound',
+              baseDir: 'managed://skills/draft-bound',
+              filePath: 'managed://skills/draft-bound/SKILL.md',
+              content: '---\nname: draft-bound\ndisplay_name: 短篇起草主法\ndescription: Draft\nlanguage: bilingual\nstage: drafting\nkind: guidance\napplies_to: [chapter-draft]\n---\nDraft.',
+              bundle: { status: 'none' },
+            },
+            {
+              name: 'import-unbound',
+              baseDir: 'managed://skills/import-unbound',
+              filePath: 'managed://skills/import-unbound/SKILL.md',
+              content: '---\nname: import-unbound\ndisplay_name: 导入反推助手\ndescription: Import\nlanguage: bilingual\nstage: planning\nkind: guidance\napplies_to: [import-inference]\n---\nImport.',
+              bundle: { status: 'none' },
+            },
+            {
+              name: 'hook-arch',
+              baseDir: 'managed://skills/hook-arch',
+              filePath: 'managed://skills/hook-arch/SKILL.md',
+              content: '---\nname: hook-arch\ndisplay_name: 金手指卖点锚定\ndescription: Hook\nlanguage: bilingual\nstage: planning\nkind: guidance\napplies_to: [generate-field-golden-finger]\n---\nHook.',
+              bundle: { status: 'none' },
+            },
+          ]
+        }
+        if (channel === 'fs:check-exists') return String(args[0] ?? '').includes('writing-skills.json')
+        if (channel === 'fs:read-file') {
+          return {
+            success: true,
+            content: JSON.stringify({
+              version: 3,
+              bindings: { 'chapter-draft': { guidance: 'user:draft-bound' } },
+            }),
+          }
+        }
+        return ipcResult(channel)
+      })
+
+      await act(async () => root?.unmount())
+      root = createRoot(container!)
+      await act(async () => root?.render(<SkillSettings />))
+
+      await vi.waitFor(() => {
+        expect(container?.querySelector('[data-skill-card="user:draft-bound"]')).not.toBeNull()
+      })
+
+      const library = container!.querySelector('section[aria-labelledby="writing-skill-library-title"]')!
+      expect(library.querySelectorAll('select')).toHaveLength(0)
+
+      const boundCard = container!.querySelector('[data-skill-card="user:draft-bound"]')!
+      expect(boundCard.querySelector('[data-skill-active-badge="bound"]')?.textContent).toBe('本书已启用 · 起草正文')
+
+      const unboundCard = container!.querySelector('[data-skill-card="user:import-unbound"]')!
+      expect(unboundCard.querySelector('[data-skill-active-badge="inactive"]')?.textContent).toBe('当前作品未启用')
+
+      // 点击次要注入点 Skill 的「去绑定」：自动展开高级注入点、滚动并高亮目标行
+      const scrollSpy = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(() => undefined)
+      await act(async () => {
+        unboundCard.querySelector<HTMLButtonElement>('[data-skill-locate-binding]')!.click()
+      })
+      const targetRow = await vi.waitFor(() => {
+        const el = container?.querySelector<HTMLElement>('[data-binding-purpose="import-inference"]')
+        expect(el).not.toBeNull()
+        return el!
+      })
+      expect(targetRow.getAttribute('data-binding-highlighted')).toBe('true')
+      expect(scrollSpy).toHaveBeenCalled()
+
+      // 点击归属架构页锚点的 Skill 的「去绑定」：退出设置并切换到架构舞台页
+      const hookCard = container!.querySelector('[data-skill-card="user:hook-arch"]')!
+      await act(async () => {
+        hookCard.querySelector<HTMLButtonElement>('[data-skill-locate-binding]')!.click()
+      })
+      await vi.waitFor(() => expect(useLayoutStore.getState().settingsOpen).toBe(false))
+      expect(useEditorStore.getState().tabs.some(tab => tab.type === 'world-building')).toBe(true)
+    } finally {
+      useLayoutStore.setState(originalLayoutState, true)
+      useEditorStore.setState(originalEditorState, true)
+    }
   })
 })

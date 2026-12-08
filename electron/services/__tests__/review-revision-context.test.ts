@@ -324,4 +324,25 @@ describe('作者给人物状态选了生效章，审修按被审章节取状态'
     authorSave(f.db, '受伤', { physicalState: '左臂负伤' }, 5)
     expect(frozen()).not.toEqual(before)
   })
+
+  it('审稿注入角色重要度、工作台正文 dossierMarkdown，并在 premise 与 coreOutline 冲突时与写稿保持同一仲裁', () => {
+    const f = reviewing(2)
+    f.db.prepare("UPDATE project_core SET premise=?, core_outline=?, supporting_characters=? WHERE id='main'").run(
+      '架构故事前提：北塔之下封印古钟。',
+      '设定骨架大纲（应让位于前提）',
+      '林岚：主角\n沈青：未建卡的码头引路人',
+    )
+    f.db.prepare("UPDATE characters SET importance='major', dossier_markdown=? WHERE character_id='lin'").run(
+      '## 核心档案\n右腕藏有铜印。\n【第2章必现】林岚摸出铜印验看缺口',
+    )
+    f.db.transaction(() => refreshCharacterIdentityProjection(f.db))()
+    const captured = f.capture()
+    const seen = reviewRevisionAuthorMaterial(captured)
+    expect(captured.characterStates).toContain('"importance":"major"')
+    expect(captured.characterStates).toContain('右腕藏有铜印')
+    expect(captured.frozenGoals.items).toContainEqual(expect.objectContaining({ text: '林岚摸出铜印验看缺口' }))
+    expect(seen).toContain('架构故事前提：北塔之下封印古钟。')
+    expect(seen).not.toContain('设定骨架大纲（应让位于前提）')
+    expect(seen).toContain('沈青：未建卡的码头引路人')
+  })
 })

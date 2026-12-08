@@ -46,6 +46,8 @@ import {
   getCharacterRosterRepairPresentation,
 } from './character-roster-repair-state'
 import { useCharacterRosterRepair } from './use-character-roster-repair'
+import { readCrashRecoveryEntry } from '../../stores/crash-recovery-cache'
+import { clearCrashRecoveryEntry, useDebouncedAutoSave } from './use-debounced-auto-save'
 import {
   captureProjectSession,
   isProjectSessionCurrent,
@@ -151,6 +153,8 @@ function ArchFileViewerSession({
   const currentContentRef = useRef(initialContent)
   // 传给 CodeMirrorEditor 的初始内容（只有『外部重载』时才更新，不随用户键入变化）
   const [editorContent, setEditorContent] = useState(initialContent)
+  // 显式重载或放弃草稿时递增，确保内容恰好回到最初值时 CodeMirror 仍能强制同步。
+  const [editorSyncKey, setEditorSyncKey] = useState(0)
 
   const [saving, setSaving] = useState(false)
   const [saveOutcome, setSaveOutcome] = useState<SaveOutcome>('idle')
@@ -204,6 +208,7 @@ function ArchFileViewerSession({
       savedContentRef.current = initialContent
       currentContentRef.current = initialContent
       setEditorContent(initialContent)
+      setEditorSyncKey(key => key + 1)
       setIsDirty(false)
       setRefreshBlockedMessage(null)
     }
@@ -279,8 +284,10 @@ function ArchFileViewerSession({
         const currentTab = useEditorStore.getState().tabs.find(tab => tab.id === tabId)
         if (submission.content !== submittedSnapshot.content && currentTab?.content === submission.content
           && (currentTab.contentRevision ?? 0) === submission.contentRevision && currentContentRef.current === submission.content) {
+          savedContentRef.current = submittedSnapshot.content
           currentContentRef.current = submittedSnapshot.content
           setEditorContent(submittedSnapshot.content)
+          setEditorSyncKey(key => key + 1)
           useEditorStore.getState().syncTabContent(tabId, submittedSnapshot.content)
           submittedSnapshot.contentRevision = useEditorStore.getState().tabs.find(tab => tab.id === tabId)?.contentRevision ?? 0
         }
@@ -322,6 +329,7 @@ function ArchFileViewerSession({
           setIsDirty(false)
           setRefreshBlockedMessage(null)
           if (!recoveryRef.current) useEditorStore.getState().markTabSaved(tabId, savedContent)
+          clearCrashRecoveryEntry(projectKey, filePath)
           setSaveOutcome('saved')
         } else {
           setIsDirty(true)
@@ -329,6 +337,14 @@ function ArchFileViewerSession({
           setSaveOutcome('idle')
         }
         if (recoveryRef.current) await refreshRecovery()
+        if (!recoveryRef.current) {
+          globalEventBus.emit('ARCH_FILE_UPDATED', {
+            fileName: filePath,
+            projectPath: projectSession.projectPath,
+            projectSession,
+            runId: 'manual-save',
+          })
+        }
       }
     } catch (error) {
       if (isProjectSessionCurrent(projectSession)) {
@@ -434,6 +450,7 @@ function ArchFileViewerSession({
         savedContentRef.current = decision.content
         currentContentRef.current = decision.content
         setEditorContent(decision.content)
+        setEditorSyncKey(key => key + 1)
         setIsDirty(false)
         setRefreshBlockedMessage(null)
         useEditorStore.getState().markTabSaved(tabId, decision.content)
@@ -567,14 +584,70 @@ function ArchFileViewerSession({
     savedContentRef.current = projection
     currentContentRef.current = projection
     setEditorContent(projection)
+    setEditorSyncKey(key => key + 1)
     setIsDirty(false)
     writeArchEditState(useEditorStore.getState(), tabId, projection, 'sync-saved')
   }, [initialSavedContent, isCharacterProjection, rosterSnapshot?.renderedMarkdown, tabId])
 
+  const restoredArchCrashRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (
+      !projectMatches
+      || isCharacterProjection
+      || Boolean(recoveryRef.current)
+      || isDirty
+      || isArchRunning
+      || loading
+      || Boolean(refreshBlockedMessage)
+    ) return
+    const restoreToken = `${tabId}:${savedContentRef.current}`
+    if (restoredArchCrashRef.current === restoreToken) return
+    const entry = readCrashRecoveryEntry(projectKey, filePath)
+    if (!entry || entry.baseSavedContent !== savedContentRef.current || entry.content === currentContentRef.current) return
+    restoredArchCrashRef.current = restoreToken
+    currentContentRef.current = entry.content
+    setEditorContent(entry.content)
+    setEditorSyncKey(key => key + 1)
+    setIsDirty(true)
+    writeArchEditState(useEditorStore.getState(), tabId, entry.content, 'update-dirty')
+    toast.info(text('已恢复上次意外关闭前未保存的架构编辑。', 'Restored unsaved architecture edits from before the previous exit.'))
+  }, [filePath, isArchRunning, isCharacterProjection, isDirty, loading, projectKey, projectMatches, refreshBlockedMessage, tabId, text])
+
+  const autoSaveRevision = useEditorStore(state => state.tabs.find(tab => tab.id === tabId)?.contentRevision ?? 0)
+  useDebouncedAutoSave({
+    enabled: Boolean(
+      projectMatches
+      && !isCharacterProjection
+      && !hasRecovery
+      && !isArchRunning
+      && !loading
+      && !refreshBlockedMessage
+      && filePath.startsWith('ai-novel://core/'),
+    ),
+    dirty: isDirty,
+    busy: saving,
+    revisionKey: `${tabId}:${autoSaveRevision}`,
+    onAutoSave: () => {
+      const latest = useEditorStore.getState().tabs.find(tab => tab.id === tabId)?.content
+      return handleSave(latest ?? currentContentRef.current, false)
+    },
+    crashRecovery: projectMatches && !isCharacterProjection && !hasRecovery
+      ? {
+          projectKey,
+          entryKey: filePath,
+          baseSavedContent: initialSavedContent,
+          content: initialContent,
+        }
+      : null,
+  })
+
   const editor = (
     <CodeMirrorEditor
+      key={tabId}
+      stateCacheKey={tabId}
       mode="document"
       content={isCharacterProjection && rosterSnapshot?.status === 'ready' ? castTextForView(editorContent) : editorContent}
+      contentSyncKey={editorSyncKey}
       filePath={filePath}
       editable={!isCharacterProjection}
       onChange={isCharacterProjection ? undefined : handleChange}

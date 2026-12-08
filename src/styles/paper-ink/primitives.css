@@ -252,8 +252,9 @@
 
 /* ================= 分段控件与勾选 ================= */
 .pi-seg { display: inline-flex; padding: 2px; border-radius: var(--radius); background: var(--sunken); }
+.pi-seg[data-wrap="true"] { display: flex; flex-wrap: wrap; gap: 2px; max-width: 100%; }
 .pi-seg-item { height: 26px; padding: 0 var(--s-3); border: 0; border-radius: var(--radius-sm); background: none;
-  color: var(--ink-2); font: inherit; font-size: var(--fs-12); cursor: pointer; }
+  color: var(--ink-2); font: inherit; font-size: var(--fs-12); cursor: pointer; white-space: nowrap; }
 .pi-seg-item[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: var(--shadow-seg); font-weight: 500; }
 /* 整组只有选中项能拿到焦点，焦点环要叠在选中项的阴影上 */
 .pi-seg-item[aria-pressed="true"]:focus-visible { box-shadow: var(--focus-ring), var(--shadow-seg); }
@@ -389,6 +390,7 @@
   display: flex; align-items: center; justify-content: flex-end; gap: var(--s-2);
   padding: var(--s-3) var(--s-6); border-top: 1px solid var(--rule); background: var(--surface);
 }
+.pi-dialog.stage-dialog .pi-dialog-foot { flex-wrap: wrap; }
 .pi-dialog-close { position: absolute; top: var(--s-4); right: var(--s-4); }
 /* 命令式 alertError()/confirm() 关掉时 140ms 淡出，与通知退场同一节奏；Radix 等动画走完才卸载，调用方随后拿到结果。
    动画名不能含进场的 pi-fade：Radix Presence 用子串比对动画名，进场被打断时的 animationcancel 会被当成退场结束 */

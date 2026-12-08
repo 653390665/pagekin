@@ -95,6 +95,32 @@
   white-space: normal;
 }
 
+/* ================= 角色 Skill 绑定条 ================= */
+.cast-skill-bar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-5);
+  border-bottom: 1px solid var(--rule);
+  background: var(--surface);
+}
+
+.cast-skill-bar:not(:has(button, p, label, select)) {
+  display: none;
+}
+
+.cast-skill-label {
+  color: var(--ink-3);
+  font-size: var(--fs-12);
+  line-height: 1.4;
+}
+
+.cast-skill-bar > * {
+  margin-top: 0;
+}
+
 /* ================= 名单与档案 ================= */
 .cast-body {
   flex: 1;

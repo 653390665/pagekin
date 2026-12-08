@@ -47,19 +47,35 @@ export function useAnchoredLayer(align: 'start' | 'end'): {
     const layer = layerRef.current
     const trigger = triggerRef.current
     if (!open || !layer || !trigger) return
-    const rect = trigger.getBoundingClientRect()
-    placedAt.current = anchorRef.current?.getBoundingClientRect() ?? null
-    const { clientWidth, clientHeight } = document.documentElement
-    const below = clientHeight - rect.bottom - GAP - MARGIN
-    const above = rect.top - GAP - MARGIN
-    const upward = layer.offsetHeight > below && above > below
-    layer.style.maxHeight = `${upward ? above : below}px`
-    layer.toggleAttribute('data-upward', upward)
-    if (upward) layer.style.bottom = `${clientHeight - rect.top + GAP}px`
-    else layer.style.top = `${rect.bottom + GAP}px`
-    const widest = clientWidth - layer.offsetWidth - MARGIN
-    if (align === 'end') layer.style.right = `${Math.min(Math.max(MARGIN, clientWidth - rect.right), widest)}px`
-    else layer.style.left = `${Math.min(Math.max(MARGIN, rect.left), widest)}px`
+    const place = () => {
+      const rect = trigger.getBoundingClientRect()
+      placedAt.current = anchorRef.current?.getBoundingClientRect() ?? null
+      const { clientWidth, clientHeight } = document.documentElement
+      const below = clientHeight - rect.bottom - GAP - MARGIN
+      const above = rect.top - GAP - MARGIN
+      const upward = layer.offsetHeight > below && above > below
+      layer.style.maxHeight = `${upward ? above : below}px`
+      layer.toggleAttribute('data-upward', upward)
+      if (upward) {
+        layer.style.top = ''
+        layer.style.bottom = `${clientHeight - rect.top + GAP}px`
+      } else {
+        layer.style.bottom = ''
+        layer.style.top = `${rect.bottom + GAP}px`
+      }
+      const widest = clientWidth - layer.offsetWidth - MARGIN
+      if (align === 'end') {
+        layer.style.left = ''
+        layer.style.right = `${Math.min(Math.max(MARGIN, clientWidth - rect.right), widest)}px`
+      } else {
+        layer.style.right = ''
+        layer.style.left = `${Math.min(Math.max(MARGIN, rect.left), widest)}px`
+      }
+    }
+    place()
+    const observer = new ResizeObserver(place)
+    observer.observe(layer)
+    return () => observer.disconnect()
   }, [open, align])
 
   useEffect(() => {

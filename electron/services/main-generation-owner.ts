@@ -567,6 +567,10 @@ export function createMainGenerationOwner(deps: MainGenerationOwnerDependencies)
         ...(reviewRevision ? { reviewRevisionContext: reviewRevision.context } : {}),
         ...(selection.editorInlineInput ? { editorInlineInputTokens: resolveMaterialBudget(deps.leases.resolve(lease.leaseId), policy.budget.maxOutputPerRequest).inputTokens } : {}) }, safeGenerationModelReceipt(lease), policy)
       if (!isDeepStrictEqual(binding.sourceManifest.policy, policy)) throw new Error('GENERATION_POLICY_BINDING_MISMATCH')
+      if (batch && binding.fingerprint.skillSnapshotHash !== repository.get(batch.rootHandle.runId).binding.fingerprint.skillSnapshotHash)
+        throw new Error('GENERATION_BATCH_SKILL_CHANGED')
+      if (continuation && binding.fingerprint.skillSnapshotHash !== repository.get(continuation.sourceHandle.runId).binding.fingerprint.skillSnapshotHash)
+        throw new Error('GENERATION_DIRECTORY_SKILL_CHANGED')
       if (prepared && !preparationMatches(prepared.binding, binding)) throw new Error('GENERATION_DRAFT_PREPARATION_CHANGED')
       if (binding.projectId !== deps.projectId || binding.epoch !== deps.epoch) throw new Error('GENERATION_BINDING_INVALID')
       const run = deps.database.transaction(() => {

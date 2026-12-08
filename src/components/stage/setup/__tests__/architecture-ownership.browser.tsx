@@ -21,8 +21,11 @@ import { createRoot, type Root } from 'react-dom/client'
  */
 
 import StageSetup from '../StageSetup'
+import StageArchitecture from '../../architecture/StageArchitecture'
+import { useCharacterStore } from '../../../../stores/character-store'
 import { useLocaleStore } from '../../../../stores/locale-store'
 import { useProjectStore } from '../../../../stores/project-store'
+import { setActiveProjectSessionContext } from '../../../../shared/project-session-context'
 
 ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -31,17 +34,21 @@ let root: Root | undefined
 let host: HTMLDivElement | undefined
 
 const PATH = 'C:/novels/ownership-project'
+const SESSION = { projectId: 'ownership-test', projectPath: PATH, leaseId: 'lease-ownership' }
 
 const originalProjectState = useProjectStore.getState()
 const originalLocaleState = useLocaleStore.getState()
+const originalCharacterState = useCharacterStore.getState()
 
 function project(config: Record<string, unknown> = {}) {
+  setActiveProjectSessionContext(SESSION)
+  useCharacterStore.setState({ characters: [], dataProjectKey: PATH, loadingProjectKey: null, lastError: null })
   useProjectStore.setState({
     currentProject: {
-      id: 'ownership-test',
+      id: SESSION.projectId,
       name: '设定归属测试',
       path: PATH,
-      sessionLease: 'lease-ownership',
+      sessionLease: SESSION.leaseId,
       novelConfig: {
         genre: '悬疑', targetAudience: '全龄', subGenre: '', totalChapters: 100,
         wordsPerChapter: 3000, plotStructure: 'three_act', narrativePOV: 'third_limited',
@@ -58,9 +65,16 @@ function project(config: Record<string, unknown> = {}) {
 /** 架构那两列分别有什么内容。 */
 function coreContents(premise: string, worldbuilding: string) {
   invoke.mockImplementation(async (channel: string) => {
-    if (channel === 'db:project-core-get') return { premise, worldbuilding }
+    if (channel === 'db:project-core-get') return { premise, worldbuilding, synopsis: '', totalChapters: 24, writingLanguage: 'zh-CN' }
+    if (channel === 'db:character-roster-read') return { schemaVersion: 1, revision: 1, migrationState: 'ready', status: 'empty', entries: [], renderedMarkdown: '', projectionHash: 'p', factHash: 'f' }
+    if (channel === 'config:get') return { outlineTargetUnits: 300 }
+    if (channel === 'generation:list') return []
+    if (channel === 'generation:read-context') return null
+    if (channel === 'generation:read-visible-composition') return null
     if (channel === 'skills:list-user') return []
+    if (channel === 'skills:list-presets') return []
     if (channel === 'fs:list-dir') return []
+    if (channel === 'fs:read-json') return { success: false, error: 'not found' }
     if (channel === 'fs:check-exists') return false
     return { success: true }
   })
@@ -82,8 +96,10 @@ afterEach(async () => {
   host?.remove()
   root = undefined
   host = undefined
+  setActiveProjectSessionContext(null)
   useProjectStore.setState(originalProjectState, true)
   useLocaleStore.setState(originalLocaleState, true)
+  useCharacterStore.setState(originalCharacterState, true)
   vi.restoreAllMocks()
 })
 
@@ -94,96 +110,75 @@ async function mount() {
   })
 }
 
-const sheetRow = (name: string) => [...host!.querySelectorAll('.stage-setup-row')]
-  .find(row => row.querySelector('label')?.textContent === name)!
-const outlineArea = () => host!.querySelector<HTMLTextAreaElement>('.stage-setup-outline-input')!
 const aiButtonByName = (label: string) => [...document.querySelectorAll<HTMLButtonElement>('button')]
   .find(button => button.getAttribute('aria-label') === label)
-const archExpandedNote = (root: ParentNode) => root.querySelector('[data-arch-expanded]')?.textContent ?? ''
+async function mountArchitecture() {
+  await act(async () => {
+    root = createRoot(host!)
+    root.render(<StageArchitecture projectKey={PATH} />)
+  })
+  await vi.waitFor(() => expect(host!.querySelector('.arch-page[data-loading], .arch-page[data-cast-loading]')).toBeNull())
+}
 
-describe('世界观：骨架与完整版各自独立', () => {
-  it('设定页那栏叫「世界观 · 底稿」', async () => {
+const anchorField = (fieldKey: string) => host!.querySelector<HTMLElement>(`[data-anchor-field="${fieldKey}"]`)!
+
+async function expandAnchor(sectionKey: 'premise' | 'worldbuilding') {
+  const anchor = host!.querySelector(`[data-arch-anchor="${sectionKey}"]`)!
+  const toggle = anchor.querySelector<HTMLButtonElement>('.arch-anchor-toggle')!
+  if (toggle.getAttribute('aria-expanded') !== 'true') {
+    await act(async () => { toggle.click() })
+  }
+}
+
+describe('单对象故事架构：作者锚点归位至架构页，设定页只留立项与写作规约', () => {
+  it('设定页不再保留「世界观 · 底稿」「核心大纲」「金手指」与「角色人设与长档案」', async () => {
     project()
     coreContents('', '')
     await mount()
     await vi.waitFor(() => expect(invoke).toHaveBeenCalled())
-    // 名字里带上粒度，作者才分得清哪个是输入
-    expect(host!.textContent).toContain('世界观 · 底稿')
+    expect(host!.textContent).not.toContain('世界观 · 底稿')
+    expect(host!.textContent).not.toContain('金手指')
+    expect(host!.querySelector('.stage-setup-outline')).toBeNull()
+    expect(host!.textContent).not.toContain('角色人设与长档案')
+    expect(host!.textContent).toContain('写作规约')
   })
 
-  it('架构已展开 → 骨架仍然可编辑，AI 生成按钮仍在', async () => {
+  it('架构页保留「世界观 · 底稿」与「核心大纲」「金手指」锚点，即使架构已生成仍可编辑与单栏生成', async () => {
     project()
-    coreContents('', '旧港的潮汐决定谁能出港。'.repeat(20))
-    await mount()
+    coreContents('雾钟提前一刻响起，全城停摆。'.repeat(10), '旧港的潮汐决定谁能出港。'.repeat(20))
+    await mountArchitecture()
 
-    const area = await vi.waitFor(() => {
-      const found = sheetRow('世界观 · 底稿').querySelector<HTMLTextAreaElement>('textarea')!
-      expect(archExpandedNote(sheetRow('世界观 · 底稿'))).toContain('完整版')
-      return found
-    })
-    // 骨架是作者的东西，不能被 AI 的产物锁住
-    expect(area.readOnly).toBe(false)
-    // 想重新生成骨架时，按钮得在
+    await expandAnchor('worldbuilding')
+    const worldArea = anchorField('worldSetting').querySelector<HTMLTextAreaElement>('textarea')!
+    expect(worldArea.readOnly).toBe(false)
     expect(aiButtonByName('AI 生成「世界观 · 底稿」')).toBeDefined()
-  })
 
-  it('架构已展开 → 提示写明正文用哪份、改完要重跑架构', async () => {
-    project()
-    coreContents('', '旧港的潮汐决定谁能出港。'.repeat(20))
-    await mount()
-
-    await vi.waitFor(() => expect(archExpandedNote(sheetRow('世界观 · 底稿'))).toContain('完整版'))
-    const note = archExpandedNote(sheetRow('世界观 · 底稿'))
-    expect(note).toContain('正文')
-    expect(note).toContain('重新生成架构')
-  })
-
-  it('架构未展开 → 不显示那条提示（不能挂一句过时的话）', async () => {
-    project()
-    coreContents('', '')
-    await mount()
-
-    await vi.waitFor(() => expect(invoke).toHaveBeenCalled())
-    await act(async () => { await Promise.resolve() })
-    expect(archExpandedNote(sheetRow('世界观 · 底稿'))).toBe('')
-    expect(sheetRow('世界观 · 底稿').querySelector<HTMLTextAreaElement>('textarea')!.readOnly).toBe(false)
-  })
-
-  it('核心大纲同样：架构展开过也能改，并提示重跑', async () => {
-    project()
-    coreContents('雾钟提前一刻响起，全城停摆。'.repeat(10), '')
-    await mount()
-
-    await vi.waitFor(() => expect(host!.querySelector('[data-arch-expanded]')).not.toBeNull())
-    expect(outlineArea().readOnly).toBe(false)
+    await expandAnchor('premise')
+    const outlineArea = anchorField('coreOutline').querySelector<HTMLTextAreaElement>('textarea')!
+    expect(outlineArea.readOnly).toBe(false)
     expect(aiButtonByName('AI 生成「核心大纲」')).toBeDefined()
-    expect(host!.textContent).toContain('重新生成架构')
+    expect(anchorField('goldenFinger').querySelector<HTMLTextAreaElement>('textarea')!.readOnly).toBe(false)
   })
 
-  it('只有世界观被展开时，核心大纲不受影响', async () => {
+  it('架构卡片文案坚持单对象真相源，不再提及设定页分裂说法', async () => {
     project()
     coreContents('', '旧港的潮汐决定谁能出港。'.repeat(20))
-    await mount()
+    await mountArchitecture()
 
-    await vi.waitFor(() => expect(archExpandedNote(sheetRow('世界观 · 底稿'))).toContain('完整版'))
-    // 两组独立，不能一处展开就两处都提示
-    expect(archExpandedNote(host!.querySelector('.stage-setup-outline')!)).toBe('')
+    const premiseText = host!.querySelector('[data-section="premise"]')!.textContent ?? ''
+    const worldText = host!.querySelector('[data-section="worldbuilding"]')!.textContent ?? ''
+    expect(premiseText).toContain('正文与审稿均以本卡为准')
+    expect(worldText).toContain('正文与审稿均以本卡为准')
+    expect(premiseText).not.toContain('以设定页「核心大纲」')
+    expect(worldText).not.toContain('以设定页「世界观 · 底稿」')
   })
 
-  it('读不到架构内容时不提示、不锁（宁可当没展开）', async () => {
-    project()
-    invoke.mockImplementation(async (channel: string) => {
-      if (channel === 'db:project-core-get') throw new Error('READ_FAILED')
-      if (channel === 'skills:list-user') return []
-      if (channel === 'fs:list-dir') return []
-      if (channel === 'fs:check-exists') return false
-      return { success: true }
-    })
-    await mount()
-
-    await vi.waitFor(() => expect(invoke).toHaveBeenCalled())
-    await act(async () => { await Promise.resolve() })
-    expect(sheetRow('世界观 · 底稿').querySelector<HTMLTextAreaElement>('textarea')!.readOnly).toBe(false)
-    expect(archExpandedNote(sheetRow('世界观 · 底稿'))).toBe('')
+  it('架构尚为空白时锚点默认折叠，仍可按需展开与填写', async () => {
+    project({ worldSetting: '', coreOutline: '', goldenFinger: '' })
+    coreContents('', '')
+    await mountArchitecture()
+    await expandAnchor('worldbuilding')
+    const worldArea = anchorField('worldSetting').querySelector<HTMLTextAreaElement>('textarea')!
+    expect(worldArea.readOnly).toBe(false)
   })
 })

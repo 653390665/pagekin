@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDown, Trash2, Workflow } from 'lucide-react'
 import { useAgentStore } from '../../../stores/agent-store'
 import { navigate } from '../../../stores/navigation/navigation-intents'
@@ -7,6 +7,17 @@ import AgentMessage from './AgentMessage'
 import AgentInputBox from './AgentInputBox'
 import { formatRelativeTime } from '../../../utils/time'
 import { useLocaleStore } from '../../../stores/locale-store'
+import { useStageStore } from '../../../stores/navigation/stage-store'
+import { useProjectStore } from '../../../stores/project-store'
+import { skillRegistry, type LoadedSkill } from '../../../services/agent/skill-registry'
+import { globalEventBus } from '../../../shared/event-bus'
+import { sameProjectSessionContext } from '../../../shared/project-session-context'
+import { resolveWritingLanguage } from '../../../shared/writing-language'
+import {
+  inferProjectLengthCategory,
+  inferWritingSkillLengthCategory,
+  writingSkillLengthSortRank,
+} from '../../../shared/writing-skills'
 
 /**
  * 对话区域主组件
@@ -14,8 +25,11 @@ import { useLocaleStore } from '../../../stores/locale-store'
  * - 有会话：消息列表 + 底部固定输入框
  */
 export default function AgentConversation() {
-  const { getActiveConversation, showHistory } = useAgentStore()
-  const activeConv = getActiveConversation()
+  const showHistory = useAgentStore(s => s.showHistory)
+  const hasActiveMessages = useAgentStore(s => {
+    const conv = s.conversations.find(c => c.id === s.activeConversationId)
+    return Boolean(conv && conv.messages.length > 0)
+  })
 
   // 历史面板模式
   if (showHistory) {
@@ -23,7 +37,7 @@ export default function AgentConversation() {
   }
 
   // 空状态（无活跃会话）
-  if (!activeConv || activeConv.messages.length === 0) {
+  if (!hasActiveMessages) {
     return <EmptyState />
   }
 
@@ -35,13 +49,78 @@ export default function AgentConversation() {
 
 function EmptyState() {
   const text = useLocaleStore(s => s.text)
-  const { conversations, selectConversation } = useAgentStore()
+  const currentProject = useProjectStore(s => s.currentProject)
+  const hasProject = Boolean(currentProject)
+  const projectPath = currentProject?.path ?? null
+  const sessionLease = currentProject?.sessionLease ?? null
+  const writingLanguage = resolveWritingLanguage(currentProject?.novelConfig?.writingLanguage)
+  const projectLength = inferProjectLengthCategory(
+    currentProject?.novelConfig?.totalChapters,
+    currentProject?.novelConfig?.wordsPerChapter,
+  )
+  const conversations = useAgentStore(s => s.conversations)
+  const selectConversation = useAgentStore(s => s.selectConversation)
+  const [brainstormSkills, setBrainstormSkills] = useState<LoadedSkill[]>([])
   // 取最近 3 条历史会话（不包含当前空会话）
   const recentConvs = conversations
     .filter(c => c && c.messages.length > 0)
     .slice(0, 3)
 
+  useEffect(() => {
+    if (!hasProject) return
+    let cancelled = false
+    const refreshChips = () => {
+      void skillRegistry.loadAllShared().then(() => {
+        if (cancelled) return
+        const rankOf = (skill: LoadedSkill) => writingSkillLengthSortRank(
+          inferWritingSkillLengthCategory(skill.writingSkill.metadata),
+          projectLength,
+        )
+        const candidates = skillRegistry.listAll().filter(skill => {
+          if (!skill.writingSkill.compatible) return false
+          const meta = skill.writingSkill.metadata
+          if (meta.retired || meta.supersededBy?.length) return false
+          if (meta.language !== 'bilingual' && meta.language !== writingLanguage) return false
+          const appliesTo = meta.appliesTo ?? []
+          return appliesTo.includes('generate-core-seed')
+            || appliesTo.includes('generate-field-core-outline')
+            || skill.skillId === 'builtin:brainstorm'
+        })
+        const preferred = candidates.filter(skill => rankOf(skill) < 2)
+        const pool = preferred.length > 0 ? preferred : candidates
+        pool.sort((left, right) => {
+          const rankDiff = rankOf(left) - rankOf(right)
+          if (rankDiff !== 0) return rankDiff
+          const sourceDiff = Number(right.source === 'user') - Number(left.source === 'user')
+          if (sourceDiff !== 0) return sourceDiff
+          const leftName = left.writingSkill.metadata.displayName ?? left.metadata.displayName ?? left.metadata.name
+          const rightName = right.writingSkill.metadata.displayName ?? right.metadata.displayName ?? right.metadata.name
+          return leftName.localeCompare(rightName, 'zh')
+        })
+        setBrainstormSkills(pool.slice(0, 2))
+      }).catch(() => {})
+    }
+    refreshChips()
+    const unsubscribe = globalEventBus.on('REFRESH_RESOURCE', payload => {
+      if (!projectPath || !sessionLease) return
+      if (!sameProjectSessionContext(
+        { projectId: currentProject?.id ?? '', projectPath, leaseId: sessionLease },
+        payload.projectSession,
+      )) return
+      if (payload.resources.includes('all') || payload.resources.includes('writingSkills')) {
+        refreshChips()
+      }
+    })
+    return () => {
+      cancelled = true
+      unsubscribe()
+    }
+  }, [hasProject, currentProject?.id, projectPath, sessionLease, writingLanguage, projectLength])
+  const visibleBrainstormSkills = hasProject ? brainstormSkills : []
 
+  const seedSetupPrompt = (zh: string, en: string) => {
+    useStageStore.setState({ sheet: { kind: 'agent', promptSeed: text(zh, en) } })
+  }
 
   return (
     <div className="h-full overflow-y-auto">
@@ -60,6 +139,44 @@ function EmptyState() {
 
         {/* 输入框 */}
         <AgentInputBox />
+
+        {hasProject && (
+          <div className="mt-3 space-y-1.5 pl-1">
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                className="rounded-full border border-[var(--color-border)] bg-[var(--color-panel)] px-2.5 py-1 text-[0.7rem] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-hover)]"
+                onClick={() => seedSetupPrompt(
+                  '我想写一部新书，先跟我对话聊出核心卖点、书名、题材、篇幅和一句话核心立意，确认后直接帮我写入本作设定。',
+                  'I am starting a new novel. Ask me a few focused questions to settle the book title, genre, target length, POV, and a single converged core premise, then propose saving the setup once I confirm.',
+                )}
+              >
+                {text('对话定调：书名 / 题材 / 核心立意', 'Guided onboarding: charter & premise')}
+              </button>
+              {visibleBrainstormSkills.map(skill => {
+                const label = skill.writingSkill.metadata.displayName ?? skill.metadata.displayName ?? skill.metadata.name
+                return (
+                  <button
+                    key={skill.skillId}
+                    type="button"
+                    className="rounded-full border border-[var(--color-border)] bg-[var(--color-panel)] px-2.5 py-1 text-[0.7rem] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-hover)]"
+                    onClick={() => {
+                      useStageStore.setState({ sheet: { kind: 'agent', promptSeed: `/${skill.metadata.name} ` } })
+                    }}
+                  >
+                    /{label}
+                  </button>
+                )
+              })}
+            </div>
+            <p className="text-[0.68rem] leading-4" style={{ color: 'var(--color-text-muted)' }}>
+              {text(
+                '输入 / 可直接调用已安装的脑洞或写作 Skill（如 /brainstorm）配合构思卖点，聊定后确认写入设定。',
+                'Type / to invoke an installed brainstorming or writing Skill (such as /brainstorm) to explore hooks, then confirm to save your setup.',
+              )}
+            </p>
+          </div>
+        )}
 
 
 
@@ -104,17 +221,17 @@ function EmptyState() {
 
 function ActiveConversation() {
   const text = useLocaleStore(s => s.text)
-  const { getActiveConversation, generating } = useAgentStore()
-  const activeConv = getActiveConversation()
+  const activeConv = useAgentStore(s => s.conversations.find(c => c.id === s.activeConversationId) ?? null)
+  const generating = useAgentStore(s => s.generating)
   const scrollRef = useRef<HTMLDivElement>(null)
   const [isAtBottom, setIsAtBottom] = useState(true)
 
-  // 消息变化时自动滚动到底部
+  // 消息变化时自动滚动到底部；流式输出期间用 instant 避免逐字动画排队抖动
   useEffect(() => {
     if (isAtBottom && scrollRef.current) {
       scrollRef.current.scrollTo({
         top: scrollRef.current.scrollHeight,
-        behavior: 'smooth',
+        behavior: generating ? 'auto' : 'smooth',
       })
     }
   }, [activeConv?.messages, generating, isAtBottom])
@@ -236,10 +353,17 @@ function AgentToolbar() {
 
 function AgentHistoryPanel() {
   const text = useLocaleStore(s => s.text)
-  const { conversations, activeConversationId, selectConversation, deleteConversation, setShowHistory } = useAgentStore()
+  const conversations = useAgentStore(s => s.conversations)
+  const activeConversationId = useAgentStore(s => s.activeConversationId)
+  const selectConversation = useAgentStore(s => s.selectConversation)
+  const deleteConversation = useAgentStore(s => s.deleteConversation)
+  const setShowHistory = useAgentStore(s => s.setShowHistory)
 
   // 按更新时间倒序排列
-  const sorted = [...conversations].sort((a, b) => b.updatedAt - a.updatedAt)
+  const sorted = useMemo(
+    () => [...conversations].sort((a, b) => b.updatedAt - a.updatedAt),
+    [conversations],
+  )
 
   return (
     <div className="flex flex-col h-full">
@@ -303,43 +427,44 @@ function RecentConversationItem({
   const locale = useLocaleStore(s => s.locale)
   const text = useLocaleStore(s => s.text)
   return (
-    <button
-      onClick={onClick}
-      className="group w-full flex flex-row items-center justify-between overflow-hidden rounded py-1.5 text-left px-2 box-border transition-colors"
+    <div
+      className="group w-full flex flex-row items-center justify-between overflow-hidden rounded box-border transition-colors"
       style={{ backgroundColor: isActive ? 'var(--color-hover)' : 'transparent' }}
       onMouseEnter={e => { if (!isActive) e.currentTarget.style.backgroundColor = 'var(--color-hover)' }}
       onMouseLeave={e => { if (!isActive) e.currentTarget.style.backgroundColor = 'transparent' }}
     >
-      {/* 标题 */}
-      <div className="flex items-center gap-x-1 overflow-hidden flex-1 min-w-0">
+      <button
+        type="button"
+        onClick={onClick}
+        className="flex items-center gap-x-1 overflow-hidden flex-1 min-w-0 py-1.5 pl-2 text-left"
+      >
         <div
           className="truncate text-xs"
           style={{ color: 'var(--color-text)', opacity: isActive ? 1 : 0.65 }}
         >
           {title}
         </div>
-      </div>
+      </button>
 
-      {/* 右侧：时间 or 删除（纯 CSS group-hover 控制） */}
-      <div className="flex-shrink-0 ml-2">
+      {/* 右侧：时间 or 删除（悬停或键盘聚焦时显示删除按钮，避免嵌套 button） */}
+      <div className="flex-shrink-0 ml-2 pr-2">
         <button
-          onClick={e => {
-            e.stopPropagation()
-            onDelete()
-          }}
-          className="hidden group-hover:flex items-center justify-center w-4 h-4 rounded opacity-50 hover:opacity-100 transition-opacity"
+          type="button"
+          onClick={onDelete}
+          aria-label={text('删除对话', 'Delete conversation')}
+          className="hidden group-hover:flex group-focus-within:flex items-center justify-center w-4 h-4 rounded opacity-50 hover:opacity-100 focus-visible:opacity-100 transition-opacity"
           style={{ color: 'var(--color-text-secondary)' }}
           title={text('删除对话', 'Delete conversation')}
         >
           <Trash2 size={12} />
         </button>
         <span
-          className="group-hover:hidden text-[0.7rem] whitespace-nowrap"
+          className="group-hover:hidden group-focus-within:hidden text-[0.7rem] whitespace-nowrap"
           style={{ color: 'var(--color-text-muted)', opacity: 0.6 }}
         >
           {formatRelativeTime(updatedAt, locale)}
         </span>
       </div>
-    </button>
+    </div>
   )
 }

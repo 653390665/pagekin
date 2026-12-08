@@ -8,6 +8,7 @@ import { rosterStateChanged } from './character-state-fields'
 import { currentInterfaceLocale, useLocaleStore } from '../../stores/locale-store'
 import { formatRelationshipsForEditor } from '../../shared/relationship-presentation'
 import { captureProjectSession, isProjectSessionCurrent, isProjectSessionPath } from '../project-session-gate'
+import { sameProjectPathKey } from '../../shared/project-session-context'
 import type { ProjectSessionContext } from '../../shared/ipc-channels'
 import type { SaveOutcome } from './save-feedback'
 import { displayedErrorMessage, englishWithReason } from '../../i18n/app-errors'
@@ -37,6 +38,14 @@ export function useCharacterProfile(projectKey: string) {
   })
   const [saveOutcome, setSaveOutcome] = useState<SaveOutcome>('idle')
   const [saveError, setSaveError] = useState('')
+  const sessionLease = currentProject?.sessionLease ?? ''
+  const profileResetKey = `${selectedId ?? ''}:${projectKey}:${sessionLease}`
+  const [prevProfileResetKey, setPrevProfileResetKey] = useState(profileResetKey)
+  if (profileResetKey !== prevProfileResetKey) {
+    setPrevProfileResetKey(profileResetKey)
+    setSaveOutcome('idle')
+    setSaveError('')
+  }
   const setStateEffectiveChapter = useCharacterStore(s => s.setStateEffectiveChapter)
   const identityBusy = useCharacterStore(s => s.identityBusy)
   const renameCharacter = useCharacterStore(s => s.renameCharacter)
@@ -46,10 +55,10 @@ export function useCharacterProfile(projectKey: string) {
   const saveAll = useCharacterStore(s => s.saveAll)
   const text = useLocaleStore(s => s.text)
   const locale = useLocaleStore(s => s.locale)
-  const projectMatches = currentProject?.path === projectKey
+  const projectMatches = sameProjectPathKey(currentProject?.path, projectKey)
   const dataReady = Boolean(
     projectMatches
-    && dataProjectKey === projectKey
+    && sameProjectPathKey(dataProjectKey, projectKey)
     && loadingProjectKey === null
     && lastError === null,
   )

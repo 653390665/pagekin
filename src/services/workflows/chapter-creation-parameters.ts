@@ -13,6 +13,7 @@ export interface ChapterCreationDialogInput {
   keyEvents: string
   characters: string
   userGuidance: string
+  notes?: string
   knowledgeQueryHint: string
   wordsTarget: number | ''
   defaultWordsTarget: number
@@ -53,6 +54,7 @@ export function createChapterInfoFromDialogInput(input: ChapterCreationDialogInp
     characters: input.characters.split(/[、,，]/).map(s => s.trim()).filter(Boolean),
     keyEvents: input.keyEvents,
     userGuidance: input.userGuidance,
+    ...(input.notes?.trim() ? { notes: input.notes } : {}),
     wordsTarget: normalizeChapterWordsTarget(input.wordsTarget, input.defaultWordsTarget),
     knowledgeQueryHint: input.knowledgeQueryHint.trim() || undefined,
   }

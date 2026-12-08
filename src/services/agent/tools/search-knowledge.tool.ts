@@ -26,6 +26,12 @@ export const searchKnowledgeTool = buildAgentTool({
         descriptionEn: 'Number of results to return',
         default: 5,
       },
+      include_reference: {
+        type: 'boolean',
+        description: '是否一并搜索作者导入的外部参考作品/拆书材料（默认 false，仅搜索本书已定稿正史与设定资料）',
+        descriptionEn: 'Whether to also search imported external reference works (default false; searches only finalized story canon and project notes).',
+        default: false,
+      },
     },
     required: ['query'],
   },
@@ -34,6 +40,7 @@ export const searchKnowledgeTool = buildAgentTool({
     const text = (zhCN: string, enUS: string) => agentToolText(context, zhCN, enUS)
     const query = args.query as string
     const topK = (args.top_k as number) ?? 5
+    const includeReference = args.include_reference === true
 
     if (!query) {
       return { success: false, content: '', error: text('缺少 query 参数', 'The query argument is required') }
@@ -41,14 +48,15 @@ export const searchKnowledgeTool = buildAgentTool({
 
     const { project, projectSession } = requireAgentProject(context)
     const projectPath = project.path
-    let results: Array<{ text: string; score: number; fileName: string }>
+    let results: Array<{ text: string; score: number; fileName: string; corpusKind?: 'reference' | 'project-knowledge' | 'unknown'; finalizedChapter?: number }>
     try {
       results = unwrapKnowledgeValue(await ipc.invokeWithProjectSession(
         projectSession,
-        'kb:search',
+        'kb:search-annotated',
         query,
         topK,
         projectPath,
+        { excludeReference: !includeReference },
       ))
     } catch (error) {
       const detail = agentToolErrorDetail(context, error)
@@ -68,10 +76,17 @@ export const searchKnowledgeTool = buildAgentTool({
       ) }
     }
 
-    const formatted = results.map((r, i) => text(
-      `### 结果 ${i + 1} (相似度: ${r.score.toFixed(2)})\n来源: ${r.fileName}\n\n${r.text}`,
-      `### Result ${i + 1} (similarity: ${r.score.toFixed(2)})\nSource: ${r.fileName}\n\n${r.text}`,
-    )).join('\n\n---\n\n')
+    const formatted = results.map((r, i) => {
+      const provenanceTag = r.finalizedChapter !== undefined
+        ? text(`【本书已定稿正史 · 第${r.finalizedChapter}章】`, `[Finalized Story Canon · Chapter ${r.finalizedChapter}]`)
+        : r.corpusKind === 'reference'
+          ? text('【作者导入参考作品（非本书已发生正史）】', '[Imported Reference Work (not established canon)]')
+          : text('【作者导入资料（非已定稿正史）】', '[Author Imported Material (not finalized canon)]')
+      return text(
+        `### 结果 ${i + 1} ${provenanceTag} (相似度: ${r.score.toFixed(2)})\n来源: ${r.fileName}\n\n${r.text}`,
+        `### Result ${i + 1} ${provenanceTag} (similarity: ${r.score.toFixed(2)})\nSource: ${r.fileName}\n\n${r.text}`,
+      )
+    }).join('\n\n---\n\n')
 
     assertAgentProjectCurrent(context)
     return { success: true, content: text(`找到 ${results.length} 条相关结果：\n\n${formatted}`, `Found ${results.length} relevant results:\n\n${formatted}`) }

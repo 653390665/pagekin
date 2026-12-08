@@ -62,6 +62,14 @@ export function useArchitectureConfirmForm({
   const [preferenceLoading, setPreferenceLoading] = useState(true)
   const [isConfirming, setIsConfirming] = useState(false)
   const [guardError, setGuardError] = useState<string | null>(null)
+  const [prevOpen, setPrevOpen] = useState(isOpen)
+  if (isOpen !== prevOpen) {
+    setPrevOpen(isOpen)
+    if (isOpen) {
+      setPreferenceLoading(true)
+      setGuardError(null)
+    }
+  }
 
   useEffect(() => {
     if (!isOpen) return
@@ -71,7 +79,7 @@ export function useArchitectureConfirmForm({
     }).catch(error => {
       if (!disposed) setGuardError(displayedErrorMessage(currentInterfaceLocale(), error))
     }).finally(() => { if (!disposed) setPreferenceLoading(false) })
-    return () => { disposed = true; setPreferenceLoading(true) }
+    return () => { disposed = true }
   }, [isOpen])
 
   // 每次弹窗打开时重置选中状态；续批入口只勾情节大纲并预填起止章：同批再生成别的节会改变大纲的源事实，续批会被后台拒绝。
@@ -107,10 +115,11 @@ export function useArchitectureConfirmForm({
   const noneSelected = selectedSteps.length === 0
   const config = currentProject?.novelConfig
   const totalChapters = Number(config?.totalChapters) > 0 ? Number(config?.totalChapters) : 0
+  const isBatchSynopsisMode = Boolean(initialSynopsisRange) || plotOutlineLastChapter(synopsisSource.synopsis) !== null
   const from = Number(synopsisFrom)
   const to = Number(synopsisTo)
 
-  const rangeFilled = Boolean(checked.synopsis && synopsisFrom.trim() && synopsisTo.trim()
+  const rangeFilled = Boolean(isBatchSynopsisMode && checked.synopsis && synopsisFrom.trim() && synopsisTo.trim()
     && Number.isSafeInteger(from) && Number.isSafeInteger(to) && from >= 1 && to >= from)
   // 超过单批上限或全书章数的范围，主进程开跑前就会拒绝，对话框里直接判无效。
   const outOfBounds = rangeFilled && (to - from + 1 > PLANNING_ACTION_CHAPTER_LIMIT || (totalChapters > 0 && to > totalChapters))
@@ -120,7 +129,7 @@ export function useArchitectureConfirmForm({
   )
 
   /** 这一批交给主进程会怎样；范围本身不完整或越界时为 null，由提交时的范围校验报错。 */
-  const synopsisEffect: PlotOutlineRangeEffect | null = rangeFilled && !outOfBounds
+  const synopsisEffect: PlotOutlineRangeEffect | null = isBatchSynopsisMode && rangeFilled && !outOfBounds
     ? plotOutlineRangeEffect(synopsisSource, { from, to })
     : null
 
@@ -140,10 +149,16 @@ export function useArchitectureConfirmForm({
       `The outline reaches chapter ${lastChapter}, so it cannot skip to chapter ${from}. Continue from chapter ${lastChapter + 1}, or rewrite from a chapter between 1 and ${lastChapter}.`)
     return text('这个范围会切开已有的章节条目，或已有大纲末尾的分批说明与正文对不上，后台会拒绝。请换一个起止章。', 'This range splits an existing chapter entry, or the batch note at the end of the outline does not match its text, so it would be rejected. Choose other chapters.')
   }
-  const synopsisRangeIssue = synopsisRangeIssueText()
+  const synopsisRangeIssue = isBatchSynopsisMode ? synopsisRangeIssueText() : null
 
   /** 选定范围的说明：覆盖哪几章、哪几章原样保留；续写接在哪一章之后。 */
   const synopsisEffectNote = (): string | null => {
+    if (!isBatchSynopsisMode) {
+      return text(
+        `按全书 ${totalChapters} 章生成宏观分卷 / 幕次大纲（逐章细纲将在「章节蓝图」阶段规划）。`,
+        `Generates a macro volume / act outline across all ${totalChapters} ${totalChapters === 1 ? 'chapter' : 'chapters'} (per-chapter breakdowns happen in Blueprints).`,
+      )
+    }
     if (!synopsisEffect) return null
     if (synopsisEffect.kind === 'continue' && synopsisEffect.after === 0) return text(`接在序章之后写第 ${from}–${to} 章，序章不动。`, `Chapters ${from}–${to} follow the prologue; the prologue stays as it is.`)
     if (synopsisEffect.kind === 'continue') return text(`接在第 ${synopsisEffect.after} 章之后写第 ${from}–${to} 章，已有章节不动。`, `Chapters ${from}–${to} follow chapter ${synopsisEffect.after}; existing chapters stay as they are.`)
@@ -189,7 +204,7 @@ export function useArchitectureConfirmForm({
   }
 
   const resolveSynopsisRange = (): { ok: true; range?: { from: number; to: number } } | { ok: false; message?: string } => {
-    if (!checked.synopsis) return { ok: true }
+    if (!checked.synopsis || !isBatchSynopsisMode) return { ok: true }
     if (synopsisRangeIssue) return { ok: false, message: synopsisRangeIssue }
     const range = { from, to }
     try { assertPlanningActionRange(range) } catch { return { ok: false } }
@@ -200,8 +215,8 @@ export function useArchitectureConfirmForm({
     if (noneSelected) return
     setIsConfirming(true)
     try {
-      // 前置校验 1：小说配置是否填写
-      const configGuard = guardArchitectureGeneration()
+      // 前置校验 1：小说配置是否填写（单跑「故事前提」时允许空大纲起手）
+      const configGuard = guardArchitectureGeneration(undefined, undefined, undefined, { selectedSteps })
       if (!configGuard.ok) {
         setGuardError(displayedErrorMessage(currentInterfaceLocale(), configGuard.message, text('配置校验失败', 'Configuration validation failed.')))
         return
@@ -214,18 +229,18 @@ export function useArchitectureConfirmForm({
         return
       }
 
-      // 前置校验 2：如果勾选了角色名单（意味着将重新生成角色卡），则必须确保蓝图为空
+      // 前置校验 2：如果勾选了角色名单，检查项目会话（支持在已有蓝图基础上增量补充）
       if (selectedSteps.includes('characters') && archStatus.characters) {
         const charGuard = await guardCharacterRegeneration()
         if (!charGuard.ok) {
-          setGuardError(displayedErrorMessage(currentInterfaceLocale(), charGuard.message, text('角色卡不可重新生成', 'Character cards cannot be regenerated.')))
+          setGuardError(displayedErrorMessage(currentInterfaceLocale(), charGuard.message, text('无法增量生成角色卡', 'Cannot generate character cards.')))
           return
         }
       }
 
       setGuardError(null)
       let target: number | undefined
-      if (checked.synopsis) {
+      if (checked.synopsis && isBatchSynopsisMode) {
         try { target = parsePlanningTargetUnits(Number(targetUnits)) } catch {
           setGuardError(text(`每章大纲目标须为 1–${PLANNING_TARGET_UNITS_LIMIT} 的整数。`, `The outline target must be an integer from 1 to ${PLANNING_TARGET_UNITS_LIMIT}.`))
           return
@@ -283,6 +298,7 @@ export function useArchitectureConfirmForm({
     isConfirming,
     guardError,
     totalChapters,
+    isBatchSynopsisMode,
     handleConfirm,
     handleOpenChange,
   }

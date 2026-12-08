@@ -1,4 +1,5 @@
 import type { EditorTab } from './editor-store'
+import { projectPathKey, sameProjectPathKey } from '../shared/project-session-context'
 
 const LEDGER_TYPE_BY_KEY: Record<string, EditorTab['type']> = {
   'character-editor-drafts': 'character',
@@ -18,9 +19,10 @@ export function countUnsavedEditorItems(
   const dirtyItems = new Set<string>()
   for (const tab of tabs) {
     if (!tab.dirty) continue
+    const normalizedKey = projectPathKey(tab.projectKey) ?? tab.projectKey
     dirtyItems.add(
-      tab.projectKey && BACKGROUND_LEDGER_TYPES.has(tab.type)
-        ? `${tab.type}:${tab.projectKey}`
+      normalizedKey && BACKGROUND_LEDGER_TYPES.has(tab.type)
+        ? `${tab.type}:${normalizedKey}`
         : `tab:${tab.id}`,
     )
   }
@@ -33,7 +35,7 @@ export function countUnsavedEditorItems(
       if (!Array.isArray(parsed.projects)) continue
       for (const project of parsed.projects) {
         if (typeof project.projectKey === 'string') {
-          dirtyItems.add(`${type}:${project.projectKey}`)
+          dirtyItems.add(`${type}:${projectPathKey(project.projectKey) ?? project.projectKey}`)
         }
       }
     } catch {
@@ -50,12 +52,13 @@ export function countUnsavedEditorItemsForProject(
   draftLedgers: Readonly<Record<string, string>>,
   projectKey: string,
 ): number {
+  const normalizedProjectKey = projectPathKey(projectKey) ?? projectKey
   const dirtyItems = new Set<string>()
   for (const tab of tabs) {
-    if (!tab.dirty || tab.projectKey !== projectKey) continue
+    if (!tab.dirty || !sameProjectPathKey(tab.projectKey, projectKey)) continue
     dirtyItems.add(
       BACKGROUND_LEDGER_TYPES.has(tab.type)
-        ? `${tab.type}:${projectKey}`
+        ? `${tab.type}:${normalizedProjectKey}`
         : `tab:${tab.id}`,
     )
   }
@@ -67,9 +70,9 @@ export function countUnsavedEditorItemsForProject(
       const parsed = JSON.parse(content) as { projects?: Array<{ projectKey?: unknown }> }
       if (
         Array.isArray(parsed.projects)
-        && parsed.projects.some(project => project.projectKey === projectKey)
+        && parsed.projects.some(project => typeof project.projectKey === 'string' && sameProjectPathKey(project.projectKey, projectKey))
       ) {
-        dirtyItems.add(`${type}:${projectKey}`)
+        dirtyItems.add(`${type}:${normalizedProjectKey}`)
       }
     } catch {
       // clearProjectTabs preserves malformed ledgers, so closing this project

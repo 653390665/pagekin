@@ -1,4 +1,5 @@
 import type { ChapterBlueprint } from '../../services/workflows/directory-workflow'
+import { sameProjectPathKey } from '../../shared/project-session-context'
 
 export const CHAPTER_CARD_TAB_ID = 'chapter-card-editor'
 
@@ -93,7 +94,7 @@ export function getChapterCardProjectDraft(
   ledger: ChapterCardDraftLedger,
   projectKey: string,
 ): ChapterCardProjectDraft | undefined {
-  return ledger.projects.find(project => project.projectKey === projectKey)
+  return ledger.projects.find(project => sameProjectPathKey(project.projectKey, projectKey))
 }
 
 /**
@@ -169,7 +170,7 @@ export function updateChapterCardProjectDraft(
   blueprints: ChapterBlueprint[],
   dirtyChapterNumbers: ReadonlySet<number>,
 ): ChapterCardDraftLedger {
-  const otherProjects = ledger.projects.filter(project => project.projectKey !== projectKey)
+  const otherProjects = ledger.projects.filter(project => !sameProjectPathKey(project.projectKey, projectKey))
   if (dirtyChapterNumbers.size === 0) {
     return { version: 1, projects: otherProjects }
   }
@@ -192,7 +193,7 @@ export function discardChapterCardProjectDraft(
 ): ChapterCardDraftLedger {
   return {
     version: 1,
-    projects: ledger.projects.filter(project => project.projectKey !== projectKey),
+    projects: ledger.projects.map(project => project).filter(project => !sameProjectPathKey(project.projectKey, projectKey)),
   }
 }
 

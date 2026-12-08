@@ -6,7 +6,7 @@
  * - 助手消息：左侧 Markdown 风格渲染
  * - Tool 调用：ToolCallBlock / ConfirmCard / ArtifactCard
  */
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import type { AgentMessage as AgentMessageType } from '../../../stores/agent-store'
 import { useLocaleStore } from '../../../stores/locale-store'
@@ -20,7 +20,7 @@ interface Props {
   message: AgentMessageType
 }
 
-export default function AgentMessage({ message }: Props) {
+const AgentMessage = memo(function AgentMessage({ message }: Props) {
   const { role, content, streaming, toolCalls, artifacts } = message
   const text = useLocaleStore(state => state.text)
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
@@ -110,4 +110,6 @@ export default function AgentMessage({ message }: Props) {
       {copyButton}
     </div>
   )
-}
+})
+
+export default AgentMessage

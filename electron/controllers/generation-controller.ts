@@ -212,7 +212,17 @@ export function registerGenerationController(options: {
     const session = ownerSessions.get(owner)!
     const kb = await knowledgeBaseLoader.load()
     const knowledge = await kb.captureWritingKnowledgeSnapshot(request.query, session.projectPath, getEmbeddingConfig(), [...laterFinalizedDocuments(request.chapterNumber)], getRerankConfig())
-    return guardKnowledge(owner, knowledge, () => owner.prepareDraftContext(request, knowledge, baseline))
+    const prepared = await guardKnowledge(owner, knowledge, () => owner.prepareDraftContext(request, knowledge, baseline))
+    const finalizedChapters = FinalizationRepository.knowledgeDocumentChapters()
+    const finalizedDocumentChapters = Object.fromEntries(
+      knowledge.items.flatMap(item => {
+        const chapterNumber = finalizedChapters.get(item.documentId)
+        return chapterNumber === undefined ? [] : [[item.documentId, chapterNumber] as const]
+      }),
+    )
+    return Object.keys(finalizedDocumentChapters).length > 0
+      ? { ...prepared, finalizedDocumentChapters }
+      : prepared
   })
   register('generation:begin', 1, (owner, request) => {
     if (request.operation === 'chapter-draft' && !request.preparationId) throw new Error('GENERATION_DRAFT_PREPARATION_REQUIRED')

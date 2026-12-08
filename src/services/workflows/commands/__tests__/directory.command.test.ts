@@ -561,8 +561,9 @@ describe('GenerateDirectoryCommand', () => {
 
       const system = task.messages.find(message => message.role === 'system')?.content ?? ''
       const user = task.messages.find(message => message.role === 'user')?.content ?? ''
-      expect(user).toContain('[Supplemental writing skill: Blueprint craft]')
-      expect(user).toContain('Preserve causal structure across chapters.')
+      expect(user).not.toContain('【补充写作 Skill')
+      expect(user).not.toContain('[Supplemental writing skill:')
+      expect(user).not.toContain('Preserve causal structure across chapters.')
       expect(task.purpose).toBe('chapter-blueprint-directory:structured-syntax-repair')
       expect(system).toContain('You repair JSON syntax')
       expect(system).not.toContain('你是结构化 JSON 语法修复器')
@@ -1748,5 +1749,131 @@ describe('GenerateDirectoryCommand：作者点了取消，批次随后失败（�
 
     expect(finished).toMatchObject({ status: 'cancelled' })
     expect(commits).toEqual([])
+  })
+})
+
+describe('GenerateDirectoryCommand：分卷约束注入与 volumeId 标记', () => {
+  it('injects persisted macro volume guidance and stamps matching volumeId onto committed blueprints', async () => {
+    const capturedPrompts: string[] = []
+    const invoke = stubIpcInvoke(successfulCommitHandler({
+      other: channel => {
+        if (channel === 'db:volume-list') {
+          return [
+            {
+              id: 'vol-1',
+              volumeNumber: 1,
+              title: '灰港迷雾',
+              summary: '主角调查沉船密信并卷入港口暗战',
+              arcGoal: '揭开父亲失踪线索',
+              startChapter: 1,
+              endChapter: 3,
+              status: 'planned',
+            },
+          ]
+        }
+        if (channel === 'character-proposal:stage') {
+          return { status: 'empty', revision: 0, entries: [] }
+        }
+        return undefined
+      },
+    }))
+    const session = generationSession(async task => {
+      const userPrompt = task.messages.find(message => message.role === 'user')?.content ?? ''
+      capturedPrompts.push(userPrompt)
+      return {
+        status: 'completed',
+        content: blueprintJson([1, 2, 3]),
+        finishReason: 'stop',
+        receipt: generationReceipt(1, 'stop'),
+      }
+    })
+    const command = new GenerateDirectoryCommand(
+      { mode: 'full', count: 3 },
+      { ...projectSnapshot, novelConfig: { ...projectSnapshot.novelConfig, totalChapters: 3 } },
+      { createRuntime: vi.fn(async () => testRuntime(session)) },
+    )
+
+    const context: WorkflowContext = {
+      ...workflowContext(),
+      data: {
+        ...workflowContext().data,
+        volumes: [
+          {
+            id: 'vol-1',
+            title: '灰港迷雾',
+            summary: '主角调查沉船密信并卷入港口暗战',
+            goal: '揭开父亲失踪线索',
+            startChapter: 1,
+            endChapter: 3,
+            sortOrder: 1,
+          },
+        ],
+      },
+    }
+
+    await command.execute({ step: {}, context, callbacks: stepCallbacks() })
+
+    expect(capturedPrompts[0]).toContain('灰港迷雾')
+    expect(capturedPrompts[0]).toContain('揭开父亲失踪线索')
+    const commitCall = invoke.mock.calls.find(([channel]) => channel === 'db:blueprint-commit-range')
+    expect(commitCall).toBeDefined()
+    const committedRequest = commitCall?.[1] as { blueprints: Array<{ chapterNumber: number; volumeId?: string | null; sortOrder?: number }> }
+    expect(committedRequest.blueprints.map(bp => ({
+      chapterNumber: bp.chapterNumber,
+      volumeId: bp.volumeId,
+    }))).toEqual([
+      { chapterNumber: 1, volumeId: 'vol-1' },
+      { chapterNumber: 2, volumeId: 'vol-1' },
+      { chapterNumber: 3, volumeId: 'vol-1' },
+    ])
+  })
+
+  it('auto-routes mode-main (ch <= 10) vs mode-minor (ch >= 11) when paired mode skills are frozen', async () => {
+    stubIpcInvoke(successfulCommitHandler())
+    const seenPrompts: string[] = []
+    let attempt = 0
+    const session = generationSession(async (task) => {
+      attempt += 1
+      seenPrompts.push(task.messages.map(m => m.content).join('\n'))
+      const chapters = attempt === 1 ? [8, 9, 10] : [11, 12]
+      return {
+        status: 'completed',
+        content: blueprintJson(chapters),
+        finishReason: 'stop',
+        receipt: generationReceipt(attempt, 'stop'),
+      }
+    })
+    const command = new GenerateDirectoryCommand(
+      { mode: 'append', startChapter: 8, count: 5 },
+      { ...projectSnapshot, novelConfig: { ...projectSnapshot.novelConfig, totalChapters: 20 } },
+      { createRuntime: vi.fn(async () => testRuntime(session)) },
+    )
+    const frozenMode = (name: string, content: string) => Object.freeze({
+      skillId: `user:${name}`,
+      name,
+      stage: 'planning' as const,
+      kind: 'guidance' as const,
+      source: 'user' as const,
+      writingLanguage: 'zh-CN' as const,
+      appliesTo: ['chapter-blueprint-directory'],
+      content,
+      utf8Bytes: new TextEncoder().encode(content).byteLength,
+    })
+    const context: WorkflowContext = {
+      ...workflowContext(),
+      writingSkills: Object.freeze({
+        'chapter-blueprint-directory': { guidance: frozenMode('beats-mode-main', '前十章黄金开书细纲指令。') },
+        'chapter-blueprint-directory:mode-main': { guidance: frozenMode('beats-mode-main', '前十章黄金开书细纲指令。') },
+        'chapter-blueprint-directory:mode-minor': { guidance: frozenMode('beats-mode-minor', '十一章后长线循环细纲指令。') },
+      }),
+    }
+
+    const result = await command.execute({ step: {}, context, callbacks: stepCallbacks() })
+    expect(result.map(item => item.chapterNumber)).toEqual([8, 9, 10, 11, 12])
+    expect(seenPrompts).toHaveLength(2)
+    expect(seenPrompts[0]).toContain('前十章黄金开书细纲指令')
+    expect(seenPrompts[0]).not.toContain('十一章后长线循环细纲指令')
+    expect(seenPrompts[1]).toContain('十一章后长线循环细纲指令')
+    expect(seenPrompts[1]).not.toContain('前十章黄金开书细纲指令')
   })
 })

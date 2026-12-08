@@ -17,6 +17,8 @@ export interface GenerationMessage {
 /** A semantic generation contract. Physical provider parameters are deliberately absent. */
 export interface GenerationTask {
   purpose: string
+  /** Optional skill-routing purpose override (e.g. chapter <= 10 mode-main vs >= 11 mode-minor); stripped before transport. */
+  writingSkillPurpose?: string
   /** Semantic extent only; main owns capability checks and physical reservation. */
   budgetDemand?: import('./task-budget-planner').TaskBudgetDemand
   /** Explicit product semantics; omitted stages derive only from output shape. */

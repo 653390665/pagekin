@@ -287,6 +287,24 @@ function clearedConfigFields(projectPath: string, nextConfig: NovelConfig): stri
   })
 }
 
+interface ConfigLedgerMetadata {
+  projectName?: { base: string; draft: string }
+}
+
+function readConfigLedgerMeta(metadata: unknown): ConfigLedgerMetadata {
+  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return {}
+  const raw = (metadata as { projectName?: unknown }).projectName
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+  const { base, draft } = raw as { base?: unknown; draft?: unknown }
+  if (typeof base !== 'string' || typeof draft !== 'string') return {}
+  return { projectName: { base, draft } }
+}
+
+function hasDirtyConfigMetadata(metadata: unknown): boolean {
+  const nameMeta = readConfigLedgerMeta(metadata).projectName
+  return Boolean(nameMeta && nameMeta.base !== nameMeta.draft)
+}
+
 /**
  * 从 currentProject 中提取纯净的 ProjectData 字段，
  * 防止 Zustand 状态中混入非序列化属性导致 Electron IPC structured clone 挂起。
@@ -457,6 +475,8 @@ interface ProjectState {
   recentProjects: ProjectChannels['project:recent-list']['return']
   /** 这次启动已经读到过一次最近项目；读到之前空列表不代表书架是空的。 */
   recentProjectsLoaded: boolean
+  /** 正在读取最近项目列表（防止初始化与书房兜底并发重复请求）。 */
+  recentProjectsLoading: boolean
   /** 是否正在加载 */
   loading: boolean
   legacyImportNotice: string
@@ -484,6 +504,8 @@ interface ProjectState {
    */
   /** keep：'none' 全按库里的值；'unsaved-edits' 作者改过还没保存的字段保留作者的值；'current' 这些字段都保留界面上的值，只把它们记为已保存基准。 */
   publishSavedNovelConfig: (saved: Partial<NovelConfig>, expectedProjectSession: ProjectSessionContext, keep: 'none' | 'unsaved-edits' | 'current') => void
+  /** 提交已落盘的作品名（书名），同步修正脏状态账本中的 baseName。 */
+  publishSavedProjectName: (name: string, expectedProjectSession: ProjectSessionContext, keep?: 'none' | 'unsaved-edits') => void
   /** Main validates frozen sources and writes before publishing generated fields to the UI. */
   commitGeneratedNovelConfig: (config: Partial<NovelConfig>, expectedConfig: NovelConfig, expectedProjectSession: ProjectSessionContext,
     generationRunHandle: import('../services/generation/generation-runtime').MainGenerationRunHandle,
@@ -512,6 +534,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => ({
   currentProject: null,
   recentProjects: [],
   recentProjectsLoaded: false,
+  recentProjectsLoading: false,
   loading: false,
   legacyImportNotice: '',
   legacyImportBusy: false,
@@ -783,6 +806,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => ({
           }
           useEditorStore.getState().clearProjectTabs(rendererProjectPath)
         }
+        useEditorStore.getState().pruneCleanForeignTabs(result.project!.path)
         set((state) => ({
           currentProject: { ...result.project!, novelConfig: preparedTransition?.decision === 'discard'
             && rendererProjectPath && sameProjectPathKey(rendererProjectPath, result.project!.path)
@@ -797,7 +821,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => ({
         try {
           await get().loadRecentProjects()
         } catch (recentError) {
-          set({ recentProjects: [] })
+          console.warn('[Project] 刷新最近项目列表失败，保留既有书架缓存:', recentError)
           partialLoadWarnings.push(String(recentError))
         }
         // 此后渲染进程已经提交返回项目；过期状态只影响派生视图，可以安全退出。
@@ -949,9 +973,16 @@ export const useProjectStore = create<ProjectState>()((set, get) => ({
       console.warn('[project-store.saveProject] 项目会话已变化，拒绝保存')
       return false
     }
+    const trimmedName = project.name.trim()
+    if (!trimmedName) {
+      if (typeof document !== 'undefined') {
+        pushToast({ tone: 'danger', duration: 4000, message: projectText('书名不能为空，请输入作品名称', 'Book title cannot be empty.') })
+      }
+      return false
+    }
     try {
       // 提取纯净数据，防止 structured clone 序列化异常属性
-      const plainData = toPlainProjectData(project)
+      const plainData = { ...toPlainProjectData(project), name: trimmedName }
       console.log('[project-store.saveProject] 准备调用 IPC，数据大小:', JSON.stringify(plainData).length)
       const result = await withTimeout(
         ipc.invokeWithProjectSession(
@@ -967,17 +998,26 @@ export const useProjectStore = create<ProjectState>()((set, get) => ({
       )
       console.log('[project-store.saveProject] IPC 调用完成，结果:', result)
       if (!result.success) return false
-      if (!sameProjectSessionContext(
+      const latestProject = get().currentProject
+      if (!latestProject || !sameProjectSessionContext(
         projectSession,
-        projectSessionContextFromProject(get().currentProject),
+        projectSessionContextFromProject(latestProject),
       )) return false
+      const latestName = latestProject.name === project.name ? trimmedName : latestProject.name
+      if (latestName !== latestProject.name) {
+        set({ currentProject: { ...latestProject, name: latestName } })
+      }
       const ledger = readConfigDraftLedger()
-      const currentValue = get().currentProject?.novelConfig
+      const currentValue = latestProject.novelConfig
+      const nextMetadata = latestName === trimmedName
+        ? undefined
+        : { projectName: { base: trimmedName, draft: latestName } }
       persistConfigDraftLedger(settleProjectEditorSave(
         ledger,
         project.path,
         plainData.novelConfig,
         currentValue ?? plainData.novelConfig,
+        { metadata: nextMetadata, keepWhen: hasDirtyConfigMetadata },
       ))
       return true
     } catch (err) {
@@ -1012,7 +1052,13 @@ export const useProjectStore = create<ProjectState>()((set, get) => ({
       }
     }
     set({ currentProject: { ...current, novelConfig: next, ...(aiSources ? { aiSources } : {}) } })
-    persistConfigDraftLedger(settleProjectEditorSave(ledger, project.path, saved, next))
+    persistConfigDraftLedger(settleProjectEditorSave(
+      ledger,
+      project.path,
+      saved,
+      next,
+      { keepWhen: hasDirtyConfigMetadata },
+    ))
     // The formal effect succeeded. A concurrent author edit remains a dirty draft,
     // and callers must not run callbacks that replace it with an older full config.
     if (!unchanged) throw new Error('GENERATION_SAVED_WITH_NEWER_AUTHOR_DRAFT')
@@ -1030,7 +1076,40 @@ export const useProjectStore = create<ProjectState>()((set, get) => ({
       if (keep === 'none' || (keep === 'unsaved-edits' && !edited)) Object.assign(next, { [key]: saved[key] })
     }
     set({ currentProject: { ...project, novelConfig: next } })
-    persistConfigDraftLedger(settleProjectEditorSave(ledger, project.path, { ...base, ...saved }, next))
+    persistConfigDraftLedger(settleProjectEditorSave(
+      ledger,
+      project.path,
+      { ...base, ...saved },
+      next,
+      { keepWhen: hasDirtyConfigMetadata },
+    ))
+  },
+
+  publishSavedProjectName: (name, expectedProjectSession, keep = 'none') => {
+    const trimmed = name.trim()
+    if (!trimmed) return
+    const project = get().currentProject
+    if (!project || !sameProjectSessionContext(expectedProjectSession, projectSessionContextFromProject(project))) return
+    const ledger = readConfigDraftLedger()
+    const existing = getProjectEditorDraft(ledger, project.path)
+    const nameMeta = readConfigLedgerMeta(existing?.metadata).projectName
+    const nameEdited = Boolean(nameMeta && nameMeta.base !== nameMeta.draft)
+    const nextName = keep === 'unsaved-edits' && nameEdited ? nameMeta!.draft : trimmed
+    set({ currentProject: { ...project, name: nextName } })
+    if (!existing) return
+    const prevMetadata = existing.metadata && typeof existing.metadata === 'object' && !Array.isArray(existing.metadata)
+      ? existing.metadata as Record<string, unknown>
+      : {}
+    const nextMetadata = nextName === trimmed
+      ? undefined
+      : { ...prevMetadata, projectName: { base: trimmed, draft: nextName } }
+    persistConfigDraftLedger(settleProjectEditorSave(
+      ledger,
+      project.path,
+      existing.baseValue,
+      existing.draftValue,
+      { metadata: nextMetadata, keepWhen: hasDirtyConfigMetadata },
+    ))
   },
 
   updateNovelConfig: (config, expectedProjectSession) => {
@@ -1055,6 +1134,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => ({
       project.path,
       project.novelConfig,
       nextConfig,
+      { keepWhen: hasDirtyConfigMetadata },
     ))
   },
 
@@ -1068,10 +1148,21 @@ export const useProjectStore = create<ProjectState>()((set, get) => ({
         projectSessionContextFromProject(project),
       )
     ) return
-    const trimmed = name.trim()
-    if (!trimmed) return
-    // 只改内存；落库交给随后的 saveProject（project:save 会把 data.name 写进 project_core.project_name）。
-    set({ currentProject: { ...project, name: trimmed } })
+    const ledger = readConfigDraftLedger()
+    const existing = getProjectEditorDraft(ledger, project.path)
+    const baseName = readConfigLedgerMeta(existing?.metadata).projectName?.base ?? project.name
+    const nextMetadata = name === baseName
+      ? undefined
+      : { projectName: { base: baseName, draft: name } }
+    // 输入期保留原始字符，提交 saveProject 时统一 trim 并写入 project_core.project_name。
+    set({ currentProject: { ...project, name } })
+    persistConfigDraftLedger(recordProjectEditorEdit(
+      ledger,
+      project.path,
+      existing?.baseValue ?? project.novelConfig,
+      existing?.draftValue ?? project.novelConfig,
+      { metadata: nextMetadata, keepWhen: hasDirtyConfigMetadata },
+    ))
   },
 
   setAiSources: (aiSources, expectedProjectSession) => {
@@ -1091,13 +1182,18 @@ export const useProjectStore = create<ProjectState>()((set, get) => ({
     const ledger = readConfigDraftLedger()
     const projectDraft = getProjectEditorDraft(ledger, projectPath)
     if (!projectDraft) return
+    const nameMeta = readConfigLedgerMeta(projectDraft.metadata).projectName
     if (sameProjectSessionContext(
       expectedProjectSession,
       projectSessionContextFromProject(get().currentProject),
     )) {
       set((state) => ({
         currentProject: state.currentProject
-          ? { ...state.currentProject, novelConfig: projectDraft.baseValue }
+          ? {
+              ...state.currentProject,
+              ...(nameMeta ? { name: nameMeta.base } : {}),
+              novelConfig: projectDraft.baseValue,
+            }
           : null,
       }))
     }
@@ -1106,12 +1202,13 @@ export const useProjectStore = create<ProjectState>()((set, get) => ({
 
   loadRecentProjects: async () => {
     const requestId = recentProjectsReads.begin()
+    set({ recentProjectsLoading: true })
     let list: ProjectChannels['project:recent-list']['return']
     try {
       list = await ipc.invoke('project:recent-list')
     } catch (error) {
       // 读不到也算读过：书房据此显示空书房，而不是一直停在等待里。
-      if (recentProjectsReads.isLatest(requestId)) set({ recentProjectsLoaded: true })
+      if (recentProjectsReads.isLatest(requestId)) set({ recentProjectsLoaded: true, recentProjectsLoading: false })
       throw error
     }
     if (!recentProjectsReads.isLatest(requestId)) return
@@ -1122,7 +1219,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => ({
       seenProjectPaths.add(key)
       return true
     })
-    set({ recentProjects, recentProjectsLoaded: true })
+    set({ recentProjects, recentProjectsLoaded: true, recentProjectsLoading: false })
   },
 
   removeRecentProject: async (projectPath) => {

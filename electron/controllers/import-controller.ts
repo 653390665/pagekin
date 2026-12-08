@@ -18,6 +18,12 @@ import { importErrorLocale, importRunLocale } from './import-run-failure'
 import { readFailureCopy } from './external-file-read-failure'
 import { knownAppErrorMessage } from '../../src/i18n/app-errors'
 import {
+  DOCX_MAX_ARCHIVE_ENTRIES,
+  DOCX_MAX_ENTRY_BYTES,
+  DOCX_MAX_EXTRACTED_BYTES,
+  extractDocxText,
+} from '../services/docx-extraction-service'
+import {
   MAX_TEXT_BYTES,
   windowsSafeFileSystem,
   type WindowsSafeFileSystem,
@@ -58,17 +64,20 @@ import {
 
 // ===== 拆章正则池 =====
 
-/** 中文"第X章"格式（支持中文数字和阿拉伯数字，冒号可有可无） */
-const RE_CN_CHAPTER = /^第[一二三四五六七八九十百千零\d]+章[\s：:·—-]*(.*)/
+/** 中文"第X章/回"格式（支持中文数字和阿拉伯数字；必须整行结束或后接空白/冒号等分隔符，避免正文“第一章发生的事”或“第十回见到他”被误切） */
+const RE_CN_CHAPTER = /^第[〇零一二两三四五六七八九十百千万\d]+[章回](?:$|[\s：:·—-]+(.*))/
 
-/** 英文 "Chapter X" 格式 */
-const RE_EN_CHAPTER = /^Chapter\s+(\d+)[\s：:·—-]*(.*)/i
+/** 英文 "Chapter X / Prologue / Epilogue" 格式 */
+const RE_EN_CHAPTER = /^(?:Chapter\s+\d+|Prologue|Epilogue)(?:$|[\s：:·—-]+(.*))/i
 
-/** Markdown 标题格式："# 第X章" 或 "## Chapter X" */
-const RE_MD_HEADING = /^#{1,3}\s+(?:第[一二三四五六七八九十百千零\d]+章|Chapter\s+\d+)[\s：:·—-]*(.*)/i
+/** 独立序章 / 楔子 / 尾声 / 番外标题（需整行匹配或紧跟空格/分隔符，避免误切正文段落首句） */
+const RE_CN_SPECIAL = /^(?:序章|序言|楔子|尾声|终章|后记|番外)(?:$|[\s：:·—-]+(.*))/
+
+/** Markdown 标题格式："# 第X章"、"## Chapter X" 或 "# 序章" */
+const RE_MD_HEADING = /^#{1,3}\s+(?:第[〇零一二两三四五六七八九十百千万\d]+[章回话节]|Chapter\s+\d+|Prologue|Epilogue|序章|序言|楔子|尾声|终章|后记|番外)(?:$|[\s：:·—-]+(.*))/i
 
 /** 所有候选正则 */
-const CHAPTER_PATTERNS = [RE_CN_CHAPTER, RE_EN_CHAPTER, RE_MD_HEADING]
+const CHAPTER_PATTERNS = [RE_CN_CHAPTER, RE_EN_CHAPTER, RE_CN_SPECIAL, RE_MD_HEADING]
 
 const IMPORT_GRANT_TTL_MS = 5 * 60 * 1000
 
@@ -176,43 +185,57 @@ function importSelectionErrorMessage(
 
 /** 中文数字到阿拉伯数字的映射 */
 function chineseNumToArabic(str: string): number {
-  const map: Record<string, number> = {
-    '零': 0, '一': 1, '二': 2, '三': 3, '四': 4,
+  const digits: Record<string, number> = {
+    '零': 0, '〇': 0, '一': 1, '二': 2, '两': 2, '三': 3, '四': 4,
     '五': 5, '六': 6, '七': 7, '八': 8, '九': 9,
-    '十': 10, '百': 100, '千': 1000,
+  }
+  const units: Record<string, number> = {
+    '十': 10, '百': 100, '千': 1000, '万': 10000,
   }
 
   // 纯阿拉伯数字
-  const n = parseInt(str)
-  if (!isNaN(n)) return n
+  if (/^\d+$/u.test(str)) return parseInt(str, 10)
 
-  // 中文数字解析（支持"一百二十三"等简单组合）
-  let result = 0
-  let current = 0
-  for (const ch of str) {
-    const val = map[ch]
-    if (val === undefined) continue
-    if (val >= 10) {
-      if (current === 0) current = 1
-      current *= val
-      result += current
-      current = 0
-    } else {
-      current = val
+  // 纯数字逐位写法（如“一零一”、“二零八”）：没有十百千万单位时直接按位拼接
+  if (!/[十百千万]/u.test(str)) {
+    const mapped = [...str].map(ch => digits[ch]).filter((n): n is number => n !== undefined)
+    if (mapped.length > 0 && mapped.length === [...str].length) {
+      return Number(mapped.join(''))
     }
   }
-  return result + current
+
+  // 复合中文数字解析（支持“十一”“一百零一”“一万两千三百四十五”）
+  let total = 0
+  let section = 0
+  let current = 0
+  for (const ch of str) {
+    if (digits[ch] !== undefined) {
+      current = digits[ch]
+    } else if (units[ch] !== undefined) {
+      const unit = units[ch]
+      if (unit === 10000) {
+        total += (section + current) * unit
+        section = 0
+        current = 0
+      } else {
+        if (current === 0 && (unit === 10 || (section === 0 && total === 0))) current = 1
+        section += current * unit
+        current = 0
+      }
+    }
+  }
+  return total + section + current
 }
 
 /** 从章节标题行提取章节号 */
 function extractChapterNumber(line: string): number {
-  // 尝试从"第X章"格式提取
-  const cnMatch = line.match(/第([一二三四五六七八九十百千零\d]+)章/)
+  // 尝试从"第X章/回/话/节"格式提取
+  const cnMatch = line.match(/第([〇零一二两三四五六七八九十百千万\d]+)[章回话节]/u)
   if (cnMatch) return chineseNumToArabic(cnMatch[1])
 
   // 尝试从"Chapter X"格式提取
   const enMatch = line.match(/Chapter\s+(\d+)/i)
-  if (enMatch) return parseInt(enMatch[1])
+  if (enMatch) return parseInt(enMatch[1], 10)
 
   return 0
 }
@@ -255,6 +278,7 @@ function sha256(value: string): string {
 function sourceMediaType(displayName: string): string {
   const extension = path.extname(displayName).toLowerCase()
   if (extension === '.epub') return 'application/epub+zip'
+  if (extension === '.docx') return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
   return extension === '.md' ? 'text/markdown' : 'text/plain'
 }
 
@@ -264,20 +288,28 @@ function splitSingleFileContent(content: string, maxChapters: number): ParsedCha
   const chapters: ParsedChapter[] = []
   let currentChapter: { headerLine: string; lines: string[] } | null = null
   let autoNumber = 0
+  const usedNumbers = new Set<number>()
+
+  const nextAvailableAutoNumber = () => {
+    do {
+      autoNumber++
+    } while (usedNumbers.has(autoNumber))
+    return autoNumber
+  }
 
   const appendChapter = (chapter: ParsedChapter) => {
     if (chapters.length >= maxChapters) {
       throw new Error('IMPORT_CHAPTER_COUNT_EXCEEDED')
     }
+    usedNumbers.add(chapter.number)
     chapters.push(chapter)
   }
 
   for (const line of lines) {
     if (isChapterHeading(line)) {
-      // 保存上一个章节
       if (currentChapter) {
-        autoNumber++
-        const num = extractChapterNumber(currentChapter.headerLine) || autoNumber
+        const extracted = extractChapterNumber(currentChapter.headerLine)
+        const num = extracted > 0 ? extracted : nextAvailableAutoNumber()
         const text = currentChapter.lines.join('\n').trim()
         if (text.length > 0) {
           appendChapter({
@@ -288,22 +320,16 @@ function splitSingleFileContent(content: string, maxChapters: number): ParsedCha
           })
         }
       }
-      // 开始新章节
       currentChapter = { headerLine: line, lines: [] }
     } else if (currentChapter) {
       currentChapter.lines.push(line)
-    } else {
-      // 在第一个章节标题之前的内容 → 创建前言/序章
-      if (!currentChapter) {
-        currentChapter = { headerLine: line, lines: [] }
-      }
     }
+    // 首个章节标题之前的书名、作者、文案简介不伪造为“第 1 章”，以免与真正的第一章撞号。
   }
 
-  // 保存最后一个章节
   if (currentChapter) {
-    autoNumber++
-    const num = extractChapterNumber(currentChapter.headerLine) || autoNumber
+    const extracted = extractChapterNumber(currentChapter.headerLine)
+    const num = extracted > 0 ? extracted : nextAvailableAutoNumber()
     const text = currentChapter.lines.join('\n').trim()
     if (text.length > 0) {
       appendChapter({
@@ -381,7 +407,7 @@ export function registerImportController(
           ? text('选择作者原稿文件', 'Choose author manuscript files')
           : text('选择参考小说文件', 'Choose reference novel files'),
         filters: [
-          { name: text('小说文件', 'Novel files'), extensions: ['txt', 'md', 'text', 'epub'] },
+          { name: text('小说文件', 'Novel files'), extensions: ['txt', 'md', 'text', 'epub', 'docx'] },
           { name: text('所有文件', 'All files'), extensions: ['*'] },
         ],
         properties: ['openFile', 'multiSelections'],
@@ -509,7 +535,9 @@ export function registerImportController(
             operation: 'read',
           })
           const sourceFileName = source.displayName
-          const isEpub = path.extname(sourceFileName).toLowerCase() === '.epub'
+          const sourceExt = path.extname(sourceFileName).toLowerCase()
+          const isEpub = sourceExt === '.epub'
+          const isDocx = sourceExt === '.docx'
           let parsed: ParsedChapter[]
           let contentBytes: number
           let content = ''
@@ -522,23 +550,42 @@ export function registerImportController(
               maxExtractedBytes: Math.min(EPUB_MAX_EXTRACTED_BYTES, remainingBytes),
             })
             contentBytes = reserveSourceBytes(extracted.map(chapter => chapter.content).join(''))
-            parsed = extracted.flatMap((chapter, index) => {
-              if (hasChapterHeadings(chapter.content)) {
-                return splitSingleFileContent(
-                  chapter.content,
-                  limits.maxChapters - chapterCount,
-                )
+            const usedEpubNumbers = new Set<number>()
+            let nextFallbackNumber = 1
+            parsed = []
+            for (const chapter of extracted) {
+              const items: ParsedChapter[] = hasChapterHeadings(chapter.content)
+                ? splitSingleFileContent(chapter.content, limits.maxChapters - chapterCount)
+                : [{
+                    number: extractChapterNumber(chapter.title) || 0,
+                    title: chapter.title,
+                    content: chapter.content,
+                    wordCount: countDraftUnits(chapter.content),
+                  }]
+              for (const item of items) {
+                let assignedNumber = item.number
+                if (assignedNumber < 1 || usedEpubNumbers.has(assignedNumber)) {
+                  while (usedEpubNumbers.has(nextFallbackNumber)) nextFallbackNumber++
+                  assignedNumber = nextFallbackNumber
+                }
+                usedEpubNumbers.add(assignedNumber)
+                nextFallbackNumber = Math.max(nextFallbackNumber, assignedNumber + 1)
+                parsed.push({ ...item, number: assignedNumber })
               }
-              return [{
-                number: index + 1,
-                title: chapter.title,
-                content: chapter.content,
-                wordCount: countDraftUnits(chapter.content),
-              }]
-            })
+            }
           } else {
-            content = await fileSystem.readText(capability, remainingBytes)
-            assertFrozenProject()
+            if (isDocx) {
+              const archive = await fileSystem.readBytes(capability, remainingBytes)
+              assertFrozenProject()
+              content = await extractDocxText(archive, {
+                maxEntries: DOCX_MAX_ARCHIVE_ENTRIES,
+                maxEntryBytes: Math.min(DOCX_MAX_ENTRY_BYTES, remainingBytes),
+                maxExtractedBytes: Math.min(DOCX_MAX_EXTRACTED_BYTES, remainingBytes),
+              })
+            } else {
+              content = await fileSystem.readText(capability, remainingBytes)
+              assertFrozenProject()
+            }
             contentBytes = reserveSourceBytes(content)
             content = content.trim()
             if (!content) {
