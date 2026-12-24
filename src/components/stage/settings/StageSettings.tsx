@@ -138,6 +138,7 @@ export default function StageSettings({ library }: { library: boolean }) {
   }, [])
 
   useEffect(() => {
+    if (useLayoutStore.getState().settingsFocusTarget) return
     bodyRef.current?.scrollTo({ top: 0 })
   }, [page])
 

@@ -45,6 +45,7 @@ import PostProcessSteps from './PostProcessSteps'
 import { ReplacementImpactPreview } from './ReplacementImpactNotices'
 import ReviewSheet from './ReviewSheet'
 import ChapterSkillRecipePopover from './ChapterSkillRecipePopover'
+import ChapterSlopPopover from './ChapterSlopPopover'
 import { useReplacementImpactPreview } from './use-replacement-impacts'
 import { pluralEn } from '../../../shared/plural-en'
 
@@ -309,6 +310,12 @@ export default function ChapterActions({ sheetSlot, tab, stage, chapterNumber, t
   ]
   const more = (
     <>
+      <ChapterSlopPopover
+        content={tab.content ?? ''}
+        getLatestContent={() => draft.currentBodyRef.current || useEditorStore.getState().tabs.find(candidate => candidate.id === tab.id)?.content || tab.content || ''}
+        onRefineWithGuidance={editable ? (prompt) => { setRefinePrompt(prompt); setAsk('refine') } : undefined}
+        refineDisabled={reviseLocked}
+      />
       <ChapterSkillRecipePopover variant="written" />
       <Menu label={text('更多操作', 'More actions')} icon={<MoreHorizontal size={16} aria-hidden />} groups={moreGroups} />
     </>

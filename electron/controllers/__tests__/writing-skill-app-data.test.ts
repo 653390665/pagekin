@@ -556,4 +556,83 @@ Keep concrete action.`)))
     expect(masterVisibleFields(skill?.writingSkill)).toEqual(master)
     expect(skill?.content).toBe(master.content)
   })
+
+  it('lists and selectively syncs outdated bundled skills through IPC while rejecting invalid skill ids', async () => {
+    const skillsRoot = path.join(velaHome, 'skills')
+    const castDir = path.join(skillsRoot, 'asset-xfj-setting-cast-mode-main')
+    const pokemonDir = path.join(skillsRoot, 'asset-ms-setting-state')
+    fs.mkdirSync(castDir, { recursive: true })
+    fs.mkdirSync(pokemonDir, { recursive: true })
+    fs.writeFileSync(
+      path.join(castDir, 'SKILL.md'),
+      '---\nname: asset-xfj-setting-cast-mode-main\ndisplay_name: Old Cast\ndescription: cast\nlanguage: zh-CN\nstage: planning\napplies_to: [generate-field-protagonist-profile]\n---\nOld cast.',
+      'utf8',
+    )
+    fs.writeFileSync(
+      path.join(pokemonDir, 'SKILL.md'),
+      '---\nname: asset-ms-setting-state\ndisplay_name: Old Pokemon\ndescription: pkm\nlanguage: zh-CN\nstage: planning\napplies_to: [generate-field-supporting-characters]\n---\nOld pkm.',
+      'utf8',
+    )
+
+    const initial = await handler('skills:list-outdated-bundled')({}) as Array<{ skillId: string }>
+    expect(initial.map(item => item.skillId)).toEqual([
+      'asset-ms-setting-state',
+      'asset-xfj-setting-cast-mode-main',
+    ])
+
+    await expect(handler('skills:sync-outdated-bundled')({}, ['../escape'])).resolves.toMatchObject({
+      success: false,
+    })
+
+    const syncedCast = await handler('skills:sync-outdated-bundled')({}, ['asset-xfj-setting-cast-mode-main']) as {
+      success: boolean
+      updatedCount: number
+      updatedIds: string[]
+    }
+    expect(syncedCast).toEqual({
+      success: true,
+      updatedCount: 1,
+      updatedIds: ['asset-xfj-setting-cast-mode-main'],
+    })
+
+    const remaining = await handler('skills:list-outdated-bundled')({}) as Array<{ skillId: string }>
+    expect(remaining.map(item => item.skillId)).toEqual(['asset-ms-setting-state'])
+
+    const syncedAll = await handler('skills:sync-outdated-bundled')({}) as {
+      success: boolean
+      updatedCount: number
+      updatedIds: string[]
+    }
+    expect(syncedAll).toEqual({
+      success: true,
+      updatedCount: 1,
+      updatedIds: ['asset-ms-setting-state'],
+    })
+    await expect(handler('skills:list-outdated-bundled')({})).resolves.toEqual([])
+  })
+
+  it('backs up overwritten SKILL.md files to skills-backups and retains at most 3 backups per skill', async () => {
+    const skillsRoot = path.join(velaHome, 'skills')
+    const castDir = path.join(skillsRoot, 'asset-xfj-setting-cast-mode-main')
+    fs.mkdirSync(castDir, { recursive: true })
+
+    for (let i = 1; i <= 4; i++) {
+      fs.writeFileSync(
+        path.join(castDir, 'SKILL.md'),
+        `---\nname: asset-xfj-setting-cast-mode-main\ndisplay_name: Custom v${i}\ndescription: cast\nlanguage: zh-CN\nstage: planning\napplies_to: [generate-field-protagonist-profile]\n---\nAuthor custom prompt v${i}.`,
+        'utf8',
+      )
+      await expect(handler('skills:sync-outdated-bundled')({}, ['asset-xfj-setting-cast-mode-main']))
+        .resolves.toMatchObject({ success: true, updatedCount: 1 })
+    }
+
+    const backupsDir = path.join(velaHome, 'skills-backups')
+    const backupFiles = fs.readdirSync(backupsDir)
+      .filter(name => name.startsWith('asset-xfj-setting-cast-mode-main.') && name.endsWith('.SKILL.md'))
+      .sort()
+    expect(backupFiles).toHaveLength(3)
+    const contents = backupFiles.map(name => fs.readFileSync(path.join(backupsDir, name), 'utf8'))
+    expect(contents.some(text => text.includes('Author custom prompt v4'))).toBe(true)
+    expect(contents.some(text => text.includes('Author custom prompt v1'))).toBe(false)
+  })
 })

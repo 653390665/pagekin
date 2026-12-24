@@ -34,6 +34,7 @@ import {
 import { promptLanguageText } from '../../prompt-language'
 import { publishAdoptedArchitecture } from '../import-suggestions'
 import { GenerationAttemptError, TerminalProviderFailureError } from '../../generation/generation-harness'
+import { networkFailureText, providerHttpFailureText } from '../../generation/prompt-budget-failure'
 import { createStructuredBatchExecutor, type StructuredBatchContract } from '../structured-batch-executor'
 import type { ChapterBlueprint } from '../directory-workflow'
 import { retryDirectoryCharacterSync } from '../directory-character-sync-recovery'
@@ -848,6 +849,10 @@ export class InferBlueprintsPerChapterCommand extends BaseWorkflowCommand<void> 
     if (!batch.ok) {
       if (batch.failure.terminal) throw batch.failure.terminal
       if (batch.failure.code === 'invalid_output') await this.discardRejectedImportOutput(callbacks)
+      const lastAttempt = batch.receipt.attempts.at(-1)
+      const providerMessage = providerHttpFailureText(lastAttempt, context.interfaceLocale)
+        ?? networkFailureText(lastAttempt, context.interfaceLocale)
+      if (providerMessage) throw new Error(providerMessage)
       const { errorCode } = batch.failure
       if (errorCode) callbacks.log(text(`蓝图推演停止原因：${errorCode}`, `Blueprint inference stop reason: ${errorCode}`))
       const reason = (errorCode && importGenerationStopMessage(context.interfaceLocale, errorCode, batch.failure.code === 'deadline', importRunPurpose(context)))

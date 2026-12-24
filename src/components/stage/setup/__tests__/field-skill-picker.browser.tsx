@@ -244,6 +244,7 @@ describe('设定页字段级 Skill 选择器', () => {
     })
     mount('generate-field-supporting-characters')
     await vi.waitFor(() => expect(container?.textContent).toContain('用「Mushang cast card」'))
+    expect(container?.querySelector('[data-skill-bound-pill]')?.textContent).toContain('用「Mushang cast card」')
   })
 
   it('offers the skill and writes the binding to this step', async () => {
@@ -575,5 +576,48 @@ describe('设定页字段级 Skill 选择器', () => {
     await act(async () => { await Promise.resolve() })
 
     expect(invoke.mock.calls.filter(([channel]) => channel === 'skills:list-presets').length).toBe(callsBeforeEdit)
+  })
+
+  it('ActiveSkillsStatusBar 展示旧版内置 Skill 提醒，点击跳转时带上 preset-packs 聚焦锚点', async () => {
+    useLayoutStore.setState({ settingsOpen: false, settingsSection: 'llm', settingsFocusTarget: null })
+    invoke.mockImplementation(async (channel: string) => {
+      if (channel === 'skills:list-user') return []
+      if (channel === 'fs:list-dir') return []
+      if (channel === 'fs:check-exists') return false
+      if (channel === 'skills:list-presets') return []
+      if (channel === 'skills:list-outdated-bundled') {
+        return [
+          {
+            skillId: 'asset-xfj-setting-cast-mode-main',
+            displayName: '主角详档',
+            installedAppliesTo: ['generate-field-protagonist-profile'],
+            bundledAppliesTo: ['character-architecture-details'],
+          },
+        ]
+      }
+      return { success: true }
+    })
+
+    act(() => {
+      root = createRoot(container!)
+      root.render(<ActiveSkillsStatusBar />)
+    })
+
+    const badge = await vi.waitFor(() => {
+      const node = container?.querySelector('[data-active-skills-outdated]')
+      expect(node).not.toBeNull()
+      return node!
+    })
+    expect(badge.textContent).toContain('1 份旧版可更新')
+
+    const actionButton = container?.querySelector<HTMLButtonElement>('[data-active-skills-bar] button')
+    expect(actionButton?.textContent).toBe('去更新 / 管理')
+    await act(async () => { actionButton?.click() })
+
+    expect(useLayoutStore.getState()).toMatchObject({
+      settingsOpen: true,
+      settingsSection: 'skills',
+      settingsFocusTarget: 'preset-packs',
+    })
   })
 })

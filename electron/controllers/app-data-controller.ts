@@ -24,7 +24,9 @@ import { VELA_HOME, writeJsonFile } from '../utils/config-utils'
 import { assertGlobalDataReady } from '../services/app-data-locator'
 import {
   isInstalledPresetSkillUpToDate,
+  listOutdatedBundledWritingSkills,
   listWritingSkillPresetPacks,
+  loadBundledWritingSkillPayloads,
   loadPresetPackSkillPayloads,
   PRESET_PACK_SPECS,
   resolvePresetSkillsRoot,
@@ -193,6 +195,61 @@ function loadLocalSkillOrThrow(source: WritingSkillSource) {
   return loaded
 }
 
+const MAX_SKILL_BACKUPS_PER_SKILL = 3
+let backupSeq = 0
+
+function ensureOwnedSkillBackupsRoot(): string {
+  assertGlobalDataReady()
+  if (fs.existsSync(VELA_HOME)) {
+    const homeInfo = fs.lstatSync(VELA_HOME)
+    if (homeInfo.isSymbolicLink() || !homeInfo.isDirectory()) {
+      throw new Error(text('应用数据目录不是受信任的本地目录', 'The app data root is not a trusted local directory'))
+    }
+  } else {
+    fs.mkdirSync(VELA_HOME, { recursive: true })
+  }
+  const canonicalVelaHome = fs.realpathSync.native(VELA_HOME)
+  const backupsRoot = path.join(VELA_HOME, 'skills-backups')
+  if (fs.existsSync(backupsRoot)) {
+    const rootInfo = fs.lstatSync(backupsRoot)
+    if (rootInfo.isSymbolicLink() || !rootInfo.isDirectory()) {
+      throw new Error(text('Skill 备份目录不是受信任的本地目录', 'The skill backup root is not a trusted local directory'))
+    }
+  } else {
+    fs.mkdirSync(backupsRoot)
+  }
+  const canonicalBackups = fs.realpathSync.native(backupsRoot)
+  if (!isContainedPath(canonicalVelaHome, canonicalBackups)) {
+    throw new Error(text('Skill 备份目录超出应用目录', 'The skill backup root is outside the app directory'))
+  }
+  return canonicalBackups
+}
+
+function backupExistingWritingSkillMd(skillName: string, validatedFilePath: string, nextRaw: string): void {
+  if (!fs.existsSync(validatedFilePath)) return
+  const existingRaw = fs.readFileSync(validatedFilePath, 'utf8')
+  if (existingRaw.replace(/\r\n/g, '\n') === nextRaw.replace(/\r\n/g, '\n')) return
+  const backupsRoot = ensureOwnedSkillBackupsRoot()
+  const stamp = `${String(Date.now()).padStart(15, '0')}-${String(++backupSeq).padStart(4, '0')}`
+  const backupFile = path.join(backupsRoot, `${skillName}.${stamp}.SKILL.md`)
+  if (!isContainedPath(backupsRoot, backupFile)) {
+    throw new Error(text('Skill 备份目标超出应用目录', 'The skill backup target is outside the app directory'))
+  }
+  fs.writeFileSync(backupFile, existingRaw, { encoding: 'utf8', mode: 0o600, flag: 'wx' })
+  const prefix = `${skillName}.`
+  const suffix = '.SKILL.md'
+  const existingBackups = fs.readdirSync(backupsRoot, { withFileTypes: true })
+    .filter(entry => entry.isFile() && !entry.isSymbolicLink() && entry.name.startsWith(prefix) && entry.name.endsWith(suffix))
+    .map(entry => entry.name)
+    .sort((left, right) => right.localeCompare(left))
+  for (const stale of existingBackups.slice(MAX_SKILL_BACKUPS_PER_SKILL)) {
+    const stalePath = path.join(backupsRoot, stale)
+    if (isContainedPath(backupsRoot, stalePath)) {
+      fs.rmSync(stalePath, { force: true })
+    }
+  }
+}
+
 /**
  * 把已确认的候选写入全局用户 Skill 库。GitHub 导入只写 SKILL.md（bundle 为 undefined，与旧版一致）；
  * 本机导入另写并入的附带文件和安装清单，清单为空也写，列表与生成据此只读清单里的文件。
@@ -218,6 +275,7 @@ function installUserWritingSkill(
       ))
     }
     const validated = ensureOwnedSkillTarget(inspection.metadata.name)
+    backupExistingWritingSkillMd(inspection.metadata.name, validated.filePath, raw)
     fs.rmSync(validated.directory, { recursive: true, force: true })
   }
   const { directory, filePath } = ensureOwnedSkillTarget(inspection.metadata.name)
@@ -464,7 +522,7 @@ export function registerAppDataController(): void {
     return skills
   })
 
-  ipcMain.handle('skills:list-presets', async () => {
+  const collectInstalledUserSkillIds = (): { installed: Set<string>; canonicalRoot?: string } => {
     const skillsDirectory = path.join(VELA_HOME, 'skills')
     const installed = new Set<string>()
     let canonicalRoot: string | undefined
@@ -476,7 +534,47 @@ export function registerAppDataController(): void {
         }
       }
     }
+    return { installed, canonicalRoot }
+  }
+
+  ipcMain.handle('skills:list-presets', async () => {
+    const { installed, canonicalRoot } = collectInstalledUserSkillIds()
     return listWritingSkillPresetPacks(installed, undefined, canonicalRoot)
+  })
+
+  ipcMain.handle('skills:list-outdated-bundled', async () => {
+    const { installed, canonicalRoot } = collectInstalledUserSkillIds()
+    return listOutdatedBundledWritingSkills(installed, undefined, canonicalRoot)
+  })
+
+  ipcMain.handle('skills:sync-outdated-bundled', async (_event, requestedIds: unknown) => {
+    try {
+      let filterSet: Set<string> | null = null
+      if (requestedIds !== undefined) {
+        if (!Array.isArray(requestedIds) || requestedIds.some(item => typeof item !== 'string' || !WRITING_SKILL_NAME_PATTERN.test(item) || item === '.' || item === '..')) {
+          throw new Error(text('需要更新的 Skill 标识无效', 'The requested skill identifiers are invalid'))
+        }
+        filterSet = new Set(requestedIds as string[])
+      }
+      const presetsRoot = resolvePresetSkillsRoot()
+      const { installed, canonicalRoot } = collectInstalledUserSkillIds()
+      const outdated = listOutdatedBundledWritingSkills(installed, presetsRoot ?? undefined, canonicalRoot)
+      const targetIds = outdated
+        .map(item => item.skillId)
+        .filter(skillId => !filterSet || filterSet.has(skillId))
+      if (targetIds.length === 0) {
+        return { success: true, updatedCount: 0, updatedIds: [] }
+      }
+      const payloads = loadBundledWritingSkillPayloads(targetIds, presetsRoot ?? undefined)
+      const updatedIds: string[] = []
+      for (const payload of payloads) {
+        installUserWritingSkill(payload.inspection, payload.raw, payload.bundledFiles, { overwrite: true })
+        updatedIds.push(payload.skillId)
+      }
+      return { success: true, updatedCount: updatedIds.length, updatedIds }
+    } catch (error) {
+      return { success: false, error: error instanceof Error ? error.message : String(error) }
+    }
   })
 
   ipcMain.handle('skills:install-preset-pack', async (_event, packId: unknown) => {

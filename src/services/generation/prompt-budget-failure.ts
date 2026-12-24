@@ -148,6 +148,22 @@ export function networkFailureText(
   return translate(locale, diagnostics.phase === 'request' ? 'error.generationUnreachable' : 'error.generationConnectionInterrupted')
 }
 
+/**
+ * 主进程把上游 HTTP 错误统一记为 GENERATION_PROVIDER_FAILED，通过 diagnostics.httpStatus
+ * 识别余额/额度不足（402）、认证/权限失败（401/403）与限流（429），给作者可直接行动的说明。
+ */
+export function providerHttpFailureText(
+  receipt: Pick<GenerationAttemptReceipt, 'failureCode' | 'diagnostics'> | undefined,
+  locale: ErrorDisplayLocale,
+): string | undefined {
+  const status = receipt?.diagnostics?.httpStatus
+  if (typeof status !== 'number') return undefined
+  if (status === 402) return translate(locale, 'error.generationProviderPaymentRequired')
+  if (status === 401 || status === 403) return translate(locale, 'error.generationProviderUnauthorized')
+  if (status === 429) return translate(locale, 'error.generationProviderRateLimited')
+  return undefined
+}
+
 const REASON_LABELS: Readonly<Record<TaskBudgetReasonCode, readonly [string, string]> & Partial<Record<LegacyTaskBudgetReasonCode, readonly [string, string]>>> = Object.freeze({
   'task-demand': ['任务完整范围', 'Complete task scope'],
   'output-allocation-ceiling': ['物理输出使用可用上限', 'Physical output uses the available ceiling'],

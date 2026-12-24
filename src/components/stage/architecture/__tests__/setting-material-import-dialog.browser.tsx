@@ -6,6 +6,7 @@ import { SettingMaterialImportDialog } from '../SettingMaterialImportDialog'
 import { ExtractSettingMaterialFieldsCommand } from '../../../../services/workflows/commands/setting-material.command'
 import { globalEventBus } from '../../../../shared/event-bus'
 import { setActiveProjectSessionContext } from '../../../../shared/project-session-context'
+import { useCharacterStore } from '../../../../stores/character-store'
 import { useEditorStore } from '../../../../stores/editor-store'
 import { useLLMStore } from '../../../../stores/llm-store'
 import { useLocaleStore } from '../../../../stores/locale-store'
@@ -53,6 +54,7 @@ function makeProject() {
 }
 
 const originals = {
+  character: useCharacterStore.getState(),
   project: useProjectStore.getState(),
   locale: useLocaleStore.getState(),
   llm: useLLMStore.getState(),
@@ -84,6 +86,7 @@ beforeEach(() => {
     configurable: true,
     value: { invoke, on: () => () => {} },
   })
+  useCharacterStore.setState({ characters: [] })
   useProjectStore.setState({ currentProject: makeProject() as never })
   useEditorStore.setState({ tabs: [], activeTabId: null })
   useLLMStore.setState({
@@ -109,12 +112,18 @@ beforeEach(() => {
 })
 
 afterEach(async () => {
-  await act(async () => { root?.unmount() })
+  await act(async () => {
+    for (const button of document.querySelectorAll<HTMLButtonElement>('#ai-novel-ink-overlay button[aria-label]')) {
+      button.click()
+    }
+    root?.unmount()
+  })
   host?.remove()
   host = null
   root = null
   Reflect.deleteProperty(window, 'aiNovelAPI')
   setActiveProjectSessionContext(null)
+  useCharacterStore.setState(originals.character)
   useProjectStore.setState(originals.project)
   useLocaleStore.setState(originals.locale)
   useLLMStore.setState(originals.llm)
@@ -254,5 +263,110 @@ describe('SettingMaterialImportDialog', () => {
     } finally {
       offArch()
     }
+  })
+
+  it('can hide the consent dialog while extracting in background and reopens automatically for preview', async () => {
+    invoke.mockImplementation(async (channel: string) => {
+      if (channel === 'skills:list-user' || channel === 'skills:list-presets' || channel === 'fs:list-dir') {
+        return []
+      }
+      if (channel === 'fs:check-exists') {
+        return false
+      }
+      if (channel === 'db:project-core-get') {
+        return { worldSetting: '' }
+      }
+      return { success: true }
+    })
+
+    let resolveExtraction!: (fields: Record<string, string>) => void
+    const pendingExtraction = new Promise<Record<string, string>>(resolve => {
+      resolveExtraction = resolve
+    })
+    vi.spyOn(ExtractSettingMaterialFieldsCommand.prototype, 'execute').mockReturnValueOnce(pendingExtraction as never)
+
+    await renderDialog()
+    await page.getByLabelText('粘贴设定或参考资料正文').fill('背景规则测试文本。')
+    await page.getByRole('button', { name: '下一步：识别并预览…' }).click()
+    await page.getByRole('button', { name: '发送并识别' }).click()
+
+    await expect.element(page.getByRole('button', { name: '后台运行' })).toBeVisible()
+    await page.getByRole('button', { name: '后台运行' }).click()
+
+    await expect.element(page.getByText('确认发送设定资料给模型')).not.toBeInTheDocument()
+
+    await act(async () => {
+      resolveExtraction({ worldSetting: '海京市收容总则' })
+      await pendingExtraction
+    })
+
+    await expect.element(page.getByText('预览并确认转正字段')).toBeVisible()
+    await expect.element(page.getByRole('textbox', { name: '世界观 · 底稿' })).toHaveValue('海京市收容总则')
+  })
+
+  it('deduplicates same-stem files, warns on budget truncation, and supports lossless direct-fill without LLM', async () => {
+    useCharacterStore.setState({ characters: [{ characterId: 'c1', name: '左妄' }] as never })
+    invoke.mockImplementation(async (channel: string, ...args: unknown[]) => {
+      if (channel === 'skills:list-user' || channel === 'skills:list-presets' || channel === 'fs:list-dir') return []
+      if (channel === 'fs:check-exists') return false
+      if (channel === 'dialog:select-knowledge-files') {
+        return [
+          { grantId: 'g-docx', displayName: '世界观设定白皮书.docx' },
+          { grantId: 'g-md', displayName: '世界观设定白皮书.md' },
+          { grantId: 'g-ref', displayName: '遗物大全.md' },
+        ]
+      }
+      if (channel === 'fs:grant-read-file') {
+        const grantId = args[0]
+        if (grantId === 'g-docx') return { success: true, content: '旧Word版本' }
+        if (grantId === 'g-md') return { success: true, content: '世'.repeat(40_000) }
+        return { success: true, content: 'NO.001 因果秤' }
+      }
+      if (channel === 'db:project-core-get') return { worldbuilding: '', synopsis: '' }
+      if (channel === 'db:project-core-update') return { success: true }
+      if (channel === 'kb:import-planning-text') return { success: true, docId: 'doc-kb', chunkCount: 1 }
+      return { success: true }
+    })
+
+    const extractSpy = vi.spyOn(ExtractSettingMaterialFieldsCommand.prototype, 'execute')
+    const onOpenChange = vi.fn()
+    await renderDialog(onOpenChange)
+
+    // Smart default: existing character unchecks extractCharacters
+    const extractCharCheckbox = page.getByLabelText(/同时提取角色卡候选/)
+    await expect.element(extractCharCheckbox).not.toBeChecked()
+
+    await page.getByRole('button', { name: /选择文件/ }).click()
+    await expect.element(page.getByText(/已自动跳过 1 份同名不同格式重复文件/)).toBeVisible()
+
+    // Consent warns about truncation for 40,000 chars vs default 36,000 limit and offers 1-click switch to direct-fill
+    await page.getByRole('button', { name: '下一步：识别并预览…' }).click()
+    await expect.element(page.getByText(/部分资料将因超出单次上限而被截断/)).toBeVisible()
+    await page.getByRole('button', { name: '改用「按文件直填（原文无损）」' }).click()
+
+    await expect.element(page.getByText('为每份资料指定无损写入位置：')).toBeVisible()
+    await page.getByRole('button', { name: '下一步：预览并确认直填…' }).click()
+
+    await expect.element(page.getByText('预览并确认转正字段')).toBeVisible()
+    await expect.element(page.getByText(/将原文存入知识库（1 份）：遗物大全\.md/)).toBeVisible()
+    await page.getByRole('button', { name: '确认写入已选设定' }).click()
+
+    await vi.waitFor(() => {
+      expect(invoke).toHaveBeenCalledWith(
+        'db:project-core-update',
+        { worldbuilding: '世'.repeat(40_000) },
+        session.projectPath,
+        session,
+      )
+      expect(invoke).toHaveBeenCalledWith(
+        'kb:import-planning-text',
+        'NO.001 因果秤',
+        '遗物大全.md',
+        session.projectPath,
+        session,
+      )
+    })
+    expect(extractSpy).not.toHaveBeenCalled()
+    expect(onOpenChange).toHaveBeenCalledWith(false)
   })
 })

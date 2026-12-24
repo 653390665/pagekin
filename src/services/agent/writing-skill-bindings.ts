@@ -5,6 +5,7 @@ import {
   PURPOSE_FALLBACK_ROUTES,
   WRITING_SKILL_PURPOSES,
   isWritingSkillPurpose,
+  purposeAcceptsSkillAppliesTo,
   resolvePairedModeSkillName,
   writingSkillPurposesOfStage,
   writingSkillStageOfPurpose,
@@ -379,8 +380,16 @@ export async function freezeWritingSkillsSnapshot(
           const siblingKey = `${purpose}:mode-${siblingMode}`
           snapshot[selfKey] = Object.freeze({ ...(snapshot[selfKey] ?? {}), [kind]: frozenSkill })
           const sibling = skillRegistry.getById(pairedMode.paired)
-          const siblingLang = sibling?.writingSkill?.metadata.language
-          if (sibling?.writingSkill?.compatible && (siblingLang === 'bilingual' || siblingLang === writingLanguage)) {
+          const siblingMeta = sibling?.writingSkill?.metadata
+          const siblingLang = siblingMeta?.language
+          const siblingApplies = !siblingMeta?.appliesTo?.length
+            || purposeAcceptsSkillAppliesTo(siblingMeta.appliesTo, purpose)
+          if (
+            sibling?.writingSkill?.compatible
+            && !siblingMeta?.retired
+            && siblingApplies
+            && (siblingLang === 'bilingual' || siblingLang === writingLanguage)
+          ) {
             snapshot[siblingKey] = Object.freeze({
               ...(snapshot[siblingKey] ?? {}),
               [kind]: freezeSkill(sibling, pairedMode.paired, writingSkillStageOfPurpose(purpose), kind, writingLanguage),

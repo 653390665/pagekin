@@ -41,6 +41,7 @@ const tree: PlotTreeSnapshot = {
 }
 
 let plotSnapshot: PlotTreeSnapshot | null
+let hasPlotChapters: boolean
 let threads: NarrativeThreadView[]
 let reviewCandidates: NarrativeThreadReviewCandidate[]
 let root: Root | undefined
@@ -54,15 +55,31 @@ function thread(): NarrativeThreadView {
 
 beforeEach(() => {
   plotSnapshot = tree
+  hasPlotChapters = true
   threads = [thread()]
   reviewCandidates = []
   invoke = vi.fn(async (channel: string, ...args: unknown[]) => {
     if (channel === 'generation:list') return []
     if (channel === 'db:plot-tree-read') return {
       writingLanguage: 'zh-CN', synopsis: { content: '' },
-      blueprints: [1, 2, 3].map(chapterNumber => ({ chapterNumber, title: ['灰色的信', '母亲的旧照片', '雨夜车站'][chapterNumber - 1], purpose: '', keyEvents: '' })),
-      finalizedChapters: [{ draftId: 7, chapterNumber: 1, title: '灰色的信', summary: '' }, { draftId: 8, chapterNumber: 2, title: '母亲的旧照片', summary: '' }],
-      narrativeThreads: [], sourceRevision: REVISION, snapshot: plotSnapshot,
+      blueprints: hasPlotChapters ? [1, 2, 3].map(chapterNumber => ({ chapterNumber, title: ['灰色的信', '母亲的旧照片', '雨夜车站'][chapterNumber - 1], purpose: '', keyEvents: '' })) : [],
+      finalizedChapters: hasPlotChapters ? [{ draftId: 7, chapterNumber: 1, title: '灰色的信', summary: '' }, { draftId: 8, chapterNumber: 2, title: '母亲的旧照片', summary: '' }] : [],
+      narrativeThreads: threads.map(item => ({
+        id: item.id,
+        title: item.title,
+        type: item.type,
+        targetStartChapter: item.targetStartChapter,
+        targetEndChapter: item.targetEndChapter,
+        authorIntent: item.authorIntent,
+        status: item.status,
+        events: item.events.map(event => ({
+          id: event.id,
+          chapterNumber: event.chapterNumber,
+          type: event.type,
+          evidence: event.evidence,
+          reason: event.reason,
+        })),
+      })), sourceRevision: REVISION, snapshot: plotSnapshot,
     }
     if (channel === 'db:plot-tree-clear') { plotSnapshot = null; return { success: true } }
     if (channel === 'db:narrative-thread-list') return threads
@@ -479,5 +496,14 @@ describe('剧情与伏笔', () => {
     expect(document.body.textContent).not.toContain('NARRATIVE_THREAD_EVIDENCE_NOT_IN_SOURCE')
     const quote = [...document.querySelectorAll('label')].find(node => node.textContent?.startsWith(quoteLabel))!.querySelector('input')!
     expect(quote.value).toBe('定稿里没有这句')
+  })
+
+  it('无剧情树但已有伏笔线索时显示线索数量与一键跳转按钮', async () => {
+    plotSnapshot = null
+    hasPlotChapters = false
+    await render('plot-tree')
+    await vi.waitFor(() => expect(document.body.textContent).toContain('已规划 1 条伏笔线索'))
+    await click('查看伏笔线索（1）')
+    await vi.waitFor(() => expect(document.querySelector('#narrative-plan-5')).toBeTruthy())
   })
 })

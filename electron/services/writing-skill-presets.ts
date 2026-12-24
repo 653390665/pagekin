@@ -1,8 +1,13 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { app } from 'electron'
-import type { WritingSkillPresetPackSummary } from '../../src/shared/ipc-channels'
-import type { WritingSkillBundledFile, WritingSkillInspection } from '../../src/shared/writing-skills'
+import type { OutdatedBundledWritingSkill, WritingSkillPresetPackSummary } from '../../src/shared/ipc-channels'
+import {
+  inspectWritingSkillMarkdown,
+  WRITING_SKILL_NAME_PATTERN,
+  type WritingSkillBundledFile,
+  type WritingSkillInspection,
+} from '../../src/shared/writing-skills'
 import {
   loadLocalWritingSkill,
   WRITING_SKILL_BUNDLE_MANIFEST,
@@ -79,10 +84,12 @@ export const PRESET_PACK_SPECS: readonly PresetPackSpec[] = [
 ] as const
 
 export function resolvePresetSkillsRoot(): string | null {
-  const candidates = app.isPackaged
+  const candidates = app?.isPackaged
     ? [path.join(process.resourcesPath, 'presets', 'skills')]
     : [
-        path.join(app.getAppPath(), 'data', 'prompt-skills'),
+        ...(typeof app?.getAppPath === 'function'
+          ? [path.join(app.getAppPath(), 'data', 'prompt-skills')]
+          : []),
         path.join(process.cwd(), 'data', 'prompt-skills'),
       ]
   for (const candidate of candidates) {
@@ -191,28 +198,69 @@ export function listWritingSkillPresetPacks(
     .filter(pack => pack.totalCount > 0)
 }
 
-export function loadPresetPackSkillPayloads(
-  packId: WritingSkillPresetPackSummary['id'],
-  presetsRoot = resolvePresetSkillsRoot(),
-): Array<{
+export interface BundledWritingSkillPayload {
   skillId: string
   raw: string
   inspection: WritingSkillInspection
   bundledFiles: readonly WritingSkillBundledFile[]
-}> {
-  if (!presetsRoot) return []
-  const spec = PRESET_PACK_SPECS.find(item => item.id === packId)
-  if (!spec) return []
-  const skillIds = resolvePresetPackSkillIds(presetsRoot, spec)
+}
+
+/**
+ * 扫描全部已安装但落后于随包内置版本的 Skill（覆盖 index 全部产品线，不局限于 4 个预设包）。
+ * 已在仓库标记 `retired: true` 的 Skill 不提醒更新，避免干扰作者。
+ */
+export function listOutdatedBundledWritingSkills(
+  installedUserSkillNames: ReadonlySet<string>,
+  presetsRoot = resolvePresetSkillsRoot(),
+  installedRoot?: string,
+): OutdatedBundledWritingSkill[] {
+  if (!presetsRoot || !installedRoot) return []
   const individualRoot = path.join(presetsRoot, 'individual')
-  const loaded: Array<{
-    skillId: string
-    raw: string
-    inspection: WritingSkillInspection
-    bundledFiles: readonly WritingSkillBundledFile[]
-  }> = []
+  if (!fs.existsSync(individualRoot)) return []
+  const outdated: OutdatedBundledWritingSkill[] = []
+  const sortedNames = [...installedUserSkillNames].sort((left, right) => left.localeCompare(right))
+  for (const skillId of sortedNames) {
+    if (!WRITING_SKILL_NAME_PATTERN.test(skillId) || skillId === '.' || skillId === '..') continue
+    const sourceDir = path.join(individualRoot, skillId)
+    const sourceSkillFile = path.join(sourceDir, 'SKILL.md')
+    const installedDir = path.join(installedRoot, skillId)
+    const installedSkillFile = path.join(installedDir, 'SKILL.md')
+    if (!fs.existsSync(sourceSkillFile) || !fs.existsSync(installedSkillFile)) continue
+    if (isInstalledPresetSkillUpToDate(presetsRoot, skillId, installedDir)) continue
+    try {
+      const bundled = loadLocalWritingSkill({ kind: 'folder', path: sourceDir })
+      if (!bundled.inspection.compatible || bundled.inspection.metadata.retired) continue
+      const installedRaw = fs.readFileSync(installedSkillFile, 'utf8')
+      const installedInspection = inspectWritingSkillMarkdown(installedRaw)
+      outdated.push({
+        skillId,
+        displayName: bundled.inspection.metadata.displayName || bundled.inspection.metadata.name,
+        language: bundled.inspection.metadata.language,
+        installedAppliesTo: installedInspection.metadata.appliesTo ?? [],
+        bundledAppliesTo: bundled.inspection.metadata.appliesTo ?? [],
+      })
+    } catch {
+      // 跳过单个损坏文件夹，不阻断其余内置 Skill 的过期检查。
+    }
+  }
+  return outdated
+}
+
+/** 按指定 ID 加载仓库内置 Skill 的最新原文与附带文件，用于预设安装或全量同步。 */
+export function loadBundledWritingSkillPayloads(
+  skillIds: readonly string[],
+  presetsRoot = resolvePresetSkillsRoot(),
+): BundledWritingSkillPayload[] {
+  if (!presetsRoot) return []
+  const individualRoot = path.join(presetsRoot, 'individual')
+  const loaded: BundledWritingSkillPayload[] = []
+  const seen = new Set<string>()
   for (const skillId of skillIds) {
+    if (!WRITING_SKILL_NAME_PATTERN.test(skillId) || skillId === '.' || skillId === '..') continue
+    if (seen.has(skillId)) continue
+    seen.add(skillId)
     const skillDir = path.join(individualRoot, skillId)
+    if (!fs.existsSync(path.join(skillDir, 'SKILL.md'))) continue
     const result = loadLocalWritingSkill({ kind: 'folder', path: skillDir })
     if (!result.inspection.compatible) continue
     loaded.push({
@@ -223,4 +271,169 @@ export function loadPresetPackSkillPayloads(
     })
   }
   return loaded
+}
+
+export function loadPresetPackSkillPayloads(
+  packId: WritingSkillPresetPackSummary['id'],
+  presetsRoot = resolvePresetSkillsRoot(),
+): BundledWritingSkillPayload[] {
+  if (!presetsRoot) return []
+  const spec = PRESET_PACK_SPECS.find(item => item.id === packId)
+  if (!spec) return []
+  return loadBundledWritingSkillPayloads(resolvePresetPackSkillIds(presetsRoot, spec), presetsRoot)
+}
+
+const BUNDLED_SKILLS_SEED_MARKER = '.bundled-skills-seeded.json'
+
+interface PromptSkillsIndexDocument {
+  assets?: readonly PromptSkillsIndexAsset[]
+  parents?: ReadonlyArray<{ skillId?: string }>
+}
+
+function readPresetIndexDocument(root: string): PromptSkillsIndexDocument {
+  const indexPath = path.join(root, 'index.json')
+  if (!fs.existsSync(indexPath)) return {}
+  try {
+    return JSON.parse(fs.readFileSync(indexPath, 'utf8')) as PromptSkillsIndexDocument
+  } catch {
+    return {}
+  }
+}
+
+/**
+ * 列出随包内置目录中所有可安装的活跃写作 Skill（跳过已拆分的父本与已退役条目，
+ * 同时包含手动放进 individual/ 的补充 Skill，例如 style-novel-humanizer-zh）。
+ */
+export function listAllActiveBundledWritingSkillIds(
+  presetsRoot = resolvePresetSkillsRoot(),
+): string[] {
+  if (!presetsRoot) return []
+  const individualRoot = path.join(presetsRoot, 'individual')
+  if (!fs.existsSync(individualRoot)) return []
+  const indexDoc = readPresetIndexDocument(presetsRoot)
+  const parentIds = new Set(
+    (indexDoc.parents ?? [])
+      .map(entry => entry.skillId)
+      .filter((id): id is string => typeof id === 'string' && id.length > 0),
+  )
+  const retiredIds = new Set(
+    (indexDoc.assets ?? [])
+      .filter(asset => asset.retired)
+      .map(asset => asset.skillId)
+      .filter((id): id is string => typeof id === 'string' && id.length > 0),
+  )
+
+  const skillIds: string[] = []
+  for (const entry of fs.readdirSync(individualRoot, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.isSymbolicLink()) continue
+    const skillId = entry.name
+    if (!WRITING_SKILL_NAME_PATTERN.test(skillId) || skillId === '.' || skillId === '..') continue
+    if (parentIds.has(skillId) || retiredIds.has(skillId)) continue
+    if (!fs.existsSync(path.join(individualRoot, skillId, 'SKILL.md'))) continue
+    skillIds.push(skillId)
+  }
+  return skillIds.sort((left, right) => left.localeCompare(right))
+}
+
+function isInsideDirectory(parentDir: string, candidatePath: string): boolean {
+  const relative = path.relative(parentDir, candidatePath)
+  return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative)
+}
+
+function hasAnyInstalledSkill(skillsRoot: string): boolean {
+  if (!fs.existsSync(skillsRoot)) return false
+  try {
+    for (const entry of fs.readdirSync(skillsRoot, { withFileTypes: true })) {
+      if (!entry.isDirectory() || entry.isSymbolicLink()) continue
+      if (fs.existsSync(path.join(skillsRoot, entry.name, 'SKILL.md'))) return true
+    }
+  } catch {
+    return false
+  }
+  return false
+}
+
+/**
+ * 首次在新机器初始化全局数据时，自动把全部活跃的随包内置提示词装入用户 Skill 库，
+ * 做到开箱即用；已有 Skill 库或已初始化过时直接跳过，绝不覆盖用户修改或恢复用户删掉的条目。
+ */
+export function seedBundledWritingSkillsIfFresh(
+  velaHome: string,
+  presetsRoot = resolvePresetSkillsRoot(),
+): { seeded: boolean; installedCount: number } {
+  if (!presetsRoot || !velaHome || !fs.existsSync(velaHome)) {
+    return { seeded: false, installedCount: 0 }
+  }
+  const homeInfo = fs.lstatSync(velaHome)
+  if (homeInfo.isSymbolicLink() || !homeInfo.isDirectory()) {
+    return { seeded: false, installedCount: 0 }
+  }
+
+  const markerPath = path.join(velaHome, BUNDLED_SKILLS_SEED_MARKER)
+  if (fs.existsSync(markerPath)) {
+    return { seeded: false, installedCount: 0 }
+  }
+
+  const skillsRoot = path.join(velaHome, 'skills')
+  if (fs.existsSync(skillsRoot)) {
+    const skillsInfo = fs.lstatSync(skillsRoot)
+    if (skillsInfo.isSymbolicLink() || !skillsInfo.isDirectory()) {
+      return { seeded: false, installedCount: 0 }
+    }
+    if (hasAnyInstalledSkill(skillsRoot)) {
+      fs.writeFileSync(
+        markerPath,
+        `${JSON.stringify({ version: 1, seededAt: new Date().toISOString(), skippedExisting: true }, null, 2)}\n`,
+        'utf8',
+      )
+      return { seeded: false, installedCount: 0 }
+    }
+  } else {
+    fs.mkdirSync(skillsRoot, { recursive: true })
+  }
+
+  const canonicalSkillsRoot = fs.realpathSync.native(skillsRoot)
+  const individualRoot = path.join(presetsRoot, 'individual')
+  const activeIds = listAllActiveBundledWritingSkillIds(presetsRoot)
+  let installedCount = 0
+
+  for (const skillId of activeIds) {
+    const sourceDir = path.join(individualRoot, skillId)
+    const targetDir = path.join(canonicalSkillsRoot, skillId)
+    if (!isInsideDirectory(canonicalSkillsRoot, targetDir)) continue
+    if (fs.existsSync(targetDir)) continue
+    try {
+      const loaded = loadLocalWritingSkill({ kind: 'folder', path: sourceDir })
+      if (!loaded.inspection.compatible || loaded.inspection.metadata.retired) continue
+      fs.mkdirSync(targetDir, { recursive: true })
+      fs.writeFileSync(
+        path.join(targetDir, WRITING_SKILL_BUNDLE_MANIFEST),
+        writingSkillBundleManifest(loaded.bundledFiles),
+        { encoding: 'utf8', mode: 0o600, flag: 'wx' },
+      )
+      fs.writeFileSync(path.join(targetDir, 'SKILL.md'), loaded.raw, { encoding: 'utf8', mode: 0o600 })
+      for (const file of loaded.bundledFiles) {
+        const dest = path.resolve(targetDir, ...file.path.split('/'))
+        if (!isInsideDirectory(targetDir, dest)) {
+          throw new Error(`Bundled file escapes skill directory: ${file.path}`)
+        }
+        fs.mkdirSync(path.dirname(dest), { recursive: true })
+        fs.writeFileSync(dest, file.content, { encoding: 'utf8', mode: 0o600, flag: 'wx' })
+      }
+      installedCount += 1
+    } catch (error) {
+      fs.rmSync(targetDir, { recursive: true, force: true })
+      console.warn(`[Skills] 跳过无法自动安装的内置 Skill (${skillId}):`, error)
+    }
+  }
+
+  if (installedCount > 0) {
+    fs.writeFileSync(
+      markerPath,
+      `${JSON.stringify({ version: 1, seededAt: new Date().toISOString(), installedCount }, null, 2)}\n`,
+      'utf8',
+    )
+    return { seeded: true, installedCount }
+  }
+  return { seeded: false, installedCount: 0 }
 }

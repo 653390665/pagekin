@@ -12,6 +12,7 @@ import { Menu } from '../../ui/Menu'
 import { Notice } from '../../ui/Notice'
 import { InkDialog } from '../InkDialog'
 import { useStageView } from '../use-stage-work'
+import { ActiveSkillsStatusBar } from '../setup/ActiveSkillsStatusBar'
 import { FieldSkillPicker } from '../setup/FieldSkillPicker'
 import { STAGE_INJECTION_POINT } from '../setup/stage-injection-points'
 import WriteChapterPopover from '../write/WriteChapterPopover'
@@ -194,6 +195,10 @@ export default function StageBlueprint({ projectKey, initialChapterNumber, selec
           )}
         </div>
       </header>
+
+      <div className="mb-3">
+        <ActiveSkillsStatusBar />
+      </div>
 
       {plan.planningRecovery && (
         <Notice

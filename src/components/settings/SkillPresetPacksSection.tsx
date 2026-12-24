@@ -133,7 +133,7 @@ export function SkillPresetPacksSection({
                           </Button>
                         )}
                         <Button
-                          variant="secondary"
+                          variant="ghost"
                           size="sm"
                           disabled={busy}
                           onClick={() => onApplyPack(pack, 'replace')}
@@ -160,6 +160,9 @@ export function SkillPresetPacksSection({
                     variant="outline"
                     size="sm"
                     disabled={busy || upToDate}
+                    className={!upToDate && allInstalled && outdatedCount > 0
+                      ? 'border-[var(--accent)] font-medium text-[var(--accent)]'
+                      : undefined}
                     onClick={() => onInstallPack(pack)}
                   >
                     <Download size={12} aria-hidden />

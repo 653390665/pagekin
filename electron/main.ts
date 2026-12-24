@@ -35,8 +35,9 @@ import { configureSingleInstanceRuntime } from './services/single-instance-runti
 import { installWindowCloseGuard } from './controllers/window-controller'
 import { registerStartupController } from './controllers/startup-controller'
 import { installIpcSlowCallLog } from './services/ipc-slow-call-log'
-import { resolveDefaultUserData, resolveGlobalDataRoots } from './services/app-data-locator'
+import { getGlobalDataRoot, resolveDefaultUserData, resolveGlobalDataRoots } from './services/app-data-locator'
 import { runGlobalDataMigration, activateGlobalData, blockedStartupCode } from './services/global-data-migration'
+import { seedBundledWritingSkillsIfFresh } from './services/writing-skill-presets'
 import { ensureVelaHome } from './utils/config-utils'
 import type { StartupBlockedCode, StartupMigrationNotice } from '../src/shared/startup-contract'
 import { APP_BRAND, APP_ID } from '../src/shared/brand'
@@ -261,6 +262,11 @@ app.whenReady().then(async () => {
     startupHasSettled = true
     createWindow()
     return
+  }
+  try {
+    seedBundledWritingSkillsIfFresh(getGlobalDataRoot())
+  } catch (error) {
+    console.warn('[AI Novel Writer] 首次初始化内置写作提示词失败，已继续启动应用。', error)
   }
   applySavedNetworkProxy()
   registerIPCHandlers()

@@ -437,4 +437,40 @@ describe('writing skill project bindings', () => {
     expect(frozen['character-architecture-details:mode-minor']?.guidance?.skillId).toBe('user:asset-xfj-setting-cast-mode-minor')
     expect(frozen['character-architecture-details:mode-minor']?.guidance?.content).toContain('龙套配角精简卡规则')
   })
+
+  it('skips freezing a paired sibling whose applies_to is stale or retired so runtime falls back cleanly to main', async () => {
+    const { freezeWritingSkillsSnapshot } = await import('../writing-skill-bindings')
+    const mainCastSkill = {
+      name: 'asset-xfj-setting-cast-mode-main',
+      baseDir: 'managed://asset-xfj-setting-cast-mode-main',
+      filePath: 'managed://asset-xfj-setting-cast-mode-main/SKILL.md',
+      content: '---\nname: asset-xfj-setting-cast-mode-main\ndescription: main cast\nlanguage: zh-CN\nstage: planning\nkind: guidance\napplies_to: [character-architecture-details]\n---\n主要角色重点卡规则。',
+      bundle: { status: 'none' },
+    }
+    const staleMinorCastSkill = {
+      name: 'asset-xfj-setting-cast-mode-minor',
+      baseDir: 'managed://asset-xfj-setting-cast-mode-minor',
+      filePath: 'managed://asset-xfj-setting-cast-mode-minor/SKILL.md',
+      content: '---\nname: asset-xfj-setting-cast-mode-minor\ndescription: stale minor cast\nlanguage: zh-CN\nstage: planning\nkind: guidance\napplies_to: [generate-field-supporting-characters]\n---\n旧槽位配角规则。',
+      bundle: { status: 'none' },
+    }
+
+    invoke.mockImplementation(async (channel: string) => {
+      if (channel === 'skills:list-user') return [mainCastSkill, staleMinorCastSkill]
+      throw new Error(`unexpected ipc invoke ${channel}`)
+    })
+    invokeWithProjectSession
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce({
+        success: true,
+        content: JSON.stringify({
+          version: 3,
+          bindings: { 'character-architecture-details': { guidance: 'user:asset-xfj-setting-cast-mode-main' } },
+        }),
+      })
+
+    const frozen = await freezeWritingSkillsSnapshot(session, 'zh-CN')
+    expect(frozen['character-architecture-details:mode-main']?.guidance?.skillId).toBe('user:asset-xfj-setting-cast-mode-main')
+    expect(frozen['character-architecture-details:mode-minor']).toBeUndefined()
+  })
 })

@@ -1,4 +1,13 @@
-import { WRITING_SKILL_PURPOSES, isWritingSkillPurpose, type WritingSkillKind, type WritingSkillPurpose } from '../../../shared/writing-skills'
+import {
+  WRITING_SKILL_PURPOSES,
+  isWritingSkillPurpose,
+  purposeAcceptsSkillAppliesTo,
+  type WritingSkillKind,
+  type WritingSkillPurpose,
+} from '../../../shared/writing-skills'
+import { globalEventBus } from '../../../shared/event-bus'
+import { resolveWritingLanguage } from '../../../shared/writing-language'
+import { useProjectStore } from '../../../stores/project-store'
 import { saveWritingSkillBinding } from '../writing-skill-bindings'
 import { skillRegistry } from '../skill-registry'
 import { buildAgentTool } from '../tool-registry'
@@ -46,11 +55,48 @@ export const bindWritingSkillTool = buildAgentTool({
     if (!skill || !skill.writingSkill.compatible) {
       return { success: false, content: '', error: text('该 Skill 不存在或不兼容提示词型写作流程', 'The Skill does not exist or is incompatible with the prompt-only writing workflow') }
     }
+    const meta = skill.writingSkill.metadata
+    if (meta.retired) {
+      return {
+        success: false,
+        content: '',
+        error: text('该 Skill 已退役，不再适用任何写作步骤，无法绑定。', 'This Skill is retired and matches no writing step, so it cannot be bound.'),
+      }
+    }
+    if (meta.supersededBy?.length) {
+      return {
+        success: false,
+        content: '',
+        error: text('该 Skill 已有新版或已拆分，请改绑新版或具体分支。', 'This Skill has been superseded or split; bind its newer version or branch instead.'),
+      }
+    }
     const { projectSession } = requireAgentProject(context)
     assertAgentToolActive(context)
+    const bookLang = context?.writingLanguage
+      ?? resolveWritingLanguage(useProjectStore.getState().currentProject?.novelConfig?.writingLanguage)
+    if (meta.language !== 'bilingual' && meta.language !== bookLang) {
+      return {
+        success: false,
+        content: '',
+        error: text(
+          `该 Skill 语言为 ${meta.language}，与当前作品写作语言（${bookLang}）不匹配，无法绑定。`,
+          `This Skill targets ${meta.language}, which does not match this book's writing language (${bookLang}).`,
+        ),
+      }
+    }
     const rawKind = args.kind
     const kind: WritingSkillKind = rawKind === 'style' ? 'style' : 'guidance'
     const target: WritingSkillPurpose = purpose
+    if (meta.appliesTo?.length && !purposeAcceptsSkillAppliesTo(meta.appliesTo, target)) {
+      return {
+        success: false,
+        content: '',
+        error: text(
+          `该 Skill 仅适用于 ${meta.appliesTo.join('、')}，不覆盖 ${target} 注入点。`,
+          `This Skill applies only to ${meta.appliesTo.join(', ')} and does not cover the ${target} injection point.`,
+        ),
+      }
+    }
     if (context?.abortSignal) {
       await saveWritingSkillBinding(
         projectSession,
@@ -63,6 +109,11 @@ export const bindWritingSkillTool = buildAgentTool({
     } else {
       await saveWritingSkillBinding(projectSession, target, kind, skillId)
     }
+    globalEventBus.emit('REFRESH_RESOURCE', {
+      resources: ['writingSkills'],
+      projectPath: projectSession.projectPath,
+      projectSession,
+    })
     return {
       success: true,
       content: text(

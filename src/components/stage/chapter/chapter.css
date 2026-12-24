@@ -1138,3 +1138,149 @@
 .stage-ch-suggest-bar p {
   margin: 0;
 }
+
+/* ================= 本地 AI 味体检弹层 ================= */
+.stage-ch-slop-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: var(--fs-11);
+  line-height: 1.4;
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.stage-ch-slop-badge[data-level="mild"] {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.stage-ch-slop-badge[data-level="heavy"] {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.stage-ch-slop-popover {
+  width: min(400px, calc(100vw - 32px));
+  max-height: 70vh;
+  overflow: auto;
+}
+
+.stage-ch-slop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+
+.stage-ch-slop-head .pi-popover-title {
+  margin: 0;
+}
+
+.stage-ch-slop-score {
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--ok);
+}
+
+.stage-ch-slop-score[data-level="mild"] {
+  color: var(--warn);
+}
+
+.stage-ch-slop-score[data-level="heavy"] {
+  color: var(--danger);
+}
+
+.stage-ch-slop-sub {
+  margin: var(--s-2) 0 var(--s-3);
+  font-size: var(--fs-12);
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+
+.stage-ch-slop-metrics {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.stage-ch-slop-metrics li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-2);
+  font-size: var(--fs-12);
+  color: var(--ink-2);
+}
+
+.stage-ch-slop-metrics li[data-exceeded="true"] {
+  color: var(--ink);
+}
+
+.stage-ch-slop-metrics li strong {
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+.stage-ch-slop-metrics li[data-exceeded="true"] strong {
+  font-weight: 600;
+  color: var(--warn);
+}
+
+.stage-ch-slop-hits {
+  margin-top: var(--s-3);
+  padding-top: var(--s-2);
+  border-top: 1px solid var(--line);
+}
+
+.stage-ch-slop-hits-title {
+  margin: 0 0 var(--s-2);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.stage-ch-slop-hits ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  max-height: 180px;
+  overflow: auto;
+}
+
+.stage-ch-slop-hits li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--fs-12);
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.stage-ch-slop-hits li em {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--warn);
+}
+
+.stage-ch-slop-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  margin-top: var(--s-3);
+  padding-top: var(--s-2);
+  border-top: 1px solid var(--line);
+}
+
+.stage-ch-slop-foot-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}

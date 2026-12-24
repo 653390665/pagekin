@@ -75,6 +75,7 @@ export interface ReviewRevisionMaterials {
   predecessor?: ReviewFinalizedMaterial
   blueprints: BlueprintForPreflight[]
   frozenGoals: FrozenChapterGoals
+  narrativeThreadsBrief?: string
   preflightFindings: ConsistencyFinding[]
   confirmation?: { reviewSourceId: number; content: string; originalReviewContentHash: string; snapshot: HumanConfirmedReviewSnapshot }
   recheck?: ReviewCycleRecheckContext
@@ -188,6 +189,7 @@ export function reviewRevisionAuthorMaterial(context: ReviewRevisionMaterials): 
     JSON.stringify(context.blueprints.filter(blueprint => blueprint.chapterNumber !== context.source.chapterNumber), null, 2),
     text('【本章冻结目标｜须由正文证明】', '[Frozen chapter goals | require manuscript evidence]'),
     JSON.stringify(context.frozenGoals),
+    ...(context.narrativeThreadsBrief?.trim() ? [context.narrativeThreadsBrief] : []),
     ...context.authorInputs.map(input => input.text),
     ...(snapshot ? [renderHumanConfirmedReviewBrief({ ...snapshot,
       items: snapshot.items.filter(item => item.origin === 'author') }, context.writingLanguage)] : []),

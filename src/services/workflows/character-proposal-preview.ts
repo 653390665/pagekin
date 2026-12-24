@@ -2,13 +2,41 @@ import type { ApproveCharacterProposalRequest, CharacterProposalBatch } from '..
 import { getCharacterRoleLabels } from '../../shared/character-role'
 
 type Text = (zh: string, en: string) => string
+function proposalRichnessScore(item: CharacterProposalBatch['items'][number]): number {
+  let score = 0
+  for (const [key, value] of Object.entries(item.fields)) {
+    if (key !== 'name' && typeof value === 'string') score += value.trim().length
+  }
+  return score
+}
+
 /** Suggestions become effects only after the explicit approval step and main validation. */
 export function defaultCharacterProposalSelections(batch: CharacterProposalBatch) {
-  return batch.items.map(item => item.resolution.status === 'resolved'
-    ? { selectionKey: item.selectionKey, action: 'map' as const, characterId: item.resolution.characterId }
-    : item.resolution.status === 'unresolved' && item.resolution.candidateIds.length === 0
-      ? { selectionKey: item.selectionKey, action: 'create' as const }
-      : { selectionKey: item.selectionKey, action: 'keep-unresolved' as const })
+  const bestCreateIndexByName = new Map<string, { index: number; score: number }>()
+  batch.items.forEach((item, index) => {
+    if (item.resolution.status !== 'unresolved' || item.resolution.candidateIds.length > 0) return
+    const key = item.fields.name.trim().toLowerCase()
+    if (!key) return
+    const score = proposalRichnessScore(item)
+    const current = bestCreateIndexByName.get(key)
+    if (!current || score > current.score) {
+      bestCreateIndexByName.set(key, { index, score })
+    }
+  })
+
+  return batch.items.map((item, index) => {
+    if (item.resolution.status === 'resolved') {
+      return { selectionKey: item.selectionKey, action: 'map' as const, characterId: item.resolution.characterId }
+    }
+    if (item.resolution.status === 'unresolved' && item.resolution.candidateIds.length === 0) {
+      const key = item.fields.name.trim().toLowerCase()
+      const best = key ? bestCreateIndexByName.get(key) : undefined
+      if (!best || best.index === index) {
+        return { selectionKey: item.selectionKey, action: 'create' as const }
+      }
+    }
+    return { selectionKey: item.selectionKey, action: 'keep-unresolved' as const }
+  })
 }
 type Identity = { characterId: string; name: string; role?: string }
 type Relationship = NonNullable<ApproveCharacterProposalRequest['relationships']>[number]

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowRight, Ellipsis, FileUp, Sparkles } from 'lucide-react'
 import { ARCH_STEP_NAMES, type ArchStepKey } from '../../../services/architecture-step-selection'
+import { CHARACTER_IMPORTANCE_LEVELS, normalizeCharacterImportance, normalizeCharacterRole } from '../../../shared/character-role'
 import { useCharacterStore } from '../../../stores/character-store'
 import { useLocaleStore } from '../../../stores/locale-store'
 import { navigate } from '../../../stores/navigation/navigation-intents'
@@ -33,7 +34,14 @@ function useCastSummary(projectKey: string): { summary: string; loading: boolean
   const error = useCharacterStore(s => s.lastError)
   if (!loaded) return { summary: text('正在读取角色名单…', 'Loading the cast…'), loading: true, count: 0 }
   if (error) return { summary: text(`角色名单读取失败：${error}`, 'Could not load the cast.'), loading: false, count: 0 }
-  const names = characters.map(character => character.name).filter(Boolean)
+  const names = [...characters]
+    .sort((left, right) => {
+      const leftRank = CHARACTER_IMPORTANCE_LEVELS.indexOf(normalizeCharacterImportance(left.importance, normalizeCharacterRole(left.role)))
+      const rightRank = CHARACTER_IMPORTANCE_LEVELS.indexOf(normalizeCharacterImportance(right.importance, normalizeCharacterRole(right.role)))
+      return leftRank - rightRank
+    })
+    .map(character => character.name)
+    .filter(Boolean)
   if (names.length === 0) return { summary: text('还没有角色。可以让 AI 按设定生成，也可以在角色名单里自己添加。', 'No characters yet. Let AI create them from the setup, or add them in the cast.'), loading: false, count: 0 }
   const shown = names.slice(0, 5).join(text('、', ', '))
   return {

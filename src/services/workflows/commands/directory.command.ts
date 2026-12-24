@@ -1,4 +1,7 @@
 import { displayedErrorMessage } from '../../../i18n/app-errors'
+import { ipc } from '../../ipc-client'
+import type { NarrativeThreadView } from '../../../shared/narrative-thread'
+import { formatKnowledgeHitsForPrompt, formatThreadPlansForRange, type KnowledgeContextHitLike } from '../../../shared/planning-context-references'
 import { parsePlanningTargetUnits, planningTargetInstruction, assertPlanningActionRange, DEFAULT_PLANNING_ACTION_CHAPTERS, slicePlotOutlineRange } from '../../../shared/plot-outline-contract'
 import type { MainGenerationRunHandle } from '../../generation/generation-runtime'
 import {
@@ -13,6 +16,7 @@ import type { BlueprintRangeCommitReceipt } from '../../../../electron/repositor
 import { composePromptSystemRole, resolvePromptTemplate } from '../../prompt-templates'
 import { DirectoryPromptBuilder } from '../../prompts/prompt-builder'
 import { type GenerationAttemptReceipt, type GenerationTask } from '../../generation/generation-harness'
+import { networkFailureText, providerHttpFailureText } from '../../generation/prompt-budget-failure'
 import {
   createStructuredBatchExecutor,
   type StructuredBatchContract,
@@ -314,6 +318,33 @@ export class GenerateDirectoryCommand extends BaseWorkflowCommand<ChapterBluepri
     if (!template) throw new Error(workflowUiText(context, '章节蓝图模板丢失', 'The chapter blueprint template is missing.'))
 
     let activeRange = { startChapter, endChapter }
+    const [rawThreads, rawKbHits] = await Promise.all([
+      ipc.invokeWithProjectSession(projectSession, 'db:narrative-thread-list', expectedProjectPath).catch(() => []),
+      (() => {
+        const volSummary = volumes.length > 0 ? formatVolumeGuidanceForRange(volumes, startChapter, endChapter, writingLanguage) : ''
+        const outlinePreview = plotOutline ? slicePlotOutlineRange(plotOutline, { from: startChapter, to: endChapter }).slice(0, 220) : ''
+        const kbQuery = [volSummary.slice(0, 140), outlinePreview, modelFacts.genre].filter(Boolean).join(' ').trim()
+        return kbQuery
+          ? ipc.invokeWithProjectSession(projectSession, 'kb:search-writing-context', kbQuery, 4, expectedProjectPath).catch(() => [])
+          : Promise.resolve([])
+      })(),
+    ])
+    const threadPlans: NarrativeThreadView[] = Array.isArray(rawThreads) ? rawThreads : []
+    const kbFormatted = formatKnowledgeHitsForPrompt(
+      Array.isArray(rawKbHits) ? (rawKbHits as KnowledgeContextHitLike[]) : [],
+      writingLanguage,
+      '【知识库相关设定参考（遗物/黑市/样本片段）】',
+      '[Knowledge base setting references (items/lore/samples)]',
+      { maxItems: 4, maxSnippetChars: 480, maxChars: 2000 },
+    )
+    const rangeThreadsPreview = formatThreadPlansForRange(threadPlans, startChapter, endChapter, writingLanguage)
+    if (rangeThreadsPreview.count > 0 || kbFormatted.count > 0) {
+      callbacks.log(workflowUiText(
+        context,
+        `  已注入规划参考：伏笔线索 ${rangeThreadsPreview.count} 条，知识库片段 ${kbFormatted.count} 条`,
+        `  Attached planning context: ${rangeThreadsPreview.count} threads, ${kbFormatted.count} KB passages`,
+      ))
+    }
     /**
      * 这一批要用的情节大纲：**只取本批章节那几段**。
      *
@@ -327,6 +358,8 @@ export class GenerateDirectoryCommand extends BaseWorkflowCommand<ChapterBluepri
     const outlineForRange = (from: number, to: number) => [
       volumes.length > 0 ? formatVolumeGuidanceForRange(volumes, from, to, writingLanguage) : '',
       plotOutline ? slicePlotOutlineRange(plotOutline, { from, to }) : '',
+      formatThreadPlansForRange(threadPlans, from, to, writingLanguage).text,
+      kbFormatted.text,
     ].filter(Boolean).join('\n\n---\n\n')
     const hasModeRouting = Boolean(
       context.writingSkills?.['chapter-blueprint-directory:mode-main']
@@ -551,6 +584,10 @@ export class GenerateDirectoryCommand extends BaseWorkflowCommand<ChapterBluepri
           )
         }
         if (batchResult.failure.terminal) throw batchResult.failure.terminal
+        const lastAttempt = batchResult.receipt.attempts.at(-1)
+        const providerMessage = providerHttpFailureText(lastAttempt, context.interfaceLocale)
+          ?? networkFailureText(lastAttempt, context.interfaceLocale)
+        if (providerMessage) throw new Error(providerMessage)
         const { errorCode } = batchResult.failure
         throw Object.assign(new Error(workflowUiText(
           context,

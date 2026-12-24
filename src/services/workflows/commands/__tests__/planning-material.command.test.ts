@@ -625,6 +625,78 @@ describe('planning material character extraction', () => {
     expect(failure?.code).toBe('GENERATION_CONTEXT_LENGTH_EXCEEDED')
   })
 
+  it.each([
+    [402, 'zh-CN', 'AI 模型接口返回 402（余额或额度不足）'],
+    [401, 'en-US', 'HTTP 401/403'],
+    [429, 'zh-CN', 'HTTP 429'],
+  ] as const)('translates provider HTTP %i into an actionable message instead of generic server_error', async (httpStatus, locale, expected) => {
+    const base = proposalRuntimeFixture()
+    const command = new RuntimeCommand(
+      [{ fileName: 'characters.md', text: '林舟是主角。' }],
+      {
+        async createRuntime(options, main) {
+          const runtime = await base.createRuntime(options, main)
+          return {
+            execute: operation => runtime.execute(scope => operation({
+              ...scope,
+              session: {
+                budget: scope.session.budget,
+                complete: async () => ({
+                  status: 'incomplete',
+                  content: '',
+                  finishReason: 'error',
+                  receipt: {
+                    purpose: 'planning-material-character-extraction',
+                    model: { id: 'model-1', configurationRevision: 'rev-1', endpointFingerprint: 'ep-1' },
+                    capabilities: {
+                      contextWindowTokens: null,
+                      maxOutputTokens: 8192,
+                      reasoning: null,
+                      structuredOutput: true,
+                      usage: true,
+                      source: { contextWindowTokens: 'unknown', maxOutputTokens: 'legacy-profile', featureFlags: 'unknown' },
+                    },
+                    budget: {
+                      attempt: 1,
+                      maxAttempts: 4,
+                      requestedOutputTokens: 4096,
+                      cumulativeRequestedOutputTokens: 4096,
+                      maxRequestedOutputTokens: 32768,
+                      maxRequestedOutputTokensPerAttempt: 8192,
+                      deadlineAt: Number.MAX_SAFE_INTEGER,
+                    },
+                    finishReason: 'error',
+                    failureCode: 'GENERATION_PROVIDER_FAILED',
+                    diagnostics: {
+                      startedAt: 1,
+                      elapsedMs: 400,
+                      firstResponseMs: null,
+                      lastResponseMs: null,
+                      lastOutputMs: null,
+                      phase: 'response',
+                      visibleEvents: 0,
+                      reasoningEvents: 0,
+                      httpStatus,
+                      endReason: 'failed',
+                      errorCode: 'HTTP_ERROR',
+                    },
+                  },
+                }),
+              },
+            })),
+            close: () => runtime.close(),
+          }
+        },
+      },
+    )
+
+    await expect(command.execute({
+      step: {},
+      context: { ...context, uiLocale: locale, interfaceLocale: shown(locale) },
+      callbacks,
+    })).rejects.toThrow(expected)
+  })
+
   it('does not carry a cancelled extraction candidate into a reopened run', async () => {
     const generateStream = vi.fn(async (_messages, streamCallbacks) => {
       streamCallbacks.onDone?.(JSON.stringify({

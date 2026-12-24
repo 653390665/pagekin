@@ -4,7 +4,12 @@ import type { NovelConfig, ProjectSessionContext } from '../../shared/ipc-channe
 import { projectSessionContextFromProject, sameProjectSessionContext } from '../../shared/project-session-context'
 import { localize } from '../../i18n/core'
 import type { Locale } from '../../i18n/types'
-import type { ExtractedSettingFields } from '../../shared/setting-material-parser'
+import {
+  resolveSettingExtractionBudgetChars,
+  type ExtractedSettingFields,
+} from '../../shared/setting-material-parser'
+import { resolveContextWindow } from '../../shared/model-profile-draft'
+import { useLLMStore } from '../../stores/llm-store'
 import { useLocaleStore } from '../../stores/locale-store'
 import { useProjectStore } from '../../stores/project-store'
 import { useWorkflowStore } from '../../stores/workflow-store'
@@ -61,7 +66,9 @@ export async function extractSettingMaterialFieldsViaWorkflow(
         ),
         executor: async (step, context, callbacks) => {
           const { ExtractSettingMaterialFieldsCommand } = await import('./commands/setting-material.command')
-          extracted = await new ExtractSettingMaterialFieldsCommand(materials).execute({ step, context, callbacks })
+          const model = useLLMStore.getState().models.find(candidate => candidate.id === params.generationModelId)
+          const maxInputChars = resolveSettingExtractionBudgetChars(model ? resolveContextWindow(model).tokens : null)
+          extracted = await new ExtractSettingMaterialFieldsCommand(materials, undefined, maxInputChars).execute({ step, context, callbacks })
           context.data.extractedSettingFields = extracted
         },
       },

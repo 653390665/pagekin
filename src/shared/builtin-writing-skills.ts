@@ -35,10 +35,10 @@ export function getBuiltinWritingSkills() {
         description: '在规划和正文阶段守住作者事实、因果链、角色状态与伏笔进度。',
         version: '1.0.0',
       },
-      content: 'Treat established author facts as authoritative. Track causality, character state, and unresolved narrative threads. Build each scene around a character choice, its cost, and a concrete change in the story state.',
+      content: 'Treat established author facts as authoritative. Track causality, character state, in-scene object ownership and physical state, and unresolved narrative threads. Build each scene around a character choice, its concrete outcome (without forcing artificial costs on ordinary scenes), and a concrete change in the story state.',
       localizedContent: {
-        'zh-CN': '以作者已经确认的事实为最高依据。持续核对因果链、角色状态和未回收的叙事线索。每个场景围绕角色的主动选择、选择的代价，以及故事状态发生的具体变化展开。',
-        'en-US': 'Treat established author facts as authoritative. Track causality, character state, and unresolved narrative threads. Build each scene around a character choice, its cost, and a concrete change in the story state.',
+        'zh-CN': '以作者已经确认的事实为最高依据。持续核对因果链、角色状态、场内物品持有与物理状态连贯，以及未回收的叙事线索。每个场景围绕角色的主动选择、具体后果（普通场景不必强加代价），以及故事状态发生的具体变化展开。',
+        'en-US': 'Treat established author facts as authoritative. Track causality, character state, in-scene object ownership and physical state, and unresolved narrative threads. Build each scene around a character choice, its concrete outcome (without forcing artificial costs on ordinary scenes), and a concrete change in the story state.',
       },
       writingSkill: inspectBuiltinWritingSkill(`---\nname: long-form-continuity\ndisplay_name: Long-form Continuity and Scene Progression\ndescription: Long-form continuity and scene progression\nversion: 1.0.0\nlanguage: bilingual\nstage: planning\nkind: guidance\n---\nTreat established author facts as authoritative. Track causality, character state, and unresolved narrative threads.`),
     },
@@ -207,7 +207,7 @@ Use read_characters for the character cards and read_architecture for the story 
 ## 检查项
 1. **时间线一致性** — 事件发生顺序是否合理
 2. **地理一致性** — 地点描述是否前后一致
-3. **角色状态** — 角色的伤病、装备、能力等是否正确追踪
+3. **角色与场内物理状态** — 角色的伤病、装备、能力，以及单章内同一物品/伤势/站位的状态变化是否前后连贯、无重复拾取或凭空复位
 4. **设定遵守** — 是否与世界观设定产生矛盾
 5. **伏笔追踪** — 哪些伏笔已回收，哪些待回收
 
@@ -221,7 +221,7 @@ Run a comprehensive continuity check on the project.
 ## Checks
 1. **Timeline** — whether events occur in a plausible order
 2. **Geography** — whether locations remain consistent
-3. **Character state** — injuries, equipment, abilities, and other tracked state
+3. **Character & in-scene physical state** — injuries, equipment, abilities, and intra-chapter object/position state transitions without impossible replays
 4. **Setting rules** — conflicts with established worldbuilding
 5. **Foreshadowing** — clues already resolved and clues still open
 

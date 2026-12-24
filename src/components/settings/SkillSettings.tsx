@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, ChevronDown, FileText, FolderOpen, Link2, RefreshCw } from 'lucide-react'
-import type { ProjectSessionContext, WritingSkillPresetPackSummary } from '../../shared/ipc-channels'
+import type { OutdatedBundledWritingSkill, ProjectSessionContext, WritingSkillPresetPackSummary } from '../../shared/ipc-channels'
 import { projectSessionContextFromProject, sameProjectPathKey } from '../../shared/project-session-context'
+import { pluralEn } from '../../shared/plural-en'
 import { SegmentedControl } from '../ui/SegmentedControl'
 import {
   BINDING_UI_LIVES_ELSEWHERE,
@@ -18,6 +19,7 @@ import {
   type WritingSkillPurpose,
 } from '../../shared/writing-skills'
 import { currentInterfaceLocale, useLocaleStore } from '../../stores/locale-store'
+import { useLayoutStore } from '../../stores/layout-store'
 import { navigate } from '../../stores/navigation/navigation-intents'
 import { useProjectStore } from '../../stores/project-store'
 import { useWorkflowStore } from '../../stores/workflow-store'
@@ -82,9 +84,11 @@ export default function SkillSettings() {
   }
   const [skills, setSkills] = useState<LoadedSkill[]>([])
   const [presetPacks, setPresetPacks] = useState<WritingSkillPresetPackSummary[]>([])
+  const [outdatedBundled, setOutdatedBundled] = useState<OutdatedBundledWritingSkill[]>([])
   const [bindings, setBindings] = useState<Record<string, Partial<Record<WritingSkillKind, string>>>>({})
   const [sourceUrl, setSourceUrl] = useState('')
   const [candidate, setCandidate] = useState<SkillCandidate | null>(null)
+  const [manualImportOpen, setManualImportOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [skillQuery, setSkillQuery] = useState('')
@@ -96,7 +100,17 @@ export default function SkillSettings() {
   const [collapsedGroups, setCollapsedGroups] = useState<string[]>([])
   const [highlightedPurpose, setHighlightedPurpose] = useState<WritingSkillPurpose | null>(null)
   const [scrollTarget, setScrollTarget] = useState<{ purpose: WritingSkillPurpose | null; seq: number } | null>(null)
+  const settingsFocusTarget = useLayoutStore(state => state.settingsFocusTarget)
+  const [highlightPresetPacks, setHighlightPresetPacks] = useState(() => settingsFocusTarget === 'preset-packs')
+  const [prevFocusTarget, setPrevFocusTarget] = useState(settingsFocusTarget)
+  if (settingsFocusTarget !== prevFocusTarget) {
+    setPrevFocusTarget(settingsFocusTarget)
+    if (settingsFocusTarget === 'preset-packs') {
+      setHighlightPresetPacks(true)
+    }
+  }
   const bindingsSectionRef = useRef<HTMLElement>(null)
+  const presetPacksRef = useRef<HTMLDivElement>(null)
   const selfEmitRef = useRef(false)
   useUnsavedSettings(sourceUrl.trim() !== '' || candidate !== null)
 
@@ -104,6 +118,15 @@ export default function SkillSettings() {
     try {
       const packs = await ipc.invoke('skills:list-presets')
       return Array.isArray(packs) ? packs : []
+    } catch {
+      return []
+    }
+  }
+
+  const loadOutdatedBundled = async (): Promise<OutdatedBundledWritingSkill[]> => {
+    try {
+      const items = await ipc.invoke('skills:list-outdated-bundled')
+      return Array.isArray(items) ? items : []
     } catch {
       return []
     }
@@ -126,7 +149,9 @@ export default function SkillSettings() {
   const reload = async (session: ProjectSessionContext | null = projectSession) => {
     await skillRegistry.loadAll()
     setSkills(skillRegistry.listAll())
-    setPresetPacks(await loadPresetPacks())
+    const [packs, outdated] = await Promise.all([loadPresetPacks(), loadOutdatedBundled()])
+    setPresetPacks(packs)
+    setOutdatedBundled(outdated)
     if (session) {
       const loaded = await loadWritingSkillBindings(session)
       setBindings(loaded.bindings)
@@ -142,9 +167,10 @@ export default function SkillSettings() {
         await skillRegistry.loadAll()
         if (disposed) return
         setSkills(skillRegistry.listAll())
-        const packs = await loadPresetPacks()
+        const [packs, outdated] = await Promise.all([loadPresetPacks(), loadOutdatedBundled()])
         if (disposed) return
         setPresetPacks(packs)
+        setOutdatedBundled(outdated)
         if (projectSession) {
           const loaded = await loadWritingSkillBindings(projectSession)
           if (!disposed) setBindings(loaded.bindings)
@@ -269,21 +295,18 @@ export default function SkillSettings() {
     const remaining = Math.max(0, pack.totalCount - pack.installedCount)
     const outdated = pack.outdatedCount ?? 0
     if (remaining <= 0 && outdated <= 0) return
-    const promptMessage = remaining > 0 && outdated > 0
-      ? text(
-        `确认装入「${pack.title.zhCN}」中的 ${remaining} 份未安装 Skill，并更新 ${outdated} 份旧版 Skill？`,
-        `Install ${remaining} new skill(s) and update ${outdated} outdated skill(s) from "${pack.title.enUS}"?`,
-      )
-      : outdated > 0
+    if (remaining > 0) {
+      const promptMessage = outdated > 0
         ? text(
-          `确认用仓库新版更新「${pack.title.zhCN}」中的 ${outdated} 份已安装旧版 Skill？`,
-          `Update ${outdated} outdated skill(s) in "${pack.title.enUS}" to the latest bundled version?`,
+          `确认装入「${pack.title.zhCN}」中的 ${remaining} 份未安装 Skill，并更新 ${outdated} 份旧版 Skill？`,
+          `Install ${remaining} new ${pluralEn(remaining, 'skill')} and update ${outdated} outdated ${pluralEn(outdated, 'skill')} from "${pack.title.enUS}"?`,
         )
         : text(
           `确认装入「${pack.title.zhCN}」中的 ${remaining} 份未安装 Skill 到全局 Skill 库？`,
-          `Install ${remaining} skill(s) from "${pack.title.enUS}" into the global skill library?`,
+          `Install ${remaining} ${pluralEn(remaining, 'skill')} from "${pack.title.enUS}" into the global skill library?`,
         )
-    if (!await confirmAction(promptMessage, { title: text('装入预设 Skill 包', 'Install preset skill pack') })) return
+      if (!await confirmAction(promptMessage, { title: text('装入预设 Skill 包', 'Install preset skill pack') })) return
+    }
     setBusy(true)
     setError(null)
     try {
@@ -293,6 +316,46 @@ export default function SkillSettings() {
       }
       await reload()
       emitWritingSkillsRefresh()
+      const updatedCount = result.updatedCount ?? 0
+      const installedCount = result.installedCount ?? 0
+      if (remaining === 0 && updatedCount > 0) {
+        toast.success(text(
+          `已更新 ${updatedCount} 份旧版 Skill，返回作品页即可选用`,
+          `Updated ${updatedCount} outdated ${pluralEn(updatedCount, 'skill')}; return to the book to pick one`,
+        ))
+      } else if (installedCount > 0 || updatedCount > 0) {
+        toast.success(text(
+          `已装入 ${installedCount} 份 Skill${updatedCount > 0 ? `并更新 ${updatedCount} 份旧版` : ''}`,
+          `Installed ${installedCount} ${pluralEn(installedCount, 'skill')}${updatedCount > 0 ? ` and updated ${updatedCount}` : ''}`,
+        ))
+      }
+    } catch (cause) {
+      setError(displayedErrorMessage(currentInterfaceLocale(), cause))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const syncAllOutdatedBundled = async () => {
+    if (outdatedBundled.length === 0) return
+    setBusy(true)
+    setError(null)
+    try {
+      const result = await ipc.invoke('skills:sync-outdated-bundled')
+      if (!result?.success) {
+        setError(displayedErrorMessage(
+          currentInterfaceLocale(),
+          result?.error || text('更新旧版 Skill 失败', 'Could not update outdated skills'),
+        ))
+        return
+      }
+      await reload()
+      emitWritingSkillsRefresh()
+      const updatedCount = result.updatedCount ?? outdatedBundled.length
+      toast.success(text(
+        `已更新 ${updatedCount} 份旧版 Skill，返回作品页即可选用`,
+        `Updated ${updatedCount} outdated ${pluralEn(updatedCount, 'skill')}; return to the book to pick one`,
+      ))
     } catch (cause) {
       setError(displayedErrorMessage(currentInterfaceLocale(), cause))
     } finally {
@@ -540,6 +603,30 @@ export default function SkillSettings() {
     return () => window.clearTimeout(timer)
   }, [scrollTarget, showAdvancedSlots])
 
+  useEffect(() => {
+    if (settingsFocusTarget === 'preset-packs') {
+      useLayoutStore.getState().clearSettingsFocusTarget()
+    }
+  }, [settingsFocusTarget])
+
+  useEffect(() => {
+    if (!highlightPresetPacks) return
+    const target = presetPacksRef.current
+    if (target && typeof target.scrollIntoView === 'function') {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+    const timer = window.setTimeout(() => {
+      setHighlightPresetPacks(false)
+    }, 1800)
+    return () => window.clearTimeout(timer)
+  }, [highlightPresetPacks, presetPacks.length, outdatedBundled.length])
+
+  const outdatedSkillIds = useMemo(
+    () => new Set(outdatedBundled.map(item => item.skillId)),
+    [outdatedBundled],
+  )
+  const importExpanded = manualImportOpen || candidate !== null || sourceUrl.trim() !== ''
+
   const locateBinding = (purpose: WritingSkillPurpose | null) => {
     if (purpose && BINDING_UI_LIVES_ELSEWHERE.has(purpose)) {
       const stage = FIELD_PURPOSE_DISPLAY_STAGE[purpose] ?? 'setup'
@@ -770,74 +857,53 @@ export default function SkillSettings() {
 
   return (
     <div className="space-y-5">
-      <section className="space-y-3" aria-labelledby="writing-skill-source-title">
-        <div>
-          <h3 id="writing-skill-source-title" className="text-sm font-semibold text-[var(--color-text)]">
-            {text('导入写作 Skill', 'Import a writing skill')}
-          </h3>
-          <p className="mt-1 text-xs leading-5 text-[var(--color-text-muted)]">
-            {text(
-              '支持单个 SKILL.md，或根目录含 SKILL.md 的文件夹。只并入它和它引用的文本，脚本、hook、子代理和工具调用不会安装。',
-              'A single SKILL.md, or a folder with SKILL.md at its root. Only it and the text it references are merged into the prompt; scripts, hooks, subagents, and tool calls are not installed.',
-            )}
-          </p>
-        </div>
-        <div className="overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-panel)]">
-          <div className="flex flex-wrap items-center gap-3 p-4">
-            <FolderOpen size={18} aria-hidden className="shrink-0 text-[var(--color-text-secondary)]" />
-            <div className="min-w-0 flex-1 basis-48">
-              <div className="text-sm font-medium text-[var(--color-text)]">{text('本机 Skill', 'Local skill')}</div>
-              <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+      {outdatedBundled.length > 0 && (
+        <div
+          role="status"
+          data-outdated-bundled-banner
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--warn-soft)] px-4 py-3"
+        >
+          <div className="flex min-w-0 flex-1 items-start gap-2.5">
+            <AlertTriangle size={16} aria-hidden className="mt-0.5 shrink-0 text-[var(--warn)]" />
+            <div className="space-y-0.5">
+              <p className="text-xs font-semibold text-[var(--warn)]">
                 {text(
-                  `Skill 文件夹或单个 .md 文件，合并后不超过 ${MAX_WRITING_SKILL_BYTES / 1024} KiB`,
-                  `A skill folder or a single .md file, up to ${MAX_WRITING_SKILL_BYTES / 1024} KiB after merging`,
+                  `检测到 ${outdatedBundled.length} 份已安装的内置 Skill 有新版`,
+                  `${outdatedBundled.length} installed built-in ${pluralEn(outdatedBundled.length, 'skill')} ${pluralEn(outdatedBundled.length, 'has', 'have')} updates`,
+                )}
+              </p>
+              <p className="text-xs leading-5 text-[var(--color-text-secondary)]">
+                {text(
+                  '包含角色名单等新版本步骤适配更新；更新仅刷新 Skill 文件，不会改写本书已有绑定。',
+                  'Includes updated step bindings such as character roster. Updating refreshes only the skill files and preserves your existing book bindings.',
                 )}
               </p>
             </div>
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={() => pickLocal('folder')} disabled={busy}>
-                <FolderOpen size={13} aria-hidden />
-                {text('选择文件夹', 'Choose folder')}
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => pickLocal('file')} disabled={busy}>
-                <FileText size={13} aria-hidden />
-                {text('选择文件', 'Choose file')}
-              </Button>
-            </div>
           </div>
-          <div className="space-y-2 border-t border-[var(--color-border)] p-4">
-            <div className="flex items-center gap-2 text-xs font-medium text-[var(--color-text-secondary)]">
-              <Link2 size={13} aria-hidden />
-              {text('从 GitHub 导入', 'Import from GitHub')}
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="min-w-0 flex-1 basis-48">
-                <Input
-                  value={sourceUrl}
-                  onChange={event => setSourceUrl(event.target.value)}
-                  placeholder="https://github.com/owner/repository"
-                  aria-label={text('GitHub Skill 地址', 'GitHub skill URL')}
-                  className="w-full"
-                />
-              </div>
-              <Button variant="outline" size="sm" onClick={inspectSource} disabled={busy || !sourceUrl.trim()}>
-                <RefreshCw size={13} aria-hidden className={busy ? 'animate-spin' : ''} />
-                {text('只读检查', 'Inspect')}
-              </Button>
-            </div>
-          </div>
+          <Button variant="secondary" size="sm" disabled={busy} onClick={() => void syncAllOutdatedBundled()}>
+            <RefreshCw size={12} aria-hidden className={busy ? 'animate-spin' : ''} />
+            {text(`更新全部旧版 (${outdatedBundled.length})`, `Update all outdated (${outdatedBundled.length})`)}
+          </Button>
         </div>
-        {candidate && <CandidateCard candidate={candidate} busy={busy} onInstall={installCandidate} />}
-        {projectSession && project && (
-          <BookActiveSkillsOverview
-            projectName={project.name}
-            bindings={bindings}
-            skills={skills}
-            busy={busy}
-            onClearAll={clearAllBookBindings}
-            onUnbindSlot={(purpose, kind) => void updateBinding(purpose, kind, '')}
-          />
-        )}
+      )}
+
+      {projectSession && project && (
+        <BookActiveSkillsOverview
+          projectName={project.name}
+          bindings={bindings}
+          skills={skills}
+          busy={busy}
+          onClearAll={clearAllBookBindings}
+          onUnbindSlot={(purpose, kind) => void updateBinding(purpose, kind, '')}
+          onLocateSlot={purpose => locateBinding(purpose)}
+        />
+      )}
+
+      <div
+        ref={presetPacksRef}
+        data-preset-packs-highlighted={highlightPresetPacks ? 'true' : undefined}
+        className={highlightPresetPacks ? 'rounded-xl ring-2 ring-[var(--accent)] transition-shadow' : undefined}
+      >
         <SkillPresetPacksSection
           packs={presetPacks}
           busy={busy}
@@ -849,6 +915,85 @@ export default function SkillSettings() {
           onApplyPack={applyPresetPack}
           onClearAllBindings={clearAllBookBindings}
         />
+      </div>
+
+      <section className="space-y-3" aria-labelledby="writing-skill-source-title">
+        <div className="overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-panel)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+            <div className="min-w-0 flex-1">
+              <h3 id="writing-skill-source-title" className="text-xs font-semibold text-[var(--color-text)]">
+                {text('导入写作 Skill（本机 / GitHub）', 'Import a writing skill (local / GitHub)')}
+              </h3>
+              <p className="mt-0.5 text-[0.68rem] leading-4 text-[var(--color-text-muted)]">
+                {text(
+                  '仅当需要导入第三方或自制 SKILL.md 时使用；支持单文件、文件夹或 GitHub 链接。',
+                  'Only needed for third-party or custom SKILL.md files; supports a file, folder, or GitHub URL.',
+                )}
+              </p>
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-expanded={importExpanded}
+              data-toggle-manual-import
+              disabled={candidate !== null}
+              onClick={() => setManualImportOpen(previous => !previous)}
+            >
+              <ChevronDown size={13} aria-hidden className={importExpanded ? '' : '-rotate-90 text-[var(--color-text-muted)]'} />
+              {importExpanded
+                ? text('收起导入区', 'Hide import')
+                : text('导入本机 / GitHub Skill', 'Import local / GitHub skill')}
+            </Button>
+          </div>
+          {importExpanded && (
+            <div className="border-t border-[var(--color-border)]">
+              <div className="flex flex-wrap items-center gap-3 p-4">
+                <FolderOpen size={18} aria-hidden className="shrink-0 text-[var(--color-text-secondary)]" />
+                <div className="min-w-0 flex-1 basis-48">
+                  <div className="text-sm font-medium text-[var(--color-text)]">{text('本机 Skill', 'Local skill')}</div>
+                  <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+                    {text(
+                      `Skill 文件夹或单个 .md 文件，合并后不超过 ${MAX_WRITING_SKILL_BYTES / 1024} KiB`,
+                      `A skill folder or a single .md file, up to ${MAX_WRITING_SKILL_BYTES / 1024} KiB after merging`,
+                    )}
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm" onClick={() => pickLocal('folder')} disabled={busy}>
+                    <FolderOpen size={13} aria-hidden />
+                    {text('选择文件夹', 'Choose folder')}
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => pickLocal('file')} disabled={busy}>
+                    <FileText size={13} aria-hidden />
+                    {text('选择文件', 'Choose file')}
+                  </Button>
+                </div>
+              </div>
+              <div className="space-y-2 border-t border-[var(--color-border)] p-4">
+                <div className="flex items-center gap-2 text-xs font-medium text-[var(--color-text-secondary)]">
+                  <Link2 size={13} aria-hidden />
+                  {text('从 GitHub 导入', 'Import from GitHub')}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="min-w-0 flex-1 basis-48">
+                    <Input
+                      value={sourceUrl}
+                      onChange={event => setSourceUrl(event.target.value)}
+                      placeholder="https://github.com/owner/repository"
+                      aria-label={text('GitHub Skill 地址', 'GitHub skill URL')}
+                      className="w-full"
+                    />
+                  </div>
+                  <Button variant="outline" size="sm" onClick={inspectSource} disabled={busy || !sourceUrl.trim()}>
+                    <RefreshCw size={13} aria-hidden className={busy ? 'animate-spin' : ''} />
+                    {text('只读检查', 'Inspect')}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+        {candidate && <CandidateCard candidate={candidate} busy={busy} onInstall={installCandidate} />}
         {error && <p role="alert" className="text-xs text-[var(--color-error-text)]">{error}</p>}
       </section>
 
@@ -1036,6 +1181,7 @@ export default function SkillSettings() {
         allSkills={skills}
         libraryGroups={libraryGroups}
         bindings={bindings}
+        outdatedSkillIds={outdatedSkillIds}
         writingLanguage={writingLanguage}
         hasProject={Boolean(projectSession)}
         skillQuery={skillQuery}

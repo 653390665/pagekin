@@ -42,6 +42,7 @@ import { composeVisibleContinuation } from '../../../shared/visible-continuation
 import { hashAuthorText } from '../../../shared/source-ref'
 import type { WorkflowContext, StepCallbacks } from '../../../stores/workflow-store'
 import type { GenerationAttemptReceipt } from '../../generation/generation-harness'
+import { networkFailureText, providerHttpFailureText } from '../../generation/prompt-budget-failure'
 import type { NovelConfig, ProjectSessionContext } from '../../../shared/ipc-channels'
 import type { ProjectCoreSynopsisExpected } from '../../../../electron/repositories/project-core-repository'
 import type { WritingLanguage } from '../../../shared/writing-language'
@@ -1435,6 +1436,10 @@ export class GenerateCharactersCommand extends BaseWorkflowCommand<string> {
       ? [{ ...receipt.visibleArtifact, purpose: receipt.purpose, finishReason: receipt.finishReason }] : [])
     if (failedExecution) {
       if (failedExecution.failure.terminal) throw failedExecution.failure.terminal
+      const lastAttempt = allAttempts.at(-1)
+      const providerMessage = providerHttpFailureText(lastAttempt, context.interfaceLocale)
+        ?? networkFailureText(lastAttempt, context.interfaceLocale)
+      if (providerMessage) throw new Error(providerMessage)
       if (failedExecution.failure.reason === 'root_budget') {
         throw new Error(text(
           '已有角色没有变动。人物太多，这次生成的额度（请求次数与时长）用完了：到「设置」里模型的「高级设置」调大「最大输出 Tokens」再生成，或在角色名单用「粘贴 / 导入角色卡」补上。',

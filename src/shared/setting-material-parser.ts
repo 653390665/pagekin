@@ -64,14 +64,193 @@ function sliceCodePoints(text: string, maxUnits: number): string {
   return `${codePoints.slice(0, maxUnits).join('').trimEnd()}\n…[已截断]`
 }
 
+export const DEFAULT_SETTING_EXTRACTION_MAX_CHARS = 36_000
+export const MIN_SETTING_EXTRACTION_MAX_CHARS = 24_000
+export const MAX_SETTING_EXTRACTION_MAX_CHARS = 180_000
+
+export interface SettingMaterialBudgetFile {
+  readonly fileName: string
+  readonly originalChars: number
+  readonly keptChars: number
+  readonly truncated: boolean
+}
+
+export interface SettingMaterialBudgetSummary {
+  readonly totalChars: number
+  readonly maxChars: number
+  readonly truncated: boolean
+  readonly files: readonly SettingMaterialBudgetFile[]
+}
+
+export const DIRECT_FILL_FIELD_KEYS = [
+  'worldbuilding',
+  'synopsis',
+  'premise',
+  'coreOutline',
+  'goldenFinger',
+  'worldSetting',
+  'writingStyle',
+  'globalGuidance',
+] as const satisfies readonly SettingPromotionFieldKey[]
+
+export type DirectFillFieldKey = typeof DIRECT_FILL_FIELD_KEYS[number]
+export type DirectFillTarget = DirectFillFieldKey | 'knowledge' | 'character-extract' | 'skip'
+
+export function resolveSettingExtractionBudgetChars(contextWindowTokens?: number | null): number {
+  if (!contextWindowTokens || !Number.isFinite(contextWindowTokens) || contextWindowTokens <= 0) {
+    return DEFAULT_SETTING_EXTRACTION_MAX_CHARS
+  }
+  const scaled = Math.floor(contextWindowTokens * 0.45)
+  return Math.max(MIN_SETTING_EXTRACTION_MAX_CHARS, Math.min(MAX_SETTING_EXTRACTION_MAX_CHARS, scaled))
+}
+
+function normalizedNonEmptyMaterials(materials: readonly SettingMaterialSource[]) {
+  return materials
+    .map(item => ({ fileName: item.fileName.trim() || '设定资料', text: item.text.trim() }))
+    .filter(item => item.text.length > 0)
+}
+
+export function inspectSettingMaterialBudget(
+  materials: readonly SettingMaterialSource[],
+  maxChars = DEFAULT_SETTING_EXTRACTION_MAX_CHARS,
+): SettingMaterialBudgetSummary {
+  const nonEmpty = normalizedNonEmptyMaterials(materials)
+  const totalChars = nonEmpty.reduce((sum, item) => sum + item.text.length, 0)
+  if (nonEmpty.length === 0 || totalChars <= maxChars) {
+    return {
+      totalChars,
+      maxChars,
+      truncated: false,
+      files: nonEmpty.map(item => ({
+        fileName: item.fileName,
+        originalChars: item.text.length,
+        keptChars: item.text.length,
+        truncated: false,
+      })),
+    }
+  }
+
+  const perFileBudget = Math.max(1200, Math.floor(maxChars / nonEmpty.length))
+  const files = nonEmpty.map(item => {
+    const codePointCount = Array.from(item.text).length
+    const truncated = codePointCount > perFileBudget
+    return {
+      fileName: item.fileName,
+      originalChars: item.text.length,
+      keptChars: truncated ? perFileBudget : item.text.length,
+      truncated,
+    }
+  })
+  return {
+    totalChars,
+    maxChars,
+    truncated: files.some(file => file.truncated),
+    files,
+  }
+}
+
+const EXTENSION_PRIORITY: Readonly<Record<string, number>> = {
+  '.md': 3,
+  '.markdown': 3,
+  '.txt': 2,
+  '.docx': 1,
+}
+
+function fileDeduplicationKey(fileName: string): { key: string; priority: number } {
+  const trimmed = fileName.trim()
+  const match = /^(.*?)(\.[a-z0-9]+)$/iu.exec(trimmed)
+  if (!match) {
+    return { key: `exact:${trimmed.toLowerCase()}`, priority: 0 }
+  }
+  const stem = match[1].trim().toLowerCase()
+  const ext = match[2].toLowerCase()
+  return {
+    key: stem ? `stem:${stem}` : `exact:${trimmed.toLowerCase()}`,
+    priority: EXTENSION_PRIORITY[ext] ?? 0,
+  }
+}
+
+/** Prefers clean Markdown/text over Word exports when the same document appears in multiple formats. */
+export function deduplicateSettingMaterialFiles<T extends SettingMaterialSource>(
+  materials: readonly T[],
+): { kept: T[]; dropped: { item: T; keptFileName: string }[] } {
+  const winners = new Map<string, { index: number; priority: number; item: T }>()
+  for (const [index, item] of materials.entries()) {
+    const { key, priority } = fileDeduplicationKey(item.fileName)
+    const current = winners.get(key)
+    if (!current || priority > current.priority || (priority === current.priority && item.text.length > current.item.text.length)) {
+      winners.set(key, { index, priority, item })
+    }
+  }
+
+  const winnerItems = new Set([...winners.values()].map(entry => entry.item))
+  const kept: T[] = []
+  const dropped: { item: T; keptFileName: string }[] = []
+  for (const item of materials) {
+    if (winnerItems.has(item)) {
+      kept.push(item)
+    } else {
+      const { key } = fileDeduplicationKey(item.fileName)
+      dropped.push({ item, keptFileName: winners.get(key)!.item.fileName })
+    }
+  }
+  return { kept, dropped }
+}
+
+/** Guesses the most likely lossless destination slot from an author's file name. */
+export function inferDirectFillTarget(fileName: string): DirectFillTarget {
+  const base = fileName.replace(/\.[^.]+$/u, '').trim()
+  if (/图鉴|档案|大全|遗物|副本|boss|monster|lore|glossary|compendium|reference|参考/iu.test(base)) return 'knowledge'
+  if (/人设|角色|人物|character|cast/iu.test(base)) return 'character-extract'
+  if (/世界观|设定白皮书|worldbuilding|world/iu.test(base)) return 'worldbuilding'
+  if (/大纲|施工蓝本|剧情线|主线|outline|synopsis/iu.test(base)) return 'synopsis'
+  if (/契机|开篇|前提|premise/iu.test(base)) return 'premise'
+  if (/金手指|机制|系统|外挂|糖果|能力|hook/iu.test(base)) return 'goldenFinger'
+  if (/文风|语体|style/iu.test(base)) return 'writingStyle'
+  if (/写作要求|禁忌|规范|guidance/iu.test(base)) return 'globalGuidance'
+  return 'knowledge'
+}
+
+export function buildDirectFillPromotionPlan(
+  items: readonly { material: SettingMaterialSource; target: DirectFillTarget }[],
+): {
+  patch: ExtractedSettingFields
+  knowledgeMaterials: SettingMaterialSource[]
+  characterMaterials: SettingMaterialSource[]
+} {
+  const grouped = new Map<DirectFillFieldKey, string[]>()
+  const knowledgeMaterials: SettingMaterialSource[] = []
+  const characterMaterials: SettingMaterialSource[] = []
+
+  for (const { material, target } of items) {
+    const trimmed = material.text.trim()
+    if (!trimmed || target === 'skip') continue
+    if (target === 'knowledge') {
+      knowledgeMaterials.push(material)
+      continue
+    }
+    if (target === 'character-extract') {
+      characterMaterials.push(material)
+      continue
+    }
+    const existing = grouped.get(target) ?? []
+    existing.push(trimmed)
+    grouped.set(target, existing)
+  }
+
+  const patch: ExtractedSettingFields = {}
+  for (const [key, parts] of grouped) {
+    patch[key] = parts.join('\n\n---\n\n')
+  }
+  return { patch, knowledgeMaterials, characterMaterials }
+}
+
 /** Joins author setting files within a prompt character budget, reserving balanced room per file. */
 export function joinSettingMaterialsForPrompt(
   materials: readonly SettingMaterialSource[],
-  maxChars = 36_000,
+  maxChars = DEFAULT_SETTING_EXTRACTION_MAX_CHARS,
 ): string {
-  const nonEmpty = materials
-    .map(item => ({ fileName: item.fileName.trim() || '设定资料', text: item.text.trim() }))
-    .filter(item => item.text.length > 0)
+  const nonEmpty = normalizedNonEmptyMaterials(materials)
   if (nonEmpty.length === 0) return ''
 
   const totalChars = nonEmpty.reduce((sum, item) => sum + item.text.length, 0)

@@ -306,7 +306,7 @@ Build three connected dimensions, each with a concrete source of conflict:
 [Requirements]
 1. Every setting must support the core appeal of {{genre}} and be usable in scenes.
 2. Make the advantage's interaction with the world rules specific and actionable.
-3. Preserve explicit author facts from the core story outline, story premise, and protagonist profile together with the project-wide guidance. Never contradict them.
+3. Preserve explicit author facts from the core story outline, story premise, and protagonist profile together with the project-wide guidance. Never contradict them, and never force cultivation ranks, numerical tiers, or apocalyptic tropes not established by the premise; if no special advantage is defined, build directly on the genre's core rules.
 4. Return the world-building text only, with no code, analysis, or explanation.`,
     systemSuffix: `[Author guidance for this step — highest priority when present]
 {{step_guidance}}`,
@@ -331,7 +331,7 @@ Build three connected dimensions, each with a concrete source of conflict:
 {{plot_structure_guide}}
 
 [Deliverable]
-Produce a macro volume / act outline across all {{number_of_chapters}} chapters (typically 3-6 volumes or acts, not chapter-by-chapter summaries; detailed chapter breakdowns happen later in Chapter Blueprints). Start with a brief overarching narrative summary, then organize each volume like this:
+If a later single-chapter or batch scope contract is appended, follow that scope contract first; otherwise produce a macro volume / act outline across all {{number_of_chapters}} chapters (typically 3-6 volumes or acts, not chapter-by-chapter summaries; detailed chapter breakdowns happen later in Chapter Blueprints). Start with a brief overarching narrative summary, then organize each volume like this:
 ### Volume 1: Title (Chapters 1-X)
 - Goal: The central objective or dilemma of this volume
 Concrete conflicts, major turning points, resistance, and ending hook.
@@ -343,7 +343,7 @@ Concrete conflicts, major turning points, resistance, and ending hook.
 4. Respect the information limits and suspense opportunities of {{narrative_pov}}.
 5. Treat explicit author facts in the story premise, character dynamics, and world system as causal constraints. Never omit, weaken, or reverse them.
 6. Preserve the project-wide writing guidance.
-7. Return only the macro volume outline, with no analysis or chapter-by-chapter listings.`,
+7. Unless a later single-chapter or batch scope contract specifies otherwise, return only the macro volume outline, with no analysis or chapter-by-chapter listings.`,
     systemSuffix: `[Author guidance for this step — highest priority when present]
 {{step_guidance}}`,
   },
@@ -360,13 +360,13 @@ Concrete conflicts, major turning points, resistance, and ending hook.
 {{novel_architecture}}
 
 [Pacing requirements]
-1. Establish immediate pressure in chapter 1, activate the central advantage or largest reversal by chapter 2, and deliver the first concrete payoff or escape by chapter 3.
-2. Maintain a meaningful escalation or payoff cycle every three to five chapters.
-3. Give every chapter a material event change; do not add filler or chronological bookkeeping.
-4. End every chapter with a concrete variable that creates forward pressure.
+1. Follow the story architecture and author pacing guidance: establish the protagonist's immediate situation and central pull quickly, and introduce any special advantage only when required by the plan.
+2. Focus each chapter on 1-2 dramatizable core conflicts or causal turns that fit a single chapter's length; avoid cramming multiple chapters of plot into one chapter.
+3. Give every chapter a material event, relationship, or information change; do not add filler or chronological bookkeeping.
+4. End every chapter with a concrete variable or unresolved state that fits the chapter's causality.
 
 [JSON output contract]
-Return exactly one object with a blueprints array. Every item must contain chapterNumber, title, role, purpose, characters, relationships, keyEvents, and suspenseHook. relationships contains only relationships established in that chapter and is [] when empty. keyEvents must concisely state actions, reversals, consequences, and relevant use of the central advantage.
+Return exactly one object with a blueprints array. Every item must contain chapterNumber, title, role, purpose, characters, relationships, keyEvents, and suspenseHook. relationships contains only relationships established in that chapter and is [] when empty. keyEvents must state the causal chain, resistance, consequences, and relevant prop/state changes (mentioning the central advantage only when actually used in that chapter).
 Return JSON only, with no Markdown, preface, analysis, plan, code fence, or reasoning.
 
 [Author pacing and style guidance — highest priority when present]
@@ -390,9 +390,9 @@ Return JSON only, with no Markdown, preface, analysis, plan, code fence, or reas
 
 [Requirements]
 1. Continue causally from the last validated chapter.
-2. Maintain an escalation or payoff cycle every three to five chapters.
-3. Resolve or intensify relevant open threats and planted clues.
-4. Give every chapter a material event change; do not add filler.
+2. Focus each chapter on 1-2 dramatizable core conflicts and pace peaks and breathers to match the story architecture rather than cramming fragmented beats into one chapter.
+3. Advance or resolve due threats and clues naturally without prematurely detonating long-term foreshadowing.
+4. Give every chapter a material state, relationship, or information change; do not add filler.
 5. Return exactly one JSON object with a blueprints array and no analysis, plan, explanation, Markdown, or code fence.
 
 [Author pacing and style guidance]
@@ -410,12 +410,12 @@ Return JSON only, with no Markdown, preface, analysis, plan, code fence, or reas
 {{chapter_info}}
 
 [Revision requirements]
-1. Improve scene presence with specific sensory and spatial details only where they serve the action.
-2. Integrate the protagonist's distinctive advantage through concrete choices and consequences.
-3. Strengthen emotional pressure and the force of each response without melodramatic inflation.
-4. Prefer precise, visual verbs and show emotion through behavior.
-5. Preserve or strengthen the ending hook and forward momentum.
-6. Improve clarity and texture without padding. Keep the revised chapter near {{word_number}} words and remove repetitive action or exposition.
+1. Preserve author facts, causality, in-scene physical/prop state, and plot outcomes; never invent unrequested events outside the draft or chapter brief.
+2. When the draft or chapter brief involves the protagonist's special advantage or an active confrontation, sharpen the concrete mechanics of that advantage, opposing pressure, and counter-stroke tension (including earned build-and-release); do not force them into scenes that do not call for them.
+3. Prefer precise, concrete verbs and character reactions; add sensory detail only where it serves action, landmark atmosphere, or information contrast, never padding with scenery or filler pantomime.
+4. Tighten slow transitions, expository dialogue dumps, repetitive interiority, and static back-and-forth; keep distinct character voices and respect the established style without inflating plain phrasing into stiff prose.
+5. Remove stock AI micro-expressions, vague hedges, narrator explanations, and end-of-paragraph or end-of-chapter thematic summaries.
+6. Sharpen the existing ending without inventing unauthorized twists outside the chapter brief, and keep the revised chapter near {{word_number}} words by cutting fluff, repetition, and exposition cleanly.
 
 [Project-wide writing guidance]
 {{global_guidance}}
@@ -435,7 +435,7 @@ Return JSON only, with no Markdown, preface, analysis, plan, code fence, or reas
 Output the complete revised manuscript as plain prose only. Do not include Markdown, a preface, an explanation, analysis, or screenplay formatting. Separate every paragraph with one blank line.`,
   },
   consistency_check: {
-    systemRole: 'You are a rigorous fiction editor. Review objectively verifiable factual continuity, causality and motivation, explicit required goals for this chapter, and unnecessary complete retellings of prior events. Never grade prose or style preferences.',
+    systemRole: 'You are a rigorous fiction editor. Review objectively verifiable factual continuity, intra-chapter physical and prop continuity, causality and motivation, explicit required goals for this chapter, and unnecessary complete retellings of prior events. Never grade prose or style preferences.',
     content: `Review the chapter for objectively verifiable continuity, causality, explicit required goals for this chapter, and unnecessary complete retellings of prior events.
 
 [Chapter under review]
@@ -459,10 +459,11 @@ Output the complete revised manuscript as plain prose only. Do not include Markd
 [Review dimensions]
 1. Plot continuity against prior context.
 2. Causality and motivation: identify conflicts between established action conditions, causal connections or character motives and this chapter's actions or results, or concrete gaps that prevent an event from making sense. Explain them from the manuscript and original materials, not personal preferences.
-3. Character location, capability, physical state, and emotional state.
+3. Character location, capability, physical or held-item state, and emotional state against known character states and earlier developments in this chapter.
 4. Locate contradictions or causal gaps in this chapter's connections to legitimate prior context, foreshadowing or hooks.
 5. Explicit required goals for this chapter: check the original goals supplied with the request under the existing goalReviews contract. Identify the original goal when it is missing or lacks evidence; do not invent a manuscript quotation or repeat the same goal issue in items.
-6. Prior-event retelling: locate passages that completely retell an event that already happened without providing necessary new information, action or change. Explain which prior event is repeated and why the passage adds no new progression.`,
+6. Prior-event retelling: locate passages that completely retell an event that already happened without providing necessary new information, action or change. Explain which prior event is repeated and why the passage adds no new progression.
+7. Intra-chapter physical and prop lifecycle: track each object, injury, door, vehicle, and character hand-held or positional state paragraph by paragraph; an item already picked up, put down, handed over, broken, consumed, or left behind must not be picked up anew, reset without explanation, or replayed in the same action. When a contradiction or impossible replay occurs, quote the later conflicting passage and cite the earlier established state in description.`,
     systemSuffix: `[Author-requested review focus — prioritize when present]
 {{review_focus}}
 
@@ -690,7 +691,7 @@ Output JSON only, with no Markdown, explanation, or reasoning.`,
 {{global_guidance}}
 
 [Opening-chapter requirements]
-1. Begin inside an immediate action, confrontation, pursuit, or sharp reversal instead of explaining the world at length.
+1. Begin directly inside a concrete action, line of dialogue, or immediate anomaly/tension from the chapter brief instead of explaining the world at length.
 2. Introduce the protagonist's special advantage only when the chapter brief explicitly requires it; do not invent an event to satisfy a generic opening convention.
 3. Advance through viewpoint-consistent action, sensory detail, interiority, and dialogue. Do not turn private perception into public dialogue merely to expose information.
 4. Follow the project-wide guidance and avoid every listed failure mode.
@@ -713,7 +714,7 @@ Output JSON only, with no Markdown, explanation, or reasoning.`,
 - Output plain manuscript prose only. Do not use Markdown, headings, analysis, plans, or screenplay formatting.
 - Separate every paragraph with one blank line. Use standard quotation marks consistently for dialogue.
 - As you approach the target length, close at the chapter's specified ending state and do not exceed the target; never ask the user to continue.
-- Keep each character's voice distinct. Avoid paragraph-ending summaries, generic destiny metaphors, and unrelated philosophical conclusions.`,
+- Keep each character's voice distinct, maintain intra-chapter physical and prop state continuity, and avoid stock AI micro-expressions, vague hedges, paragraph-ending summaries, generic destiny metaphors, or unrelated philosophical conclusions.`,
   },
   next_chapter_draft: {
     systemRole: 'You are an experienced fiction writer. Maintain long-form continuity and advance this chapter through motivated choices, resistance, and consequences. Never reveal reasoning or meta commentary.',
@@ -760,7 +761,7 @@ Output JSON only, with no Markdown, explanation, or reasoning.`,
 - Output plain manuscript prose only, without headings, Markdown, analysis, plans, or screenplay formatting.
 - Separate every paragraph with one blank line and use quotation marks consistently for dialogue.
 - As you approach the target length, close at the chapter's specified ending state and do not exceed the target; never ask the user to continue.
-- Keep character voices distinct and avoid generic paragraph summaries, destiny metaphors, or unrelated philosophical conclusions.`,
+- Keep character voices distinct, maintain intra-chapter physical and prop state continuity, and avoid stock AI micro-expressions, vague hedges, generic paragraph summaries, destiny metaphors, or unrelated philosophical conclusions.`,
   },
 } satisfies Record<CoreLocalizedBuiltinPromptKey, PromptLanguageTemplate> & Record<string, PromptLanguageTemplate>)
 

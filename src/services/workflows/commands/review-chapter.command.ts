@@ -13,6 +13,7 @@ import {
   type ReviewRevisionMaterialAdmission,
 } from '../chapter-materials'
 import { ipc } from '../../ipc-client'
+import { formatKnowledgeHitsForPrompt, type KnowledgeContextHitLike } from '../../../shared/planning-context-references'
 import { selectFrozenReviewRevisionMaterials } from './review-revision-materials'
 import { requireWorkflowProjectSession, workflowUiText } from '../workflow-project-session'
 
@@ -47,6 +48,23 @@ export class ReviewChapterCommand extends ReviewRevisionCommand {
     const projectSession = requireWorkflowProjectSession(params.context)
     const template = await resolvePromptTemplate('consistency_check', projectSession, language)
     if (!template) throw new Error(text('未找到审稿模板', 'The review prompt template was not found.'))
+    const currentBlueprint = frozen.blueprints.find(item => item.chapterNumber === frozen.source.chapterNumber)
+    const kbQuery = [
+      currentBlueprint?.title ?? '',
+      currentBlueprint?.keyEvents ?? '',
+      ...(currentBlueprint?.characters ?? []),
+      frozen.source.content.slice(0, 120),
+    ].filter(Boolean).join(' ').trim()
+    const rawKbHits = (!frozen.recheck && kbQuery)
+      ? await ipc.invokeWithProjectSession(projectSession, 'kb:search-writing-context', kbQuery, 3, params.context.projectPath).catch(() => [])
+      : []
+    const kbReviewBlock = formatKnowledgeHitsForPrompt(
+      Array.isArray(rawKbHits) ? (rawKbHits as KnowledgeContextHitLike[]) : [],
+      language,
+      '【知识库设定参考（非已定稿正史｜用于核对道具/规则/术语）】',
+      '[Knowledge base references (not finalized canon | verify items, rules & terms)]',
+      { maxItems: 3, maxSnippetChars: 450, maxChars: 1500 },
+    ).text
     // 与写稿路径同一套准入：材料成员由合同判定，绝不按「最近/相关」自行拼凑。
     const render = (admitted: ReviewRevisionMaterialAdmission['admitted']) => {
       const builder = new ReviewPromptBuilder(template, language)
@@ -58,6 +76,7 @@ export class ReviewChapterCommand extends ReviewRevisionCommand {
       const ordinaryReviewPrompt = [
         builder.build(),
         ...admitted.filter(material => material.category !== 'finalized-history').map(material => material.text),
+        ...(kbReviewBlock ? [kbReviewBlock] : []),
         promptLanguageText(language,
           '【作者设定优先】【作者确认项目配置】与【世界观设定】是权威事实；作者角色状态按标注时点理解；历史派生摘要不能覆盖作者事实。报告矛盾前，须说明作者设定或其必然前提与正文对同一对象、时点及条件的陈述为何不能同时成立，并纳入正文已有的兼容描述。正文未再次说明、未触碰或未明确位置，不证明权威状态已改变；存在合理兼容解释时，不得将推断当作事实矛盾要求修稿。新进展可以发生在同一时段或地点；作者未明确要求更换时点或场景时，不得强加，也不能因未更换就断言没有推进。若正文确实与作者事实或由其必然推出的前提矛盾，必须报告为 error 或 warning；即使蓝图、章节计划或冻结目标写法相反，也不得因此放过。',
           '[Author settings take priority] The author-confirmed project configuration and the worldbuilding settings are authoritative facts; author character states apply at their annotated time; historical derived summaries cannot override author facts. Before reporting a contradiction, explain why the author setting or its necessary premise and the draft cannot both be true for the same subject, time and conditions, considering compatible descriptions already present in the draft. Mere omission, lack of contact or an unstated location does not establish that an authoritative state has changed. Where a reasonable compatible interpretation exists, do not demand revision based on an inferred factual contradiction. New progress can occur within the same time period or location; do not require a time or scene change that the author has not specified, or infer no progress merely because neither changed. If the draft truly contradicts an author fact or a premise that necessarily follows from it, report it as an error or warning, even when a blueprint, chapter plan or frozen goal says otherwise.'),

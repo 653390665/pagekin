@@ -3,6 +3,7 @@ import type { CharacterProposalBatch } from '../../../shared/character-proposal'
 import { adoptedRelationships, type CharacterProposalChoices } from '../../character-proposal-choices'
 import { defaultCharacterProposalSelections, formatCharacterProposalPreview } from '../character-proposal-preview'
 import type { MainGenerationRunHandle } from '../../generation/generation-runtime'
+import { networkFailureText, providerHttpFailureText } from '../../generation/prompt-budget-failure'
 import { composePromptSystemRole, resolvePromptTemplate, renderPrompt } from '../../prompt-templates'
 import type { PlanningMaterial } from '../../knowledge-service'
 import { ipc } from '../../ipc-client'
@@ -119,6 +120,10 @@ export class ExtractPlanningMaterialCharactersCommand extends BaseWorkflowComman
     })
     if (!extraction.ok) {
       if (extraction.failure.terminal) throw extraction.failure.terminal
+      const lastAttempt = extraction.receipt.attempts.at(-1)
+      const providerMessage = providerHttpFailureText(lastAttempt, context.interfaceLocale)
+        ?? networkFailureText(lastAttempt, context.interfaceLocale)
+      if (providerMessage) throw new Error(providerMessage)
       const reason = extraction.failure.reason ?? 'unknown'
       throw new Error(text(
         `角色卡提取失败（code=${extraction.failure.code}；reason=${reason}）。`,

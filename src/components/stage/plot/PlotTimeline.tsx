@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, ExternalLink, Eye, GitBranch, MoreHorizontal
 import type { PlotTreeEvent, PlotTreeSourceReference, PlotTreeTrack } from '../../../shared/plot-tree'
 import { hasUsablePlotTreeEventSource } from '../../../shared/plot-tree'
 import { useLocaleStore } from '../../../stores/locale-store'
+import { pluralEn } from '../../../shared/plural-en'
 import { Button } from '../../ui/Button'
 import { EmptyState } from '../../ui/EmptyState'
 import { Menu } from '../../ui/Menu'
@@ -43,6 +44,7 @@ export default function PlotTimeline({ plot, onShowRecords, onClear }: { plot: P
   const { start, maximum, visible } = chapterWindow(all, currentChapter, WINDOW, requestedStart)
   const sourceReady = Boolean(sources && hasUsablePlotTreeEventSource(sources))
   const busy = plot.plotBusy || plot.aiBusy
+  const plannedThreadCount = Math.max(plot.threads.length, sources?.narrativeThreads.length ?? 0)
   const stale = Boolean(snapshot && sources && snapshot.sourceRevision !== sources.sourceRevision)
   const error = plot.plotError || plot.plotModelSelectionError
   const generate = () => void plot.refreshPlotTree()
@@ -123,10 +125,22 @@ export default function PlotTimeline({ plot, onShowRecords, onClear }: { plot: P
         <EmptyState
           icon={<GitBranch />}
           heading={text('还没有剧情树', 'No plot tree yet')}
-          description={sourceReady
-            ? text('整理一次，就能按章回看主线与支线的走向。', 'Build it once to look back at the main plot and subplots chapter by chapter.')
-            : text('先在蓝图里规划章节，或定稿一章、建一条伏笔线索，再来整理剧情树。', 'Plan chapters in the blueprint, finalize a chapter or add a thread first.')}
-          action={generateButton}
+          description={plannedThreadCount > 0 && (sources?.blueprints.length ?? 0) === 0 && (sources?.finalizedChapters.length ?? 0) === 0
+            ? text(
+              `已规划 ${plannedThreadCount} 条伏笔线索；可先切到「伏笔线索」查看或增补，也可在「蓝图」生成章节后再整理剧情树。`,
+              `${plannedThreadCount} ${pluralEn(plannedThreadCount, 'thread')} planned. View or add them under Threads, or build blueprint chapters first before generating the plot tree.`,
+            )
+            : sourceReady
+              ? text('整理一次，就能按章回看主线与支线的走向。', 'Build it once to look back at the main plot and subplots chapter by chapter.')
+              : text('先在蓝图里规划章节，或定稿一章、建一条伏笔线索，再来整理剧情树。', 'Plan chapters in the blueprint, finalize a chapter or add a thread first.')}
+          action={plannedThreadCount > 0 ? (
+            <>
+              {generateButton}
+              <Button variant="secondary" onClick={() => plot.setView('plans')}>
+                {text(`查看伏笔线索（${plannedThreadCount}）`, `View threads (${plannedThreadCount})`)}
+              </Button>
+            </>
+          ) : generateButton}
         />
       ) : (
         <div className="stage-plot-grid-wrap">

@@ -188,18 +188,26 @@ describe('单章视图的主按钮随五种状态变化', () => {
     expect(workflows.createRefineFromReviewWorkflow.mock.calls[0][0].generationModelId).toBe('grok')
   })
 
-  it.each([
-    ['用默认模型', 'grok', 'grok'],
-    ['默认模型不可用时用第一个生成模型', null, 'glm'],
-  ])('「修稿」没有另外指定时照旧%s', async (_label, defaultModelId, expected) => {
-    useLLMStore.setState({ defaultModelId })
+  it('「修稿」没有另外指定时照旧用默认模型', async () => {
+    useLLMStore.setState({ defaultModelId: 'grok' })
     const draft = backend.addDraft({ status: 'draft' })
     backend.addReview(draft)
     await mount()
     await openDraft(draft.id)
     await click('按 2 项意见修稿')
     await vi.waitFor(() => expect(workflows.createRefineFromReviewWorkflow).toHaveBeenCalledOnce())
-    expect(workflows.createRefineFromReviewWorkflow.mock.calls[0][0].generationModelId).toBe(expected)
+    expect(workflows.createRefineFromReviewWorkflow.mock.calls[0][0].generationModelId).toBe('grok')
+  })
+
+  it('「修稿」默认模型不可用时不静默退回第一个模型，而是拦截并提示先配置模型', async () => {
+    useLLMStore.setState({ defaultModelId: null })
+    const draft = backend.addDraft({ status: 'draft' })
+    backend.addReview(draft)
+    await mount()
+    await openDraft(draft.id)
+    await click('按 2 项意见修稿')
+    await expect.element(page.getByText(/没有可用于文本生成的模型/)).toBeVisible()
+    expect(workflows.createRefineFromReviewWorkflow).not.toHaveBeenCalled()
   })
 
   it('重新审稿后按意见修稿：确认的清单只带新审稿复验周期里的意见，不沿用上一份审稿的', async () => {
@@ -1485,14 +1493,26 @@ describe('恢复前的审稿：主按钮直接是重新审稿（#702）', () => 
         return { success: true }
       }
       if (channel === 'fs:mkdir') return { success: true }
+      if (channel === 'skills:list-outdated-bundled') {
+        return [{
+          skillId: 'asset-xfj-draft-main',
+          displayName: '长篇起草法',
+          language: 'zh-CN',
+          installedAppliesTo: ['generate-field'],
+          bundledAppliesTo: ['chapter-draft'],
+        }]
+      }
       return answer(channel, ...args)
     })
 
     await mount()
     await openDraft(draft.id)
 
+    await vi.waitFor(() => {
+      expect(document.querySelector('[data-chapter-skill-recipe] [data-recipe-outdated-dot]')).not.toBeNull()
+    })
     await act(async () => {
-      await page.getByRole('button', { name: '写作配方' }).click()
+      await page.getByRole('button', { name: /写作配方/ }).click()
     })
 
     const dialog = page.getByRole('dialog', { name: '当前写作配方' })
@@ -1518,6 +1538,8 @@ describe('恢复前的审稿：主按钮直接是重新审稿（#702）', () => 
     })
     await vi.waitFor(() => {
       expect(storedBindings['chapter-draft']?.style).toBe('user:style-restrained')
+      const recipeTrigger = document.querySelector<HTMLButtonElement>('[data-chapter-skill-recipe] button')
+      expect(recipeTrigger?.textContent).toContain('写作配方 · 1')
     })
   })
 })

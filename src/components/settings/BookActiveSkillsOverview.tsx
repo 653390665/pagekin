@@ -1,4 +1,4 @@
-import { Layers, Trash2, X } from 'lucide-react'
+import { ArrowUpRight, Layers, Trash2, X } from 'lucide-react'
 import {
   WRITING_SKILL_PURPOSES,
   type WritingSkillKind,
@@ -55,6 +55,7 @@ interface BookActiveSkillsOverviewProps {
   busy: boolean
   onClearAll: () => void
   onUnbindSlot?: (purpose: WritingSkillPurpose, kind: WritingSkillKind) => void
+  onLocateSlot?: (purpose: WritingSkillPurpose) => void
 }
 
 /**
@@ -67,6 +68,7 @@ export function BookActiveSkillsOverview({
   busy,
   onClearAll,
   onUnbindSlot,
+  onLocateSlot,
 }: BookActiveSkillsOverviewProps) {
   const text = useLocaleStore(state => state.text)
   const skillById = new Map(skills.map(skill => [skill.skillId, skill]))
@@ -159,6 +161,20 @@ export function BookActiveSkillsOverview({
                   >
                     {entry.skillName}
                   </span>
+                  {onLocateSlot && !entry.missing && !entry.removable && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      data-overview-locate={entry.purpose}
+                      className="inline-flex shrink-0 items-center gap-0.5 rounded px-1 py-0.5 text-[0.65rem] font-medium text-[var(--accent)] hover:bg-[var(--color-hover)] disabled:opacity-50"
+                      aria-label={text(`定位「${entry.purposeLabel}」绑定`, `Locate ${entry.purposeLabel} binding`)}
+                      title={text('定位绑定位置', 'Locate binding')}
+                      onClick={() => onLocateSlot(entry.purpose)}
+                    >
+                      <span>{text('定位', 'Locate')}</span>
+                      <ArrowUpRight size={10} aria-hidden />
+                    </button>
+                  )}
                   {onUnbindSlot && entry.removable && (
                     <button
                       type="button"

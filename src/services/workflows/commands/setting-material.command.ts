@@ -24,6 +24,7 @@ export class ExtractSettingMaterialFieldsCommand extends BaseWorkflowCommand<Ext
   constructor(
     private readonly materials: readonly PlanningMaterial[],
     generationDependencies?: WorkflowGenerationRuntimeDependencies,
+    private readonly maxInputChars?: number,
   ) {
     super(generationDependencies)
   }
@@ -33,7 +34,7 @@ export class ExtractSettingMaterialFieldsCommand extends BaseWorkflowCommand<Ext
       operation: 'generate-field:core-outline',
       promptKeys: ['generate_novel_config_field'],
       skillStages: ['planning'],
-      output: 'visible-text',
+      output: 'structured-data',
       authorInputs: this.materials.map((material, index) => ({
         id: `setting-material:${index}`,
         text: JSON.stringify({ fileName: material.fileName, text: material.text }),
@@ -52,7 +53,7 @@ export class ExtractSettingMaterialFieldsCommand extends BaseWorkflowCommand<Ext
       throw new Error(text('当前项目已切换，设定提取已停止', 'The project changed, so setting extraction stopped.'))
     }
 
-    const joined = joinSettingMaterialsForPrompt(this.materials)
+    const joined = joinSettingMaterialsForPrompt(this.materials, this.maxInputChars)
     if (!joined) {
       return {}
     }

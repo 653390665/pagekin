@@ -116,4 +116,82 @@ describe('writing skill agent tools', () => {
     expect(prompt).toContain('A public GitHub repo, tree, blob, or raw SKILL.md HTTPS URL')
     expect(prompt).not.toMatch(/[\u3400-\u9fff]/)
   })
+
+  it('guards retired, superseded, wrong-language, and wrong-step skills and broadcasts REFRESH_RESOURCE on bind', async () => {
+    const { skillRegistry } = await import('../../skill-registry')
+    const { globalEventBus } = await import('../../../../shared/event-bus')
+    invoke.mockImplementation(async (channel: string) => {
+      if (channel === 'skills:list-user') {
+        return [
+          {
+            name: 'retired-skill',
+            baseDir: 'managed://skills/retired-skill',
+            filePath: 'managed://skills/retired-skill/SKILL.md',
+            content: '---\nname: retired-skill\ndescription: retired\nlanguage: zh-CN\nstage: planning\nretired: true\n---\nRetired.',
+            bundle: { status: 'none' },
+          },
+          {
+            name: 'superseded-skill',
+            baseDir: 'managed://skills/superseded-skill',
+            filePath: 'managed://skills/superseded-skill/SKILL.md',
+            content: '---\nname: superseded-skill\ndescription: old\nlanguage: zh-CN\nstage: planning\nsuperseded_by: [newer-skill]\n---\nOld.',
+            bundle: { status: 'none' },
+          },
+          {
+            name: 'en-only-skill',
+            baseDir: 'managed://skills/en-only-skill',
+            filePath: 'managed://skills/en-only-skill/SKILL.md',
+            content: '---\nname: en-only-skill\ndescription: en\nlanguage: en-US\nstage: drafting\napplies_to: [chapter-draft]\n---\nEnglish.',
+            bundle: { status: 'none' },
+          },
+          {
+            name: 'world-only-skill',
+            baseDir: 'managed://skills/world-only-skill',
+            filePath: 'managed://skills/world-only-skill/SKILL.md',
+            content: '---\nname: world-only-skill\ndescription: world\nlanguage: zh-CN\nstage: planning\napplies_to: [generate-world-building]\n---\nWorld.',
+            bundle: { status: 'none' },
+          },
+        ]
+      }
+      return []
+    })
+    await skillRegistry.loadAll()
+    const { bindWritingSkillTool } = await import('../bind-writing-skill.tool')
+    const ctx = {
+      projectSession,
+      selectedModelId: null,
+      uiLocale: 'zh-CN' as const,
+      interfaceLocale: shown('zh-CN'),
+      writingLanguage: 'zh-CN' as const,
+    }
+
+    await expect(bindWritingSkillTool.execute({ skill_id: 'user:retired-skill', purpose: 'chapter-draft' }, ctx))
+      .resolves.toMatchObject({ success: false })
+    await expect(bindWritingSkillTool.execute({ skill_id: 'user:superseded-skill', purpose: 'chapter-draft' }, ctx))
+      .resolves.toMatchObject({ success: false })
+    await expect(bindWritingSkillTool.execute({ skill_id: 'user:en-only-skill', purpose: 'chapter-draft' }, ctx))
+      .resolves.toMatchObject({ success: false })
+    await expect(bindWritingSkillTool.execute({ skill_id: 'user:world-only-skill', purpose: 'chapter-draft' }, ctx))
+      .resolves.toMatchObject({ success: false })
+    expect(saveWritingSkillBinding).not.toHaveBeenCalled()
+
+    const emitted: unknown[] = []
+    const off = globalEventBus.on('REFRESH_RESOURCE', payload => emitted.push(payload))
+    try {
+      await expect(bindWritingSkillTool.execute({ skill_id: 'user:world-only-skill', purpose: 'generate-world-building' }, ctx))
+        .resolves.toMatchObject({ success: true })
+      expect(saveWritingSkillBinding).toHaveBeenCalledWith(
+        projectSession,
+        'generate-world-building',
+        'guidance',
+        'user:world-only-skill',
+      )
+      expect(emitted).toContainEqual(expect.objectContaining({
+        resources: ['writingSkills'],
+        projectPath: projectSession.projectPath,
+      }))
+    } finally {
+      off()
+    }
+  })
 })

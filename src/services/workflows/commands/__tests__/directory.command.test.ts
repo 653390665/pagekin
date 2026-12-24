@@ -1876,4 +1876,76 @@ describe('GenerateDirectoryCommand：分卷约束注入与 volumeId 标记', () 
     expect(seenPrompts[1]).toContain('十一章后长线循环细纲指令')
     expect(seenPrompts[1]).not.toContain('前十章黄金开书细纲指令')
   })
+
+  it('injects overlapping active narrative thread plans and scoped KB references into blueprint prompts', async () => {
+    const commitHandler = successfulCommitHandler()
+    stubIpcInvoke((channel, ...args) => {
+      if (channel === 'db:narrative-thread-list') {
+        return [
+          {
+            id: 1,
+            title: '明暗双糖与黑色肉瘤',
+            type: '道具线',
+            targetStartChapter: 1,
+            targetEndChapter: 60,
+            authorIntent: 'Ch3半夏瞥见左妄吞黑肉瘤并递除菌湿纸巾',
+            status: 'planned',
+            dormantChapters: 0,
+            overdue: false,
+            events: [],
+          },
+          {
+            id: 2,
+            title: '已解决旧线',
+            type: '伏笔',
+            targetStartChapter: 1,
+            targetEndChapter: 10,
+            authorIntent: '不应再注入已完结线索',
+            status: 'resolved',
+            dormantChapters: 0,
+            overdue: false,
+            events: [],
+          },
+          {
+            id: 3,
+            title: '远期第三卷线索',
+            type: '悬念',
+            targetStartChapter: 180,
+            targetEndChapter: 300,
+            authorIntent: '第180章后才登场，不应提前注入Ch1-3',
+            status: 'planned',
+            dormantChapters: 0,
+            overdue: false,
+            events: [],
+          },
+        ]
+      }
+      if (channel === 'kb:search-writing-context') {
+        return [{ fileName: '01_遗物体系.md', text: 'NO.010 外卖员超时计时器：倒计时速度三倍。', score: 0.92 }]
+      }
+      return commitHandler(channel, ...args)
+    })
+
+    const capturedPrompts: string[] = []
+    const session = generationSession(async (task) => {
+      capturedPrompts.push(task.messages.map(m => m.content).join('\n'))
+      return {
+        status: 'completed',
+        content: blueprintJson([1, 2, 3]),
+        finishReason: 'stop',
+        receipt: generationReceipt(1, 'stop'),
+      }
+    })
+    const command = new GenerateDirectoryCommand(
+      { mode: 'full', count: 3 },
+      { ...projectSnapshot, novelConfig: { ...projectSnapshot.novelConfig, totalChapters: 20 } },
+      { createRuntime: vi.fn(async () => testRuntime(session)) },
+    )
+    await command.execute({ step: {}, context: workflowContext(), callbacks: stepCallbacks() })
+
+    expect(capturedPrompts[0]).toContain('明暗双糖与黑色肉瘤')
+    expect(capturedPrompts[0]).toContain('NO.010 外卖员超时计时器')
+    expect(capturedPrompts[0]).not.toContain('已解决旧线')
+    expect(capturedPrompts[0]).not.toContain('远期第三卷线索')
+  })
 })

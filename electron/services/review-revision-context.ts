@@ -14,6 +14,8 @@ import { CURRENT_DRAFT_STATUS_SQL } from '../../src/shared/draft-status'
 import { ProjectCoreRepository } from '../repositories/project-core-repository'
 import { CharacterRepository } from '../repositories/character-repository'
 import { BlueprintRepository } from '../repositories/blueprint-repository'
+import { NarrativeThreadRepository } from '../repositories/narrative-thread-repository'
+import { formatThreadPlansForRange } from '../../src/shared/planning-context-references'
 import { SummaryRepository } from '../repositories/summary-repository'
 import { ConsistencyExemptionRepository } from '../repositories/consistency-exemption-repository'
 import { ReviewRepository } from '../repositories/review-repository'
@@ -151,6 +153,26 @@ export function captureReviewRevisionContext(db: Database.Database, request: Pre
     }
     const activeIds = new Set((db.prepare('SELECT character_id FROM characters WHERE retired=0').all() as { character_id: string }[]).map(row => row.character_id))
     const authorCards = CharacterRepository.getAll(db).filter(card => card.characterId && activeIds.has(card.characterId))
+    const hasNarrativeThreadPlans = Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='narrative_thread_plans'").get())
+    const narrativeThreadsBrief = hasNarrativeThreadPlans
+      ? formatThreadPlansForRange(
+        NarrativeThreadRepository.listRelevantActive({
+          chapterNumber: source.chapterNumber,
+          title: currentBlueprint?.title ?? '',
+          keyEvents: currentBlueprint?.keyEvents ?? '',
+          characters: currentBlueprint?.characters ?? [],
+        }, db),
+        source.chapterNumber,
+        source.chapterNumber,
+        core.writingLanguage,
+        {
+          maxItems: 6,
+          maxChars: 1200,
+          headerZh: '【当前相关活跃伏笔线索｜对照核查是否遗漏或矛盾】',
+          headerEn: '[Relevant active narrative threads | check for omissions or conflicts]',
+        },
+      ).text
+      : ''
     // 按被审章节读时间线：作者选了更晚生效章的状态，审更早的章时还不成立。
     const authorStates = new Map(latestNodesBefore(readCharacterStateNodes(db, authorCards.map(card => card.characterId!)), source.chapterNumber).states
       .filter(node => node.provenance.kind === 'author' || node.provenance.kind === 'adopted' || (node.provenance.kind === 'legacy' && node.provenance.authorChapter !== undefined))
@@ -227,6 +249,7 @@ export function captureReviewRevisionContext(db: Database.Database, request: Pre
           characterDossiers: authorCards.map(card => card.dossierMarkdown),
         })), draftThreadTasks(db, source.id, source.chapterNumber), core.writingLanguage),
       preflightFindings: currentBlueprint ? findBlueprintContinuityRisks(history.flatMap(item => item.projection ? [item.projection] : []), currentBlueprint, ConsistencyExemptionRepository.list(db)) : [],
+      ...(narrativeThreadsBrief ? { narrativeThreadsBrief } : {}),
       ...(confirmation ? { confirmation } : {}), ...(recheck ? { recheck } : {}) }
   })()
   return { frozen: freezeReviewRevisionContext(materials, version, textHash), materials }

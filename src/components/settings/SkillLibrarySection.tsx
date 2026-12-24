@@ -96,6 +96,7 @@ interface SkillLibraryCardProps {
   skill: LoadedSkill
   skills: readonly LoadedSkill[]
   bindings: Record<string, Partial<Record<WritingSkillKind, string>>>
+  outdatedSkillIds?: ReadonlySet<string>
   writingLanguage: WritingLanguage
   hasProject: boolean
   busy: boolean
@@ -121,6 +122,7 @@ function SkillLibraryCard({
   skill,
   skills,
   bindings,
+  outdatedSkillIds,
   writingLanguage,
   hasProject,
   busy,
@@ -131,6 +133,7 @@ function SkillLibraryCard({
   const lang = skill.writingSkill.metadata.language
   const fitsLanguage = lang === 'bilingual' || lang === writingLanguage
   const agentOnly = isAgentOnlyWritingSkill(skill.writingSkill)
+  const isOutdatedBundled = skill.source === 'user' && Boolean(outdatedSkillIds?.has(skill.metadata.name))
   const boundPurposes = WRITING_SKILL_PURPOSES.filter(purpose =>
     bindings[purpose]?.guidance === skill.skillId || bindings[purpose]?.style === skill.skillId)
   const canLocateBinding = hasProject
@@ -215,6 +218,14 @@ function SkillLibraryCard({
           <span className={`text-[0.68rem] ${skill.writingSkill.compatible && fitsLanguage ? 'text-[var(--color-success-text)]' : 'text-[var(--color-warning-text)]'}`}>
             {statusLabel}
           </span>
+          {isOutdatedBundled && (
+            <span
+              data-skill-outdated-badge
+              className="rounded-full bg-[var(--warn-soft)] px-2 py-0.5 text-[0.68rem] font-medium text-[var(--warn)]"
+            >
+              {text('有新版可更新', 'Update available')}
+            </span>
+          )}
           {hasProject && (
             boundPurposes.length > 0 ? (
               <span
@@ -337,6 +348,7 @@ interface SkillLibrarySectionProps {
   allSkills: readonly LoadedSkill[]
   libraryGroups: ReadonlyArray<{ label: string; skills: LoadedSkill[] }>
   bindings: Record<string, Partial<Record<WritingSkillKind, string>>>
+  outdatedSkillIds?: ReadonlySet<string>
   writingLanguage: WritingLanguage
   hasProject: boolean
   skillQuery: string
@@ -358,6 +370,7 @@ export function SkillLibrarySection({
   allSkills,
   libraryGroups,
   bindings,
+  outdatedSkillIds,
   writingLanguage,
   hasProject,
   skillQuery,
@@ -441,6 +454,7 @@ export function SkillLibrarySection({
                     skill={skill}
                     skills={allSkills}
                     bindings={bindings}
+                    outdatedSkillIds={outdatedSkillIds}
                     writingLanguage={writingLanguage}
                     hasProject={hasProject}
                     busy={busy}

@@ -538,4 +538,16 @@ describe('#702：网络失败时说明真正的原因', () => {
   ])('其余失败仍用原兜底文案：%s', async (_case, receipt) => {
     await expect(failed(receipt)).rejects.toThrow('AI 未正常完成生成，结果未被保存。')
   })
+
+  it.each([
+    [402, 'AI 模型接口返回 402（余额或额度不足）。请为该 API 充值，或在「设置 → AI 模型」切换其他可用的生成模型。'],
+    [401, 'AI 模型接口返回认证失败（HTTP 401/403）。请到「设置 → AI 模型」检查 API Key、接口地址或模型权限。'],
+    [403, 'AI 模型接口返回认证失败（HTTP 401/403）。请到「设置 → AI 模型」检查 API Key、接口地址或模型权限。'],
+    [429, 'AI 模型接口触发限流（HTTP 429）。请稍后重试，或在「设置 → AI 模型」切换到其他可用模型。'],
+  ] as const)('上游返回 HTTP %i 时给出明确可操作中文说明', async (httpStatus, expected) => {
+    await expect(failed({
+      failureCode: 'GENERATION_PROVIDER_FAILED',
+      diagnostics: { ...transport('response', 'HTTP_ERROR'), httpStatus },
+    })).rejects.toThrow(expected)
+  })
 })

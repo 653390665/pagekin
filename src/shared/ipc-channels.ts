@@ -776,6 +776,14 @@ export interface WritingSkillPresetPackSummary {
   outdatedCount?: number
 }
 
+export interface OutdatedBundledWritingSkill {
+  skillId: string
+  displayName: string
+  language?: string
+  installedAppliesTo: readonly string[]
+  bundledAppliesTo: readonly string[]
+}
+
 export interface AppDataChannels {
   'prompt:load-global': { args: []; return: AppPromptLoadReceipt }
   'prompt:save-global': { args: [template: AppPromptTemplate]; return: { success: boolean; error?: string } }
@@ -788,6 +796,14 @@ export interface AppDataChannels {
   'skills:list-presets': {
     args: []
     return: WritingSkillPresetPackSummary[]
+  }
+  'skills:list-outdated-bundled': {
+    args: []
+    return: OutdatedBundledWritingSkill[]
+  }
+  'skills:sync-outdated-bundled': {
+    args: [skillIds?: readonly string[]]
+    return: { success: boolean; updatedCount?: number; updatedIds?: string[]; error?: string }
   }
   'skills:install-preset-pack': {
     args: [packId: WritingSkillPresetPackSummary['id']]

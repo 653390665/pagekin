@@ -840,4 +840,31 @@ describe('review/revision consumers using the main contract (synthetic transport
     expect(useEditorStore.getState().tabs).toEqual([])
     expect(f.provider).toHaveBeenCalledTimes(1)
   })
+
+  it('includes frozen narrativeThreadsBrief and scoped KB snippets in review-chapter prompt while keeping promptHash aligned', async () => {
+    const f = setup([{ content: review, finishReason: 'stop' }])
+    const original = f.fixture.invoke.bind(f.fixture)
+    vi.spyOn(f.fixture, 'invoke').mockImplementation(async (channel, ...args) => {
+      if (channel === 'kb:search-writing-context') {
+        return [{ fileName: '04_鬼市全景.md', text: '鬼市严禁动手，违者驱逐一个月。', score: 0.91 }]
+      }
+      const result = await original(channel, ...args)
+      if (channel === 'review-revision:prepare') {
+        const prepared = result as NonNullable<typeof f.fixture.prepared>
+        prepared.materials.narrativeThreadsBrief = '【当前相关活跃伏笔线索｜对照核查是否遗漏或矛盾】\n- 十七年前的旧BP机：Ch1震动预警'
+        prepared.materials.blueprints = [{
+          chapterNumber: 1, title: '鬼市夜行', keyEvents: '左妄进入鬼市', characters: ['左妄'],
+          role: '', purpose: '', suspenseHook: '', notes: '', userGuidance: '',
+        }]
+        f.fixture.prepared = structuredClone(prepared)
+      }
+      return result
+    })
+
+    await f.command('review-chapter').execute(f.args)
+    const prompt = f.provider.mock.calls[0]![0].find(message => message.role === 'user')!.content
+    expect(prompt).toContain('十七年前的旧BP机：Ch1震动预警')
+    expect(prompt).toContain('鬼市严禁动手，违者驱逐一个月')
+    expect(f.fixture.materialDecisions[0]?.promptHash).toBe(hash(prompt))
+  })
 })

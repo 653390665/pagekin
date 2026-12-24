@@ -105,6 +105,7 @@ beforeEach(() => {
     if (channel === 'generation:list') return []
     if (channel === 'generation:read-context') return recoveryContext
     if (channel === 'generation:read-visible-composition') return null
+    if (channel === 'skills:list-outdated-bundled') return []
     if (channel === 'config:get') return { outlineTargetUnits: 300 }
     if (channel === 'config:set') return { success: true }
     if (channel === 'db:project-core-update') {
@@ -1352,5 +1353,149 @@ describe('Checkpoint B：故事种子锚点归位至架构页（单对象、零 
     } finally {
       skillRegistry.clear()
     }
+  })
+
+  it('7. 角色名单空白态同时展示「打开角色名单」与「AI 生成此节」，且旧版主配角 Skill 可就地一键更新并显示双模式切换微提示', async () => {
+    skillRegistry.clear()
+    useCharacterStore.setState({
+      characters: [],
+      dataProjectKey: session.projectPath,
+      loadingProjectKey: null,
+      lastError: null,
+    })
+    const staleCastMain = {
+      name: 'asset-xfj-setting-cast-mode-main',
+      baseDir: 'managed://skills/asset-xfj-setting-cast-mode-main',
+      filePath: 'managed://skills/asset-xfj-setting-cast-mode-main/SKILL.md',
+      content: '---\nname: asset-xfj-setting-cast-mode-main\ndisplay_name: 【小飞鸡】长篇角色卡生成（支持主角配角双模式） · 主角 / 重要配角详档\ndescription: main\nlanguage: zh-CN\nstage: planning\nkind: guidance\napplies_to: [generate-field-protagonist-profile]\n---\nMain.',
+      bundle: { status: 'none' },
+    }
+    const staleCastMinor = {
+      name: 'asset-xfj-setting-cast-mode-minor',
+      baseDir: 'managed://skills/asset-xfj-setting-cast-mode-minor',
+      filePath: 'managed://skills/asset-xfj-setting-cast-mode-minor/SKILL.md',
+      content: '---\nname: asset-xfj-setting-cast-mode-minor\ndisplay_name: 【小飞鸡】长篇角色卡生成（支持主角配角双模式） · 次要配角批量\ndescription: minor\nlanguage: zh-CN\nstage: planning\nkind: guidance\napplies_to: [generate-field-supporting-characters]\n---\nMinor.',
+      bundle: { status: 'none' },
+    }
+    const freshCastMain = {
+      ...staleCastMain,
+      content: staleCastMain.content.replace('generate-field-protagonist-profile', 'character-architecture-details'),
+    }
+    const freshCastMinor = {
+      ...staleCastMinor,
+      content: staleCastMinor.content.replace('generate-field-supporting-characters', 'character-architecture-details'),
+    }
+    let synced = false
+    let storedBindings: Record<string, { guidance?: string; style?: string }> = {}
+    const fallback = invoke.getMockImplementation()!
+    invoke.mockImplementation(async (channel: string, ...args: unknown[]) => {
+      if (channel === 'skills:list-user') return synced ? [freshCastMain, freshCastMinor] : [staleCastMain, staleCastMinor]
+      if (channel === 'skills:list-outdated-bundled') {
+        return synced
+          ? []
+          : [
+              {
+                skillId: 'asset-xfj-setting-cast-mode-main',
+                displayName: '【小飞鸡】长篇角色卡生成（支持主角配角双模式） · 主角 / 重要配角详档',
+                language: 'zh-CN',
+                installedAppliesTo: ['generate-field-protagonist-profile'],
+                bundledAppliesTo: ['character-architecture-details'],
+              },
+              {
+                skillId: 'asset-xfj-setting-cast-mode-minor',
+                displayName: '【小飞鸡】长篇角色卡生成（支持主角配角双模式） · 次要配角批量',
+                language: 'zh-CN',
+                installedAppliesTo: ['generate-field-supporting-characters'],
+                bundledAppliesTo: ['character-architecture-details'],
+              },
+            ]
+      }
+      if (channel === 'skills:sync-outdated-bundled') {
+        synced = true
+        return {
+          success: true,
+          updatedCount: 2,
+          updatedIds: ['asset-xfj-setting-cast-mode-main', 'asset-xfj-setting-cast-mode-minor'],
+        }
+      }
+      if (channel === 'fs:list-dir') return []
+      if (channel === 'fs:check-exists') return String(args[0] ?? '').endsWith('writing-skills.json') && Object.keys(storedBindings).length > 0
+      if (channel === 'fs:read-file' && String(args[0] ?? '').endsWith('writing-skills.json')) {
+        return { success: true, content: JSON.stringify({ version: 3, bindings: storedBindings }) }
+      }
+      if (channel === 'fs:write-file' && String(args[0] ?? '').endsWith('writing-skills.json')) {
+        storedBindings = (JSON.parse(String(args[1])) as { bindings: typeof storedBindings }).bindings
+        return { success: true }
+      }
+      return fallback(channel, ...args)
+    })
+
+    try {
+      await render()
+      const castSection = () => host!.querySelector('[data-section="characters"]')!
+      const actionLabels = [...castSection().querySelectorAll('.arch-section-actions button')]
+        .map(btn => btn.textContent || btn.getAttribute('aria-label'))
+      expect(actionLabels).toEqual(['打开角色名单', 'AI 生成此节', '「角色名单」的更多操作'])
+
+      const outdatedBanner = await vi.waitFor(() => {
+        const node = castSection().querySelector('[data-outdated-for-purpose]')
+        expect(node).not.toBeNull()
+        return node!
+      })
+      expect(castSection().textContent).not.toContain('没有专门为它写的 Skill')
+      expect(outdatedBanner.textContent).toContain('2 份适配这一步的旧版 Skill')
+
+      await act(async () => {
+        castSection().querySelector<HTMLButtonElement>('[data-sync-outdated-purpose]')!.click()
+      })
+
+      const select = await vi.waitFor(() => {
+        const el = castSection().querySelector('select')
+        expect(el).not.toBeNull()
+        return el!
+      })
+      expect(invoke).toHaveBeenCalledWith('skills:sync-outdated-bundled', [
+        'asset-xfj-setting-cast-mode-main',
+        'asset-xfj-setting-cast-mode-minor',
+      ])
+      const optionsText = [...select.querySelectorAll('option')].map(option => option.textContent ?? '').join('\n')
+      expect(optionsText).toContain('主角 / 重要配角详档')
+      expect(optionsText).toContain('次要配角批量')
+
+      await act(async () => {
+        select.value = 'user:asset-xfj-setting-cast-mode-main'
+        select.dispatchEvent(new Event('change', { bubbles: true }))
+      })
+      const siblingHint = await vi.waitFor(() => {
+        const el = castSection().querySelector('[data-series-sibling-hint]')
+        expect(el).not.toBeNull()
+        return el!
+      })
+      expect(siblingHint.getAttribute('data-auto-paired')).toBe('true')
+      expect(siblingHint.textContent).toContain('已自动联动同系列「次要配角批量」')
+      expect(siblingHint.textContent).toContain('无需手动切换')
+    } finally {
+      skillRegistry.clear()
+    }
+  })
+
+  it('角色名单摘要按主角→核心角色→重要配角→次要顺序优先展示前5位', async () => {
+    filledSpine(['characters'])
+    useCharacterStore.setState({
+      characters: [
+        { ...EMPTY_CARD, characterId: 'c1', name: 'E-01 空调鬼', role: 'supporting', importance: 'supporting' },
+        { ...EMPTY_CARD, characterId: 'c2', name: '路人甲', role: 'minor', importance: 'minor' },
+        { ...EMPTY_CARD, characterId: 'c3', name: '左妄', role: 'protagonist', importance: 'protagonist' },
+        { ...EMPTY_CARD, characterId: 'c4', name: '司徒夜', role: 'antagonist', importance: 'major' },
+        { ...EMPTY_CARD, characterId: 'c5', name: '叶半夏', role: 'protagonist', importance: 'protagonist' },
+        { ...EMPTY_CARD, characterId: 'c6', name: '苏老板', role: 'supporting', importance: 'major' },
+      ],
+      dataProjectKey: session.projectPath,
+      loadingProjectKey: null,
+      lastError: null,
+    })
+    await render()
+    expect(host!.querySelector('[data-section="characters"] .arch-section-summary')?.textContent)
+      .toBe('6 位角色：左妄、叶半夏、司徒夜、苏老板、E-01 空调鬼……')
   })
 })

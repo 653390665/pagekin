@@ -10,7 +10,7 @@ import { localize, type Locale } from '../../i18n/core'
 import type { ErrorDisplayLocale } from '../../i18n/types'
 import { promptLanguageText } from '../prompt-language'
 import type { GenerationAttemptReceipt } from '../generation/generation-harness'
-import { networkFailureText } from '../generation/prompt-budget-failure'
+import { networkFailureText, providerHttpFailureText } from '../generation/prompt-budget-failure'
 import { stripThinkingTags } from './workflow-utils'
 import { WorkflowCancelledError } from './workflow-cancellation'
 
@@ -149,11 +149,16 @@ function incompleteCompletionError(
         'AI generation was cancelled, so the result was not saved.',
       ))
     default:
-      return new BoundedCompletionFailure(failureCode, networkFailureText(receipt, interfaceLocale) ?? localize(
-        uiLocale,
-        'AI 未正常完成生成，结果未被保存。',
-        'AI generation did not complete normally, so the result was not saved.',
-      ))
+      return new BoundedCompletionFailure(
+        failureCode,
+        providerHttpFailureText(receipt, interfaceLocale)
+          ?? networkFailureText(receipt, interfaceLocale)
+          ?? localize(
+            uiLocale,
+            'AI 未正常完成生成，结果未被保存。',
+            'AI generation did not complete normally, so the result was not saved.',
+          ),
+      )
   }
 }
 

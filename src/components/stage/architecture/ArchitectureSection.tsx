@@ -195,7 +195,14 @@ export default function ArchitectureSection({
 
   let actions: ReactNode
   if (cast) {
-    actions = <Button variant="text" size="sm" onClick={onOpenCast}><Users size={14} aria-hidden />{text('打开角色名单', 'Open cast')}</Button>
+    actions = (
+      <>
+        <Button variant="text" size="sm" onClick={onOpenCast}><Users size={14} aria-hidden />{text('打开角色名单', 'Open cast')}</Button>
+        {!filled && rosterCount === 0 && (
+          <Button variant="secondary" size="sm" onClick={onGenerate}><Sparkles size={14} aria-hidden />{text('AI 生成此节', 'Generate')}</Button>
+        )}
+      </>
+    )
   } else if (filled) {
     actions = <Button variant="text" size="sm" onClick={onEdit}><PenLine size={14} aria-hidden />{text('编辑', 'Edit')}</Button>
   } else {

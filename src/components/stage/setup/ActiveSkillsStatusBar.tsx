@@ -3,6 +3,7 @@ import { Layers } from 'lucide-react'
 import type { ProjectSessionContext, WritingSkillPresetPackSummary } from '../../../shared/ipc-channels'
 import { globalEventBus } from '../../../shared/event-bus'
 import { projectSessionContextFromProject, sameProjectSessionContext } from '../../../shared/project-session-context'
+import { pluralEn } from '../../../shared/plural-en'
 import { resolveWritingLanguage } from '../../../shared/writing-language'
 import { WRITING_SKILL_PURPOSES } from '../../../shared/writing-skills'
 import { ipc } from '../../../services/ipc-client'
@@ -80,6 +81,7 @@ export function ActiveSkillsStatusBar() {
   const [bindings, setBindings] = useState<WritingSkillBindingFileV3['bindings']>({})
   const [skills, setSkills] = useState<LoadedSkill[]>([])
   const [packs, setPacks] = useState<WritingSkillPresetPackSummary[]>([])
+  const [outdatedCount, setOutdatedCount] = useState(0)
   const sessionKey = projectSession ? `${projectId}:${projectPath}:${sessionLease}` : ''
   const [prevSessionKey, setPrevSessionKey] = useState(sessionKey)
   if (sessionKey !== prevSessionKey) {
@@ -88,6 +90,7 @@ export function ActiveSkillsStatusBar() {
       setBindings({})
       setSkills([])
       setPacks([])
+      setOutdatedCount(0)
     }
   }
 
@@ -115,6 +118,10 @@ export function ActiveSkillsStatusBar() {
       try {
         const loadedPacks = await ipc.invoke('skills:list-presets')
         if (!isCancelled() && Array.isArray(loadedPacks)) setPacks(loadedPacks)
+      } catch { /* optional in test stubs */ }
+      try {
+        const loadedOutdated = await ipc.invoke('skills:list-outdated-bundled')
+        if (!isCancelled() && Array.isArray(loadedOutdated)) setOutdatedCount(loadedOutdated.length)
       } catch { /* optional in test stubs */ }
     })()
   }, [])
@@ -175,15 +182,32 @@ export function ActiveSkillsStatusBar() {
           {text('当前作品尚未绑定写作 Skill', 'No writing skills bound to this book yet')}
         </span>
       )}
+      {outdatedCount > 0 && (
+        <>
+          <span aria-hidden="true" className="text-[var(--ink-3)]">·</span>
+          <span className="font-medium text-[var(--warn)]" data-active-skills-outdated>
+            {text(
+              `${outdatedCount} 份旧版可更新`,
+              `${outdatedCount} outdated ${pluralEn(outdatedCount, 'skill')}`,
+            )}
+          </span>
+        </>
+      )}
       <span aria-hidden="true" className="text-[var(--ink-3)]">·</span>
       <button
         type="button"
         className="font-medium text-[var(--accent)] underline-offset-2 hover:underline"
-        onClick={() => useLayoutStore.setState({ settingsOpen: true, settingsSection: 'skills' })}
+        onClick={() => useLayoutStore.setState({
+          settingsOpen: true,
+          settingsSection: 'skills',
+          ...(summary.boundCount === 0 || outdatedCount > 0 ? { settingsFocusTarget: 'preset-packs' as const } : {}),
+        })}
       >
-        {summary.boundCount > 0
-          ? text('查看 / 切换', 'View / switch')
-          : text('套用预设包 / 挑选', 'Apply preset / choose')}
+        {outdatedCount > 0
+          ? text('去更新 / 管理', 'Update / manage')
+          : summary.boundCount > 0
+            ? text('查看 / 切换', 'View / switch')
+            : text('套用预设包 / 挑选', 'Apply preset / choose')}
       </button>
     </div>
   )

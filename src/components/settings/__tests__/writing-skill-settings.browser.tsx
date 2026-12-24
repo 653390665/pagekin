@@ -39,6 +39,7 @@ const localInspection = {
 function ipcResult(channel: string) {
   if (channel === 'skills:list-user') return []
   if (channel === 'skills:list-presets') return []
+  if (channel === 'skills:list-outdated-bundled') return []
   if (channel === 'fs:list-dir') return []
   if (channel === 'fs:check-exists') return false
   if (channel === 'fs:read-file') return { success: false, content: '', error: 'missing' }
@@ -126,8 +127,27 @@ afterEach(async () => {
   vi.restoreAllMocks()
 })
 
+async function expandManualImport() {
+  const toggle = container?.querySelector<HTMLButtonElement>('[data-toggle-manual-import]')
+  if (toggle?.getAttribute('aria-expanded') !== 'true') {
+    await act(async () => toggle?.click())
+  }
+}
+
 describe('writing skill settings', () => {
+  it('collapses manual local/GitHub import by default and expands it on demand', async () => {
+    expect(container?.querySelector('[data-toggle-manual-import]')?.getAttribute('aria-expanded')).toBe('false')
+    expect(page.getByRole('button', { name: 'Choose folder' }).query()).toBeNull()
+    expect(page.getByLabelText('GitHub skill URL').query()).toBeNull()
+
+    await expandManualImport()
+    expect(container?.querySelector('[data-toggle-manual-import]')?.getAttribute('aria-expanded')).toBe('true')
+    await expect.element(page.getByRole('button', { name: 'Choose folder' })).toBeVisible()
+    await expect.element(page.getByLabelText('GitHub skill URL')).toBeVisible()
+  })
+
   it('inspects a local skill folder picked in the main process and lists what it merges and skips', async () => {
+    await expandManualImport()
     await act(async () => page.getByRole('button', { name: 'Choose folder' }).click())
     const card = page.getByRole('group', { name: 'Skill to install' })
     await expect.element(card.getByText('scene-voice', { exact: true })).toBeVisible()
@@ -141,6 +161,7 @@ describe('writing skill settings', () => {
     invoke.mockImplementation(async (channel: string) => channel === 'skills:pick-local'
       ? { success: true, cancelled: false, inspection: { ...localInspection, unbundledReferences: ['FORMS.md', 'image.png'] } }
       : ipcResult(channel))
+    await expandManualImport()
     await act(async () => page.getByRole('button', { name: 'Choose folder' }).click())
     const card = page.getByRole('group', { name: 'Skill to install' })
     await expect.element(card.getByText(/the model cannot see them: FORMS\.md, image\.png/u)).toBeVisible()
@@ -154,6 +175,7 @@ describe('writing skill settings', () => {
   })
 
   it('installs a local candidate by its id after the application confirmation', async () => {
+    await expandManualImport()
     await act(async () => page.getByRole('button', { name: 'Choose file' }).click())
     await expect.element(page.getByRole('group', { name: 'Skill to install' })).toBeVisible()
     await act(async () => page.getByRole('button', { name: 'Confirm install' }).click())
@@ -171,6 +193,7 @@ describe('writing skill settings', () => {
         ? new Promise(answer => { answerInstall = answer; requested() })
         : ipcResult(channel))
     })
+    await expandManualImport()
     await act(async () => page.getByRole('button', { name: 'Choose folder' }).click())
     await act(async () => page.getByRole('button', { name: 'Confirm install' }).click())
     await act(async () => page.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click())
@@ -191,6 +214,7 @@ describe('writing skill settings', () => {
     invoke.mockImplementation(async (channel: string) => channel === 'skills:pick-local'
       ? { success: true, cancelled: true }
       : ipcResult(channel))
+    await expandManualImport()
     await act(async () => page.getByRole('button', { name: 'Choose folder' }).click())
     expect(page.getByRole('group', { name: 'Skill to install' }).query()).toBeNull()
     expect(page.getByRole('alert').query()).toBeNull()
@@ -881,6 +905,7 @@ describe('writing skill settings', () => {
   })
 
   it('inspects a GitHub candidate before offering installation', async () => {
+    await expandManualImport()
     await act(async () => {
       await page.getByLabelText('GitHub skill URL').fill('https://github.com/acme/scene-craft')
       await page.getByRole('button', { name: 'Inspect' }).click()
@@ -891,6 +916,7 @@ describe('writing skill settings', () => {
   })
 
   it('uses the application confirmation dialog before installation', async () => {
+    await expandManualImport()
     await act(async () => {
       await page.getByLabelText('GitHub skill URL').fill('https://github.com/acme/scene-craft')
       await page.getByRole('button', { name: 'Inspect' }).click()
@@ -1606,11 +1632,22 @@ describe('writing skill settings', () => {
       const boundCard = container!.querySelector('[data-skill-card="user:draft-bound"]')!
       expect(boundCard.querySelector('[data-skill-active-badge="bound"]')?.textContent).toBe('本书已启用 · 起草正文')
 
+      // 本书生效总览卡里的正常已绑项支持一键定位（且总览卡内不放 select）
+      const overview = container!.querySelector('[data-book-skills-overview]')!
+      expect(overview.querySelectorAll('select')).toHaveLength(0)
+      const overviewLocate = overview.querySelector<HTMLButtonElement>('[data-overview-locate="chapter-draft"]')
+      expect(overviewLocate).not.toBeNull()
+      const scrollSpy = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(() => undefined)
+      await act(async () => {
+        overviewLocate!.click()
+      })
+      expect(container?.querySelector('[data-binding-purpose="chapter-draft"]')?.getAttribute('data-binding-highlighted')).toBe('true')
+      expect(scrollSpy).toHaveBeenCalled()
+
       const unboundCard = container!.querySelector('[data-skill-card="user:import-unbound"]')!
       expect(unboundCard.querySelector('[data-skill-active-badge="inactive"]')?.textContent).toBe('当前作品未启用')
 
       // 点击次要注入点 Skill 的「去绑定」：自动展开高级注入点、滚动并高亮目标行
-      const scrollSpy = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(() => undefined)
       await act(async () => {
         unboundCard.querySelector<HTMLButtonElement>('[data-skill-locate-binding]')!.click()
       })
@@ -1632,6 +1669,91 @@ describe('writing skill settings', () => {
     } finally {
       useLayoutStore.setState(originalLayoutState, true)
       useEditorStore.setState(originalEditorState, true)
+    }
+  })
+
+  it('shows outdated bundled banner & library badge for skills outside preset packs, syncs all without modal confirmation, and focuses preset packs via anchor', async () => {
+    const scrollSpy = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(() => undefined)
+    try {
+      const stalePokemon = {
+        name: 'asset-ms-setting-state',
+        baseDir: 'managed://skills/asset-ms-setting-state',
+        filePath: 'managed://skills/asset-ms-setting-state/SKILL.md',
+        content: '---\nname: asset-ms-setting-state\ndisplay_name: Pokemon Supporting Cast\ndescription: state\nlanguage: bilingual\nstage: planning\nkind: guidance\nline_label: Pokemon Line\napplies_to: [generate-field-supporting-characters]\n---\nOld.',
+        bundle: { status: 'none' },
+      }
+      const freshPokemon = {
+        ...stalePokemon,
+        content: stalePokemon.content.replace('generate-field-supporting-characters', 'character-architecture-details'),
+      }
+      let synced = false
+      invoke.mockImplementation(async (channel: string) => {
+        if (channel === 'skills:list-user') return [synced ? freshPokemon : stalePokemon]
+        if (channel === 'skills:list-outdated-bundled') {
+          return synced
+            ? []
+            : [{
+                skillId: 'asset-ms-setting-state',
+                displayName: 'Pokemon Supporting Cast',
+                language: 'bilingual',
+                installedAppliesTo: ['generate-field-supporting-characters'],
+                bundledAppliesTo: ['character-architecture-details'],
+              }]
+        }
+        if (channel === 'skills:sync-outdated-bundled') {
+          synced = true
+          return { success: true, updatedCount: 1, updatedIds: ['asset-ms-setting-state'] }
+        }
+        if (channel === 'skills:list-presets') {
+          return [{
+            id: 'serial-long',
+            title: { zhCN: '中文长篇通用包', enUS: 'Chinese Serial Long-Form Pack' },
+            description: { zhCN: '长篇包', enUS: 'Long pack' },
+            skillIds: ['style-deslop-restrained'],
+            totalCount: 1,
+            installedCount: 1,
+          }]
+        }
+        return ipcResult(channel)
+      })
+
+      useLayoutStore.setState({
+        settingsOpen: true,
+        settingsSection: 'skills',
+        settingsFocusTarget: 'preset-packs',
+      })
+      await act(async () => root?.unmount())
+      root = createRoot(container!)
+      await act(async () => root?.render(<SkillSettings />))
+
+      const banner = await vi.waitFor(() => {
+        const el = container?.querySelector('[data-outdated-bundled-banner]')
+        expect(el).not.toBeNull()
+        return el!
+      })
+      expect(banner.textContent).toContain('1 installed built-in skill has updates')
+      expect(scrollSpy).toHaveBeenCalled()
+      expect(container?.querySelector('[data-preset-packs-highlighted="true"]')).not.toBeNull()
+      expect(useLayoutStore.getState().settingsFocusTarget).toBeNull()
+
+      const expandAll = [...(container?.querySelectorAll('button') ?? [])]
+        .find(button => button.textContent === 'Expand all')
+      if (expandAll) await act(async () => expandAll.click())
+      const card = container?.querySelector('[data-skill-card="user:asset-ms-setting-state"]')
+      expect(card?.querySelector('[data-skill-outdated-badge]')?.textContent).toBe('Update available')
+
+      await act(async () => {
+        await page.getByRole('button', { name: 'Update all outdated (1)' }).click()
+      })
+      expect(page.getByRole('dialog').query()).toBeNull()
+      await vi.waitFor(() => {
+        expect(invoke).toHaveBeenCalledWith('skills:sync-outdated-bundled')
+        expect(container?.querySelector('[data-outdated-bundled-banner]')).toBeNull()
+      })
+      expect(container?.querySelector('[data-skill-card="user:asset-ms-setting-state"] [data-skill-outdated-badge]')).toBeNull()
+    } finally {
+      scrollSpy.mockRestore()
+      useLayoutStore.setState(originalLayoutState, true)
     }
   })
 })

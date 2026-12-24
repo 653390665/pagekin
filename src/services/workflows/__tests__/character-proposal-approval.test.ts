@@ -63,4 +63,22 @@ describe('explicit character proposal adoption', () => {
     const material = createPlanningMaterialCharacterExtractionWorkflow({ projectSession: session, generationModelId: 'model', materials: [{ fileName: '人物.md', text: '作者资料' }] })
     expect(material.steps[1].requiresConfirmation).toBe(true)
   })
+  it('deduplicates same-name create candidates in one batch and keeps the richest profile active', () => {
+    const dupBatch: CharacterProposalBatch = {
+      proposalBatchId: 'dup-batch',
+      revision: 1,
+      status: 'pending-approval',
+      source: { kind: 'directory', operationId: 'dup-source' },
+      items: [
+        { selectionKey: 'zuo-short', sourceId: 'doc-1', fields: { name: '左妄', background: '短背景' }, resolution: { status: 'unresolved', candidateIds: [] }, relationships: [] },
+        { selectionKey: 'zuo-rich', sourceId: 'doc-2', fields: { name: '左妄', background: '完整详细的左妄人物小传档案内容', dossierMarkdown: '# 左妄\n完整资料' }, resolution: { status: 'unresolved', candidateIds: [] }, relationships: [] },
+        { selectionKey: 'ye-1', sourceId: 'doc-2', fields: { name: '叶半夏', background: '搭档' }, resolution: { status: 'unresolved', candidateIds: [] }, relationships: [] },
+      ],
+    }
+    expect(defaultCharacterProposalSelections(dupBatch)).toEqual([
+      { selectionKey: 'zuo-short', action: 'keep-unresolved' },
+      { selectionKey: 'zuo-rich', action: 'create' },
+      { selectionKey: 'ye-1', action: 'create' },
+    ])
+  })
 })

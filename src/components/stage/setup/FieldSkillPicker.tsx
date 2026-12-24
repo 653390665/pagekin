@@ -2,15 +2,19 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import { loadWritingSkillBindings, saveWritingSkillBinding, type WritingSkillBindingFileV3 } from '../../../services/agent/writing-skill-bindings'
 import { skillRegistry, type LoadedSkill } from '../../../services/agent/skill-registry'
-import type { ProjectSessionContext } from '../../../shared/ipc-channels'
+import { ipc } from '../../../services/ipc-client'
+import type { OutdatedBundledWritingSkill, ProjectSessionContext } from '../../../shared/ipc-channels'
 import { globalEventBus } from '../../../shared/event-bus'
+import { pluralEn } from '../../../shared/plural-en'
 import {
   inferProjectLengthCategory,
   inferWritingSkillLengthCategory,
   isAgentOnlyWritingSkill,
   isWritingSkillPurpose,
   purposeAcceptsSkillAppliesTo,
+  resolvePairedModeSkillName,
   writingSkillLengthSortRank,
+  writingSkillStageOfPurpose,
   type WritingSkillPurpose,
 } from '../../../shared/writing-skills'
 import { currentInterfaceLocale, useLocaleStore } from '../../../stores/locale-store'
@@ -18,8 +22,45 @@ import { useLayoutStore } from '../../../stores/layout-store'
 import { useProjectStore } from '../../../stores/project-store'
 import { projectSessionContextFromProject, sameProjectSessionContext } from '../../../shared/project-session-context'
 import { displayedErrorMessage } from '../../../i18n/app-errors'
+import { toast } from '../../ui/Toast'
 import { localizedSkillLabel } from '../../settings/skill-settings-helpers'
 import { mutualRedefinitionNote, RIVAL_INJECTION_POINTS } from './stage-injection-points'
+
+let pendingOutdatedBundledLoad: Promise<OutdatedBundledWritingSkill[]> | null = null
+
+async function loadOutdatedBundledShared(): Promise<OutdatedBundledWritingSkill[]> {
+  if (!pendingOutdatedBundledLoad) {
+    pendingOutdatedBundledLoad = Promise.resolve()
+      .then(() => ipc.invoke('skills:list-outdated-bundled'))
+      .then(result => (Array.isArray(result) ? result : []))
+      .catch(() => [])
+      .finally(() => { pendingOutdatedBundledLoad = null })
+  }
+  return pendingOutdatedBundledLoad
+}
+
+const AUTO_ROUTED_PAIRED_PURPOSES: ReadonlySet<string> = new Set([
+  'character-architecture-details',
+  'chapter-blueprint-directory',
+])
+
+function skillVariantGroupKey(skill: LoadedSkill): string | null {
+  const series = skill.writingSkill.metadata.series?.trim()
+  if (series) return `series:${series}`
+  const stemMatch = skill.metadata.name.match(/^(.+)-mode-(?:main|minor)$/)
+  if (stemMatch) return `mode:${stemMatch[1]}`
+  return null
+}
+
+function compactSiblingLabel(boundLabel: string, siblingLabel: string): string {
+  const separator = ' · '
+  const boundPrefix = boundLabel.split(separator)[0]
+  const siblingParts = siblingLabel.split(separator)
+  if (boundPrefix && siblingParts.length > 1 && siblingParts[0] === boundPrefix) {
+    return siblingParts.slice(1).join(separator)
+  }
+  return siblingLabel
+}
 
 /**
  * 设定页每个字段「AI 生成」时用哪份 Skill。
@@ -58,6 +99,11 @@ export interface FieldSkillBinding {
   saveError: string | null
   /** 同链路上另几格已绑的方法档名（用来提示「两份都会重定义同一件事」） */
   rivalNames: string[]
+  /** 指向当前槽位的本机过期内置 Skill（更新后即可直接选用） */
+  outdatedForPurpose: OutdatedBundledWritingSkill[]
+  /** 同步指定内置过期 Skill 到最新版本 */
+  syncOutdated: (skillIds: readonly string[]) => Promise<boolean>
+  syncing: boolean
 }
 
 function useFieldSkillBinding(purpose: string | undefined, kind: 'guidance' | 'style'): FieldSkillBinding {
@@ -77,8 +123,10 @@ function useFieldSkillBinding(purpose: string | undefined, kind: 'guidance' | 's
 
   const [bindings, setBindings] = useState<WritingSkillBindingFileV3['bindings']>({})
   const [skills, setSkills] = useState<LoadedSkill[]>([])
+  const [outdatedBundled, setOutdatedBundled] = useState<OutdatedBundledWritingSkill[]>([])
   const [loaded, setLoaded] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [syncing, setSyncing] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
   const error = saveError ?? loadError
@@ -91,6 +139,7 @@ function useFieldSkillBinding(purpose: string | undefined, kind: 'guidance' | 's
   if (sessionKey !== prevSessionKey) {
     setPrevSessionKey(sessionKey)
     setBindings({})
+    setOutdatedBundled([])
     setLoadError(null)
     setSaveError(null)
   }
@@ -116,9 +165,13 @@ function useFieldSkillBinding(purpose: string | undefined, kind: 'guidance' | 's
     try {
       // 同一页上的多个选择器共享这一次加载。用 `loadAll` 会各自排队全量读一遍，
       // 先挂载的几格有内容、最后一格还是空白——看起来像「这节没有 Skill 入口」。
-      await skillRegistry.loadAllShared()
+      const [, loadedOutdated] = await Promise.all([
+        skillRegistry.loadAllShared(),
+        loadOutdatedBundledShared(),
+      ])
       if (isStale()) return
       setSkills(skillRegistry.listAll())
+      setOutdatedBundled(loadedOutdated)
       setLoaded(true)
     } catch (cause) {
       libraryFailed = true
@@ -217,6 +270,7 @@ function useFieldSkillBinding(purpose: string | undefined, kind: 'guidance' | 's
   const universalCandidates = useMemo(() => {
     if (!purpose) return []
     const exact = new Set(candidates.map(skill => skill.skillId))
+    const targetStage = isWritingSkillPurpose(purpose) ? writingSkillStageOfPurpose(purpose) : null
     return skills
       .filter(skill => !isAgentOnlyWritingSkill(skill.writingSkill))
       .filter(skill => (skill.writingSkill.metadata.kind ?? 'guidance') === kind)
@@ -231,6 +285,14 @@ function useFieldSkillBinding(purpose: string | undefined, kind: 'guidance' | 's
       // 只有「完全没声明」的才算全注入。声明了但没覆盖本格的，绑上会被跳过，
       // 那是另一类，不该混进来。
       .filter(skill => !skill.writingSkill.metadata.appliesTo?.length)
+      // 按 stage 隔离未声明步骤的兜底 Skill，防止规划阶段内置档漏进审稿/修稿，或修稿内置档漏进起草；
+      // 语体风格（stage: drafting, kind: style）同时允许在「直接修稿语体」复用。
+      .filter(skill => {
+        const skillStage = skill.writingSkill.metadata.stage
+        if (!skillStage || !targetStage) return true
+        if (kind === 'style' && skillStage === 'drafting' && purpose === 'refine-draft') return true
+        return skillStage === targetStage
+      })
       .sort((left, right) => {
         const leftName = localizedSkillLabel(left, text)
         const rightName = localizedSkillLabel(right, text)
@@ -332,11 +394,82 @@ function useFieldSkillBinding(purpose: string | undefined, kind: 'guidance' | 's
     }
   }, [projectSession, purpose, kind])
 
+  const outdatedForPurpose = useMemo(() => {
+    if (!purpose || kind !== 'guidance' || candidates.length > 0) return []
+    return outdatedBundled.filter(item =>
+      (!item.language || item.language === 'bilingual' || item.language === language)
+      && item.bundledAppliesTo.length > 0
+      && purposeAcceptsSkillAppliesTo(item.bundledAppliesTo, purpose),
+    )
+  }, [purpose, kind, candidates.length, outdatedBundled, language])
+
+  const syncOutdated = useCallback(async (skillIds: readonly string[]) => {
+    if (!projectSession || skillIds.length === 0) return false
+    setSyncing(true)
+    setSaveError(null)
+    try {
+      const result = await ipc.invoke('skills:sync-outdated-bundled', skillIds)
+      if (!result?.success) {
+        if (mountedRef.current && sameProjectSessionContext(sessionRef.current, projectSession)) {
+          setSaveError(displayedErrorMessage(
+            currentInterfaceLocale(),
+            result?.error || useLocaleStore.getState().text('更新内置 Skill 失败', 'Could not update built-in skills'),
+          ))
+        }
+        return false
+      }
+      await skillRegistry.loadAll()
+      const nextOutdated = await loadOutdatedBundledShared()
+      if (!mountedRef.current || !sameProjectSessionContext(sessionRef.current, projectSession)) return false
+      setSkills(skillRegistry.listAll())
+      setOutdatedBundled(nextOutdated)
+      selfEmitRef.current = true
+      try {
+        globalEventBus.emit('REFRESH_RESOURCE', {
+          resources: ['writingSkills'],
+          projectPath: projectSession.projectPath,
+          projectSession,
+        })
+      } finally {
+        selfEmitRef.current = false
+      }
+      const updatedCount = result.updatedCount ?? skillIds.length
+      toast.success(useLocaleStore.getState().text(
+        `已更新 ${updatedCount} 份旧版 Skill，可在下方直接选用`,
+        `Updated ${updatedCount} outdated ${pluralEn(updatedCount, 'skill')}; pick one below`,
+      ))
+      return true
+    } catch (cause) {
+      if (mountedRef.current && sameProjectSessionContext(sessionRef.current, projectSession)) {
+        setSaveError(displayedErrorMessage(currentInterfaceLocale(), cause))
+      }
+      return false
+    } finally {
+      if (mountedRef.current && sameProjectSessionContext(sessionRef.current, projectSession)) {
+        setSyncing(false)
+      }
+    }
+  }, [projectSession])
+
   const totalPipelineSkills = useMemo(
     () => skills.filter(skill => !isAgentOnlyWritingSkill(skill.writingSkill)).length,
     [skills],
   )
-  return { bound, candidates, universalCandidates, totalSkills: totalPipelineSkills, loaded, select, busy, error, saveError, rivalNames }
+  return {
+    bound,
+    candidates,
+    universalCandidates,
+    totalSkills: totalPipelineSkills,
+    loaded,
+    select,
+    busy,
+    error,
+    saveError,
+    rivalNames,
+    outdatedForPurpose,
+    syncOutdated,
+    syncing,
+  }
 }
 
 /** 字段右上角那一行：「用哪份 Skill」，点开可换。 */
@@ -351,7 +484,21 @@ export function FieldSkillPicker({
 }) {
   const text = useLocaleStore(state => state.text)
   const project = useProjectStore(state => state.currentProject)
-  const { bound, candidates, universalCandidates, totalSkills, loaded, select, busy, error, saveError, rivalNames } = useFieldSkillBinding(purpose, kind)
+  const {
+    bound,
+    candidates,
+    universalCandidates,
+    totalSkills,
+    loaded,
+    select,
+    busy,
+    error,
+    saveError,
+    rivalNames,
+    outdatedForPurpose,
+    syncOutdated,
+    syncing,
+  } = useFieldSkillBinding(purpose, kind)
   const [open, setOpen] = useState(false)
   const selectId = useId()
   const projectSessionKey = project ? `${project.id}:${project.path}:${project.sessionLease}` : ''
@@ -370,7 +517,80 @@ export function FieldSkillPicker({
 
   const label = bound ? localizedSkillLabel(bound, text) : null
   const prefix = prefixLabel ? `${prefixLabel}：` : ''
-  const openPresetPacks = () => useLayoutStore.setState({ settingsOpen: true, settingsSection: 'skills' })
+  const openPresetPacks = () => useLayoutStore.setState({
+    settingsOpen: true,
+    settingsSection: 'skills',
+    settingsFocusTarget: 'preset-packs',
+  })
+
+  const pairedMode = bound && purpose && AUTO_ROUTED_PAIRED_PURPOSES.has(purpose)
+    ? resolvePairedModeSkillName(bound.skillId)
+    : null
+  const autoRoutedSibling = pairedMode
+    ? candidates.find(skill => skill.skillId === pairedMode.paired) ?? null
+    : null
+  const seriesSiblings = (() => {
+    if (!bound || autoRoutedSibling) return []
+    const groupKey = skillVariantGroupKey(bound)
+    if (!groupKey) return []
+    return candidates.filter(skill => skill.skillId !== bound.skillId && skillVariantGroupKey(skill) === groupKey)
+  })()
+  const seriesHint = autoRoutedSibling && label ? (
+    <p className="mt-1 text-[0.7rem] leading-4 text-[var(--ink-3)]" data-series-sibling-hint data-auto-paired="true">
+      {purpose === 'character-architecture-details'
+        ? text(
+          `已自动联动同系列「${compactSiblingLabel(label, localizedSkillLabel(autoRoutedSibling, text))}」：生成主角/重要配角与次要配角时自动分流，无需手动切换`,
+          `Auto-paired with “${compactSiblingLabel(label, localizedSkillLabel(autoRoutedSibling, text))}”: main and minor cast route automatically without manual switching`,
+        )
+        : text(
+          `已自动联动同系列「${compactSiblingLabel(label, localizedSkillLabel(autoRoutedSibling, text))}」：第 1–10 章与第 11 章起自动分流，无需手动切换`,
+          `Auto-paired with “${compactSiblingLabel(label, localizedSkillLabel(autoRoutedSibling, text))}”: chapters 1–10 and chapters 11+ route automatically without manual switching`,
+        )}
+    </p>
+  ) : seriesSiblings.length > 0 && label ? (
+    <p className="mt-1 text-[0.7rem] leading-4 text-[var(--ink-3)]" data-series-sibling-hint>
+      {text(
+        `同系列另有「${seriesSiblings.map(s => compactSiblingLabel(label, localizedSkillLabel(s, text))).join('、')}」，需要时可${open ? '在上方' : '点此'}下拉随时切换`,
+        `Companion mode in this series: “${seriesSiblings.map(s => compactSiblingLabel(label, localizedSkillLabel(s, text))).join(', ')}” — switch in this dropdown anytime`,
+      )}
+    </p>
+  ) : null
+
+  const outdatedCount = outdatedForPurpose.length
+  const sampleOutdatedNames = outdatedForPurpose.slice(0, 2).map(item => item.displayName).join(text('、', ', '))
+  const outdatedNotice = outdatedCount > 0 ? (
+    <div
+      className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-[var(--rule)] bg-[var(--warn-soft)] px-2.5 py-1.5 text-[0.72rem] leading-5 text-[var(--ink-2)]"
+      data-outdated-for-purpose
+    >
+      <span className="font-medium text-[var(--warn)]">
+        {text(
+          `本机已有 ${outdatedCount} 份适配这一步的旧版 Skill（如「${sampleOutdatedNames}」），更新后即可选用`,
+          `${outdatedCount} installed built-in ${pluralEn(outdatedCount, 'skill')} fit this step once updated (e.g. "${sampleOutdatedNames}")`,
+        )}
+      </span>
+      <button
+        type="button"
+        disabled={syncing || busy}
+        data-sync-outdated-purpose
+        onClick={() => {
+          void syncOutdated(outdatedForPurpose.map(item => item.skillId)).then(ok => {
+            if (ok) setOpen(true)
+          })
+        }}
+        className="rounded bg-[var(--accent-soft)] px-2 py-0.5 text-[0.72rem] font-medium text-[var(--accent)] hover:underline disabled:opacity-50"
+      >
+        {syncing ? text('更新中…', 'Updating…') : text('一键更新并显示', 'Update & show')}
+      </button>
+      <button
+        type="button"
+        className="text-[0.7rem] text-[var(--accent)] underline-offset-2 hover:underline"
+        onClick={openPresetPacks}
+      >
+        {text('管理预设包…', 'Manage preset packs…')}
+      </button>
+    </div>
+  ) : null
 
   /*
    * 「同链路上另一格也绑了」的提示。
@@ -381,7 +601,7 @@ export function FieldSkillPicker({
    */
   const rivalNote = mutualRedefinitionNote(purpose, rivalNames, text)
   const note = rivalNote
-    ? <p className="mt-1 text-[0.68rem] leading-4 text-[var(--warn)]" data-rival-skill>{rivalNote}</p>
+    ? <p className="mt-1 text-[0.75rem] leading-5 text-[var(--warn)]" data-rival-skill>{rivalNote}</p>
     : null
 
   /*
@@ -393,13 +613,29 @@ export function FieldSkillPicker({
    * 但如果没有这句说明，作者只会看到「我明明绑了，怎么没用」。
    */
   const retiredNotice = bound?.writingSkill.metadata.retired ? (
-    <p className="mt-1 text-[0.68rem] leading-4 text-[var(--warn)]" data-retired-skill>
+    <p className="mt-1 text-[0.75rem] leading-5 text-[var(--warn)]" data-retired-skill>
       {text(
         '这份 Skill 已退役（产物形状与任何步骤都不匹配），现在不会注入。换一份，或取消绑定。',
         'This skill is retired — its output shape matches no step, so it is no longer injected. Pick another one, or unbind it.',
       )}
     </p>
   ) : null
+
+  const advisoryNotice = bound
+    && !bound.writingSkill.metadata.retired
+    && bound.writingSkill.metadata.bindRecommendation === 'advisory' ? (
+      <p className="mt-1 text-[0.75rem] leading-5 text-[var(--warn)]" data-advisory-skill>
+        {bound.writingSkill.metadata.advisoryReason === 'shape-conflict'
+          ? text(
+              '这份 Skill 的输出格式与本步骤合同存在冲突，可能影响结构化产出；建议换用专用 Skill 或取消绑定。',
+              'This skill’s output format conflicts with this step’s contract and may disrupt structured output. Consider switching or unbinding.',
+            )
+          : text(
+              '这份 Skill 仅建议作为临时参考，不建议长期常驻绑定。',
+              'This skill is advisory only and not recommended as a permanent binding.',
+            )}
+      </p>
+    ) : null
 
   /*
    * 「没有专用候选」这一状态要**始终**说一句，无论有没有通用候选。
@@ -413,7 +649,7 @@ export function FieldSkillPicker({
    * 而真正要说的是同一件事。
    */
   const noDedicatedNote = kind === 'guidance' && candidates.length === 0 ? (
-    <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.68rem] leading-4 text-[var(--ink-3)]" data-no-candidate>
+    <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.75rem] leading-5 text-[var(--ink-3)]" data-no-candidate>
       <span>
         {universalCandidates.length > 0
           ? text(
@@ -461,7 +697,7 @@ export function FieldSkillPicker({
   if (candidates.length === 0 && universalCandidates.length === 0 && !bound) {
     if (!loaded) {
       return (
-        <p className="mt-1 text-[0.68rem] leading-4 text-[var(--ink-3)]" data-skill-loading>
+        <p className="mt-1 text-[0.75rem] leading-5 text-[var(--ink-3)]" data-skill-loading>
           {error
             ? text('Skill 库读取失败，请打开设置检查。', 'Could not load the skill library.')
             : text('正在读取 Skill 库…', 'Loading the skill library…')}
@@ -469,10 +705,10 @@ export function FieldSkillPicker({
       )
     }
     if (saveError) {
-      return <p role="alert" className="mt-1 text-[0.68rem] leading-4 text-[var(--danger)]">{saveError}</p>
+      return <p role="alert" className="mt-1 text-[0.75rem] leading-5 text-[var(--danger)]">{saveError}</p>
     }
-    if (totalSkills === 0) return null
-    return noDedicatedNote
+    if (totalSkills === 0) return outdatedNotice
+    return outdatedNotice ?? noDedicatedNote
   }
 
   /*
@@ -488,7 +724,7 @@ export function FieldSkillPicker({
     const only = candidates[0]
     const onlyName = localizedSkillLabel(only, text)
     return (
-      <div className="mt-1 text-[0.68rem] leading-4">
+      <div className="mt-1 text-[0.75rem] leading-5">
         <label className="inline-flex items-center gap-1 text-[var(--ink-3)]">
           <input
             type="checkbox"
@@ -506,32 +742,49 @@ export function FieldSkillPicker({
   }
 
   return (
-    <div className="mt-1 text-[0.68rem] leading-4">
+    <div className="mt-1 text-[0.75rem] leading-5">
       {kind === 'guidance' && candidates.length === 0 && !bound ? (
-        <p className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[var(--ink-3)]" data-no-candidate>
-          <span>{text('没有专门为它写的 Skill', 'No skill is written for this step yet')}</span>
-          <button
-            type="button"
-            className="underline-offset-2 hover:underline"
-            onClick={() => setOpen(value => !value)}
-            aria-expanded={open}
-          >
-            {open
-              ? text('收起通用选项', 'Hide general skills')
-              : text('选一份 Skill（通用）…', 'Pick a general skill…')}
-          </button>
-          <button
-            type="button"
-            className="font-medium text-[var(--accent)] underline-offset-2 hover:underline"
-            onClick={openPresetPacks}
-          >
-            {text('装入预设包…', 'Install preset pack…')}
-          </button>
-        </p>
+        outdatedNotice ? (
+          <div className="space-y-1">
+            {outdatedNotice}
+            <button
+              type="button"
+              className="text-[0.75rem] text-[var(--ink-3)] underline-offset-2 hover:underline"
+              onClick={() => setOpen(value => !value)}
+              aria-expanded={open}
+            >
+              {open
+                ? text('收起通用选项', 'Hide general skills')
+                : text('选一份通用 Skill…', 'Pick a general skill…')}
+            </button>
+          </div>
+        ) : (
+          <p className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[var(--ink-3)]" data-no-candidate>
+            <span>{text('没有专门为它写的 Skill', 'No skill is written for this step yet')}</span>
+            <button
+              type="button"
+              className="underline-offset-2 hover:underline"
+              onClick={() => setOpen(value => !value)}
+              aria-expanded={open}
+            >
+              {open
+                ? text('收起通用选项', 'Hide general skills')
+                : text('选一份 Skill（通用）…', 'Pick a general skill…')}
+            </button>
+            <button
+              type="button"
+              className="font-medium text-[var(--accent)] underline-offset-2 hover:underline"
+              onClick={openPresetPacks}
+            >
+              {text('装入预设包…', 'Install preset pack…')}
+            </button>
+          </p>
+        )
       ) : label ? (
         <button
           type="button"
-          className="inline-flex items-center gap-1 text-[var(--ink-2)] underline-offset-2 hover:underline"
+          data-skill-bound-pill
+          className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[0.75rem] font-medium text-[var(--accent)] underline-offset-2 hover:underline"
           onClick={() => setOpen(value => !value)}
           aria-expanded={open}
         >
@@ -590,6 +843,11 @@ export function FieldSkillPicker({
                 {skill.writingSkill.metadata.appliesTo?.includes(purpose!)
                   ? text('（为这一步写的）', ' (made for this step)')
                   : ''}
+                {skill.writingSkill.metadata.bindRecommendation === 'advisory'
+                  ? (skill.writingSkill.metadata.advisoryReason === 'shape-conflict'
+                    ? text('（格式冲突）', ' (format conflict)')
+                    : text('（建议临时用）', ' (advisory)'))
+                  : ''}
               </option>
             ))}
             {otherLengthCandidates.length > 0 && (
@@ -602,6 +860,11 @@ export function FieldSkillPicker({
                     {localizedSkillLabel(skill, text)}
                     {skill.writingSkill.metadata.appliesTo?.includes(purpose!)
                       ? text('（为这一步写的）', ' (made for this step)')
+                      : ''}
+                    {skill.writingSkill.metadata.bindRecommendation === 'advisory'
+                      ? (skill.writingSkill.metadata.advisoryReason === 'shape-conflict'
+                        ? text('（格式冲突）', ' (format conflict)')
+                        : text('（建议临时用）', ' (advisory)'))
                       : ''}
                   </option>
                 ))}
@@ -625,6 +888,11 @@ export function FieldSkillPicker({
                 {universalCandidates.map(skill => (
                   <option key={skill.skillId} value={skill.skillId}>
                     {localizedSkillLabel(skill, text)}
+                    {skill.writingSkill.metadata.bindRecommendation === 'advisory'
+                      ? (skill.writingSkill.metadata.advisoryReason === 'shape-conflict'
+                        ? text('（格式冲突）', ' (format conflict)')
+                        : text('（建议临时用）', ' (advisory)'))
+                      : ''}
                   </option>
                 ))}
               </optgroup>
@@ -634,9 +902,13 @@ export function FieldSkillPicker({
         </div>
       )}
       {!open && saveError && <p role="alert" className="mt-1 text-[var(--danger)]">{saveError}</p>}
-      {kind === 'guidance' && (candidates.length > 0 || bound || open) && noDedicatedNote}
+      {seriesHint}
+      {kind === 'guidance'
+        && (outdatedNotice ? Boolean(bound) : (candidates.length > 0 || bound || open))
+        && (outdatedNotice ?? noDedicatedNote)}
       {note}
       {retiredNotice}
+      {advisoryNotice}
     </div>
   )
 }
