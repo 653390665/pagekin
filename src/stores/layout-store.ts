@@ -13,6 +13,7 @@ export type ChapterWritePrefill = {
   purpose: string
   keyEvents: string
   characters: string
+  suspenseHook?: string
   userGuidance: string
 }
 

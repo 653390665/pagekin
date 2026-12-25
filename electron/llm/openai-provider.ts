@@ -6,6 +6,8 @@ import { resolveModelProfileReasoningMapping } from '../../src/shared/provider-p
 import { version as appVersion } from '../../package.json'
 import { StreamTransportDiagnostics } from './transport-diagnostics'
 import { providerFailureCode } from './provider-context-length'
+import { llmFetch } from './llm-fetch'
+import { readProviderJsonResponse } from './response-body'
 import { reasoningExhaustedWithoutVisibleText } from '../../src/shared/generation-contract'
 
 const OPENCODE_GO_USER_AGENT = `ai-novel-writer/${appVersion}`
@@ -141,7 +143,7 @@ export class OpenAIProvider implements ILLMProvider {
   ): Promise<Response> {
     const url = resolveOpenAIChatCompletionsUrl(model.baseUrl, model.provider)
     const headers = this.buildRequestHeaders(model, opts.conversationId)
-    const post = (outputTokenField: OutputTokenField) => fetch(url, {
+    const post = (outputTokenField: OutputTokenField) => llmFetch(url, {
       method: 'POST',
       headers,
       body: JSON.stringify(this.buildRequestBody(model, messages, opts, stream, outputTokenField)),
@@ -172,8 +174,13 @@ export class OpenAIProvider implements ILLMProvider {
       return { success: false, content: '', finishReason: 'error', error: 'LLM_REQUEST_FAILED', httpFailure: { status: res.status, body: text } }
     }
 
-    const data = await res.json() as {
-      choices: Array<{
+    const parsed = await readProviderJsonResponse(res)
+    if (!parsed.ok) {
+      return { success: false, content: '', finishReason: 'error', error: 'LLM_REQUEST_FAILED', httpFailure: { status: res.status, body: parsed.rawBody } }
+    }
+
+    const data = parsed.data as {
+      choices?: Array<{
         message: { content: string; reasoning_content?: string }
         finish_reason?: string | null
       }>
@@ -185,8 +192,9 @@ export class OpenAIProvider implements ILLMProvider {
       }
     }
 
-    const finalContent = this.stripThinking(data.choices?.[0]?.message?.content ?? '')
-    const finishReason = this.normalizeFinishReason(data.choices?.[0]?.finish_reason)
+    const choices = Array.isArray(data.choices) ? data.choices : []
+    const finalContent = this.stripThinking(choices[0]?.message?.content ?? '')
+    const finishReason = this.normalizeFinishReason(choices[0]?.finish_reason)
     const usage = data.usage ? {
       promptTokens: data.usage.prompt_tokens,
       completionTokens: data.usage.completion_tokens,
@@ -208,7 +216,7 @@ export class OpenAIProvider implements ILLMProvider {
     // 两种响应形状都要认：
     //   1. finish_reason=length + 空正文（常见）
     //   2. choices: []（端点连 message 都不给，但 usage 显示思考占满额度）——实测就是这个形态
-    const noChoiceReasoningExhausted = data.choices.length === 0
+    const noChoiceReasoningExhausted = choices.length === 0
       && (data.usage?.completion_tokens ?? 0) > 0
       && (data.usage?.completion_tokens_details?.reasoning_tokens ?? 0) >= (data.usage?.completion_tokens ?? 0)
     if (noChoiceReasoningExhausted || reasoningExhaustedWithoutVisibleText({
@@ -253,8 +261,9 @@ export class OpenAIProvider implements ILLMProvider {
       const res = await transport.response(this.postChatCompletion(model, messages, opts, true))
 
       if (!res.ok) {
-        transport.fail('HTTP_ERROR')
-        fail(await providerFailureCode(res, opts))
+        const failureCode = await providerFailureCode(res, opts)
+        transport.fail(failureCode === 'LLM_AUTH_FAILED' ? 'PROVIDER_AUTH_FAILED' : 'HTTP_ERROR')
+        fail(failureCode)
         return
       }
 

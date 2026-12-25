@@ -162,6 +162,8 @@ interface EditorState {
   closeTab: (tabId: string) => void
   /** 激活 Tab */
   setActiveTab: (tabId: string) => void
+  /** 调整标签顺序（拖拽或键盘快捷键） */
+  moveTab: (fromIndex: number, toIndex: number) => void
   /**
    * 更新 Tab 内容（标记 dirty）
    * 仅在「用户修改」时调用，会亮起未保存指示灯。
@@ -427,6 +429,24 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
 
   setActiveTab: (tabId) => {
     set({ activeTabId: tabId })
+  },
+
+  moveTab: (fromIndex, toIndex) => {
+    set((state) => {
+      const length = state.tabs.length
+      if (
+        !Number.isInteger(fromIndex) || !Number.isInteger(toIndex)
+        || fromIndex < 0 || fromIndex >= length
+        || toIndex < 0 || toIndex >= length
+        || fromIndex === toIndex
+      ) {
+        return state
+      }
+      const next = [...state.tabs]
+      const [moved] = next.splice(fromIndex, 1)
+      next.splice(toIndex, 0, moved)
+      return { tabs: next }
+    })
   },
 
   updateTabContent: (tabId, content) => {

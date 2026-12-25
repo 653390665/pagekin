@@ -3,6 +3,8 @@ import type { LLMFinishReason, ModelProfile, TokenUsage } from '../../src/shared
 import { VisibleStreamFilter } from './visible-stream'
 import { StreamTransportDiagnostics } from './transport-diagnostics'
 import { providerFailureCode } from './provider-context-length'
+import { llmFetch } from './llm-fetch'
+import { readProviderJsonResponse } from './response-body'
 
 const ANTHROPIC_VERSION = '2023-06-01'
 
@@ -164,7 +166,7 @@ export class AnthropicProvider implements ILLMProvider {
     const url = resolveAnthropicMessagesUrl(model.baseUrl)
     const body = this.buildRequestBody(model, messages, opts, false)
 
-    const res = await fetch(url, {
+    const res = await llmFetch(url, {
       method: 'POST',
       headers: this.buildRequestHeaders(model),
       body: JSON.stringify(body),
@@ -177,7 +179,12 @@ export class AnthropicProvider implements ILLMProvider {
       return { success: false, content: '', finishReason: 'error', error: 'LLM_REQUEST_FAILED', httpFailure: { status: res.status, body: text } }
     }
 
-    const data = await res.json() as {
+    const parsed = await readProviderJsonResponse(res)
+    if (!parsed.ok) {
+      return { success: false, content: '', finishReason: 'error', error: 'LLM_REQUEST_FAILED', httpFailure: { status: res.status, body: parsed.rawBody } }
+    }
+
+    const data = parsed.data as {
       content?: Array<{ type?: string; text?: string }>
       stop_reason?: string | null
       usage?: AnthropicUsage
@@ -244,7 +251,7 @@ export class AnthropicProvider implements ILLMProvider {
       const url = resolveAnthropicMessagesUrl(model.baseUrl)
       const body = this.buildRequestBody(model, messages, opts, true)
 
-      const res = await transport.response(fetch(url, {
+      const res = await transport.response(llmFetch(url, {
         method: 'POST',
         headers: this.buildRequestHeaders(model),
         body: JSON.stringify(body),
@@ -253,8 +260,9 @@ export class AnthropicProvider implements ILLMProvider {
       }))
 
       if (!res.ok) {
-        transport.fail('HTTP_ERROR')
-        fail(await providerFailureCode(res, opts))
+        const failureCode = await providerFailureCode(res, opts)
+        transport.fail(failureCode === 'LLM_AUTH_FAILED' ? 'PROVIDER_AUTH_FAILED' : 'HTTP_ERROR')
+        fail(failureCode)
         return
       }
 

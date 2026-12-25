@@ -1,5 +1,5 @@
 import type { MainGenerationRunHandle } from '../services/generation/generation-runtime'
-import { PLOT_OUTLINE_PROTOCOL, plotOutlineCoverageNote, plotOutlineLastChapter, plotOutlineNextChapter } from './plot-outline-contract'
+import { PLOT_OUTLINE_PROTOCOL, plotOutlineCoverageNote, plotOutlineCoversAllChapters, plotOutlineLastChapter, plotOutlineNextChapter } from './plot-outline-contract'
 import type { WritingLanguage } from './writing-language'
 
 /** partial_arch.json 里情节大纲的分批检查点字段。 */
@@ -194,5 +194,6 @@ export function outlineProgress(synopsis: string, checkpoint: unknown, writingLa
   if (plotOutlineLastChapter(synopsis) === 0) return { kind: 'empty' }
   const next = plotOutlineNextChapter({ synopsis, totalChapters, writingLanguage })
   if (next > 1) return { kind: 'partial', coveredTo: next - 1, total: totalChapters }
+  if (plotOutlineCoversAllChapters(synopsis, totalChapters)) return { kind: 'complete' }
   return hasVisiblePartialSynopsisMarker(synopsis) ? { kind: 'unresumable' } : { kind: 'complete' }
 }

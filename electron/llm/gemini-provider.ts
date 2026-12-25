@@ -3,6 +3,8 @@ import type { LLMFinishReason, ModelProfile, TokenUsage } from '../../src/shared
 import { VisibleStreamFilter } from './visible-stream'
 import { StreamTransportDiagnostics } from './transport-diagnostics'
 import { providerFailureCode } from './provider-context-length'
+import { llmFetch } from './llm-fetch'
+import { readProviderJsonResponse } from './response-body'
 
 function assertVisibleStreamPayload(value: unknown): void {
   const record = (input: unknown): input is Record<string, unknown> =>
@@ -114,7 +116,7 @@ export class GeminiProvider implements ILLMProvider {
       body.systemInstruction = { parts: [{ text: systemInstruction }] }
     }
 
-    const res = await fetch(url, {
+    const res = await llmFetch(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -129,7 +131,12 @@ export class GeminiProvider implements ILLMProvider {
       return { success: false, content: '', finishReason: 'error', error: 'LLM_REQUEST_FAILED', httpFailure: { status: res.status, body: text } }
     }
 
-    const data = await res.json() as {
+    const parsed = await readProviderJsonResponse(res)
+    if (!parsed.ok) {
+      return { success: false, content: '', finishReason: 'error', error: 'LLM_REQUEST_FAILED', httpFailure: { status: res.status, body: parsed.rawBody } }
+    }
+
+    const data = parsed.data as {
       candidates?: Array<{
         content?: { parts?: Array<{ text?: string }> }
         finishReason?: string | null
@@ -190,7 +197,7 @@ export class GeminiProvider implements ILLMProvider {
         body.systemInstruction = { parts: [{ text: systemInstruction }] }
       }
 
-      const res = await transport.response(fetch(url, {
+      const res = await transport.response(llmFetch(url, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -201,8 +208,9 @@ export class GeminiProvider implements ILLMProvider {
       }))
 
       if (!res.ok) {
-        transport.fail('HTTP_ERROR')
-        opts.onError(await providerFailureCode(res, opts))
+        const failureCode = await providerFailureCode(res, opts)
+        transport.fail(failureCode === 'LLM_AUTH_FAILED' ? 'PROVIDER_AUTH_FAILED' : 'HTTP_ERROR')
+        opts.onError(failureCode)
         return
       }
 

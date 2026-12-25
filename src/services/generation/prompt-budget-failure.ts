@@ -156,6 +156,9 @@ export function providerHttpFailureText(
   receipt: Pick<GenerationAttemptReceipt, 'failureCode' | 'diagnostics'> | undefined,
   locale: ErrorDisplayLocale,
 ): string | undefined {
+  if (receipt?.diagnostics?.errorCode === 'PROVIDER_AUTH_FAILED') {
+    return translate(locale, 'error.generationProviderUnauthorized')
+  }
   const status = receipt?.diagnostics?.httpStatus
   if (typeof status !== 'number') return undefined
   if (status === 402) return translate(locale, 'error.generationProviderPaymentRequired')

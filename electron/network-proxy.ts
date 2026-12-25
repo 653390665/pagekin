@@ -28,6 +28,10 @@ function install(proxy: ProxySettings): void {
   }
 }
 
+export function isNetworkProxyEnabled(): boolean {
+  return installed !== null
+}
+
 /** 主进程的 fetch 不读 HTTP(S)_PROXY 环境变量，要装成全局代理才生效。新地址非法时装回原来的再抛；返回的函数撤销这次更换。 */
 export function applyNetworkProxy(proxy: ProxySettings): () => void {
   const previous = installed?.settings

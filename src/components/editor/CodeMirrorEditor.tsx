@@ -24,6 +24,7 @@ import type { NovelConfig } from '../../shared/ipc-channels'
 import { editorCanContinue } from '../../shared/recovery-actions'
 import { routeModelId } from '../../services/model-routing'
 import { countDraftUnits } from '../../shared/draft-units'
+import { LARGE_DOC_UNIT_COUNT_DEBOUNCE_MS, LARGE_DOC_UNIT_COUNT_THRESHOLD } from './use-debounced-unit-count'
 import { currentInterfaceLocale, useLocaleStore } from '../../stores/locale-store'
 import { useLayoutStore } from '../../stores/layout-store'
 import { displayedErrorMessage } from '../../i18n/app-errors'
@@ -184,6 +185,7 @@ export default function CodeMirrorEditor({
   const scrollCleanupRef = useRef<(() => void) | null>(null)
   const onChangeRef = useRef(onChange)
   const charCountHandlerRef = useRef(onCharCountChange)
+  const charCountTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const onSaveRef = useRef(onSave)
   const stickyTopInsetRef = useRef(stickyTopInset)
   useLayoutEffect(() => {
@@ -199,7 +201,26 @@ export default function CodeMirrorEditor({
 
   useEffect(() => () => {
     stickyInsetReaders.delete(editorInstanceId)
+    if (charCountTimerRef.current !== null) {
+      clearTimeout(charCountTimerRef.current)
+      charCountTimerRef.current = null
+    }
   }, [editorInstanceId])
+
+  const emitCharCount = useCallback((text: string, immediate = false) => {
+    if (charCountTimerRef.current !== null) {
+      clearTimeout(charCountTimerRef.current)
+      charCountTimerRef.current = null
+    }
+    if (immediate || text.length < LARGE_DOC_UNIT_COUNT_THRESHOLD) {
+      charCountHandlerRef.current?.(countDraftUnits(text))
+      return
+    }
+    charCountTimerRef.current = setTimeout(() => {
+      charCountTimerRef.current = null
+      charCountHandlerRef.current?.(countDraftUnits(text))
+    }, LARGE_DOC_UNIT_COUNT_DEBOUNCE_MS)
+  }, [])
 
   const applyExternalContent = useCallback((nextContent: string) => {
     pendingExternalContentRef.current = null
@@ -215,8 +236,8 @@ export default function CodeMirrorEditor({
     } else if (stateCacheKeyRef.current) {
       deleteCachedEditorSessionState(stateCacheKeyRef.current)
     }
-    charCountHandlerRef.current?.(countDraftUnits(nextContent))
-  }, [])
+    emitCharCount(nextContent, true)
+  }, [emitCharCount])
 
   const handleCompositionStart = useCallback(() => {
     composingRef.current = true
@@ -477,8 +498,7 @@ export default function CodeMirrorEditor({
       }))
       if (changedByAuthor) onChangeRef.current?.(newText)
 
-      const cnt = countDraftUnits(newText)
-      charCountHandlerRef.current?.(cnt)
+      emitCharCount(newText)
     }
 
     if (stateCacheKeyRef.current) {

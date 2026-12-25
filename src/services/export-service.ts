@@ -214,6 +214,111 @@ function exportAuthorityReceipt(
   }) => ({ draftId, chapterNumber, version, finalizationId, contentHash }))
 }
 
+const CHINESE_DIGITS: Readonly<Record<string, number>> = {
+  零: 0, 〇: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9,
+}
+
+const CHINESE_UNITS: Readonly<Record<string, number>> = {
+  十: 10, 百: 100, 千: 1000, 万: 10000,
+}
+
+function parseChapterNumberToken(token: string): number | null {
+  const trimmed = token.trim()
+  if (/^\d+$/u.test(trimmed)) {
+    const parsed = Number.parseInt(trimmed, 10)
+    return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null
+  }
+  let total = 0
+  let section = 0
+  let current = 0
+  let sawValid = false
+  for (const ch of trimmed) {
+    if (Object.hasOwn(CHINESE_DIGITS, ch)) {
+      current = CHINESE_DIGITS[ch]
+      sawValid = true
+    } else if (Object.hasOwn(CHINESE_UNITS, ch)) {
+      const unit = CHINESE_UNITS[ch]
+      sawValid = true
+      if (unit === 10000) {
+        section = (section + current) * unit
+        total += section
+        section = 0
+        current = 0
+      } else {
+        const multiplier = current === 0 && unit === 10 && section === 0 ? 1 : current
+        section += multiplier * unit
+        current = 0
+      }
+    } else {
+      return null
+    }
+  }
+  const result = total + section + current
+  return sawValid && Number.isSafeInteger(result) && result > 0 ? result : null
+}
+
+function normalizeHeadingTitle(text: string): string {
+  return text.trim().replace(/\s+/gu, ' ').toLowerCase()
+}
+
+/**
+ * 去除章节正文开头与导出标题重复的章标题行（支持 `#` 标题、加粗标题、纯文本 `第1章 / 第一章 / Chapter 1` 等）。
+ * 仅在确实匹配当前章号且（无副标题或副标题与章节标题一致）时剥离，避免误删正文首句。
+ */
+export function stripLeadingDuplicateChapterHeading(
+  content: string,
+  chapterNumber: number,
+  title: string,
+  writingLanguage: WritingLanguage,
+): string {
+  const chapterTitle = writingLanguage === 'en-US'
+    ? `Chapter ${chapterNumber}${title ? ` ${title}` : ''}`
+    : `第${chapterNumber}章${title ? ` ${title}` : ''}`
+
+  const leadingMatch = content.match(/^(?:[ \t]*\r?\n)*/u)
+  const leadingLen = leadingMatch ? leadingMatch[0].length : 0
+  const afterLeading = content.slice(leadingLen)
+  const firstLineEnd = afterLeading.indexOf('\n')
+  const firstLine = afterLeading
+    .slice(0, firstLineEnd === -1 ? afterLeading.length : firstLineEnd)
+    .replace(/\r$/u, '')
+  const restRaw = firstLineEnd === -1 ? '' : afterLeading.slice(firstLineEnd + 1)
+  const restTrimmed = restRaw.replace(/^(?:[ \t]*\r?\n)+/u, '')
+
+  const atxMatch = firstLine.match(/^ {0,3}#{1,6}[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$/u)
+  if (atxMatch?.[1]?.trim() === chapterTitle) {
+    return restTrimmed
+  }
+
+  let candidate = (atxMatch ? atxMatch[1] : firstLine).trim()
+  const boldMatch = candidate.match(/^\*\*(.+?)\*\*$/u)
+  if (boldMatch) candidate = boldMatch[1].trim()
+
+  const zhMatch = candidate.match(/^第\s*([0-9]+|[零〇一二两三四五六七八九十百千万]+)\s*[章回节](.*)$/u)
+  const enMatch = candidate.match(/^chapter\s+([0-9]+)\b(.*)$/iu)
+  const matched = zhMatch ?? enMatch
+  if (!matched) return content
+
+  const parsedNumber = parseChapterNumberToken(matched[1])
+  if (parsedNumber !== chapterNumber) return content
+
+  const rawRest = matched[2]
+  const normalizedTitle = normalizeHeadingTitle(title)
+  let matchesHeading = false
+  if (rawRest.trim() === '') {
+    matchesHeading = true
+  } else {
+    const sepMatch = rawRest.match(/^[:：\-—–·、.\s]+(.+)$/u)
+    if (sepMatch && normalizedTitle && normalizeHeadingTitle(sepMatch[1]) === normalizedTitle) {
+      matchesHeading = true
+    }
+  }
+
+  if (!matchesHeading) return content
+  if (!restTrimmed && !atxMatch) return content
+  return restTrimmed
+}
+
 function renderMarkdownChapter(
   chapterNumber: number,
   title: string,
@@ -224,16 +329,9 @@ function renderMarkdownChapter(
     ? `Chapter ${chapterNumber}${title ? ` ${title}` : ''}`
     : `第${chapterNumber}章${title ? ` ${title}` : ''}`
   const heading = `# ${chapterTitle}`
-  const firstLineEnd = content.indexOf('\n')
-  const firstLine = content
-    .slice(0, firstLineEnd === -1 ? content.length : firstLineEnd)
-    .replace(/\r$/u, '')
-  const firstAtxHeading = firstLine.match(/^ {0,3}#{1,6}[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$/u)
-
-  if (firstAtxHeading?.[1]?.trim() === chapterTitle) {
-    return `${heading}${firstLineEnd === -1 ? '' : content.slice(firstLineEnd)}`
-  }
-  return `${heading}\n\n${content}`
+  const stripped = stripLeadingDuplicateChapterHeading(content, chapterNumber, title, writingLanguage)
+  if (!stripped) return heading
+  return `${heading}\n\n${stripped}`
 }
 
 /** 导出全书 */

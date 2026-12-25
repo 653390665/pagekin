@@ -192,7 +192,9 @@ export function slicePlotOutlineRange(synopsis: string, range: PlotOutlineRange)
   return synopsis.slice(first.index, stop).trim()
 }
 
-export function validPlotOutlineEntry(text: string, chapter: number): boolean {  if (/```|~~~|大纲批次进度|后续概览|Outline batch progress|Later overview/iu.test(text)) return false
+export function validPlotOutlineEntry(text: string, chapter: number): boolean {
+  if (/```|~~~|大纲批次进度|后续概览|Outline batch progress|Later overview/iu.test(text)) return false
+  if (text.split(/\r?\n/u).some(line => isPlotOutlineCoverageNote(line.trim()))) return false
   if (!new RegExp(`^## (?:第${chapter}章|Chapter ${chapter})[:：][\\t ]*\\S[^\\r\\n]*\\r?\\n`, 'iu').test(text.trim())) return false
   const entries = headings(text)
   const heading = entries[0]
@@ -279,27 +281,51 @@ export function plotOutlineSourceInvalidText(synopsis: string, locale: Locale): 
     'When this run started, the outline chapters were not in chapter order, so it cannot continue and the recovery draft cannot be saved. Copy the generated chapters, put the outline in order, then generate again.')
 }
 
+function hasNonEmptyEntryBody(synopsis: string, entries: ReturnType<typeof headings>, index: number): boolean {
+  const entry = entries[index]!
+  const nextIndex = entries[index + 1]?.index ?? synopsis.length
+  const rawBody = synopsis.slice(entry.end, nextIndex)
+  return stripStaleCoverageNotes(rawBody.trimEnd()).trim().length > 0
+}
+
+/** 大纲从第 1 章（或第 0 章序章 + 第 1 章）起连续写满全书、每章都有正文内容。 */
+export function plotOutlineCoversAllChapters(synopsis: string, totalChapters: number): boolean {
+  if (!Number.isSafeInteger(totalChapters) || totalChapters < 1) return false
+  const entries = headings(synopsis)
+  if (!entries.length || chapterOrderIssue(entries)) return false
+  let next = entries[0]!.from === 0 ? 0 : 1
+  for (let index = 0; index < entries.length; index += 1) {
+    const entry = entries[index]!
+    if (entry.from !== next || entry.to < entry.from) return false
+    if (!hasNonEmptyEntryBody(synopsis, entries, index)) return false
+    next = entry.to + 1
+  }
+  return next - 1 >= totalChapters
+}
+
 export function plotOutlineConfirmedPrefix(expected: PlotOutlineRangeSource, range: PlotOutlineRange): string {
   const entries = headings(expected.synopsis)
   if (chapterOrderIssue(entries)) throw new Error('GENERATION_PLOT_OUTLINE_PREFIX_INVALID')
   if (entries.some(entry => entry.from < range.from && entry.to >= range.from || entry.from <= range.to && entry.to > range.to))
     throw new Error('GENERATION_PLOT_OUTLINE_PREFIX_INVALID')
+  if (range.from > expected.totalChapters) throw new Error('GENERATION_PLOT_OUTLINE_PREFIX_INVALID')
   if (range.from === 1) return ''
   const before = entries.filter(entry => entry.to < range.from)
   // 开头的第 0 章（序章）是合法前缀；chapterOrderIssue 已保证它只出现一次且在最前。
   let next = before[0]?.from === 0 ? 0 : 1
-  for (const entry of before) {
+  for (let index = 0; index < before.length; index += 1) {
+    const entry = before[index]!
     if (entry.from !== next || entry.to < entry.from) throw new Error('GENERATION_PLOT_OUTLINE_PREFIX_INVALID')
+    if (!hasNonEmptyEntryBody(expected.synopsis, entries, entries.indexOf(entry))) {
+      throw new Error('GENERATION_PLOT_OUTLINE_PREFIX_INVALID')
+    }
     next = entry.to + 1
   }
   if (next !== range.from || !before.length) throw new Error('GENERATION_PLOT_OUTLINE_PREFIX_INVALID')
   const following = entries.find(entry => entry.from >= range.from)
   if (following) return expected.synopsis.slice(before[0].index, following.index).trim()
-  const title = `# ${expected.writingLanguage === 'en-US' ? 'Plot Outline' : '情节大纲'}\n\n`
-  const suffix = renderPlotOutlineSynopsis('', range.from - 1, expected).slice(title.length)
-  if (!expected.synopsis.startsWith(title) || !suffix || !expected.synopsis.endsWith(suffix)) throw new Error('GENERATION_PLOT_OUTLINE_PREFIX_INVALID')
-  const prefix = expected.synopsis.slice(title.length, -suffix.length).trim()
-  if (!prefix || renderPlotOutlineSynopsis(prefix, range.from - 1, expected) !== expected.synopsis) throw new Error('GENERATION_PLOT_OUTLINE_PREFIX_INVALID')
+  const prefix = stripStaleCoverageNotes(expected.synopsis.slice(before[0].index).trimEnd()).trim()
+  if (!prefix) throw new Error('GENERATION_PLOT_OUTLINE_PREFIX_INVALID')
   return prefix
 }
 
@@ -386,7 +412,11 @@ export function renderPlotOutlineRange(body: string, range: PlotOutlineRange, ex
     const authored = stripStaleCoverageNotes(stripStandardTitle(expected.synopsis.trim(), title.trim()))
     return renderPlotOutlineSynopsis(joinPlotOutlineEntries(authored, body), range.to, expected)
   }
-  return renderPlotOutlineSynopsis(joinPlotOutlineEntries(plotOutlineConfirmedPrefix(expected, range), body), range.to, expected)
+  // 紧接已有章节续写时，保留作者改过/删掉/加过前言的顶层标题与全部手写章节原文。
+  const leading = expected.synopsis.slice(0, entries[0].index)
+  const prefix = plotOutlineConfirmedPrefix(expected, range)
+  const combined = joinPlotOutlineEntries(joinPlotOutlineEntries(prefix, body), suffix)
+  return `${leading}${combined}`.trim()
 }
 
 export function validPlotOutlineAuthorPrefix(synopsis: string, progress: Pick<PlotOutlineProgress, 'range' | 'sourceExpected' | 'confirmedPrefix'>, range: PlotOutlineRange): boolean {

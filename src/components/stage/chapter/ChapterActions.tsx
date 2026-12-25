@@ -10,7 +10,7 @@ import { isOpenReopenDraft } from '../../../shared/chapter-reopen'
 import { globalEventBus } from '../../../shared/event-bus'
 import { displayedErrorMessage } from '../../../i18n/app-errors'
 import { routeStageModel } from '../../../shared/model-stage-routing'
-import { countDraftUnits } from '../../../shared/draft-units'
+import { useDebouncedDraftUnitCount } from '../../editor/use-debounced-unit-count'
 import { isGenerationModel, preferredGenerationModelId } from '../../../services/workflows/chapter-write-launch'
 import { useEditorStore, type EditorTab } from '../../../stores/editor-store'
 import { useLLMStore } from '../../../stores/llm-store'
@@ -459,7 +459,7 @@ export default function ChapterActions({ sheetSlot, tab, stage, chapterNumber, t
     }
   })()
 
-  const unitCount = countDraftUnits(tab.content ?? '')
+  const unitCount = useDebouncedDraftUnitCount(tab.content ?? '')
   const units = unitCount.toLocaleString(locale)
 
   return (

@@ -339,10 +339,10 @@ describe('定稿后整理要点与角色状态（extraction）', () => {
       .toEqual({ adapter: 'deepseek-v4-thinking', thinking: 'disabled' })
   })
 
-  it.each([['grok', grok], ['Qwen', qwen]] as const)('%s 没有关思考的映射：照旧按审稿的档位', (_name, model) => {
+  it.each([['grok', grok], ['Qwen', qwen]] as const)('%s 没有关思考的映射：提取阶段不自动升档到审稿档位', (_name, model) => {
     for (const creativeStrategy of strategies) {
       expect(resolveReasoningPolicy({ model, creativeStrategy, stage: 'extraction' }))
-        .toEqual(resolveReasoningPolicy({ model, creativeStrategy, stage: 'review' }))
+        .toMatchObject({ requested: 'off', effective: null, status: 'unsupported' })
     }
   })
 
@@ -351,16 +351,34 @@ describe('定稿后整理要点与角色状态（extraction）', () => {
       .toEqual({ adapter: 'siliconflow-v4-thinking', reasoningEffort: 'off' })
   })
 
-  it.each(['gemini-3.8-flash', 'gemini-3.1-pro-preview'])('%s 关不掉思考：自动档照旧按审稿的档位', modelName => {
+  it.each(['gemini-3.8-flash', 'gemini-3.1-pro-preview'])('%s 关不掉思考：提取阶段保持最低档，不再自动升档到审稿高档', modelName => {
     const gemini3: ModelProfile = { ...geminiModel, id: modelName, modelName }
     for (const creativeStrategy of strategies) {
-      expect(resolveReasoningPolicy({ model: gemini3, creativeStrategy, stage: 'extraction' }))
-        .toEqual(resolveReasoningPolicy({ model: gemini3, creativeStrategy, stage: 'review' }))
+      const resolution = resolveReasoningPolicy({ model: gemini3, creativeStrategy, stage: 'extraction' })
+      expect(resolution.status).toBe('forced')
+      expect(resolution.effective).toBe('low')
     }
   })
 
-  it.each(['off', 'low', 'medium', 'high', 'xhigh', 'max'] as const)('作者选了 %s：与审稿阶段发同样的参数', reasoningOverride => {
-    for (const model of [...reasoningOverride === 'off' ? [] : [silicon('deepseek-ai/DeepSeek-V4-Flash'), silicon('deepseek-ai/DeepSeek-V4.1-Flash')], deepseek, grok, qwen]) {
+  it('所选档位低于模型支持的最低档时，不自动升档', () => {
+    const highOnly: ModelProfile = {
+      ...geminiModel,
+      provider: 'custom',
+      protocol: 'openai',
+      baseUrl: 'https://api.example.test/v1',
+      modelName: 'high-only',
+      reasoningMapping: {
+        adapter: 'openai-reasoning-effort',
+        supportedEfforts: ['medium', 'high'],
+        providerValues: { medium: 'medium', high: 'high' },
+      },
+    }
+    expect(resolveReasoningPolicy({ model: highOnly, stage: 'drafting' }))
+      .toMatchObject({ requested: 'low', effective: null, status: 'unsupported' })
+  })
+
+  it.each(['low', 'medium', 'high', 'xhigh', 'max'] as const)('作者显式选了 %s：与审稿阶段发同样的参数', reasoningOverride => {
+    for (const model of [silicon('deepseek-ai/DeepSeek-V4-Flash'), silicon('deepseek-ai/DeepSeek-V4.1-Flash'), deepseek, grok, qwen]) {
       expect(resolveReasoningPolicy({ model: { ...model, reasoningOverride }, stage: 'extraction' }))
         .toEqual(resolveReasoningPolicy({ model: { ...model, reasoningOverride }, stage: 'review' }))
     }

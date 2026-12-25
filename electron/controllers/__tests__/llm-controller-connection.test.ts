@@ -539,3 +539,60 @@ describe('generation model connection test with an empty error body', () => {
     })
   })
 })
+
+describe('connection test error body redaction, truncation, and 200/400 diagnosis', () => {
+  it('masks echoed API keys and caps the service response at 2000 characters', async () => {
+    mocks.locale = 'zh-CN'
+    const secretModel: ModelProfile = { ...deepSeekModel, apiKey: 'sk-live-secret-123456' }
+    const hugeBody = JSON.stringify({
+      padding: 'a'.repeat(4000),
+      error: { message: 'Rejected key sk-live-secret-123456' },
+    })
+    mocks.generate.mockResolvedValueOnce({
+      success: false,
+      content: '',
+      finishReason: 'error',
+      error: 'LLM_REQUEST_FAILED',
+      httpFailure: { status: 401, body: hugeBody },
+    })
+
+    const result = await connectionHandler()({}, secretModel) as { success: boolean; error: string }
+    expect(result.success).toBe(false)
+    expect(result.error).not.toContain('sk-live-secret-123456')
+    expect(result.error).toContain('Rejected key ***')
+    const returnedPart = result.error.split('服务返回：')[1] ?? ''
+    expect(returnedPart.length).toBeLessThanOrEqual(2000)
+  })
+
+  it('explains HTTP 200 HTML/error payloads as unexpected responses instead of incomplete replies', async () => {
+    mocks.locale = 'zh-CN'
+    mocks.generate.mockResolvedValueOnce({
+      success: false,
+      content: '',
+      finishReason: 'error',
+      error: 'LLM_REQUEST_FAILED',
+      httpFailure: { status: 200, body: '<!DOCTYPE html><html><title>中转站登录</title><body>请先登录</body></html>' },
+    })
+
+    const result = await connectionHandler()({}, deepSeekModel) as { success: boolean; error: string }
+    expect(result.success).toBe(false)
+    expect(result.error).toContain('HTTP 200')
+    expect(result.error).toContain('中转站登录')
+  })
+
+  it('explicitly points to Settings → AI Models when HTTP 400 rejects the API key', async () => {
+    mocks.locale = 'zh-CN'
+    mocks.generate.mockResolvedValueOnce({
+      success: false,
+      content: '',
+      finishReason: 'error',
+      error: 'LLM_REQUEST_FAILED',
+      httpFailure: { status: 400, body: '{"error":{"message":"API key not valid.","details":[{"reason":"API_KEY_INVALID"}]}}' },
+    })
+
+    const result = await connectionHandler()({}, deepSeekModel) as { success: boolean; error: string }
+    expect(result.success).toBe(false)
+    expect(result.error).toContain('API Key')
+    expect(result.error).toContain('AI 模型')
+  })
+})

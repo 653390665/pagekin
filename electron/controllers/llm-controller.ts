@@ -20,6 +20,7 @@ import { LLMFactory } from '../llm/llm-factory'
 import { mainErrorDisplayLocale } from '../i18n'
 import { localize, translate } from '../../src/i18n/core'
 import { resolveGenerationParameters } from '../llm/generation-parameter-policy'
+import { formatConnectionServiceBody, isProviderApiKeyRejection, redactApiKey } from '../llm/response-body'
 import { ModelExecutionLeaseRegistry } from '../services/model-execution-lease'
 import { ModelDiscoveryService } from '../services/model-discovery-service'
 import { failedAtProxy } from '../network-proxy'
@@ -129,16 +130,39 @@ function connectionTestFailure(failure: unknown): string {
     ?? translate(failureLocale(), 'error.connectionFailed')
 }
 
-function providerConnectionFailure(response: Extract<LLMResponse, { success: false }>): string {
+function providerConnectionFailure(
+  response: Extract<LLMResponse, { success: false }>,
+  apiKey?: string,
+): string {
   if (response.error === 'LLM_REQUEST_FAILED' && response.httpFailure) {
     const { status, body } = response.httpFailure
-    const advice = localize(
-      failureLocale(),
-      `模型请求失败（HTTP ${status}）。请检查 Base URL、API Key 与模型名。`,
-      `Model request failed (HTTP ${status}). Check the Base URL, API key, and model name.`,
-    )
-    return body.trim()
-      ? `${advice}${localize(failureLocale(), `服务返回：${body.trim()}`, ` The service returned: ${body.trim()}`)}`
+    const formattedBody = formatConnectionServiceBody(body, apiKey)
+    const keyRejected = isProviderApiKeyRejection(status, body)
+    const advice = status === 200
+      ? (keyRejected
+        ? localize(
+          failureLocale(),
+          '模型服务拒绝了 API Key（HTTP 200 返回了错误）。请到「设置」的「AI 模型」里检查 API Key。',
+          'The model service rejected your API key (HTTP 200 returned an error). Check your API key in Settings → AI Models.',
+        )
+        : localize(
+          failureLocale(),
+          '模型服务返回了异常内容（HTTP 200，不是有效的模型回复）。请检查 Base URL、API Key 与模型名。',
+          'The model service returned an unexpected response (HTTP 200) instead of a valid model reply. Check the Base URL, API key, and model name.',
+        ))
+      : status === 400 && keyRejected
+        ? localize(
+          failureLocale(),
+          `模型请求失败（HTTP ${status}）：模型服务拒绝了 API Key。请到「设置」的「AI 模型」里检查 API Key。`,
+          `Model request failed (HTTP ${status}): the model service rejected your API key. Check your API key in Settings → AI Models.`,
+        )
+        : localize(
+          failureLocale(),
+          `模型请求失败（HTTP ${status}）。请检查 Base URL、API Key 与模型名。`,
+          `Model request failed (HTTP ${status}). Check the Base URL, API key, and model name.`,
+        )
+    return formattedBody
+      ? `${advice}${localize(failureLocale(), `服务返回：${formattedBody}`, ` The service returned: ${formattedBody}`)}`
       : advice
   }
   if (response.error === 'LLM_REASONING_EXHAUSTED') {
@@ -369,12 +393,14 @@ export function registerLLMController() {
           },
         )
         if (deadline.signal.aborted) return timedOut()
-        result = res.success ? { success: true, error: undefined } : { success: false, error: providerConnectionFailure(res) }
+        result = res.success ? { success: true, error: undefined } : { success: false, error: providerConnectionFailure(res, model.apiKey) }
       }
 
-      return { success: result.success, error: result.error }
+      return { success: result.success, error: result.error ? redactApiKey(result.error, model.apiKey) : result.error }
     } catch (error) {
-      return deadline.signal.aborted ? timedOut() : { success: false, error: connectionTestFailure(error) }
+      return deadline.signal.aborted
+        ? timedOut()
+        : { success: false, error: redactApiKey(connectionTestFailure(error), model.apiKey) }
     } finally {
       clearTimeout(timer)
     }

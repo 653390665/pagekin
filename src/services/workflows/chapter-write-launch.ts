@@ -25,6 +25,7 @@ export interface ChapterWriteForm {
   purpose: string
   keyEvents: string
   characters: string
+  suspenseHook?: string
   userGuidance: string
   knowledgeHint: string
   wordsTarget: number | ''
@@ -59,6 +60,7 @@ export function blueprintWritePrefill(blueprint: ChapterBlueprint): ChapterWrite
     purpose: blueprint.purpose,
     keyEvents: blueprint.keyEvents,
     characters: blueprint.characters.join('、'),
+    suspenseHook: blueprint.suspenseHook || '',
     userGuidance: blueprint.userGuidance || '',
   }
 }
@@ -72,6 +74,7 @@ export function chapterWriteFormFromPrefill(prefill: Record<string, unknown>, de
     purpose: String(prefill.purpose || ''),
     keyEvents: String(prefill.keyEvents || ''),
     characters: String(prefill.characters || ''),
+    suspenseHook: String(prefill.suspenseHook || ''),
     userGuidance: String(prefill.userGuidance || ''),
     knowledgeHint: '',
     wordsTarget: defaultWordsTarget,
@@ -171,6 +174,8 @@ export async function launchChapterWrite({
   }
   if (!isProjectSessionCurrent(session)) return { kind: 'stale' }
 
+  const effectiveSuspenseHook = form.suspenseHook?.trim() || persistedBlueprint?.suspenseHook?.trim() || ''
+
   if (!ignoreFindingsOnce) {
     try {
       const preflight = await readConsistencyPreflight(session, [{
@@ -180,7 +185,7 @@ export async function launchChapterWrite({
         purpose: form.purpose,
         keyEvents: form.keyEvents,
         characters: form.characters.split(/[、,，]/u).map(value => value.trim()).filter(Boolean),
-        suspenseHook: persistedBlueprint?.suspenseHook ?? '',
+        suspenseHook: effectiveSuspenseHook,
         userGuidance: form.userGuidance,
         notes: persistedBlueprint?.notes ?? '',
       }])
@@ -207,6 +212,7 @@ export async function launchChapterWrite({
     purpose: form.purpose,
     keyEvents: form.keyEvents,
     characters: form.characters,
+    suspenseHook: effectiveSuspenseHook,
     userGuidance: form.userGuidance,
     notes: persistedBlueprint?.notes,
     knowledgeQueryHint: form.knowledgeHint,

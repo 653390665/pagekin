@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Check } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight } from 'lucide-react'
 import { pluralEn } from '../../../shared/plural-en'
 import { useLocaleStore } from '../../../stores/locale-store'
 import { useMergeSegments, type HunkPick } from '../../editor/merge-segments'
@@ -28,6 +28,15 @@ export default function MergeView({ data, versionLabel, recheck, onComplete, onL
   const text = useLocaleStore(s => s.text)
   const merge = useMergeSegments(data.originalContent, data.modifiedContent, data.choicesKey)
   const [busy, setBusy] = useState(false)
+  const [expandedSame, setExpandedSame] = useState<ReadonlySet<number>>(() => new Set())
+  const toggleSame = (index: number) => {
+    setExpandedSame(current => {
+      const next = new Set(current)
+      if (next.has(index)) next.delete(index)
+      else next.add(index)
+      return next
+    })
+  }
   const pickOf = (index: number): HunkPick => merge.picks[index] ?? 'original'
   const revisedCount = merge.hunks.filter(hunk => pickOf(hunk.index) === 'revised').length
   const editedCount = merge.hunks.filter(hunk => pickOf(hunk.index) === 'edit').length
@@ -70,7 +79,24 @@ export default function MergeView({ data, versionLabel, recheck, onComplete, onL
         {merge.segments.map((segment, index) => {
           if (segment.type === 'same') {
             if (!paragraphs[index]) return null
-            return <div key={index} className="stage-ch-same">{text(`第 ${paragraphs[index]} 段未改动`, `Paragraph ${paragraphs[index]} unchanged`)}</div>
+            const expanded = expandedSame.has(index)
+            const paragraph = paragraphs[index]
+            const body = (segment.lines ?? []).join('\n').trim()
+            return (
+              <div key={index} className="stage-ch-same" data-expanded={expanded || undefined}>
+                <button
+                  type="button"
+                  className="stage-ch-same-toggle"
+                  aria-expanded={expanded}
+                  onClick={() => toggleSame(index)}
+                >
+                  {expanded ? <ChevronDown size={13} aria-hidden /> : <ChevronRight size={13} aria-hidden />}
+                  <span>{text(`第 ${paragraph} 段未改动`, `Paragraph ${paragraph} unchanged`)}</span>
+                  <span className="stage-ch-same-hint">{expanded ? text('收起', 'Hide') : text('展开查看', 'Show')}</span>
+                </button>
+                {expanded && <div className="stage-ch-same-body">{body}</div>}
+              </div>
+            )
           }
           const hunk = segment.hunk!
           const paragraph = paragraphs[index]

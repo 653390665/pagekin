@@ -433,6 +433,40 @@
   color: var(--ink-3);
 }
 
+.stage-ch-same-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.stage-ch-same-toggle:hover {
+  background: var(--sunken);
+  color: var(--ink-2);
+}
+
+.stage-ch-same-hint {
+  color: var(--ink-4, var(--ink-3));
+  opacity: 0.85;
+}
+
+.stage-ch-same-body {
+  margin-top: 6px;
+  padding: 10px var(--s-3);
+  border-radius: var(--radius-control);
+  background: var(--sunken);
+  font: var(--fs-16)/1.9 var(--font-prose);
+  color: var(--ink-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .stage-ch-hunk {
   padding: var(--s-3);
   border-radius: 12px;

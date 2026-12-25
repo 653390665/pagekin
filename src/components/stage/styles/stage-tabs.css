@@ -44,6 +44,30 @@
   color: var(--ink-2);
 }
 
+.stage-tab[data-dragging] {
+  opacity: 0.45;
+}
+
+.stage-tab[data-drop-position="before"]::before,
+.stage-tab[data-drop-position="after"]::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.stage-tab[data-drop-position="before"]::before {
+  left: -1px;
+}
+
+.stage-tab[data-drop-position="after"]::before {
+  right: -1px;
+}
+
 .stage-tab[data-active] {
   z-index: 1;
   margin-bottom: -1px;

@@ -55,7 +55,7 @@ export class RefineDraftCommand extends ReviewRevisionCommand {
       const historySummary = admitted.filter(material => material.category === 'finalized-history').map(material => material.text).join('\n\n')
       const builder = new ChapterPromptBuilder(template, language)
         .withDraftContent(frozen.source.content)
-        .withChapterInfo({ projectPath: params.context.projectPath, chapterNumber: frozen.source.chapterNumber,
+        .withChapterInfo({ chapterNumber: frozen.source.chapterNumber,
           title: blueprint?.title ?? '', role: blueprint?.role ?? '', purpose: blueprint?.purpose ?? '',
           characters: blueprint?.characters ?? [], keyEvents: blueprint?.keyEvents ?? '' })
         .withGlobalGuidance(guidance)

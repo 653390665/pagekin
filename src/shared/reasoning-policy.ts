@@ -82,8 +82,9 @@ function closestEffectiveEffort(
   if (requested === 'off') return mapping.adapter === 'gemini-thinking-level' ? { effective: supported[0], status: 'forced' } : null
 
   const lowerOrEqual = supported.filter(effort => EFFORT_RANK[effort] <= EFFORT_RANK[requested])
+  if (lowerOrEqual.length === 0) return null
   return {
-    effective: lowerOrEqual.at(-1) ?? supported[0],
+    effective: lowerOrEqual.at(-1)!,
     status: 'capped',
   }
 }
@@ -98,11 +99,8 @@ export function resolveReasoningPolicy(input: {
   creativeStrategy?: CreativeStrategy
   stage?: GenerationReasoningStage
 }): ReasoningPolicyResolution {
-  const resolution = resolveStageReasoning(input)
-  // 提取阶段对关不掉思考的服务商（不支持，或像 Gemini 3 那样被抬到最低一档）沿用审稿档位。
-  return input.stage === 'extraction' && (resolution.status === 'unsupported' || resolution.status === 'forced')
-    ? resolveStageReasoning({ ...input, stage: 'review' })
-    : resolution
+  // 禁止推理强度自动升档：提取阶段（extraction）关不掉思考时保留最低档或省略参数，不再升档套用审稿（review/high）档位。
+  return resolveStageReasoning(input)
 }
 
 function resolveStageReasoning(input: Parameters<typeof resolveReasoningPolicy>[0]): ReasoningPolicyResolution {
