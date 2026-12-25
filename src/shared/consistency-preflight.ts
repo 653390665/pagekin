@@ -37,6 +37,10 @@ export interface BlueprintForPreflight {
   suspenseHook: string
   userGuidance: string
   notes: string
+  chapterStart?: string
+  chapterEnd?: string
+  keepOut?: string
+  pov?: string
   /** 未校验的 JSON，形状和 BlueprintData 的同名字段一致，由规则解析。 */
   relationshipHints?: unknown
 }

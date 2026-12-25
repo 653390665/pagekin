@@ -82,3 +82,45 @@ export function droppedCarryOverItems(
     return true
   })
 }
+
+/** 非真正死亡的近似表述（假死、濒死、未死、生死未卜等），不触发死亡保护。 */
+const NON_FATAL_DEATH_PHRASES = /假死|诈死|装死|濒死|险些死|差点死|几乎死|未死|没死|没有死|不死|死里逃生|九死一生|生死未卜|必死之局|拼死|誓死|死战|死守|死心|feigned death|faked death|near[- ]death|almost died|nearly died|not dead|undead|narrowly escaped death/giu
+
+/** 明确表达角色死亡或死因的表述。 */
+const RECORDED_DEATH_MARKER = /已死|死亡|身亡|丧命|阵亡|遇害|毙命|自尽|自杀身亡|身故|去世|逝世|陨落|气绝|咽气|断气|死于|被杀|处死|毒死|烧死|淹死|摔死|冻死|饿死|战死|殉职|殉国|埋骨|\b(?:deceased|dead|killed|died|slain|murdered|executed|perished)\b/iu
+
+/**
+ * 判断一段角色状态文本是否明确记录了角色死亡（含死因）。
+ * 先剔除「假死 / 濒死 / 未死 / 死里逃生」等非死亡词组，再匹配真实死亡表述。
+ */
+export function writesCausedDeath(text: string | null | undefined): boolean {
+  if (!text?.trim()) return false
+  const stripped = text.replace(NON_FATAL_DEATH_PHRASES, ' ')
+  return RECORDED_DEATH_MARKER.test(stripped)
+}
+
+/**
+ * 死亡保护守卫：
+ * 1. 若角色当前 `physicalState` 或 `recentEvents` 已明确记录死亡，且新写入不再保留死亡（或对已死角色改写状态字段如位置/心理/战力/身体/近事），
+ *    拒绝静默覆盖，改为推送人工确认候选（`reason: 'death-protected'`），防止后续定稿把已死角色悄悄“复活”或抹去死因。
+ */
+export function protectsRecordedDeath(
+  field: CharacterStateTextField,
+  previous: string,
+  next: string,
+  characterFields?: readonly { field: CharacterStateTextField; value: string }[],
+): boolean {
+  if (!next.trim() || next.trim() === previous.trim()) return false
+  const deathOnThisField = (field === 'physicalState' || field === 'recentEvents') && writesCausedDeath(previous)
+  if (deathOnThisField) {
+    return !writesCausedDeath(next)
+  }
+  if (!characterFields?.length) return false
+  const alreadyDead = characterFields.some(
+    item => (item.field === 'physicalState' || item.field === 'recentEvents') && writesCausedDeath(item.value),
+  )
+  if (!alreadyDead) return false
+  // 已死角色的 location / powerLevel / physicalState / mentalState / recentEvents 被模型更新为非死亡状态时一律拦截给作者确认。
+  if (field === 'keyItems') return false
+  return !writesCausedDeath(next)
+}

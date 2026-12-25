@@ -28,6 +28,10 @@ export interface BlueprintRow {
     notes_updated_at: string | null
     volume_id?: string | null
     sort_order?: number
+    chapter_start?: string | null
+    chapter_end?: string | null
+    keep_out?: string | null
+    pov?: string | null
     created_at: string
     updated_at: string
 }
@@ -56,6 +60,14 @@ export interface BlueprintData {
     notesUpdatedAt: string
     volumeId?: string | null
     sortOrder?: number
+    /** 本章起点（接上一章终点或明确开篇切入点）。 */
+    chapterStart?: string
+    /** 本章终点（写到哪里收束，供下一章沿用）。 */
+    chapterEnd?: string
+    /** 本章不要写（防提前剧透/越界，审稿逐条核查）。 */
+    keepOut?: string
+    /** 视角人物（可选）。 */
+    pov?: string
 }
 
 export type BlueprintRangeCommitMode = 'full' | 'replace-range'
@@ -161,6 +173,10 @@ function rowToData(row: BlueprintRow): BlueprintData {
         ...(typeof row.sort_order === 'number' && row.sort_order !== 0 && row.sort_order !== row.chapter_number
             ? { sortOrder: row.sort_order }
             : {}),
+        ...(row.chapter_start ? { chapterStart: row.chapter_start } : {}),
+        ...(row.chapter_end ? { chapterEnd: row.chapter_end } : {}),
+        ...(row.keep_out ? { keepOut: row.keep_out } : {}),
+        ...(row.pov ? { pov: row.pov } : {}),
     }
 }
 
@@ -168,6 +184,14 @@ function hasBlueprintVolumeColumns(db: NonNullable<ReturnType<typeof getProjectD
     const columns = db.prepare('PRAGMA table_info(blueprints)').all() as Array<{ name: string }>
     return columns.some(column => column.name === 'volume_id')
         && columns.some(column => column.name === 'sort_order')
+}
+
+function hasBlueprintContinuityColumns(db: NonNullable<ReturnType<typeof getProjectDb>>): boolean {
+    const columns = db.prepare('PRAGMA table_info(blueprints)').all() as Array<{ name: string }>
+    return columns.some(column => column.name === 'chapter_start')
+        && columns.some(column => column.name === 'chapter_end')
+        && columns.some(column => column.name === 'keep_out')
+        && columns.some(column => column.name === 'pov')
 }
 
 function requireProjectDb(): NonNullable<ReturnType<typeof getProjectDb>> {
@@ -416,12 +440,21 @@ const AUTHOR_FIELD_GROUPS = [
     { content: 'notes', companions: ['notesUpdatedAt'] },
 ] as const
 
+const AUTHOR_CONTINUITY_FIELDS = ['chapterStart', 'chapterEnd', 'keepOut', 'pov'] as const
+
 function withExistingAuthorFields(blueprint: BlueprintData, existing: BlueprintData | undefined): BlueprintData {
     const authorFields = AUTHOR_FIELD_GROUPS.flatMap(({ content, companions }) => {
         const source = blueprint[content] ? blueprint : existing
         return [content, ...companions].map(key => [key, source?.[key] || ''] as const)
     })
-    return { ...blueprint, ...Object.fromEntries(authorFields) }
+    // 作者在蓝图里已填写的「前后衔接与视角」在 AI 重新生成时原样保留；作者留空的才由新蓝图补上。
+    const continuityFields = AUTHOR_CONTINUITY_FIELDS.flatMap((key) => {
+        const existingValue = existing?.[key]?.trim() ? existing[key]! : ''
+        const incomingValue = blueprint[key]?.trim() ? blueprint[key]! : ''
+        const resolved = existingValue || incomingValue
+        return resolved ? [[key, resolved] as const] : []
+    })
+    return { ...blueprint, ...Object.fromEntries(authorFields), ...Object.fromEntries(continuityFields) }
 }
 
 function samePersistedBlueprint(left: BlueprintData, right: BlueprintData): boolean {
@@ -437,6 +470,10 @@ function samePersistedBlueprint(left: BlueprintData, right: BlueprintData): bool
         && left.notesUpdatedAt === right.notesUpdatedAt
         && (left.volumeId ?? null) === (right.volumeId ?? null)
         && (left.sortOrder ?? left.chapterNumber) === (right.sortOrder ?? right.chapterNumber)
+        && (left.chapterStart ?? '') === (right.chapterStart ?? '')
+        && (left.chapterEnd ?? '') === (right.chapterEnd ?? '')
+        && (left.keepOut ?? '') === (right.keepOut ?? '')
+        && (left.pov ?? '') === (right.pov ?? '')
 }
 
 /** 这两列由定稿写入，不是规划内容。 */
@@ -540,6 +577,51 @@ export class BlueprintRepository {
     /** 插入或更新蓝图 */
     static upsert(data: BlueprintData, db = requireProjectDb()): void {
         const hasVolumeCols = hasBlueprintVolumeColumns(db)
+        const hasContinuityCols = hasBlueprintContinuityColumns(db)
+        if (hasVolumeCols && hasContinuityCols) {
+            db.prepare(`
+      INSERT INTO blueprints (
+        chapter_number, title, role, purpose, key_events, characters,
+        suspense_hook, user_guidance, notes, notes_updated_at, volume_id, sort_order,
+        chapter_start, chapter_end, keep_out, pov
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(chapter_number) DO UPDATE SET
+        title = excluded.title,
+        role = excluded.role,
+        purpose = excluded.purpose,
+        key_events = excluded.key_events,
+        characters = excluded.characters,
+        suspense_hook = excluded.suspense_hook,
+        user_guidance = excluded.user_guidance,
+        notes = excluded.notes,
+        notes_updated_at = excluded.notes_updated_at,
+        volume_id = excluded.volume_id,
+        sort_order = excluded.sort_order,
+        chapter_start = excluded.chapter_start,
+        chapter_end = excluded.chapter_end,
+        keep_out = excluded.keep_out,
+        pov = excluded.pov,
+        updated_at = datetime('now')
+    `).run(
+                data.chapterNumber,
+                data.title,
+                data.role,
+                data.purpose,
+                data.keyEvents,
+                JSON.stringify(data.characters),
+                data.suspenseHook,
+                data.userGuidance,
+                data.notes,
+                data.notesUpdatedAt,
+                data.volumeId ?? null,
+                data.sortOrder ?? data.chapterNumber,
+                data.chapterStart ?? '',
+                data.chapterEnd ?? '',
+                data.keepOut ?? '',
+                data.pov ?? '',
+            )
+            return
+        }
         if (hasVolumeCols) {
             db.prepare(`
       INSERT INTO blueprints (

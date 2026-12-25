@@ -30,9 +30,9 @@ describe('installed M14 lane', () => {
     try {
       const result = migrateSchema(new SqliteSchemaAdapter(db), getDesktopMigrationRegistry(), CURRENT_DESKTOP_SCHEMA_VERSION)
 
-      expect(CURRENT_DESKTOP_SCHEMA_VERSION).toBe(16)
-      expect(result.completedSteps).toEqual(['M14', 'M15'])
-      expect(verifySchema(new SqliteSchemaAdapter(db), getDesktopMigrationRegistry(), 16).version).toBe(16)
+      expect(CURRENT_DESKTOP_SCHEMA_VERSION).toBe(17)
+      expect(result.completedSteps).toEqual(['M14', 'M15', 'M16'])
+      expect(verifySchema(new SqliteSchemaAdapter(db), getDesktopMigrationRegistry(), 17).version).toBe(17)
 
       const row = db.prepare('SELECT chapter_number, volume_id, sort_order FROM blueprints WHERE chapter_number = 1').get()
       expect(row).toEqual({ chapter_number: 1, volume_id: null, sort_order: 1 })

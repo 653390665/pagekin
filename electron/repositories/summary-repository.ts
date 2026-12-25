@@ -34,7 +34,7 @@ import {
 import { decideDerivedPatch, type CharacterFieldSnapshot, type DerivedSourceOrder } from '../../src/shared/character-identity'
 import { derivedRelationRuns, type CharacterRelationNode, type ContinuityNode, type DerivedRelationRun } from '../../src/shared/character-continuity'
 import { parseFinalizedCharacterStateResponse } from '../../src/shared/finalized-continuity'
-import { droppedCarryOverItems } from '../../src/shared/character-state-carry-over'
+import { droppedCarryOverItems, protectsRecordedDeath } from '../../src/shared/character-state-carry-over'
 import { hasCharacterIdentitySchema } from './character-repository'
 import { commitCharacterIdentities, refreshCharacterIdentityProjection, refreshCharacterStateProjection } from './character-roster-repository'
 import { appendDerivedRelationNode, CHARACTER_STATE_COLUMNS, deleteCharacterRelationship, derivedRelationSeries, readCharacterContinuityNodes, readContinuityNodesWithCurrentNames, writeCharacterStateField } from './character-continuity-repository'
@@ -163,7 +163,7 @@ function parseCharacterStateCandidates(value: string): FinalizedCharacterStateCa
             ...(typeof candidate.selectionKey === 'string' ? { selectionKey: candidate.selectionKey } : {}),
             ...(typeof candidate.displayName === 'string' ? { displayName: candidate.displayName } : {}),
             ...(candidate.rawValue !== undefined ? { rawValue: structuredClone(candidate.rawValue) } : {}),
-            ...(candidate.reason === 'author-protected' || candidate.reason === 'legacy-protected' || candidate.reason === 'carry-over'
+            ...(candidate.reason === 'author-protected' || candidate.reason === 'legacy-protected' || candidate.reason === 'carry-over' || candidate.reason === 'death-protected'
               ? { reason: candidate.reason } : {}),
             ...(typeof candidate.candidateKey === 'string' ? { candidateKey: candidate.candidateKey } : {}),
             ...(isFinalizedSource(candidate.source) ? { source: structuredClone(candidate.source) } : {}),
@@ -668,6 +668,15 @@ export class SummaryRepository {
               characterId: update.characterId, characterName: captured.displayNameSnapshot, displayName: captured.displayNameSnapshot,
               selectionKey: `state:${update.characterId}:${field}`, field, value, evidence: update.evidence, rawValue: structuredClone(update),
               reason: actual.provenance.kind === 'author' ? 'author-protected' : 'legacy-protected' })
+            continue
+          }
+          // 死亡保护：角色已记录死亡/死因时，后续定稿若试图抹去死亡或更新为存活状态，改推人工确认候选。
+          if (protectsRecordedDeath(field, actual.value, value, currentCharacter.fields)) {
+            receipt.candidates.push({ candidateKey: characterStateCandidateKey(context.source, update.characterId, field, value), source: structuredClone(context.source),
+              expectedFieldRevision: actual.revision, expectedFieldValueHash: actual.valueHash,
+              characterId: update.characterId, characterName: captured.displayNameSnapshot, displayName: captured.displayNameSnapshot,
+              selectionKey: `state:${update.characterId}:${field}`, field, value, evidence: update.evidence, rawValue: structuredClone(update),
+              reason: 'death-protected' })
             continue
           }
           // 累积字段被整列覆盖时，正文没提到的旧条目会无声消失。落库前先比对，

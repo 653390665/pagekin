@@ -464,7 +464,7 @@ describe('打开作品不跑全书审修循环校验（#702）', () => {
   }
 
   it('打开时的校验对应 v12 的迁移校验去掉全书 M03；库版本升级时要重新核对 verifyOpenedSchema', () => {
-    expect(CURRENT_DESKTOP_SCHEMA_VERSION).toBe(16)
+    expect(CURRENT_DESKTOP_SCHEMA_VERSION).toBe(17)
   })
 
   it('有一条审修循环只过不了全书 M03 证明的作品照常打开，迁移通道的全书校验仍拒绝它', async () => {
@@ -534,8 +534,8 @@ describe('各调用方拿到的内容哈希（#702）', () => {
 
   const ones = (...tables: string[]) => Object.fromEntries(tables.map(table => [table, 1]))
   const CURRENT_BOOK = {
-    schemaVersion: 16,
-    fingerprint: 'b5053589d110714047ac836ad6d9c0c9bbf00fc079622338b33e3e42f55b2b78',
+    schemaVersion: 17,
+    fingerprint: '80697fb3910ff117dc4304af73a3bea06f64f18476412f1ba7f55e63f1c326dc',
     domain: { authorContentHash: '97907155922bac36b7129e84e20ac0aa19006eab2f1419c3de14e4f087a86f5e',
       tableCounts: ones('annotation_history', 'character_avatar_unresolved', 'character_identity_meta', 'character_roster_meta', 'consistency_exemptions', 'contents', 'continuity_projection_meta', 'drafts', 'project_core', 'text_metric_versions') },
     preIdentityDomain: { authorContentHash: '3576e040fc66e6de607720e5f1e5d27f0078e2f1fb650c9f518ff55573fca4b4',

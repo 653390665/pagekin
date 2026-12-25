@@ -124,6 +124,14 @@ function SessionSuggestions({ session }: { session: ProjectSessionContext }) {
                     )}
                   </span>
                 )}
+                {states.candidate.reason === 'death-protected' && (
+                  <span className="cast-suggestion-note">
+                    {text(
+                      '该角色当前状态已记录为死亡。为防止后续定稿误将已死角色复活或覆盖死因，此更新未自动写入——确认复活或改写设定时再接受。',
+                      'This character is currently recorded as deceased. To avoid accidentally reviving the character or overwriting the cause of death, this update was held for review. Accept only if you intentionally changed their fate.',
+                    )}
+                  </span>
+                )}
               </div>
               <div className="cast-suggestion-decide">
                 <Button variant="text" size="sm" disabled={busy} onClick={() => { void states.decide('decline') }}>{text('拒绝状态建议', 'Reject state suggestion')}</Button>

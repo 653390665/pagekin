@@ -2,7 +2,7 @@ import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vitest'
 
 import { initializeLegacyBaselineSchema } from '../baseline-schema'
-import { CURRENT_DESKTOP_SCHEMA_VERSION, getDesktopMigrationRegistry } from '../desktop-registry'
+import { getDesktopMigrationRegistry } from '../desktop-registry'
 import { M15_CHARACTER_COLUMNS } from '../m15-character-dossier'
 import { migrateSchema, verifySchema } from '../runner'
 import { SqliteSchemaAdapter, sqliteSchemaFingerprint } from '../sqlite-schema-adapter'
@@ -28,9 +28,8 @@ describe('installed M15 lane', () => {
   it('adds characters.dossier_markdown and characters.importance and backfills importance by role', () => {
     const db = v15Project()
     try {
-      const result = migrateSchema(new SqliteSchemaAdapter(db), getDesktopMigrationRegistry(), CURRENT_DESKTOP_SCHEMA_VERSION)
+      const result = migrateSchema(new SqliteSchemaAdapter(db), getDesktopMigrationRegistry(), 16)
 
-      expect(CURRENT_DESKTOP_SCHEMA_VERSION).toBe(16)
       expect(result.completedSteps).toEqual(['M15'])
       expect(verifySchema(new SqliteSchemaAdapter(db), getDesktopMigrationRegistry(), 16).version).toBe(16)
 
@@ -56,7 +55,7 @@ describe('installed M15 lane', () => {
       const roster = CharacterRosterRepository.read(db)
       expect(roster.entries[0]?.dossierMarkdown).toContain('# 林澈完整档案')
 
-      expect(migrateSchema(new SqliteSchemaAdapter(db), getDesktopMigrationRegistry(), CURRENT_DESKTOP_SCHEMA_VERSION).completedSteps).toEqual([])
+      expect(migrateSchema(new SqliteSchemaAdapter(db), getDesktopMigrationRegistry(), 16).completedSteps).toEqual([])
     } finally {
       db.close()
     }
@@ -66,10 +65,10 @@ describe('installed M15 lane', () => {
     const upgraded = v15Project()
     const created = new Database(':memory:')
     try {
-      migrateSchema(new SqliteSchemaAdapter(upgraded), getDesktopMigrationRegistry(), CURRENT_DESKTOP_SCHEMA_VERSION)
+      migrateSchema(new SqliteSchemaAdapter(upgraded), getDesktopMigrationRegistry(), 16)
       created.pragma('foreign_keys=ON')
       created.transaction(() => initializeLegacyBaselineSchema(created))()
-      migrateSchema(new SqliteSchemaAdapter(created), getDesktopMigrationRegistry(), CURRENT_DESKTOP_SCHEMA_VERSION)
+      migrateSchema(new SqliteSchemaAdapter(created), getDesktopMigrationRegistry(), 16)
       expect(sqliteSchemaFingerprint(created)).toBe(sqliteSchemaFingerprint(upgraded))
       for (const column of M15_CHARACTER_COLUMNS) {
         expect(created.prepare('PRAGMA table_info(characters)').all()).toEqual(

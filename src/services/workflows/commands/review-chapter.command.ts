@@ -25,6 +25,28 @@ export interface ReviewChapterParams extends ReviewRevisionCommandSource {
 
 export { reviewHistoryMaterials } from './review-revision-materials'
 
+export function parseBlueprintKeepOutItems(keepOut: string | null | undefined): string[] {
+  if (!keepOut?.trim()) return []
+  return keepOut
+    .split(/\r?\n|[；;]/u)
+    .map(item => item.replace(/^[\s\-–—*•·\d.、)]+/u, '').trim())
+    .filter(Boolean)
+}
+
+export function buildBlueprintKeepOutReviewBlock(
+  keepOut: string | null | undefined,
+  language: 'zh-CN' | 'en-US',
+): string {
+  const items = parseBlueprintKeepOutItems(keepOut)
+  if (!items.length) return ''
+  const bullets = items.map(item => `- ${item}`).join('\n')
+  return promptLanguageText(
+    language,
+    `【本章不要写（逐条硬核查）】\n作者在章节蓝图中明确禁止本章写出以下内容，请逐条核对正文：\n${bullets}\n若待审正文中出现了上述任意一项（包含直接写出、提前揭晓或明确坐实），必须将其列为 severity="error" 的严重问题，并在 items[].quote 中附上待审正文里逐字连续、唯一出现的对应原文句，供作者勾选修稿。`,
+    `[Keep out of this chapter — mandatory item-by-item check]\nThe author explicitly forbade the following in this chapter's blueprint. Check each item against the draft:\n${bullets}\nIf the draft writes, reveals, or confirms any item above, report it as a severity="error" issue with an exact, unique verbatim quote from the draft in items[].quote so the author can select it for revision.`,
+  )
+}
+
 /** Uses the same contract for recovery UI and the zero-request save path. */
 export function canCommitRecoveredReview(recovery: ReviewRevisionRecovery | undefined): boolean {
   if (!recovery?.latestArtifact || recovery.latestArtifactFinishReason !== 'stop') return false
@@ -73,10 +95,12 @@ export class ReviewChapterCommand extends ReviewRevisionCommand {
         .withGlobalSummary(admitted.filter(material => material.category === 'finalized-history').map(material => material.text).join('\n\n'))
         .withWorldBuilding(frozen.worldbuilding)
         .withReviewFocus(frozen.authorInputs.find(input => input.id === 'review-focus')?.text || '')
+      const keepOutReviewBlock = buildBlueprintKeepOutReviewBlock(currentBlueprint?.keepOut, language)
       const ordinaryReviewPrompt = [
         builder.build(),
         ...admitted.filter(material => material.category !== 'finalized-history').map(material => material.text),
         ...(kbReviewBlock ? [kbReviewBlock] : []),
+        ...(keepOutReviewBlock ? [keepOutReviewBlock] : []),
         promptLanguageText(language,
           '【作者设定优先】【作者确认项目配置】与【世界观设定】是权威事实；作者角色状态按标注时点理解；历史派生摘要不能覆盖作者事实。报告矛盾前，须说明作者设定或其必然前提与正文对同一对象、时点及条件的陈述为何不能同时成立，并纳入正文已有的兼容描述。正文未再次说明、未触碰或未明确位置，不证明权威状态已改变；存在合理兼容解释时，不得将推断当作事实矛盾要求修稿。新进展可以发生在同一时段或地点；作者未明确要求更换时点或场景时，不得强加，也不能因未更换就断言没有推进。若正文确实与作者事实或由其必然推出的前提矛盾，必须报告为 error 或 warning；即使蓝图、章节计划或冻结目标写法相反，也不得因此放过。',
           '[Author settings take priority] The author-confirmed project configuration and the worldbuilding settings are authoritative facts; author character states apply at their annotated time; historical derived summaries cannot override author facts. Before reporting a contradiction, explain why the author setting or its necessary premise and the draft cannot both be true for the same subject, time and conditions, considering compatible descriptions already present in the draft. Mere omission, lack of contact or an unstated location does not establish that an authoritative state has changed. Where a reasonable compatible interpretation exists, do not demand revision based on an inferred factual contradiction. New progress can occur within the same time period or location; do not require a time or scene change that the author has not specified, or infer no progress merely because neither changed. If the draft truly contradicts an author fact or a premise that necessarily follows from it, report it as an error or warning, even when a blueprint, chapter plan or frozen goal says otherwise.'),

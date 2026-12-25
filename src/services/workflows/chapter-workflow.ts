@@ -30,6 +30,14 @@ export interface ChapterInfo {
   characters: string[]
   keyEvents: string
   suspenseHook?: string
+  /** 本章起点（可选，来自蓝图「前后衔接与视角」） */
+  chapterStart?: string
+  /** 本章终点（可选，来自蓝图「前后衔接与视角」） */
+  chapterEnd?: string
+  /** 本章不要写（可选，来自蓝图「前后衔接与视角」） */
+  keepOut?: string
+  /** 视角人物（可选，来自蓝图「前后衔接与视角」） */
+  pov?: string
   userGuidance?: string
   /** 章节要点/作者备注（定稿自动提取或作者在蓝图手写），非空时作为写作参考注入正文提示词。 */
   notes?: string

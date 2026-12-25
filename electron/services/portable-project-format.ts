@@ -7,9 +7,9 @@ import { SqliteSchemaAdapter, type AcceptedReviewCycleFailures } from '../migrat
 import fieldPolicyDocument from './portable-project-field-policy.json'
 
 export const PORTABLE_PROJECT_FORMAT_VERSION = 1 as const
-export const PORTABLE_SOURCE_SCHEMA_VERSION = 16 as const
+export const PORTABLE_SOURCE_SCHEMA_VERSION = 17 as const
 /** 可恢复的旧包版本：v1.2.0-Preview 到 v1.4.0 导出的是 7，之后到 M08 之前是 8。 */
-export const PORTABLE_READABLE_SOURCE_SCHEMA_VERSIONS = Object.freeze([7, 8, 9, 10, 11, 12, 13, 14, 15, PORTABLE_SOURCE_SCHEMA_VERSION] as const)
+export const PORTABLE_READABLE_SOURCE_SCHEMA_VERSIONS = Object.freeze([7, 8, 9, 10, 11, 12, 13, 14, 15, 16, PORTABLE_SOURCE_SCHEMA_VERSION] as const)
 export type PortableSourceSchemaVersion = typeof PORTABLE_READABLE_SOURCE_SCHEMA_VERSIONS[number]
 
 export type PortableFieldDisposition = 'preserve-domain' | 'historical-nonreplayable'
@@ -104,17 +104,25 @@ const m15Fields = new Set([
   'characters.dossier_markdown',
   'characters.importance',
 ])
+/** M16 加的蓝图前后衔接与视角列：v16 及更早的包里都没有它。 */
+const m16Fields = new Set([
+  'blueprints.chapter_start',
+  'blueprints.chapter_end',
+  'blueprints.keep_out',
+  'blueprints.pov',
+])
 const fieldsAddedAfter: Readonly<Record<PortableSourceSchemaVersion, ReadonlySet<string>>> = {
-  7: new Set([...m07Fields, ...m08Fields, ...m09Fields, ...m10Fields, ...m12Fields, ...m13Fields, ...m14Fields, ...m15Fields]),
-  8: new Set([...m08Fields, ...m09Fields, ...m10Fields, ...m12Fields, ...m13Fields, ...m14Fields, ...m15Fields]),
-  9: new Set([...m09Fields, ...m10Fields, ...m12Fields, ...m13Fields, ...m14Fields, ...m15Fields]),
-  10: new Set([...m10Fields, ...m12Fields, ...m13Fields, ...m14Fields, ...m15Fields]),
-  11: new Set([...m12Fields, ...m13Fields, ...m14Fields, ...m15Fields]),
-  12: new Set([...m12Fields, ...m13Fields, ...m14Fields, ...m15Fields]),
-  13: new Set([...m13Fields, ...m14Fields, ...m15Fields]),
-  14: new Set([...m14Fields, ...m15Fields]),
-  15: new Set([...m15Fields]),
-  16: new Set(),
+  7: new Set([...m07Fields, ...m08Fields, ...m09Fields, ...m10Fields, ...m12Fields, ...m13Fields, ...m14Fields, ...m15Fields, ...m16Fields]),
+  8: new Set([...m08Fields, ...m09Fields, ...m10Fields, ...m12Fields, ...m13Fields, ...m14Fields, ...m15Fields, ...m16Fields]),
+  9: new Set([...m09Fields, ...m10Fields, ...m12Fields, ...m13Fields, ...m14Fields, ...m15Fields, ...m16Fields]),
+  10: new Set([...m10Fields, ...m12Fields, ...m13Fields, ...m14Fields, ...m15Fields, ...m16Fields]),
+  11: new Set([...m12Fields, ...m13Fields, ...m14Fields, ...m15Fields, ...m16Fields]),
+  12: new Set([...m12Fields, ...m13Fields, ...m14Fields, ...m15Fields, ...m16Fields]),
+  13: new Set([...m13Fields, ...m14Fields, ...m15Fields, ...m16Fields]),
+  14: new Set([...m14Fields, ...m15Fields, ...m16Fields]),
+  15: new Set([...m15Fields, ...m16Fields]),
+  16: new Set([...m16Fields]),
+  17: new Set(),
 }
 
 /**

@@ -67,8 +67,9 @@ export interface FinalizedCharacterStateCandidate {
   /**
    * carry-over：这版把角色卡上已记的累积条目（见 character-state-carry-over）
    * 悄悄删掉了。不静默覆盖，交给作者看当前值和建议值再决定。
+   * death-protected：角色当前状态已记录为死亡，防止后续定稿误将已死角色复活或覆盖死因。
    */
-  reason?: 'author-protected' | 'legacy-protected' | 'carry-over'
+  reason?: 'author-protected' | 'legacy-protected' | 'carry-over' | 'death-protected'
   /** Present on current source-bound decisions; omitted only by preserved legacy rows. */
   candidateKey?: string
   source?: FinalizedSourceIdentity

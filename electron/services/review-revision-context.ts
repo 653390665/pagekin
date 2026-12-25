@@ -112,8 +112,13 @@ export function captureReviewRevisionContext(db: Database.Database, request: Pre
         originalReviewContentHash: textHash(original.content) }
     }
     const blueprints = BlueprintRepository.getAll(db).filter(row => row.chapterNumber >= source.chapterNumber && row.chapterNumber <= source.chapterNumber + 5)
-      .map(({ chapterNumber, title, role, purpose, keyEvents, characters, suspenseHook, userGuidance, notes }) =>
-        ({ chapterNumber, title, role, purpose, keyEvents, characters, suspenseHook, userGuidance, notes }))
+      .map(({ chapterNumber, title, role, purpose, keyEvents, characters, suspenseHook, userGuidance, notes, chapterStart, chapterEnd, keepOut, pov }) => ({
+        chapterNumber, title, role, purpose, keyEvents, characters, suspenseHook, userGuidance, notes,
+        ...(chapterStart ? { chapterStart } : {}),
+        ...(chapterEnd ? { chapterEnd } : {}),
+        ...(keepOut ? { keepOut } : {}),
+        ...(pov ? { pov } : {}),
+      }))
     const currentBlueprint = blueprints.find(row => row.chapterNumber === source.chapterNumber)
     const projections = SummaryRepository.listFinalizedContinuityBefore(source.chapterNumber, db)
     const rows = db.prepare("SELECT d.id,d.chapter_number,d.version,c.body,o.finalization_id,o.chapter_title,o.content_hash,o.content_snapshot FROM drafts d JOIN contents c ON c.id=d.content_id LEFT JOIN finalization_outbox o ON o.draft_id=d.id WHERE d.status='finalized' AND d.chapter_number < ? AND NOT EXISTS (SELECT 1 FROM drafts n WHERE n.chapter_number=d.chapter_number AND n.status='finalized' AND (n.version>d.version OR n.version=d.version AND n.id>d.id)) ORDER BY d.chapter_number,d.id")

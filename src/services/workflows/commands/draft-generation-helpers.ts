@@ -222,6 +222,10 @@ export type WriterChapterInfo = Pick<ChapterInfo,
   | 'characters'
   | 'keyEvents'
   | 'suspenseHook'
+  | 'chapterStart'
+  | 'chapterEnd'
+  | 'keepOut'
+  | 'pov'
   | 'userGuidance'
   | 'notes'
   | 'threadTasks'
@@ -253,6 +257,10 @@ export function toWriterChapterInfo(
     characters: chapterInfo.characters,
     keyEvents: chapterInfo.keyEvents,
     suspenseHook: chapterInfo.suspenseHook,
+    ...(chapterInfo.chapterStart?.trim() ? { chapterStart: chapterInfo.chapterStart.trim() } : {}),
+    ...(chapterInfo.chapterEnd?.trim() ? { chapterEnd: chapterInfo.chapterEnd.trim() } : {}),
+    ...(chapterInfo.keepOut?.trim() ? { keepOut: chapterInfo.keepOut.trim() } : {}),
+    ...(chapterInfo.pov?.trim() ? { pov: chapterInfo.pov.trim() } : {}),
     userGuidance: chapterInfo.userGuidance,
     ...(chapterInfo.notes?.trim() ? { notes: chapterInfo.notes } : {}),
     ...(threadTasks.length ? { threadTasks } : {}),
@@ -411,6 +419,10 @@ export function chapterExecutionContractText(writingLanguage: WritingLanguage, c
   const executionItems = [
     { zhCN: '必需事件', enUS: 'Required events', value: chapterInfo.keyEvents },
     { zhCN: '章节钩子', enUS: 'Chapter hook', value: chapterInfo.suspenseHook },
+    { zhCN: '本章起点', enUS: 'Chapter start', value: chapterInfo.chapterStart },
+    { zhCN: '本章终点', enUS: 'Chapter end', value: chapterInfo.chapterEnd },
+    { zhCN: '本章不要写（严格禁止）', enUS: 'Keep out of this chapter (strictly forbidden)', value: chapterInfo.keepOut },
+    { zhCN: '视角人物', enUS: 'Point of view', value: chapterInfo.pov },
     { zhCN: '作者本章指导', enUS: 'Author guidance for this chapter', value: chapterInfo.userGuidance },
     { zhCN: '章节要点/备注', enUS: 'Chapter notes', value: chapterInfo.notes },
     /*

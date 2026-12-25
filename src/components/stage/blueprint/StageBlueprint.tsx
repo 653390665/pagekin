@@ -256,16 +256,21 @@ export default function StageBlueprint({ projectKey, initialChapterNumber, selec
             writableChapters={writable}
             onSelect={plan.setSelectedIdx}
           />
-          {selected && (
-            <BlueprintCard
-              blueprint={selected}
-              row={rows.get(selected.chapterNumber)}
-              saving={plan.saving}
-              onField={plan.updateField}
-              onSave={() => void plan.saveOne()}
-              onDelete={() => setAsk({ kind: 'delete', chapterNumber: selected.chapterNumber })}
-            />
-          )}
+          {selected && (() => {
+            const prev = plan.blueprints.find(item => item.chapterNumber === selected.chapterNumber - 1)
+            const prevEnd = prev?.chapterEnd?.trim()
+            return (
+              <BlueprintCard
+                blueprint={selected}
+                previousChapterEnd={prev && prevEnd ? { chapterNumber: prev.chapterNumber, text: prevEnd } : null}
+                row={rows.get(selected.chapterNumber)}
+                saving={plan.saving}
+                onField={plan.updateField}
+                onSave={() => void plan.saveOne()}
+                onDelete={() => setAsk({ kind: 'delete', chapterNumber: selected.chapterNumber })}
+              />
+            )
+          })()}
         </div>
       )}
 
